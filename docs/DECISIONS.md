@@ -2,6 +2,14 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Gradle wrapper 9.6.0 → 9.8.0
+- Decision: keep the wrapper at Gradle 9.8.0. It was changed in the working tree by something other than a requested
+  edit (probably the IDE); the developer chose to keep it. The `distributionSha256Sum` line was dropped by that
+  change and is not restored.
+- Why: unit tests, lint and `assembleDebug` pass on 9.8.0 (full rerun). 9.8.0 was not checked online against the
+  current stable release, so "latest" is unverified.
+- Alternatives rejected: restoring 9.6.0 and its checksum.
+
 ## 2026-10-24 — Open APK and other file types in external apps
 - Decision: tapping an APK or an unsupported type fires ACTION_VIEW with a FileProvider URI and the MIME type from the
   extension. The manifest declares `REQUEST_INSTALL_PACKAGES` so the system installer accepts an APK from this app.
