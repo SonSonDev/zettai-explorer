@@ -25,7 +25,7 @@ class TrashStoreTest {
     }
 
     private fun file(path: String, text: String = "x") =
-        File(root, path).apply { parentFile.mkdirs(); writeText(text) }
+        File(root, path).apply { parentFile!!.mkdirs(); writeText(text) }
 
     @Test
     fun trashMovesTheFileAndKeepsItsOrigin() {

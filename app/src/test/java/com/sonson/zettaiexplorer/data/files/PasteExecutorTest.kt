@@ -35,7 +35,7 @@ class PasteExecutorTest {
         executor = PasteExecutor(FileOperations(Dispatchers.Unconfined, TrashStore(File(root, ".trash"))), store, tracker)
     }
 
-    private fun file(path: String, text: String = "x") = File(root, path).apply { parentFile.mkdirs(); writeText(text) }
+    private fun file(path: String, text: String = "x") = File(root, path).apply { parentFile!!.mkdirs(); writeText(text) }
 
     private fun job(mode: ClipboardMode, sources: List<File>, dest: File, id: String = "j") =
         PasteJob(id, mode, dest.path, sources.map { it.path }).also { store.save(it) }
@@ -100,7 +100,7 @@ class PasteExecutorTest {
 
     @Test
     fun cancellingInTheMiddleOfAFileRemovesThePartialCopyAndKeepsTheSource() = runTest {
-        val big = File(root, "a/big.bin").apply { parentFile.mkdirs(); writeBytes(ByteArray(3 * 1024 * 1024)) }
+        val big = File(root, "a/big.bin").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(3 * 1024 * 1024)) }
         val dest = File(root, "b").apply { mkdirs() }
         val stored = job(ClipboardMode.Copy, listOf(big), dest)
         val run: Deferred<PasteOutcome> = async(start = CoroutineStart.UNDISPATCHED) {

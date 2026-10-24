@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import androidx.core.graphics.createBitmap
 import com.sonson.zettaiexplorer.domain.scaledPageHeight
 import java.io.File
 import java.io.IOException
@@ -26,7 +27,7 @@ class PdfDocument private constructor(
         if (closed) return null
         renderer.openPage(index).use { page ->
             val height = scaledPageHeight(widthPx, page.width, page.height).coerceAtLeast(1)
-            val bitmap = Bitmap.createBitmap(widthPx, height, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(widthPx, height) // ARGB_8888
             bitmap.eraseColor(Color.WHITE) // pages are transparent by default
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             bitmap
@@ -39,11 +40,13 @@ class PdfDocument private constructor(
         renderer.openPage(index).use { page -> page.width.toFloat() / page.height.coerceAtLeast(1) }
     }
 
-    fun close() = synchronized(lock) {
-        if (closed) return
-        closed = true
-        renderer.close()
-        descriptor.close()
+    fun close() {
+        synchronized(lock) {
+            if (closed) return
+            closed = true
+            renderer.close()
+            descriptor.close()
+        }
     }
 
     companion object {
