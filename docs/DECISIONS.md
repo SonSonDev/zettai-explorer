@@ -2,6 +2,16 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Checkpoint after favourites
+- Found: every dependency is at its latest stable version (checked 2026-10-25 on Google Maven, Maven Central and
+  services.gradle.org; Kotlin 2.5.0 exists only as a beta). Docs are in step except one SPEC sentence about the favourites
+  order (fixed: the active sort applies). No TODO. `BrowserViewModel.kt` is at 404 lines, `BrowserViewModelTest.kt` at 738,
+  `DECISIONS.md` at about 390 once this entry is in.
+- Decided: docs only. Deferred, not scheduled: split `BrowserViewModelTest` by theme; extract the selection or the tree out of
+  `BrowserViewModel` at the next addition; archive phase-1 decisions to `docs/archive/` at the next entry; look at the Gradle 10
+  deprecation notice (`--warning-mode all`); the `rememberTransformableState` deprecation (zoom never verified on a device);
+  a physical SD card or USB drive; whether Android auto-backup copies the favourites database.
+
 ## 2026-10-25 — Favourites: framed and built
 - Decision: a favourite is a file or a folder. It is set and unset from the selection bar (a star, works on several items
   at once). Favourites are listed under a "Favourites" chip among the type shortcuts (root on a phone, left pane on a

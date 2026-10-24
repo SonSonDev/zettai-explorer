@@ -164,7 +164,7 @@ volume, results with real thumbnails)
 Status: `in progress` (favourites: done; tags and sort rules: planned, each needs its own framing)
 - Favourites (`done`): files and folders. A star button in the selection bar (filled when everything selected is starred)
   stars the selection, or removes the stars when all of it is starred. A "Favourites" chip with the type shortcuts (a row in
-  the tablet's left pane) lists them, from every volume, newest first by default sort rules; search, sort and the list/grid
+  the tablet's left pane) lists them, from every volume; search, the active sort and the list/grid
   toggle apply, hidden starred files are always listed. A favourite follows a rename or a move made by the app (a folder
   takes the stars below it along); a copy does not. A missing target (deleted outside the app, card removed) is greyed with
   "Not found", kept, and a tap offers "Remove". "Paste here" is unavailable there, like in any result list. Stars live in
