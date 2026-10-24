@@ -16,7 +16,42 @@
     <string name="sort_size">Size</string>
     <string name="sort_type">Type</string>
 
+    <string name="video_play">Play</string>
+    <string name="video_pause">Pause</string>
+    <string name="error_video">This video cannot be played.</string>
+    <string name="pdf_position">Page %1$d / %2$d</string>
+    <string name="pdf_page_description">Page %1$d</string>
+    <string name="pdf_empty">This PDF has no pages.</string>
+    <string name="error_pdf">This PDF cannot be opened (damaged or password-protected).</string>
     <string name="viewer_position">%1$d / %2$d</string>
+
+    <string name="action_cut">Cut</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_paste_here">Paste here</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_select_all">All</string>
+    <string name="action_clear_selection">Exit selection</string>
+    <string name="paste_pick_other">Open another folder to paste</string>
+    <string name="progress_working">Working… %1$d/%2$d</string>
+    <string name="paste_done">Done: %1$d · skipped: %2$d</string>
+    <string name="paste_failed">Done: %1$d · skipped: %2$d · failed: %3$d</string>
+    <string name="conflict_title">\"%1$s\" already exists</string>
+    <string name="conflict_apply_all">Apply to the rest</string>
+    <string name="conflict_replace">Replace (the old one goes to the trash)</string>
+    <string name="conflict_keep_both">Keep both</string>
+    <string name="conflict_skip">Skip</string>
+    <string name="delete_confirm_body">They will be moved to the trash and can be restored.</string>
+
+    <string name="trash_title">Trash</string>
+    <string name="trash_empty">The trash is empty.</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_delete_forever">Delete permanently</string>
+    <string name="action_empty_trash">Empty</string>
+    <string name="trash_restore_partial">%1$d restored · %2$d could not be restored</string>
+    <string name="trash_irreversible">This cannot be undone.</string>
+    <string name="trash_row_subtitle">%1$s · %2$s · deleted on %3$s</string>
 
     <string name="empty_folder">This folder is empty.</string>
     <string name="error_unreadable">This folder cannot be read.</string>

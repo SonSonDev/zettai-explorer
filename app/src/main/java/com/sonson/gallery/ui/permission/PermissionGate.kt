@@ -2,7 +2,6 @@ package com.sonson.gallery.ui.permission
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sonson.gallery.R
@@ -49,7 +49,7 @@ fun PermissionGate(content: @Composable () -> Unit) {
 private fun openAllFilesSettings(context: Context) {
     val intent = Intent(
         Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-        Uri.parse("package:${context.packageName}"),
+        "package:${context.packageName}".toUri(),
     )
     context.startActivity(intent)
 }

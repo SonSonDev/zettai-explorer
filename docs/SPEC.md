@@ -25,18 +25,47 @@ GIF thumbnails, tablet layout)
 - Permission gate: explains all-files access and opens the system settings screen; re-checked on resume.
 - States: loading, empty folder, error (unreadable), content.
 ## F2 — Selection and file operations
-Status: `planned`
-- Long-press selects; bottom action bar: move, copy, delete, rename, share. Target ≤ 4 actions to move a file.
-- Conflicts: ask or auto-rename, never overwrite silently. Long operations run in WorkManager with progress.
-- Cross-volume move = copy, verify, then delete source.
+Status: `in progress` (select, cut, copy, paste, delete with undo: done; rename, share, cancel of a running
+operation, notification and WorkManager: planned)
+- Long-press a row to start a selection; a tap then toggles. Top bar shows the count and "All"; back or the close
+  icon leaves the mode. Bottom bar: Cut, Copy on the left, Delete alone on the right.
+- Cut/Copy fills a clipboard and leaves selection mode; the user browses normally; a bottom bar offers
+  "Paste here" (disabled with a hint in the folder the files come from, or inside a copied folder) and Cancel.
+  Moving a file = long-press, Cut, navigate, Paste here (4 actions plus the navigation).
+- A name clash asks once per operation: Replace (the old file goes to the trash first), Keep both ("name (1).ext"),
+  Skip, with "Apply to the rest". Dismissing counts as Skip. Copying into the same folder duplicates without asking.
+- Cross-volume move = copy, verify (size and file count), then delete the source; a failed copy leaves the source and
+  removes the partial result. Files are written under a hidden ".part" name and renamed when complete.
+- Delete: plain files go straight to the trash with an "Undo" snackbar; a selection containing a folder asks first.
+- Progress banner with "n/total · name" while pasting. One operation at a time. No cancel yet.
+- Checked on an API 36 emulator (release build): selection, cut, paste with a clash + Keep both (files, content and
+  date correct on disk), delete + Undo. Not checked: copy of folders through the UI (unit-tested), Replace and
+  Skip through the UI (unit-tested), cross-volume moves (the fallback path has no test), very large files,
+  a process kill mid-operation, tablet.
 ## F3 — Internal trash
-Status: `planned`
-- Delete moves to `.trash/` with undo (snackbar); restore; empty trash; retention configurable.
+Status: `done` (checked on an API 36 emulator, release build; not checked: "Empty" through the UI (unit-tested),
+folders in the trash through the UI (unit-tested), a trash on an SD/USB volume, a very large trash)
+- Items live in `<storage root>/.trash/<id>/<name>` with an `origin.txt`; hidden because the name starts with a dot.
+  Restoring never overwrites: if the original name is taken, the item comes back as "name (1).ext".
+- Trash screen (overflow menu of the explorer, "Trash"): newest first, thumbnail, name, original folder, size, date
+  deleted, and a note about retention. A tap selects (nothing to open there); the bottom bar offers Restore (left)
+  and Delete permanently (right, red); "Empty" in the top bar. Both permanent deletions ask first and say they
+  cannot be undone. Restoring reloads the explorer when the trash screen closes.
+- Retention: items trashed more than 30 days ago are deleted at each app launch (30 is a constant, not a setting yet),
+  and so are leftovers of an interrupted trash (a folder holding only its `origin.txt`).
 ## F4 — Viewers (image, GIF, video, PDF)
 Status: `in progress` (image/GIF viewer: opens from the list, swipe between the folder's images in list order, back
 returns to the same folder, tap shows or hides the top bar with name and "n / m". Double-tap and pinch zoom are
 implemented but NOT verified (the emulator test could not produce a real double-tap or pinch). GIF animation not
-checked. Video playback (Media3) and PDF: planned; tapping a video or PDF does nothing yet)
+checked. Video player: done, checked on an emulator with one MPEG-4 test clip: opens from the list, plays at the
+real aspect ratio, tap shows or hides the controls, play/pause, seek bar with position and duration, back returns to
+the folder. Not checked: rotation (position is saved for it), audio, pause when the app goes to the background,
+the error message, H.264/HEVC files, swiping between videos (a video opens alone). PDF reader: done, checked on
+an emulator (release build) with a generated 5-page PDF incl. one landscape page: pages in a vertical list rendered
+on demand at screen width, "Page n / N" in the top bar, a damaged file shows an error message and back returns to
+the folder. Not checked: password-protected PDFs, large PDFs (hundreds of pages), rotation, tablet. Known limits: no
+zoom, no text search or selection, no links, placeholders use the first page's shape so the list can jump when pages
+differ in size)
 - Image/GIF/video: swipe between siblings in the folder. PDF via `PdfRenderer`: paged rendering, no search/forms.
 - APK and other types: shown with type icon; APK opens the system installer via Intent; others via Intent.
 ## F5 — Swappable UI styles

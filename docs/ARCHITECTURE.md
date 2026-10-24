@@ -7,20 +7,43 @@ Status: first slice implemented (explorer); other parts planned.
   hosts `AppRoot`.
 - `AppContainer` / `GalleryApp` — manual dependency container (no DI framework) held by the `Application`; `GalleryApp`
   also provides the shared Coil `ImageLoader` (animated GIF/WebP decoder, video-frame decoder).
-- `ui/AppRoot` — Navigation 3: `Screen` keys (`Browser`, `ImageViewer(path)`) on a plain `mutableStateListOf` back
+- `ui/AppRoot` — Navigation 3: `Screen` keys (`Browser`, `ImageViewer(path)`, `VideoViewer(path)`, `PdfViewer(path)`, `Trash`) on a plain `mutableStateListOf` back
   stack (not saved across process death), `NavDisplay` + `entryProvider`.
+- `data/pdf/PdfDocument` — wraps the platform `PdfRenderer`: one lock around every access (the renderer allows one
+  open page and is not thread-safe), `render(index, widthPx)` returns a white-backed bitmap, `close()` is idempotent.
+  `domain/PdfLayout` holds the pure sizing rules (render width clamp, scaled page height).
+- `ui/viewer/pdf/PdfViewerScreen` — opens the document off the main thread, `LazyColumn` of pages each rendered on
+  demand at the screen width (max 2000 px), closes the document when the screen leaves composition.
+- `ui/viewer/video/VideoViewerScreen` — Media3 ExoPlayer created per screen and released on dispose, `PlayerSurface`
+  sized to the video's aspect ratio, own controls (play/pause, seek bar, times), position and play state saved across
+  rotation, paused on `ON_STOP`, audio focus handled by the player. `domain/formatDuration` formats the times.
 - `ui/viewer/image/` — `ImageViewerScreen` (pager over the folder's images/GIFs, stateless: list comes from the
   explorer's state) and `ZoomableImage` (pinch/double-tap zoom, pan only while zoomed).
 - `domain/` — pure Kotlin: `FileEntry`, `FileType`, `fileTypeOf` (by extension), `SortKey`/`SortOrder`/`sortedWith`
   (folders first, name tie-break).
+- `data/files/FileOperations` — the only code that mutates user files: `paste(Clipboard, destination, askConflict)`,
+  `delete`, `restore`. Rules: never lose data, never overwrite silently, never leave a truncated file under its final
+  name. `FileTree` (internal) holds `copyTree` (via ".part" files), `moveTree` (rename, else copy + verify + delete)
+  and size/count verification. `TrashStore` keeps trashed items under `<root>/.trash/<id>/` with `origin.txt`
+  (id = trash time in ms + counter) and offers `list`, `restore`, `deleteForever` (refuses ids leaving the trash
+  folder), `empty` and `purgeOlderThan` (also removes interrupted-trash leftovers). `domain/TrashPolicy` holds the
+  30-day retention and `trashCutoff`.
+- `domain/FileNaming` (`uniqueName`), `domain/PathRules` (`canPasteInto`, using `File` segment comparisons).
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
   (`Success`, `NotADirectory`, `Unreadable`). Hidden = dot-prefixed.
-- `ui/browser/` — `BrowserViewModel` (`BrowserState` + `Listing` sealed: Loading/Empty/NotADirectory/Unreadable/Content),
-  `BrowserScreen` (stateful) + `BrowserContent` (stateless, previewed).
+- `ui/browser/` — `BrowserViewModel` (`BrowserState`: folder, sort, `Listing` sealed, selection, clipboard, progress,
+  pending conflict, delete confirmation; one-shot `BrowserEvent`s for snackbars). It starts operations on the
+  application scope so they outlive the screen. `BrowserScreen` (stateful, plus snackbars) + `BrowserContent`
+  (stateless, previewed, takes a `BrowserActions` bundle), `BrowserBars` (selection bar, paste bar, progress,
+  conflict and delete dialogs), `BrowserRows` (list, row, type badge/thumbnail/check).
+- `ui/trash/` — `TrashViewModel` (`TrashState`: entries, selection, pending confirmation; `TrashEvent`s for snackbars;
+  reloaded each time the screen opens) and `TrashScreen` (list, selection bar, confirmation dialog). Reuses
+  `TypeBadge` from `ui/browser/BrowserRows`.
 - `ui/permission/PermissionGate` — all-files access check (`Environment.isExternalStorageManager`), re-checked on resume.
 - `ui/theme/` — `GalleryTheme`, `UiStyle` (row height, padding, badge size/corner) + `LocalUiStyle`, `SoberStyle`.
-- Planned, not yet created: `FileOperations`, `TrashStore`, `work/` (WorkManager), `ui/viewer/{video,pdf}`,
-  `ui/settings`, `data/settings`.
+- `AppContainer` also owns `appScope` (SupervisorJob + Default) and `FileOperations` with `TrashStore(<root>/.trash)`.
+- `GalleryApp.onCreate` purges the expired trash on `appScope`.
+- Planned, not yet created: `work/` (WorkManager, notification), `ui/settings`, `data/settings`.
 
 ## Data flow
 disk → `FileSource` → `BrowserViewModel` (`StateFlow<BrowserState>`) → `BrowserScreen` → events (open, up, sort,

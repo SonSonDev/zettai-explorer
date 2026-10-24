@@ -2,6 +2,66 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Trash screen and retention
+- Decision: a trash screen (overflow menu "Trash") with restore, delete permanently and empty; permanent deletions
+  always confirm. Retention is 30 days, purged at every app launch, as a constant (`TrashRetentionDays`), not a setting.
+  The purge also removes folders left by an interrupted trash (only an `origin.txt`, the file never moved).
+- Why: the trash grew without bound; 30 days and purge-on-launch were my recommendation when asked and the developer
+  asked for this feature. Permanent deletion is the only irreversible operation in the app, hence the confirmations.
+- Alternatives rejected: a periodic WorkManager purge (overkill for a personal app, launch is enough); a retention
+  setting (no settings screen yet); one-tap permanent delete without confirmation.
+- Safety: `deleteForever` ignores ids that would leave the trash folder (tested with "../x").
+- Consequence: a file trashed and not restored within 30 days is gone for good, with no further warning.
+- The purge touches user data without a user action: it only reads `<root>/.trash` and removes expired entries; it does
+  nothing until all-files access is granted.
+
+## 2026-10-24 — File operations: clipboard model, conflict prompt, trash, application scope
+- Decision (developer): destination is chosen with a clipboard (Cut/Copy, browse, "Paste here"), not a folder picker.
+  A name clash asks once per operation (Replace / Keep both / Skip, "apply to the rest").
+- Decision (mine, to revisit if disliked): "Replace" sends the old file to the trash first, so it is recoverable;
+  deleting plain files has no confirmation, only an Undo snackbar, while a selection with a folder asks first;
+  a copy into its own folder duplicates without asking; one paste at a time; no cancel yet.
+- Decision: operations run on the application scope (`AppContainer.appScope`) instead of WorkManager for now. They
+  survive the screen and ViewModel but not a process kill. Safe by construction: sources are only deleted after a
+  verified copy, and partial files carry a ".part" name, so a kill can leave a stray ".part" file but never a lost or
+  truncated one. WorkManager (with a notification) is planned and will replace the scope when long copies matter.
+- Trash: `<storage root>/.trash/<id>/<name>` + `origin.txt` (dot-prefixed so hidden by default). Same-volume trashing
+  is a rename. No purge yet. Restore never overwrites. SD/USB volumes would trash across volumes by copy; untested.
+- Why: matches the explorer already built (no second picker to maintain); data safety rules from CLAUDE.md.
+- Alternatives rejected: folder-picker screen; drag and drop (phone-hostile); ask-every-time conflicts; permanent
+  delete; auto-rename only (the developer wanted to choose).
+- Found while testing: `PathRules` first split paths on "/" by hand and failed in host unit tests on Windows; it now
+  uses `java.io.File` comparisons.
+- `BrowserScreen.kt` grew past 400 lines and was split (`BrowserRows.kt`).
+
+## 2026-10-24 — PDF reader: platform `PdfRenderer`, pages rendered on demand
+- Decision: PDF pages are drawn with the platform `PdfRenderer` (no dependency) into bitmaps no wider than 2000 px,
+  one list item per page, rendered when the item enters composition. All renderer access is serialised by one lock in
+  `PdfDocument`; the document is opened and rendered on `Dispatchers.IO` and closed when the screen leaves.
+  No zoom, search, selection or links in v1.
+- Why: matches the developer's choice (built-in PDF, `PdfRenderer`); fit-to-width pages are readable on a phone for
+  most documents and keep memory bounded (about 8 MB per 1080-px A4 page, only visible pages kept).
+- Alternatives rejected: a third-party PDF library (not wanted); rendering all pages up front (memory);
+  one bitmap per page cached forever (memory on long documents).
+- Bug found and fixed during testing: closing the document in `onDispose` through the delegated state read the new
+  value and closed it right after opening, so pages never rendered; the value is now captured.
+- Risks accepted: the list can jump when page sizes differ (placeholders use page 1's shape); a very long PDF opens
+  fast but scrolling re-renders pages that left composition.
+
+## 2026-10-24 — Video player: Media3 with our own controls
+- Decision: `media3-exoplayer` + `media3-ui-compose` 1.11.1 (stable, 2026-09-10; the 1.12.0 alpha of 2026-10-21 is
+  ignored). One `ExoPlayer` per video screen, own controls (play/pause drawn as two bars, `Slider` seek bar, times),
+  `PlayerSurface` given the video's aspect ratio, audio focus on, pause on `ON_STOP`, position saved across rotation.
+  A video opens alone: no swiping between videos yet.
+- Why: Media3 is the AndroidX player; own controls keep the style tokens and avoid a second UI artifact
+  (`media3-ui-compose-material3`). Sources: developer.android.com Media3 Compose page and release notes, 2026-10-24.
+- `PlayerSurface` and its surface-type constant are `@UnstableApi` in 1.11.1: opt-in with `androidx.annotation.OptIn`
+  (the Kotlin `OptIn` is not understood by lint), limited to the video screen. Revisit on upgrade.
+- Alternatives rejected: `media3-ui-compose-material3` prebuilt `Player` (less control of look); `media3-ui` with
+  Views (interop); `VideoView` (few features, no seek control of buffering).
+- Found while testing: `PlayerSurface` stretches the video to the size it is given, so the aspect ratio from
+  `onVideoSizeChanged` is applied explicitly.
+
 ## 2026-10-24 — Thumbnails and image viewer: Coil, Navigation 3, viewer fed by the explorer
 - Decision: add Coil 3.6.3 (`coil-compose`, `coil-gif`, `coil-video`) and Navigation 3 1.2.0 (`runtime`, `ui`).
   The image viewer takes its list from the explorer's already loaded listing (images and GIFs, same sort) and the

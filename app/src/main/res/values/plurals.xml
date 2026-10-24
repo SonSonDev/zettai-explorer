@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="selected_count">
+        <item quantity="one">%d sélectionné</item>
+        <item quantity="many">%d sélectionnés</item>
+        <item quantity="other">%d sélectionnés</item>
+    </plurals>
+    <plurals name="clipboard_move">
+        <item quantity="one">Déplacer %d élément</item>
+        <item quantity="many">Déplacer %d éléments</item>
+        <item quantity="other">Déplacer %d éléments</item>
+    </plurals>
+    <plurals name="clipboard_copy">
+        <item quantity="one">Copier %d élément</item>
+        <item quantity="many">Copier %d éléments</item>
+        <item quantity="other">Copier %d éléments</item>
+    </plurals>
+    <plurals name="deleted_to_trash">
+        <item quantity="one">%d élément placé dans la corbeille</item>
+        <item quantity="many">%d éléments placés dans la corbeille</item>
+        <item quantity="other">%d éléments placés dans la corbeille</item>
+    </plurals>
+    <plurals name="delete_failed">
+        <item quantity="one">Impossible de supprimer %d élément</item>
+        <item quantity="many">Impossible de supprimer %d éléments</item>
+        <item quantity="other">Impossible de supprimer %d éléments</item>
+    </plurals>
+    <plurals name="trash_restored">
+        <item quantity="one">%d élément restauré</item>
+        <item quantity="many">%d éléments restaurés</item>
+        <item quantity="other">%d éléments restaurés</item>
+    </plurals>
+    <plurals name="trash_deleted_forever">
+        <item quantity="one">%d élément supprimé définitivement</item>
+        <item quantity="many">%d éléments supprimés définitivement</item>
+        <item quantity="other">%d éléments supprimés définitivement</item>
+    </plurals>
+    <plurals name="trash_retention_note">
+        <item quantity="one">Les éléments sont supprimés définitivement après %d jour.</item>
+        <item quantity="many">Les éléments sont supprimés définitivement après %d jours.</item>
+        <item quantity="other">Les éléments sont supprimés définitivement après %d jours.</item>
+    </plurals>
+    <plurals name="trash_empty_confirm_title">
+        <item quantity="one">Vider la corbeille (%d élément) ?</item>
+        <item quantity="many">Vider la corbeille (%d éléments) ?</item>
+        <item quantity="other">Vider la corbeille (%d éléments) ?</item>
+    </plurals>
+    <plurals name="trash_delete_confirm_title">
+        <item quantity="one">Supprimer définitivement %d élément ?</item>
+        <item quantity="many">Supprimer définitivement %d éléments ?</item>
+        <item quantity="other">Supprimer définitivement %d éléments ?</item>
+    </plurals>
+    <plurals name="delete_confirm_title">
+        <item quantity="one">Supprimer %d élément ?</item>
+        <item quantity="many">Supprimer %d éléments ?</item>
+        <item quantity="other">Supprimer %d éléments ?</item>
+    </plurals>
+</resources>

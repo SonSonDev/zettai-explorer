@@ -3,7 +3,7 @@ package com.sonson.gallery.ui.browser
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -29,11 +31,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,13 +50,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.sonson.gallery.R
+import com.sonson.gallery.data.files.ClipboardMode
+import com.sonson.gallery.data.files.ConflictDecision
 import com.sonson.gallery.domain.FileEntry
 import com.sonson.gallery.domain.FileType
 import com.sonson.gallery.domain.SortKey
@@ -60,81 +72,205 @@ import java.io.File
 import java.text.DateFormat
 import java.util.Date
 
+/** Everything the explorer UI can ask for, so previews and tests can pass no-ops. */
+data class BrowserActions(
+    val onOpen: (FileEntry) -> Unit = {},
+    val onUp: () -> Unit = {},
+    val onSort: (SortOrder) -> Unit = {},
+    val onToggleHidden: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onToggleSelect: (String) -> Unit = {},
+    val onClearSelection: () -> Unit = {},
+    val onSelectAll: () -> Unit = {},
+    val onCut: () -> Unit = {},
+    val onCopy: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onPaste: () -> Unit = {},
+    val onCancelPaste: () -> Unit = {},
+    val onConfirmDelete: () -> Unit = {},
+    val onDismissDelete: () -> Unit = {},
+    val onResolveConflict: (ConflictDecision) -> Unit = {},
+    val onOpenTrash: () -> Unit = {},
+)
+
 @Composable
-fun BrowserScreen(viewModel: BrowserViewModel, onOpenImage: (String) -> Unit) {
+fun BrowserScreen(
+    viewModel: BrowserViewModel,
+    onOpenImage: (String) -> Unit,
+    onOpenVideo: (String) -> Unit,
+    onOpenPdf: (String) -> Unit,
+    onOpenTrash: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Back goes to the parent folder first; at the root the system handles it (leaves the app).
-    BackHandler(enabled = !state.atRoot) { viewModel.up() }
+    val snackbarHost = remember { SnackbarHostState() }
+    // Back leaves selection mode, then goes to the parent folder; at the root the system handles it.
+    BackHandler(enabled = state.selecting || !state.atRoot) { viewModel.up() }
+    BrowserMessages(viewModel, snackbarHost)
     BrowserContent(
         state = state,
-        onOpen = { entry ->
-            when (entry.type) {
-                FileType.Folder -> viewModel.open(File(entry.path))
-                FileType.Image, FileType.Gif -> onOpenImage(entry.path)
-                else -> Unit // other viewers arrive with their own slices
-            }
-        },
-        onUp = { viewModel.up() },
-        onSort = viewModel::setSort,
-        onToggleHidden = viewModel::toggleHidden,
-        onRetry = viewModel::refresh,
+        canPaste = viewModel.canPaste(state),
+        snackbarHost = snackbarHost,
+        actions = BrowserActions(
+            onOpen = { entry ->
+                when (entry.type) {
+                    FileType.Folder -> viewModel.open(File(entry.path))
+                    FileType.Image, FileType.Gif -> onOpenImage(entry.path)
+                    FileType.Video -> onOpenVideo(entry.path)
+                    FileType.Pdf -> onOpenPdf(entry.path)
+                    else -> Unit // other viewers arrive with their own slices
+                }
+            },
+            onUp = { viewModel.up() },
+            onSort = viewModel::setSort,
+            onToggleHidden = viewModel::toggleHidden,
+            onRetry = viewModel::refresh,
+            onToggleSelect = viewModel::toggleSelection,
+            onClearSelection = viewModel::clearSelection,
+            onSelectAll = viewModel::selectAll,
+            onCut = viewModel::cut,
+            onCopy = viewModel::copy,
+            onDelete = viewModel::requestDelete,
+            onPaste = viewModel::paste,
+            onCancelPaste = viewModel::cancelClipboard,
+            onConfirmDelete = viewModel::deleteSelection,
+            onDismissDelete = viewModel::dismissDelete,
+            onResolveConflict = viewModel::resolveConflict,
+            onOpenTrash = onOpenTrash,
+        ),
     )
+}
+
+/** Turns one-shot events into snackbars; a delete offers an undo. */
+@Composable
+private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState) {
+    val resources = LocalContext.current.resources
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is BrowserEvent.Deleted -> {
+                    val result = host.showSnackbar(
+                        message = resources.getQuantityString(R.plurals.deleted_to_trash, event.count, event.count),
+                        actionLabel = resources.getString(R.string.action_undo),
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(event.items)
+                }
+                is BrowserEvent.DeleteFailed ->
+                    host.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, event.count, event.count))
+                is BrowserEvent.Pasted -> {
+                    val r = event.result
+                    val message = if (r.failures.isEmpty()) {
+                        resources.getString(R.string.paste_done, r.done, r.skipped)
+                    } else {
+                        resources.getString(R.string.paste_failed, r.done, r.skipped, r.failures.size)
+                    }
+                    host.showSnackbar(message)
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowserContent(
     state: BrowserState,
-    onOpen: (FileEntry) -> Unit,
-    onUp: () -> Unit,
-    onSort: (SortOrder) -> Unit,
-    onToggleHidden: () -> Unit,
-    onRetry: () -> Unit,
+    actions: BrowserActions,
+    canPaste: Boolean = false,
+    snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = if (state.atRoot) stringResource(R.string.storage_root) else state.dir.name,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = state.dir.path,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.StartEllipsis,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    if (!state.atRoot) {
-                        IconButton(onClick = onUp) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.action_up),
-                            )
-                        }
-                    }
-                },
-                actions = { OptionsMenu(state, onSort, onToggleHidden) },
-            )
+        topBar = { BrowserTopBar(state, actions) },
+        snackbarHost = { SnackbarHost(snackbarHost) },
+        bottomBar = {
+            val clipboard = state.clipboard
+            when {
+                state.selecting -> SelectionBar(actions.onCut, actions.onCopy, actions.onDelete)
+                clipboard != null -> PasteBar(
+                    mode = clipboard.mode,
+                    count = clipboard.paths.size,
+                    canPaste = canPaste && state.progress == null,
+                    onPaste = actions.onPaste,
+                    onCancel = actions.onCancelPaste,
+                )
+            }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (val listing = state.listing) {
-                Listing.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                Listing.Empty -> Message(stringResource(R.string.empty_folder), null, onRetry)
-                Listing.NotADirectory ->
-                    Message(stringResource(R.string.error_not_folder), stringResource(R.string.action_retry), onRetry)
-                Listing.Unreadable ->
-                    Message(stringResource(R.string.error_unreadable), stringResource(R.string.action_retry), onRetry)
-                is Listing.Content -> FileList(listing.entries, onOpen)
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            state.progress?.let { ProgressBanner(it) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (val listing = state.listing) {
+                    Listing.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    Listing.Empty -> Message(stringResource(R.string.empty_folder), null, actions.onRetry)
+                    Listing.NotADirectory -> Message(
+                        stringResource(R.string.error_not_folder),
+                        stringResource(R.string.action_retry),
+                        actions.onRetry,
+                    )
+                    Listing.Unreadable -> Message(
+                        stringResource(R.string.error_unreadable),
+                        stringResource(R.string.action_retry),
+                        actions.onRetry,
+                    )
+                    is Listing.Content -> FileList(listing.entries, state.selection, actions)
+                }
             }
         }
     }
+    state.conflict?.let { ConflictDialog(it.name, actions.onResolveConflict) }
+    if (state.confirmDelete) {
+        DeleteDialog(state.selection.size, actions.onConfirmDelete, actions.onDismissDelete)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
+    if (state.selecting) {
+        TopAppBar(
+            title = {
+                Text(pluralStringResource(R.plurals.selected_count, state.selection.size, state.selection.size))
+            },
+            navigationIcon = {
+                IconButton(onClick = actions.onClearSelection) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_selection))
+                }
+            },
+            actions = {
+                TextButton(onClick = actions.onSelectAll) { Text(stringResource(R.string.action_select_all)) }
+            },
+        )
+        return
+    }
+    TopAppBar(
+        title = {
+            Column {
+                Text(
+                    text = if (state.atRoot) stringResource(R.string.storage_root) else state.dir.name,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = state.dir.path,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.StartEllipsis,
+                )
+            }
+        },
+        navigationIcon = {
+            if (!state.atRoot) {
+                IconButton(onClick = actions.onUp) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.action_up),
+                    )
+                }
+            }
+        },
+        actions = { OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onOpenTrash) },
+    )
 }
 
 @Composable
@@ -142,6 +278,7 @@ private fun OptionsMenu(
     state: BrowserState,
     onSort: (SortOrder) -> Unit,
     onToggleHidden: () -> Unit,
+    onOpenTrash: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     IconButton(onClick = { expanded = true }) {
@@ -170,6 +307,13 @@ private fun OptionsMenu(
                 expanded = false
             },
         )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.trash_title)) },
+            onClick = {
+                onOpenTrash()
+                expanded = false
+            },
+        )
     }
 }
 
@@ -178,86 +322,6 @@ private fun SortKey.label(): Int = when (this) {
     SortKey.Modified -> R.string.sort_modified
     SortKey.Size -> R.string.sort_size
     SortKey.Type -> R.string.sort_type
-}
-
-@Composable
-private fun FileList(entries: List<FileEntry>, onOpen: (FileEntry) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        items(entries, key = { it.path }) { entry -> FileRow(entry, onClick = { onOpen(entry) }) }
-    }
-}
-
-@Composable
-private fun FileRow(entry: FileEntry, onClick: () -> Unit) {
-    val style = LocalUiStyle.current
-    val context = LocalContext.current
-    val subtitle = if (entry.isDirectory) {
-        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.modifiedMillis))
-    } else {
-        Formatter.formatFileSize(context, entry.sizeBytes) + " · " +
-            DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.modifiedMillis))
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(style.rowHeight)
-            .clickable(onClick = onClick)
-            .padding(horizontal = style.rowHorizontalPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        TypeBadge(entry)
-        Column(Modifier.weight(1f)) {
-            Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                subtitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-/**
- * Type label with, for images, GIFs and videos, a thumbnail drawn over it: the label stays visible while the
- * thumbnail loads or if it fails. Decorative: the file name next to it says it all.
- */
-@Composable
-private fun TypeBadge(entry: FileEntry) {
-    val style = LocalUiStyle.current
-    Box(
-        modifier = Modifier
-            .size(style.badgeSize)
-            .clip(RoundedCornerShape(style.badgeCorner))
-            .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(entry.type.badge()),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-        if (entry.type == FileType.Image || entry.type == FileType.Gif || entry.type == FileType.Video) {
-            AsyncImage(
-                model = File(entry.path),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-private fun FileType.badge(): Int = when (this) {
-    FileType.Folder -> R.string.badge_folder
-    FileType.Image -> R.string.badge_image
-    FileType.Gif -> R.string.badge_gif
-    FileType.Video -> R.string.badge_video
-    FileType.Pdf -> R.string.badge_pdf
-    FileType.Apk -> R.string.badge_apk
-    FileType.Other -> R.string.badge_other
 }
 
 @Composable
@@ -288,19 +352,42 @@ private val previewState = BrowserState(
 @Preview(showBackground = true)
 @Composable
 private fun BrowserContentPreview() {
-    GalleryTheme(darkTheme = false) { BrowserContent(previewState, {}, {}, {}, {}, {}) }
+    GalleryTheme(darkTheme = false) { BrowserContent(previewState, BrowserActions()) }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF121212)
 @Composable
 private fun BrowserContentDarkPreview() {
-    GalleryTheme(darkTheme = true) { BrowserContent(previewState, {}, {}, {}, {}, {}) }
+    GalleryTheme(darkTheme = true) { BrowserContent(previewState, BrowserActions()) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BrowserSelectionPreview() {
+    GalleryTheme(darkTheme = false) {
+        BrowserContent(
+            previewState.copy(selection = setOf("/storage/emulated/0/photo.jpg", "/storage/emulated/0/app.apk")),
+            BrowserActions(),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BrowserPastePreview() {
+    GalleryTheme(darkTheme = false) {
+        BrowserContent(
+            previewState.copy(clipboard = com.sonson.gallery.data.files.Clipboard(listOf("/a", "/b"), ClipboardMode.Cut)),
+            BrowserActions(),
+            canPaste = true,
+        )
+    }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun BrowserEmptyPreview() {
     GalleryTheme(darkTheme = false) {
-        BrowserContent(previewState.copy(listing = Listing.Empty), {}, {}, {}, {}, {})
+        BrowserContent(previewState.copy(listing = Listing.Empty), BrowserActions())
     }
 }

@@ -12,9 +12,10 @@
 - Kotlin 2.4.21, AGP 9.4.1 (Gradle 9.6.0, JDK 21 installed), Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`.
 - Jetpack Compose (BOM 2026.09.00 = Compose UI 1.12.1; material3 version resolved by the BOM), Material 3 as theme base,
   `material-icons-core`, single `Activity`, Lifecycle 2.11.0, `ViewModel` + `StateFlow`, Navigation 3 (1.2.0, plain
-  list back stack), Coil 3.6.3 (compose, gif, video).
+  list back stack), Coil 3.6.3 (compose, gif, video), Media3 1.11.1 (`exoplayer`, `ui-compose`; `@UnstableApi` opt-in
+  limited to the video screen).
 - Not added yet (planned, versions checked 2026-10-24): DataStore 1.3.0 (settings); Room 2.8.5 from phase 2 only
-  (phase 1 has no database); Media3 1.11.1 (video); WorkManager 2.12.0; `PdfRenderer` is a platform API.
+  (phase 1 has no database); WorkManager 2.12.0; `PdfRenderer` is a platform API.
 - No network, no analytics, no DI framework (manual `AppContainer`).
 - **Library policy**: anything not listed needs approval. Before adding: latest stable version, maintenance, publisher,
   licence; prefer AndroidX / Kotlin / Google; no new Maven repository; say what was added and why; log it in

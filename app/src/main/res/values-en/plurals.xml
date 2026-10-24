@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="clipboard_move">
+        <item quantity="one">Move %d item</item>
+        <item quantity="other">Move %d items</item>
+    </plurals>
+    <plurals name="clipboard_copy">
+        <item quantity="one">Copy %d item</item>
+        <item quantity="other">Copy %d items</item>
+    </plurals>
+    <plurals name="deleted_to_trash">
+        <item quantity="one">%d item moved to the trash</item>
+        <item quantity="other">%d items moved to the trash</item>
+    </plurals>
+    <plurals name="delete_failed">
+        <item quantity="one">Could not delete %d item</item>
+        <item quantity="other">Could not delete %d items</item>
+    </plurals>
+    <plurals name="trash_restored">
+        <item quantity="one">%d item restored</item>
+        <item quantity="other">%d items restored</item>
+    </plurals>
+    <plurals name="trash_deleted_forever">
+        <item quantity="one">%d item deleted permanently</item>
+        <item quantity="other">%d items deleted permanently</item>
+    </plurals>
+    <plurals name="trash_retention_note">
+        <item quantity="one">Items are deleted permanently after %d day.</item>
+        <item quantity="other">Items are deleted permanently after %d days.</item>
+    </plurals>
+    <plurals name="trash_empty_confirm_title">
+        <item quantity="one">Empty the trash (%d item)?</item>
+        <item quantity="other">Empty the trash (%d items)?</item>
+    </plurals>
+    <plurals name="trash_delete_confirm_title">
+        <item quantity="one">Delete %d item permanently?</item>
+        <item quantity="other">Delete %d items permanently?</item>
+    </plurals>
+    <plurals name="delete_confirm_title">
+        <item quantity="one">Delete %d item?</item>
+        <item quantity="other">Delete %d items?</item>
+    </plurals>
+</resources>

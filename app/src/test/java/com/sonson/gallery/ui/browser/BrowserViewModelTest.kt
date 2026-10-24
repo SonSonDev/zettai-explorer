@@ -1,16 +1,26 @@
 package com.sonson.gallery.ui.browser
 
+import com.sonson.gallery.data.files.ClipboardMode
+import com.sonson.gallery.data.files.ConflictChoice
+import com.sonson.gallery.data.files.ConflictDecision
+import com.sonson.gallery.data.files.FileOperations
 import com.sonson.gallery.data.files.FileSource
+import com.sonson.gallery.data.files.TrashStore
 import com.sonson.gallery.domain.SortKey
 import com.sonson.gallery.domain.SortOrder
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -29,10 +39,23 @@ class BrowserViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = BrowserViewModel(FileSource(Dispatchers.Unconfined), tmp.root)
+    private fun viewModel(): BrowserViewModel {
+        val trash = TrashStore(File(tmp.root, ".trash"))
+        return BrowserViewModel(
+            source = FileSource(Dispatchers.Unconfined),
+            operations = FileOperations(Dispatchers.Unconfined, trash),
+            operationScope = CoroutineScope(Dispatchers.Unconfined),
+            root = tmp.root,
+        )
+    }
 
     private fun names(vm: BrowserViewModel) =
         (vm.state.value.listing as Listing.Content).entries.map { it.name }
+
+    private fun file(path: String, text: String = "x") =
+        File(tmp.root, path).apply { parentFile!!.mkdirs(); writeText(text) }
+
+    // --- listing and navigation ---
 
     @Test
     fun emptyFolderShowsEmptyState() {
@@ -41,11 +64,10 @@ class BrowserViewModelTest {
 
     @Test
     fun openingAFolderThenUpReturnsToRoot() {
-        val sub = File(tmp.root, "sub").apply { mkdir() }
-        File(sub, "inner.txt").writeText("x")
+        file("sub/inner.txt")
         val vm = viewModel()
 
-        vm.open(sub)
+        vm.open(File(tmp.root, "sub"))
         assertFalse(vm.state.value.atRoot)
         assertEquals(listOf("inner.txt"), names(vm))
 
@@ -61,8 +83,8 @@ class BrowserViewModelTest {
 
     @Test
     fun changingSortReordersTheListing() {
-        File(tmp.root, "a").writeText("1")
-        File(tmp.root, "b").writeText("12345")
+        file("a", "1")
+        file("b", "12345")
         val vm = viewModel()
         assertEquals(listOf("a", "b"), names(vm))
 
@@ -72,11 +94,167 @@ class BrowserViewModelTest {
 
     @Test
     fun hiddenToggleRevealsDotFiles() {
-        File(tmp.root, ".hidden").writeText("x")
+        file(".hidden")
         val vm = viewModel()
         assertEquals(Listing.Empty, vm.state.value.listing)
 
         vm.toggleHidden()
         assertEquals(listOf(".hidden"), names(vm))
+    }
+
+    // --- selection ---
+
+    @Test
+    fun toggleSelectionEntersAndLeavesSelectionMode() {
+        val photo = file("a.txt")
+        val vm = viewModel()
+
+        vm.toggleSelection(photo.path)
+        assertTrue(vm.state.value.selecting)
+        vm.toggleSelection(photo.path)
+        assertFalse(vm.state.value.selecting)
+    }
+
+    @Test
+    fun backLeavesSelectionModeBeforeLeavingTheFolder() {
+        file("sub/a.txt")
+        val vm = viewModel()
+        vm.open(File(tmp.root, "sub"))
+        vm.toggleSelection(File(tmp.root, "sub/a.txt").path)
+
+        assertTrue(vm.up())
+        assertFalse(vm.state.value.selecting)
+        assertFalse(vm.state.value.atRoot) // still in "sub"
+    }
+
+    @Test
+    fun selectAllSelectsEveryEntry() {
+        file("a"); file("b"); file("c")
+        val vm = viewModel()
+
+        vm.selectAll()
+
+        assertEquals(3, vm.state.value.selection.size)
+    }
+
+    // --- clipboard, paste ---
+
+    @Test
+    fun cutThenPasteMovesTheFileAndEmptiesTheClipboard() = runTest {
+        file("src/a.txt", "data")
+        File(tmp.root, "dst").mkdirs()
+        val vm = viewModel()
+        vm.open(File(tmp.root, "src"))
+        vm.toggleSelection(File(tmp.root, "src/a.txt").path)
+
+        vm.cut()
+        assertFalse(vm.state.value.selecting)
+        assertEquals(ClipboardMode.Cut, vm.state.value.clipboard?.mode)
+
+        vm.open(File(tmp.root, "dst"))
+        assertTrue(vm.canPaste())
+        vm.paste()
+        vm.events.first()
+
+        assertEquals("data", File(tmp.root, "dst/a.txt").readText())
+        assertFalse(File(tmp.root, "src/a.txt").exists())
+        assertNull(vm.state.value.clipboard)
+    }
+
+    @Test
+    fun copyKeepsTheClipboardForAnotherPaste() = runTest {
+        file("src/a.txt")
+        File(tmp.root, "dst").mkdirs()
+        val vm = viewModel()
+        vm.open(File(tmp.root, "src"))
+        vm.toggleSelection(File(tmp.root, "src/a.txt").path)
+        vm.copy()
+        vm.open(File(tmp.root, "dst"))
+
+        vm.paste()
+        vm.events.first()
+
+        assertNotNull(vm.state.value.clipboard)
+        assertTrue(File(tmp.root, "src/a.txt").exists())
+    }
+
+    @Test
+    fun movingIntoTheSameFolderCannotBePasted() {
+        file("src/a.txt")
+        val vm = viewModel()
+        vm.open(File(tmp.root, "src"))
+        vm.toggleSelection(File(tmp.root, "src/a.txt").path)
+        vm.cut()
+
+        assertFalse(vm.canPaste())
+    }
+
+    @Test
+    fun aClashWaitsForTheUsersAnswer() = runTest {
+        file("src/a.txt", "new")
+        file("dst/a.txt", "old")
+        val vm = viewModel()
+        vm.open(File(tmp.root, "src"))
+        vm.toggleSelection(File(tmp.root, "src/a.txt").path)
+        vm.copy()
+        vm.open(File(tmp.root, "dst"))
+
+        vm.paste()
+        assertEquals("a.txt", vm.state.value.conflict?.name)
+        assertEquals("old", File(tmp.root, "dst/a.txt").readText()) // nothing happened yet
+
+        vm.resolveConflict(ConflictDecision(ConflictChoice.KeepBoth))
+        vm.events.first()
+
+        assertNull(vm.state.value.conflict)
+        assertEquals("old", File(tmp.root, "dst/a.txt").readText())
+        assertEquals("new", File(tmp.root, "dst/a (1).txt").readText())
+    }
+
+    // --- delete, undo ---
+
+    @Test
+    fun deletingAFileGoesStraightToTheTrashAndCanBeUndone() = runTest {
+        val photo = file("a.txt", "data")
+        val vm = viewModel()
+        vm.toggleSelection(photo.path)
+
+        vm.requestDelete()
+        val event = vm.events.first() as BrowserEvent.Deleted
+
+        assertFalse(photo.exists())
+        assertFalse(vm.state.value.confirmDelete)
+
+        vm.undoDelete(event.items)
+        assertEquals("data", photo.readText())
+    }
+
+    @Test
+    fun deletingAFolderAsksForConfirmationFirst() = runTest {
+        val folder = File(tmp.root, "album").apply { mkdirs() }
+        file("album/one.txt")
+        val vm = viewModel()
+        vm.toggleSelection(folder.path)
+
+        vm.requestDelete()
+        assertTrue(vm.state.value.confirmDelete)
+        assertTrue(folder.exists())
+
+        vm.deleteSelection()
+        vm.events.first()
+        assertFalse(folder.exists())
+    }
+
+    @Test
+    fun dismissingTheDeleteConfirmationKeepsTheSelection() {
+        val folder = File(tmp.root, "album").apply { mkdirs() }
+        val vm = viewModel()
+        vm.toggleSelection(folder.path)
+        vm.requestDelete()
+
+        vm.dismissDelete()
+
+        assertFalse(vm.state.value.confirmDelete)
+        assertTrue(vm.state.value.selecting)
     }
 }

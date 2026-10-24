@@ -16,7 +16,42 @@
     <string name="sort_size">Taille</string>
     <string name="sort_type">Type</string>
 
+    <string name="video_play">Lecture</string>
+    <string name="video_pause">Pause</string>
+    <string name="error_video">Impossible de lire cette vidéo.</string>
+    <string name="pdf_position">Page %1$d / %2$d</string>
+    <string name="pdf_page_description">Page %1$d</string>
+    <string name="pdf_empty">Ce PDF ne contient aucune page.</string>
+    <string name="error_pdf">Impossible d\'ouvrir ce PDF (fichier endommagé ou protégé par mot de passe).</string>
     <string name="viewer_position">%1$d / %2$d</string>
+
+    <string name="action_cut">Couper</string>
+    <string name="action_copy">Copier</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_paste_here">Coller ici</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_undo">Annuler</string>
+    <string name="action_select_all">Tout</string>
+    <string name="action_clear_selection">Quitter la sélection</string>
+    <string name="paste_pick_other">Ouvrez un autre dossier pour coller</string>
+    <string name="progress_working">En cours… %1$d/%2$d</string>
+    <string name="paste_done">Terminé : %1$d · ignorés : %2$d</string>
+    <string name="paste_failed">Terminé : %1$d · ignorés : %2$d · échecs : %3$d</string>
+    <string name="conflict_title">« %1$s » existe déjà</string>
+    <string name="conflict_apply_all">Appliquer aux suivants</string>
+    <string name="conflict_replace">Remplacer (l\'ancien va dans la corbeille)</string>
+    <string name="conflict_keep_both">Garder les deux</string>
+    <string name="conflict_skip">Ignorer</string>
+    <string name="delete_confirm_body">Ils seront placés dans la corbeille et pourront être restaurés.</string>
+
+    <string name="trash_title">Corbeille</string>
+    <string name="trash_empty">La corbeille est vide.</string>
+    <string name="action_restore">Restaurer</string>
+    <string name="action_delete_forever">Supprimer définitivement</string>
+    <string name="action_empty_trash">Vider</string>
+    <string name="trash_restore_partial">%1$d restauré(s) · %2$d impossible(s) à restaurer</string>
+    <string name="trash_irreversible">Cette action est irréversible.</string>
+    <string name="trash_row_subtitle">%1$s · %2$s · supprimé le %3$s</string>
 
     <string name="empty_folder">Ce dossier est vide.</string>
     <string name="error_unreadable">Impossible de lire ce dossier.</string>

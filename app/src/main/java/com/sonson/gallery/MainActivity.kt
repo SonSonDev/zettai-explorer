@@ -11,6 +11,7 @@ import com.sonson.gallery.ui.AppRoot
 import com.sonson.gallery.ui.browser.BrowserViewModel
 import com.sonson.gallery.ui.permission.PermissionGate
 import com.sonson.gallery.ui.theme.GalleryTheme
+import com.sonson.gallery.ui.trash.TrashViewModel
 
 /** Single Activity: only hosts the theme and the screens (think of it as the `index.html` of the app). */
 class MainActivity : ComponentActivity() {
@@ -23,10 +24,22 @@ class MainActivity : ComponentActivity() {
                 PermissionGate {
                     val viewModel: BrowserViewModel = viewModel(
                         factory = viewModelFactory {
-                            initializer { BrowserViewModel(container.fileSource, container.storageRoot) }
+                            initializer {
+                                BrowserViewModel(
+                                    container.fileSource,
+                                    container.fileOperations,
+                                    container.appScope,
+                                    container.storageRoot,
+                                )
+                            }
                         },
                     )
-                    AppRoot(viewModel)
+                    val trashViewModel: TrashViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer { TrashViewModel(container.fileOperations, container.appScope) }
+                        },
+                    )
+                    AppRoot(viewModel, trashViewModel)
                 }
             }
         }
