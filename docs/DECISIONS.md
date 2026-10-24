@@ -2,6 +2,22 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Small-file paste profiled: the earlier "30 files per second" was wrong
+- Correction: the entry below says a paste of small files runs at about 30 files per second (17 minutes for 30,000). That
+  figure was an estimate from earlier runs made while the screen was also being polled, not a measurement. Measured
+  properly (release build, API 36 emulator, 1,501 empty files in one folder, timing each step inside the app, then the
+  instrumentation was removed): 1,501 files in about 21 s, so 70 to 90 files per second; 30,000 files would take
+  roughly 6 to 7 minutes on this emulator.
+- Where the time goes (about 11 ms per file): creating the ".part" file and opening the streams 5.0 ms, the length check
+  and the rename 3.8 ms, the start and end progress callbacks 1.1 ms (counter file 0.2 ms each, tracker, notification),
+  the delete of a stale ".part" 0.4 ms, the date 0.4 ms. About 80 % is file creation and rename on the emulated shared
+  storage (FUSE), which the app cannot avoid while it keeps its safety rule (write under a ".part" name, rename when
+  complete).
+- Decision: no optimisation. Writing the counter less often would save under 4 % and weaken the resume guarantee.
+  Copying several files in parallel could help on FUSE but adds ordering and progress complexity; revisit only if a
+  real paste on a real phone is too slow. Not measured: a real device, files with content, a cut on the same volume
+  (a single rename).
+
 ## 2026-10-24 — The type scan is fast enough; small-file pastes are slow
 - Measured (API 36 emulator, release build, warm file cache, polling the UI about once a second): 50,000 empty files
   in 500 folders (30,000 images, 10,000 videos, 5,000 PDF, 5,000 text). The Images shortcut showed its first rows after
