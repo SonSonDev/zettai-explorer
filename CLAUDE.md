@@ -6,7 +6,7 @@
   analogy when useful.
 - Talk to the developer in **French**. Code, identifiers, comments, docs and commit messages in **English**.
 - Target: Android phones + tablets, personal APK (not on Google Play). `minSdk` 34. Test device is also a daily phone: see *Safety*.
-- Tier: **T1** personal tool (see `docs/DECISIONS.md`).
+- Tier: **T1** personal tool (see `docs/archive/DECISIONS-2026.md`, entry "Tier T1, minSdk 34, phone + tablet").
 
 ## Stack (checked 2026-10-24 — re-check online before upgrading or adding anything)
 - Kotlin 2.4.21, AGP 9.4.1 (Gradle 9.8.2, JDK 21 installed), Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`.
