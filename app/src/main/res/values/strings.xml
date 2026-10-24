@@ -97,6 +97,12 @@
     <string name="favourite_missing">Introuvable</string>
     <string name="favourite_missing_message">Ce favori est introuvable (supprimé ou volume absent).</string>
     <string name="favourite_remove">Retirer</string>
+    <string name="action_tags">Étiquettes</string>
+    <string name="tags_title">Étiquettes</string>
+    <string name="tags_new_hint">Nouvelle étiquette</string>
+    <string name="tags_add">Ajouter</string>
+    <string name="tags_done">Terminé</string>
+    <string name="tags_none">Aucune étiquette pour l’instant. Tape un nom ci-dessous.</string>
     <string name="empty_type">Aucun fichier de ce type.</string>
 
     <string name="tree_expand">Déplier %1$s</string>

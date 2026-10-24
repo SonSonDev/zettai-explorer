@@ -2,6 +2,27 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Tags: framed and built
+- Decision (developer): tags classify and find without moving anything. An item (file or folder) has several tags, created by
+  typing a name or picked from the existing ones. They are found through the search field: `#voyage` keeps the items carrying
+  the tag (accents and case ignored), other words still match names. Tags show in the details line under each name (list
+  view only; the grid does not show them).
+- Decided by me, by analogy with favourites: a tag follows a rename or move made by the app (the same `onMoved` callback, now
+  calling the favourite and the tag stores); a tag on a missing file is kept and not listed; the edit gesture is a "#" button in
+  the selection bar opening a dialog (every tag with a check, a dash when only some selected items have it, a field to create).
+  A tag is one word (spaces become "-", a leading "#" is dropped, 40 characters) so that `#word` can always be typed.
+- Storage: Room schema 2, one table `item_tag(path, name)` (primary key both), added by an automatic migration 1 to 2. A tag
+  search reads the table (items under the folder being browsed, or every volume in a type view, that still exist), no walk.
+  The whole table is held in memory as `BrowserState.tags`: fine for a personal tool, to revisit if it reaches hundreds of
+  thousands of rows.
+- Migration test: `room3-testing` was tried and dropped: its JVM build does not match the Android runtime on the host classpath
+  (`NoSuchMethodError`), and forcing the JVM runtime broke the other database tests. The test builds a version 1 file from the
+  exported `1.json` with plain SQL, then lets Room open, migrate and validate it. Not run on a device: the emulator data was
+  reset on reboot, so no upgrade over a real version 1 install was done.
+- Fixed on the way: with the star and "#" buttons the selection bar overflowed on a 411 dp phone ("Delete" wrapped to two
+  lines). The frequent actions now scroll in their own area; Delete stays whole on the right.
+- Rejected: one tag per item (a virtual folder), a managed tag screen before use, a chip per tag (the row grows too fast).
+
 ## 2026-10-25 — Checkpoint after favourites
 - Found: every dependency is at its latest stable version (checked 2026-10-25 on Google Maven, Maven Central and
   services.gradle.org; Kotlin 2.5.0 exists only as a beta). Docs are in step except one SPEC sentence about the favourites

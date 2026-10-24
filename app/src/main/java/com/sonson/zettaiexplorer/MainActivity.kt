@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
                                     container.operationTracker,
                                     container.volumes,
                                     container.favourites,
+                                    container.tags,
                                     Dispatchers.IO,
                                 )
                             }

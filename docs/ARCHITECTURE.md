@@ -46,11 +46,15 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   (one `UPDATE OR REPLACE` re-points a path and everything below it, prefix test, no `LIKE`), `FavouriteStore` (paths
   newest first, `add`, `remove`, `moved`). Built in `AppContainer`; `FileOperations` gets `favourites::moved` as `onMoved`.
   `FileSource.entriesOf(paths)` builds the Favourites listing (a gone path becomes a `FileEntry.missing`).
+- `data/tags/` — `ItemTagEntity(path, name)`, `ItemTagDao`, `TagStore` (`tagsByPath` flow, `add` reusing an existing spelling,
+  `remove`, `moved`), in the same `AppDatabase` (version 2, automatic migration from 1; `AppDatabaseMigrationTest` opens a
+  hand-built version 1 file). `domain/TagName` (`cleanTagName`, `sameTag`), `domain/SearchQuery` (words and `#tags`),
+  `domain/TaggedItems.taggedPaths` (pure: which tagged paths a tag search lists).
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
   (`Success`, `NotADirectory`, `Unreadable`). Hidden = dot-prefixed.
 - `ui/browser/` — `BrowserViewModel` (`BrowserState`: folder, sort, `Listing` sealed, selection, clipboard, progress,
   pending conflict, delete confirmation, `RenamePrompt`; one-shot `BrowserEvent`s for snackbars). It starts operations on the
-  application scope so they outlive the screen. `FavouriteCoordinator` (the star button, and `BrowserState.favourites` kept in step with the database). `PasteCoordinator` (the "Paste here" flow split from the ViewModel: conflict questions, job start, outcome message and reload; shares the ViewModel's state and events). `BrowserScreen` (stateful, plus snackbars) + `BrowserContent`
+  application scope so they outlive the screen. `TagCoordinator` (tag dialog effects and `BrowserState.tags`), `RenameCoordinator` (the rename dialog flow), `ResultListings` (listings built from stored data: favourites and tag searches), `TagDialog`. `FavouriteCoordinator` (the star button, and `BrowserState.favourites` kept in step with the database). `PasteCoordinator` (the "Paste here" flow split from the ViewModel: conflict questions, job start, outcome message and reload; shares the ViewModel's state and events). `BrowserScreen` (stateful, plus snackbars) + `BrowserContent`
   (stateless, previewed, takes a `BrowserActions` bundle), `BrowserBars` (selection bar, paste bar, progress,
   conflict, delete and rename dialogs), `ExternalApps` (`shareFiles`: FileProvider URIs + system chooser; `openWithExternalApp`: ACTION_VIEW for APK and other types),
   `BrowserPreviews` (all `@Preview`s), `BrowserRows` (list, row, type badge/thumbnail/check), `BrowserGrid` (adaptive thumbnail grid, `FileCell`),

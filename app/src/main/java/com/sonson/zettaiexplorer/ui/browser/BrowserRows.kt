@@ -52,6 +52,7 @@ internal fun FileList(
     selection: Set<String>,
     actions: BrowserActions,
     showFolder: Boolean = false,
+    tags: Map<String, List<String>> = emptyMap(),
 ) {
     val selecting = selection.isNotEmpty()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -60,6 +61,7 @@ internal fun FileList(
                 entry = entry,
                 selected = entry.path in selection,
                 showFolder = showFolder,
+                tags = tags[entry.path].orEmpty(),
                 // In selection mode a tap toggles; otherwise it opens. A long press always starts or extends a selection.
                 onClick = { if (selecting) actions.onToggleSelect(entry.path) else actions.onOpen(entry) },
                 onLongClick = { actions.onToggleSelect(entry.path) },
@@ -73,6 +75,7 @@ private fun FileRow(
     entry: FileEntry,
     selected: Boolean,
     showFolder: Boolean,
+    tags: List<String>,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -81,7 +84,8 @@ private fun FileRow(
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.modifiedMillis))
     val details = if (entry.missing) stringResource(R.string.favourite_missing) else if (entry.isDirectory) date else Formatter.formatFileSize(context, entry.sizeBytes) + " · " + date
     // In a type view the files come from many folders: say which one.
-    val subtitle = if (showFolder) details + " · " + File(entry.path).parentFile?.name.orEmpty() else details
+    val withFolder = if (showFolder) details + " · " + File(entry.path).parentFile?.name.orEmpty() else details
+    val subtitle = if (tags.isEmpty()) withFolder else withFolder + " · " + tags.joinToString(" ") { "#$it" }
     Row(
         modifier = Modifier
             .fillMaxWidth()

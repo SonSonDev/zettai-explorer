@@ -161,7 +161,7 @@ volume, results with real thumbnails)
 - Not doing: searching file contents, wildcards or regular expressions, history or saved searches, a background index,
   searching other volumes from a folder.
 ### F6b — Favourites, tags, sort rules
-Status: `in progress` (favourites: done; tags and sort rules: planned, each needs its own framing)
+Status: `in progress` (favourites and tags: done; sort rules: planned, needs its own framing)
 - Favourites (`done`): files and folders. A star button in the selection bar (filled when everything selected is starred)
   stars the selection, or removes the stars when all of it is starred. A "Favourites" chip with the type shortcuts (a row in
   the tablet's left pane) lists them, from every volume; search, the active sort and the list/grid
@@ -173,6 +173,18 @@ Status: `in progress` (favourites: done; tags and sort rules: planned, each need
   in the app keeping its star. Not checked: a card volume, the tablet row, dark mode, a large font, a cut across volumes
   through the UI (the callback is unit-tested), a process kill between a move and the update of its star (the star would
   then show as not found), no star mark on the rows themselves.
+- Tags (`done`): a "#" button in the selection bar opens a dialog listing every tag in use, checked when all selected items
+  carry it, dashed when only some do; a tap adds or removes it on the whole selection; a field creates a new tag. A tag is a
+  single word (spaces become "-", a leading "#" is dropped, at most 40 characters); "Été" and "ete" are the same tag and keep
+  the first spelling. Closing the dialog leaves selection mode. Tags appear after the details in list rows ("#voyage"). In the
+  search field a word starting with "#" is a tag: `#voyage` lists the items under the current folder (or in a type view, of
+  that type, on every volume) carrying it, from the database and not by walking folders, so it is instant; several tags must
+  all be present; plain words still match the name. A tag follows a rename or move made by the app (a folder takes the tags
+  below it along); a tag on a missing file is kept and not listed. In the Favourites view the same query narrows the stars.
+  Checked on an API 36 emulator (release build): tagging two files, tags in the rows, `#voyage` search from the root, tags
+  kept after a force stop, the selection bar on a 411 dp phone. Not checked: a rename of a tagged file through the UI (unit-tested),
+  the dash state, a card volume, tablet, dark mode, large font, the upgrade of a real version 1 install, a process kill between
+  a move and the update of its tags.
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)

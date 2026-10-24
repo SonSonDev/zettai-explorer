@@ -12,16 +12,14 @@ import com.sonson.zettaiexplorer.data.files.ListResult
 import com.sonson.zettaiexplorer.data.files.OperationStatus
 import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteRunner
-import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.data.files.VolumeSource
-import com.sonson.zettaiexplorer.domain.NameProblem
+import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import com.sonson.zettaiexplorer.domain.canPasteInto
-import com.sonson.zettaiexplorer.domain.checkName
 import com.sonson.zettaiexplorer.domain.pathToExpand
 import com.sonson.zettaiexplorer.domain.sortedWith
 import com.sonson.zettaiexplorer.domain.volumeOf
@@ -58,6 +56,7 @@ class BrowserViewModel(
     private val tracker: OperationTracker,
     private val volumes: VolumeSource,
     private val favourites: FavouriteStore,
+    private val tags: TagStore,
     private val io: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -78,6 +77,10 @@ class BrowserViewModel(
     private val pasteFlow = PasteCoordinator(_state, _events, operations, runner, tracker, viewModelScope, { canPaste(it) }, { load() })
 
     private val stars = FavouriteCoordinator(_state, favourites, viewModelScope, operationScope) { load() }
+
+    private val tagFlow = TagCoordinator(_state, tags, viewModelScope, operationScope) { load() }
+    private val listings = ResultListings(source)
+    private val renaming = RenameCoordinator(_state, _events, operations, operationScope) { load() }
 
     private var loadJob: Job? = null
     private var treeJob: Job? = null
@@ -164,6 +167,16 @@ class BrowserViewModel(
     }
 
     fun removeFavourite(path: String) = stars.remove(path)
+
+    // --- tags ---
+
+    fun openTagDialog() = tagFlow.openDialog()
+
+    fun closeTagDialog() = tagFlow.closeDialog()
+
+    fun toggleTag(name: String) = tagFlow.toggle(name)
+
+    fun createTag(typed: String) = tagFlow.create(typed)
 
     // --- search ---
 
@@ -301,41 +314,13 @@ class BrowserViewModel(
 
     // --- rename (one file at a time) ---
 
-    fun requestRename() {
-        val path = _state.value.selection.singleOrNull() ?: return
-        val name = File(path).name
-        _state.update { it.copy(rename = RenamePrompt(path, name, name)) }
-    }
+    fun requestRename() = renaming.request()
 
-    fun setRenameText(text: String) = _state.update { state ->
-        val prompt = state.rename ?: return@update state
-        val problem = checkName(text.trim(), prompt.originalName)
-        // "Unchanged" needs no message: the confirm button is simply disabled.
-        state.copy(rename = prompt.copy(name = text, problem = problem.takeUnless { it == NameProblem.Unchanged }))
-    }
+    fun setRenameText(text: String) = renaming.setText(text)
 
-    fun dismissRename() = _state.update { it.copy(rename = null) }
+    fun dismissRename() = renaming.dismiss()
 
-    fun confirmRename() {
-        val prompt = _state.value.rename ?: return
-        val newName = prompt.name.trim()
-        if (checkName(newName, prompt.originalName) != null) return
-        operationScope.launch {
-            when (val result = operations.rename(prompt.path, newName)) {
-                is RenameResult.Renamed -> {
-                    _state.update { it.copy(rename = null, selection = emptySet()) }
-                    load()
-                }
-                is RenameResult.Invalid ->
-                    _state.update { state -> state.copy(rename = state.rename?.copy(problem = result.problem)) }
-                RenameResult.SourceMissing, RenameResult.Failed -> {
-                    _state.update { it.copy(rename = null) }
-                    _events.send(BrowserEvent.RenameFailed)
-                    load()
-                }
-            }
-        }
-    }
+    fun confirmRename() = renaming.confirm()
 
     private fun load() {
         refreshTree()
@@ -344,10 +329,11 @@ class BrowserViewModel(
         _state.update { it.copy(listing = Listing.Loading, scanning = false) }
         loadJob = viewModelScope.launch {
             if (request.favouritesView) {
-                // The stars are the listing: hidden files are shown (they were starred on purpose), a search narrows them.
-                val query = SearchQuery.of(request.query).takeIf { request.searchActive }
-                val entries = source.entriesOf(request.favourites.toList()).filter { query == null || query.matches(it.name) }
-                publish(if (entries.isEmpty()) Listing.Empty else Listing.Content(entries.sortedWith(request.sort)), scanning = false)
+                publish(listings.favourites(request), scanning = false)
+                return@launch
+            }
+            if (request.searchActive && SearchQuery.of(request.query).hasTags) {
+                publish(listings.tagged(request), scanning = false)
                 return@launch
             }
             val filter = request.typeFilter

@@ -97,6 +97,12 @@
     <string name="favourite_missing">Not found</string>
     <string name="favourite_missing_message">This favourite cannot be found (deleted, or its volume is missing).</string>
     <string name="favourite_remove">Remove</string>
+    <string name="action_tags">Tags</string>
+    <string name="tags_title">Tags</string>
+    <string name="tags_new_hint">New tag</string>
+    <string name="tags_add">Add</string>
+    <string name="tags_done">Done</string>
+    <string name="tags_none">No tags yet. Type a name below.</string>
     <string name="empty_type">No file of this type.</string>
 
     <string name="tree_expand">Expand %1$s</string>

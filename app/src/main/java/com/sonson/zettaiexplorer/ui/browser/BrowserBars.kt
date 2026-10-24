@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,6 +41,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
@@ -61,12 +65,14 @@ fun SelectionBar(
     canShare: Boolean,
     starred: Boolean,
     onFavourite: () -> Unit,
+    onTags: () -> Unit,
     onCut: () -> Unit,
     onCopy: () -> Unit,
     onRename: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val tagsLabel = stringResource(R.string.action_tags)
     Surface(tonalElevation = 3.dp) {
         Row(
             modifier = Modifier
@@ -75,31 +81,42 @@ fun SelectionBar(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onCut, modifier = Modifier.heightIn(min = BarButtonHeight)) {
-                Text(stringResource(R.string.action_cut))
+            // The frequent actions scroll when the screen is narrow or the font large; Delete stays put, whole, on the right.
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onCut, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+                    Text(stringResource(R.string.action_cut))
+                }
+                TextButton(onClick = onCopy, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+                    Text(stringResource(R.string.action_copy))
+                }
+                TextButton(onClick = onRename, enabled = canRename, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+                    Text(stringResource(R.string.action_rename))
+                }
+                TextButton(onClick = onShare, enabled = canShare, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+                    Text(stringResource(R.string.action_share))
+                }
+                IconButton(onClick = onFavourite) {
+                    Icon(
+                        Icons.Default.Star,
+                        contentDescription = stringResource(R.string.action_favourite),
+                        tint = if (starred) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onTags) {
+                    // No tag glyph in the core icon set: a "#" says it, like the search syntax.
+                    Text(
+                        "#",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { contentDescription = tagsLabel },
+                    )
+                }
             }
-            TextButton(onClick = onCopy, modifier = Modifier.heightIn(min = BarButtonHeight)) {
-                Text(stringResource(R.string.action_copy))
-            }
-            TextButton(onClick = onRename, enabled = canRename, modifier = Modifier.heightIn(min = BarButtonHeight)) {
-                Text(stringResource(R.string.action_rename))
-            }
-            TextButton(onClick = onShare, enabled = canShare, modifier = Modifier.heightIn(min = BarButtonHeight)) {
-                Text(stringResource(R.string.action_share))
-            }
-            IconButton(onClick = onFavourite) {
-                Icon(
-                    Icons.Default.Star,
-                    contentDescription = stringResource(R.string.action_favourite),
-                    tint = if (starred) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.weight(1f))
             TextButton(
                 onClick = onDelete,
                 modifier = Modifier.heightIn(min = BarButtonHeight),
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(R.string.action_delete)) }
+            ) { Text(stringResource(R.string.action_delete), maxLines = 1) }
         }
     }
 }

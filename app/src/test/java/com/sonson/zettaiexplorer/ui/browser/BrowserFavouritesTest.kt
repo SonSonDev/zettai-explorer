@@ -10,6 +10,8 @@ import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteExecutor
 import com.sonson.zettaiexplorer.data.files.PasteJobStore
 import com.sonson.zettaiexplorer.data.files.VolumeTrash
+import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
+import com.sonson.zettaiexplorer.data.tags.TagStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,6 +59,7 @@ class BrowserFavouritesTest {
             tracker = tracker,
             volumes = FakeVolumes(tmp.root),
             favourites = favourites,
+            tags = TagStore(FakeItemTagDao()),
             io = Dispatchers.Unconfined,
         )
     }

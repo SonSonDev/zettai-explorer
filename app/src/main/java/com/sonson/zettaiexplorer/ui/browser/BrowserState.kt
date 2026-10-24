@@ -45,6 +45,10 @@ data class BrowserState(
     val favouritesView: Boolean = false,
     /** Every starred path, kept up to date from the database. */
     val favourites: Set<String> = emptySet(),
+    /** The tags of every tagged path, kept up to date from the database. */
+    val tags: Map<String, List<String>> = emptyMap(),
+    /** The tag dialog is open for the selection. */
+    val tagging: Boolean = false,
     /** A type scan is still walking the folders; the listing grows meanwhile. */
     val scanning: Boolean = false,
     /** The search field is open in the top bar; [query] is what it holds. */
@@ -68,6 +72,12 @@ data class BrowserState(
 
     /** Back leaves this view instead of going to a parent folder. */
     val inTypeView: Boolean get() = typeFilter != null
+
+    /** The listing comes from stored data (favourites, or a search naming tags) and must be rebuilt when that data changes. */
+    val showsStoredResults: Boolean get() = favouritesView || (searchActive && SearchQuery.of(query).hasTags)
+
+    /** Every tag in use, sorted ignoring case. */
+    val allTags: List<String> get() = tags.values.flatten().distinct().sortedBy { it.lowercase() }
 
     /** The selection is entirely starred: the star button then removes the stars instead of adding them. */
     val selectionStarred: Boolean get() = selection.isNotEmpty() && selection.all { it in favourites }

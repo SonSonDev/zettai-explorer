@@ -3,6 +3,8 @@ package com.sonson.zettaiexplorer.ui.browser
 import com.sonson.zettaiexplorer.data.favourites.FakeFavouriteDao
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.FakeVolumes
+import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
+import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.InProcessPasteRunner
@@ -58,6 +60,7 @@ class BrowserSearchTest {
             tracker = tracker,
             volumes = volumes,
             favourites = FavouriteStore(FakeFavouriteDao()),
+            tags = TagStore(FakeItemTagDao()),
             io = Dispatchers.Unconfined,
         )
     }

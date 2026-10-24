@@ -12,6 +12,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import coil3.video.VideoFrameDecoder
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
+import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.OperationTracker
@@ -48,8 +49,12 @@ class AppContainer(context: Context) {
         .setDriver(BundledSQLiteDriver())
         .build()
     val favourites = FavouriteStore(database.favourites())
+    val tags = TagStore(database.tags())
 
-    val fileOperations = FileOperations(Dispatchers.IO, trash, onMoved = favourites::moved)
+    val fileOperations = FileOperations(Dispatchers.IO, trash, onMoved = { from, to ->
+        favourites.moved(from, to)
+        tags.moved(from, to)
+    })
 
     // Background copy/move: the job is stored in the app's private files, run by WorkManager, reported through the tracker.
     val operationTracker = OperationTracker()

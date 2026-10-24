@@ -65,6 +65,10 @@ data class BrowserActions(
     val onOpenType: (TypeFilter) -> Unit = {},
     val onOpenFavourites: () -> Unit = {},
     val onFavourite: () -> Unit = {},
+    val onTags: () -> Unit = {},
+    val onToggleTag: (String) -> Unit = {},
+    val onCreateTag: (String) -> Unit = {},
+    val onCloseTags: () -> Unit = {},
     val onToggleTree: (String) -> Unit = {},
     val onOpenSearch: () -> Unit = {},
     val onQueryChange: (String) -> Unit = {},
@@ -138,6 +142,10 @@ fun BrowserScreen(
             onOpenType = viewModel::openType,
             onOpenFavourites = viewModel::openFavourites,
             onFavourite = viewModel::toggleFavourite,
+            onTags = viewModel::openTagDialog,
+            onToggleTag = viewModel::toggleTag,
+            onCreateTag = viewModel::createTag,
+            onCloseTags = viewModel::closeTagDialog,
             onToggleTree = viewModel::toggleTreeNode,
             onOpenSearch = viewModel::openSearch,
             onQueryChange = viewModel::setQuery,
@@ -246,6 +254,7 @@ fun BrowserContent(
                     canShare = selectedFiles(state).let { it.isNotEmpty() && it.size == state.selection.size },
                     starred = state.selectionStarred,
                     onFavourite = actions.onFavourite,
+                    onTags = actions.onTags,
                     onCut = actions.onCut,
                     onCopy = actions.onCopy,
                     onRename = actions.onRename,
@@ -303,7 +312,7 @@ fun BrowserContent(
                             actions.onRetry,
                         )
                         is Listing.Content -> when (state.viewMode) {
-                            ViewMode.List -> FileList(listing.entries, state.selection, actions, showFolder = state.inResults)
+                            ViewMode.List -> FileList(listing.entries, state.selection, actions, showFolder = state.inResults, tags = state.tags)
                             ViewMode.Grid -> FileGrid(listing.entries, state.selection, actions)
                         }
                     }
@@ -311,6 +320,7 @@ fun BrowserContent(
             }
         }
     }
+    if (state.tagging) TagDialog(state, actions.onToggleTag, actions.onCreateTag, actions.onCloseTags)
     state.conflict?.let { ConflictDialog(it.name, actions.onResolveConflict) }
     state.rename?.let { RenameDialog(it, actions.onRenameText, actions.onConfirmRename, actions.onDismissRename) }
     if (state.confirmDelete) {
