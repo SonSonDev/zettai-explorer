@@ -28,7 +28,7 @@ class FileOperationsTest {
     }
 
     private fun file(path: String, text: String = "x") =
-        File(root, path).apply { parentFile.mkdirs(); writeText(text) }
+        File(root, path).apply { parentFile!!.mkdirs(); writeText(text) }
 
     private fun dir(path: String) = File(root, path).apply { mkdirs() }
 
@@ -335,5 +335,52 @@ class FileOperationsTest {
         ops.paste(Clipboard(listOf(source.path), ClipboardMode.Copy), dest)
 
         assertEquals(listOf("one (1).txt", "one.txt"), dest.list()!!.sorted())
+    }
+
+    // --- cross-volume move (the same-volume rename fails, so the copy fallback runs) ---
+
+    private fun crossVolumeOps() = FileOperations(Dispatchers.Unconfined, TrashStore(trashDir), renameFile = { _, _ -> false })
+
+    @Test
+    fun aCrossVolumeMoveCopiesVerifiesAndRemovesTheSource() = runTest {
+        val source = file("a/photo.jpg", "data")
+        val dest = dir("b")
+
+        val result = crossVolumeOps().paste(Clipboard(listOf(source.path), ClipboardMode.Cut), dest)
+
+        assertEquals(1, result.done)
+        assertTrue(result.failures.isEmpty())
+        assertEquals("data", File(dest, "photo.jpg").readText())
+        assertFalse(source.exists())
+    }
+
+    @Test
+    fun aCrossVolumeMoveOfAFolderKeepsEverything() = runTest {
+        file("album/one.txt", "1")
+        file("album/sub/two.txt", "22")
+        val dest = dir("out")
+
+        val result = crossVolumeOps().paste(Clipboard(listOf(File(root, "album").path), ClipboardMode.Cut), dest)
+
+        assertEquals(1, result.done)
+        assertEquals("22", File(dest, "album/sub/two.txt").readText())
+        assertFalse(File(root, "album").exists())
+    }
+
+    @Test
+    fun aCrossVolumeMoveWithReplaceSendsTheOldFileToTheTrashAndMovesTheNewOne() = runTest {
+        val source = file("a/photo.jpg", "new")
+        val dest = dir("b")
+        file("b/photo.jpg", "old")
+
+        val result = crossVolumeOps().paste(
+            Clipboard(listOf(source.path), ClipboardMode.Cut),
+            dest,
+            mapOf("photo.jpg" to ConflictChoice.Replace),
+        )
+
+        assertEquals("new", File(dest, "photo.jpg").readText())
+        assertFalse(source.exists())
+        assertEquals("old", File(trashDir, "${result.trashed.single().id}/photo.jpg").readText())
     }
 }

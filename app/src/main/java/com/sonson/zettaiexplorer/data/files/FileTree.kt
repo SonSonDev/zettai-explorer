@@ -76,11 +76,16 @@ private fun copyFile(source: File, target: File, isCancelled: () -> Boolean): Bo
 /**
  * Moves [source] to a path that must not exist yet. Same-volume moves are an atomic rename. Across volumes the data
  * is copied, verified (same size and file count), and only then is the source deleted: a failure at any point leaves
- * the source intact.
+ * the source intact. [rename] is the same-volume attempt; tests pass one that fails to exercise the cross-volume path.
  */
-internal fun moveTree(source: File, target: File, isCancelled: () -> Boolean = { false }): MoveOutcome {
+internal fun moveTree(
+    source: File,
+    target: File,
+    isCancelled: () -> Boolean = { false },
+    rename: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
+): MoveOutcome {
     target.parentFile?.mkdirs()
-    if (source.renameTo(target)) return MoveOutcome.Moved
+    if (rename(source, target)) return MoveOutcome.Moved
     val expected = source.treeStats()
     if (!copyTree(source, target, isCancelled)) return MoveOutcome.CopyFailed
     if (target.treeStats() != expected) {

@@ -82,7 +82,9 @@ the UI, an SD/USB volume, long names, tablet)
 - A killed process resumes the paste at the first unfinished item (progress is stored in the app's private files).
 - Checked on an API 36 emulator (release build): selection, cut, paste with a clash + Keep both (files, content and
   date correct on disk), delete + Undo. Not checked: copy of folders through the UI (unit-tested), Replace and
-  Skip through the UI (unit-tested), cross-volume moves (the fallback path has no test), very large files,
+  Skip through the UI (unit-tested), cross-volume moves on a real second volume (the copy, verify, delete fallback is unit-tested by forcing the rename to
+  fail: a file, a folder tree, a cancelled copy, a source that cannot be deleted; the unreadable-source case is skipped
+  on Windows), very large files,
   a process kill mid-operation, tablet.
 ## F3 — Internal trash
 Status: `done` (checked on an API 36 emulator, release build; not checked: "Empty" through the UI (unit-tested),

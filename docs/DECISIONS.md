@@ -2,6 +2,17 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Test seam for the cross-volume move
+- Decision: `moveTree` and `FileOperations` take the same-volume rename as a parameter (default `File.renameTo`), so
+  unit tests force it to fail and exercise copy, verify, delete without a second volume.
+- Why: this was the main untested data-safety path from the checkpoint. A real SD/USB test on an emulator is still to
+  do; the unit tests cover the logic, not the file system differences of a real card.
+- Cost: one constructor parameter that exists for tests. The "unreadable source" test is skipped on Windows (read
+  permission is ignored there); the "source cannot be deleted" test uses an open file handle, so it runs on Windows
+  and is skipped where an open file can be deleted.
+- Alternatives rejected: a fake file-system layer (a large abstraction for one operation); testing only on an
+  emulator (not repeatable).
+
 ## 2026-10-24 — Release smoke test and resume fix
 - Done from the checkpoint backlog: the release variant (R8) was installed on an emulator and run through paste,
   cancel, rename, share, open with, the APK installer prompt, the image viewer, a damaged PDF and the Images

@@ -51,6 +51,8 @@ sealed interface RenameResult {
 class FileOperations(
     private val io: CoroutineDispatcher,
     private val trash: TrashStore,
+    /** Same-volume move attempt; tests replace it with one that fails, which forces the cross-volume path. */
+    private val renameFile: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
 ) {
     /**
      * Names in [clipboard] that would clash with something already in [destination], in clipboard order. Copying into
@@ -151,7 +153,7 @@ class FileOperations(
 
             when (clipboard.mode) {
                 ClipboardMode.Copy -> if (copyTree(source, target, isCancelled)) done++ else copyDidFail()
-                ClipboardMode.Cut -> when (moveTree(source, target, isCancelled)) {
+                ClipboardMode.Cut -> when (moveTree(source, target, isCancelled, renameFile)) {
                     MoveOutcome.Moved -> done++
                     MoveOutcome.CopyFailed -> copyDidFail()
                     MoveOutcome.CopiedButSourceKept -> {

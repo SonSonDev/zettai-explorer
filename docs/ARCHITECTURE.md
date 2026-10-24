@@ -24,7 +24,8 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
 - `data/files/FileOperations` — the only code that mutates user files: `paste(Clipboard, destination, askConflict)`,
   `delete`, `restore`, `rename(path, newName)` (same folder, never overwrites, returns `RenameResult`). Rules: never lose data, never overwrite silently, never leave a truncated file under its final
   name. `FileTree` (internal) holds `copyTree` (via ".part" files), `moveTree` (rename, else copy + verify + delete)
-  and size/count verification. `TrashStore` keeps trashed items under `<root>/.trash/<id>/` with `origin.txt`
+  and size/count verification; `moveTree` and `FileOperations` take an injectable same-volume rename so tests can force
+  the cross-volume path. `TrashStore` keeps trashed items under `<root>/.trash/<id>/` with `origin.txt`
   (id = trash time in ms + counter) and offers `list`, `restore`, `deleteForever` (refuses ids leaving the trash
   folder), `empty` and `purgeOlderThan` (also removes interrupted-trash leftovers). `domain/TrashPolicy` holds the
   30-day retention and `trashCutoff`.
