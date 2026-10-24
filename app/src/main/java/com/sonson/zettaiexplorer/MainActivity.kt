@@ -30,6 +30,8 @@ class MainActivity : ComponentActivity() {
                                     container.fileOperations,
                                     container.appScope,
                                     container.storageRoot,
+                                    container.pasteRunner,
+                                    container.operationTracker,
                                 )
                             }
                         },

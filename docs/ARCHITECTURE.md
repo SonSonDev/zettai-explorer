@@ -47,7 +47,19 @@ Status: first slice implemented (explorer); other parts planned.
 - `ui/theme/` — `ZettaiExplorerTheme`, `UiStyle` (row height, padding, badge size/corner) + `LocalUiStyle`, `SoberStyle`.
 - `AppContainer` also owns `appScope` (SupervisorJob + Default) and `FileOperations` with `TrashStore(<root>/.trash)`.
 - `ZettaiExplorerApp.onCreate` purges the expired trash on `appScope`.
-- Planned, not yet created: `work/` (WorkManager, notification), `ui/settings`, `data/settings`.
+- Background paste: `data/files/PasteJob` (+ `PasteJobStore`: `<id>.job` written once, `<id>.done` counter, in
+  `filesDir/jobs`), `PasteRunner` (interface), `PasteExecutor` (runs a job, updates the store and the tracker, reports
+  `PasteOutcome`, cleans up on cancel), `OperationTracker` (app-wide `StateFlow<OperationStatus>` + outcomes channel).
+  `work/` holds `WorkPasteRunner` (stores the job, enqueues unique work "paste"), `PasteWorker` (CoroutineWorker, glue
+  around the executor, foreground) and `OperationNotifier` (progress and result notifications, Cancel action). The
+  manifest declares the foreground service type `dataSync` for WorkManager's `SystemForegroundService`.
+- Planned, not yet created: `ui/settings`, `data/settings`.
+
+## Paste flow
+"Paste here" → `BrowserViewModel.paste` → `FileOperations.findConflicts` → conflict dialogs (answers collected as a
+name → choice map) → `PasteRunner.start(PasteJob)` → WorkManager → `PasteWorker` → `PasteExecutor` →
+`FileOperations.paste(decisions)`; progress and outcome flow back through `OperationTracker` to the ViewModel
+(banner, snackbar, reload). `AppContainer` is built in `ZettaiExplorerApp.onCreate` (it needs the context).
 
 ## Data flow
 disk → `FileSource` → `BrowserViewModel` (`StateFlow<BrowserState>`) → `BrowserScreen` → events (open, up, sort,

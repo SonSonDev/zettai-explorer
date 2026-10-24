@@ -5,6 +5,10 @@ import com.sonson.zettaiexplorer.data.files.ConflictChoice
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
+import com.sonson.zettaiexplorer.data.files.InProcessPasteRunner
+import com.sonson.zettaiexplorer.data.files.OperationTracker
+import com.sonson.zettaiexplorer.data.files.PasteExecutor
+import com.sonson.zettaiexplorer.data.files.PasteJobStore
 import com.sonson.zettaiexplorer.data.files.TrashStore
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SortKey
@@ -34,6 +38,9 @@ class BrowserViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
+    // Outside tmp.root, which is the browsed storage root.
+    private val jobsDir by lazy { java.nio.file.Files.createTempDirectory("jobs").toFile() }
+
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -42,11 +49,16 @@ class BrowserViewModelTest {
 
     private fun viewModel(): BrowserViewModel {
         val trash = TrashStore(File(tmp.root, ".trash"))
+        val operations = FileOperations(Dispatchers.Unconfined, trash)
+        val tracker = OperationTracker()
+        val store = PasteJobStore(File(jobsDir, "jobs"))
         return BrowserViewModel(
             source = FileSource(Dispatchers.Unconfined),
-            operations = FileOperations(Dispatchers.Unconfined, trash),
+            operations = operations,
             operationScope = CoroutineScope(Dispatchers.Unconfined),
             root = tmp.root,
+            runner = InProcessPasteRunner(PasteExecutor(operations, store, tracker), store, tracker),
+            tracker = tracker,
         )
     }
 
@@ -210,6 +222,44 @@ class BrowserViewModelTest {
         assertNull(vm.state.value.conflict)
         assertEquals("old", File(tmp.root, "dst/a.txt").readText())
         assertEquals("new", File(tmp.root, "dst/a (1).txt").readText())
+    }
+
+    @Test
+    fun applyToAllAnswersOnlyOnceForSeveralClashes() = runTest {
+        file("src/a.txt", "n1")
+        file("src/b.txt", "n2")
+        file("dst/a.txt", "o1")
+        file("dst/b.txt", "o2")
+        val vm = viewModel()
+        vm.open(File(tmp.root, "src"))
+        vm.selectAll()
+        vm.copy()
+        vm.open(File(tmp.root, "dst"))
+
+        vm.paste()
+        assertEquals("a.txt", vm.state.value.conflict?.name)
+        vm.resolveConflict(ConflictDecision(ConflictChoice.Replace, applyToAll = true))
+        vm.events.first()
+
+        assertNull(vm.state.value.conflict)
+        assertEquals("n1", File(tmp.root, "dst/a.txt").readText())
+        assertEquals("n2", File(tmp.root, "dst/b.txt").readText())
+    }
+
+    @Test
+    fun noClashStartsWithoutAskingAnything() = runTest {
+        file("src/a.txt", "data")
+        File(tmp.root, "dst").mkdirs()
+        val vm = viewModel()
+        vm.open(File(tmp.root, "src"))
+        vm.toggleSelection(File(tmp.root, "src/a.txt").path)
+        vm.copy()
+        vm.open(File(tmp.root, "dst"))
+
+        vm.paste()
+
+        assertNull(vm.state.value.conflict)
+        assertEquals("data", File(tmp.root, "dst/a.txt").readText())
     }
 
     // --- delete, undo ---

@@ -77,4 +77,11 @@
     <string name="share_chooser_title">Partager avec</string>
     <string name="share_failed">Aucune application ne peut recevoir ces fichiers.</string>
     <string name="open_failed">Aucune application ne peut ouvrir ce fichier.</string>
+
+    <string name="notif_channel_name">Copie et déplacement</string>
+    <string name="notif_title_copy">Copie en cours</string>
+    <string name="notif_title_move">Déplacement en cours</string>
+    <string name="notif_done_title">Opération terminée</string>
+    <string name="notif_progress">%1$d / %2$d · %3$s</string>
+    <string name="paste_cancelled">Annulé : %1$d sur %2$d terminés</string>
 </resources>

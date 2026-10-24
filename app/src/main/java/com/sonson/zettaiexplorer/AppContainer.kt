@@ -1,6 +1,7 @@
 package com.sonson.zettaiexplorer
 
 import android.app.Application
+import android.content.Context
 import android.os.Environment
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -9,8 +10,13 @@ import coil3.gif.AnimatedImageDecoder
 import coil3.video.VideoFrameDecoder
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
+import com.sonson.zettaiexplorer.data.files.OperationTracker
+import com.sonson.zettaiexplorer.data.files.PasteExecutor
+import com.sonson.zettaiexplorer.data.files.PasteJobStore
+import com.sonson.zettaiexplorer.data.files.PasteRunner
 import com.sonson.zettaiexplorer.data.files.TrashStore
 import com.sonson.zettaiexplorer.domain.trashCutoff
+import com.sonson.zettaiexplorer.work.WorkPasteRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,7 +24,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /** Manual dependency container (no DI framework at tier T1). */
-class AppContainer {
+class AppContainer(context: Context) {
     val storageRoot: File get() = Environment.getExternalStorageDirectory()
     val fileSource = FileSource(Dispatchers.IO)
 
@@ -27,13 +33,22 @@ class AppContainer {
 
     // Hidden folder (dot prefix) at the root of the primary storage: same volume as most files, so trashing is a rename.
     val fileOperations = FileOperations(Dispatchers.IO, TrashStore(File(storageRoot, ".trash")))
+
+    // Background copy/move: the job is stored in the app's private files, run by WorkManager, reported through the tracker.
+    val operationTracker = OperationTracker()
+    val pasteJobStore = PasteJobStore(File(context.filesDir, "jobs"))
+    val pasteExecutor = PasteExecutor(fileOperations, pasteJobStore, operationTracker)
+    val pasteRunner: PasteRunner = WorkPasteRunner(context, pasteJobStore, operationTracker)
 }
 
 class ZettaiExplorerApp : Application(), SingletonImageLoader.Factory {
-    val container = AppContainer()
+    // Created in onCreate: it needs the application context (files dir, WorkManager).
+    lateinit var container: AppContainer
+        private set
 
     override fun onCreate() {
         super.onCreate()
+        container = AppContainer(this)
         // Retention: items trashed more than TrashRetentionDays ago are deleted for good at each launch. Does nothing
         // while all-files access is not granted (the trash cannot be read).
         container.appScope.launch {

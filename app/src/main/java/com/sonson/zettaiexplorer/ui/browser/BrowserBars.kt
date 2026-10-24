@@ -97,6 +97,7 @@ fun PasteBar(
     mode: ClipboardMode,
     count: Int,
     canPaste: Boolean,
+    busy: Boolean,
     onPaste: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -120,7 +121,7 @@ fun PasteBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!canPaste) {
+                if (!canPaste && !busy) {
                     Text(
                         text = stringResource(R.string.paste_pick_other),
                         style = MaterialTheme.typography.bodySmall,
@@ -131,7 +132,7 @@ fun PasteBar(
             TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = BarButtonHeight)) {
                 Text(stringResource(R.string.action_cancel))
             }
-            Button(onClick = onPaste, enabled = canPaste, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+            Button(onClick = onPaste, enabled = canPaste && !busy, modifier = Modifier.heightIn(min = BarButtonHeight)) {
                 Text(stringResource(R.string.action_paste_here))
             }
         }
@@ -139,15 +140,21 @@ fun PasteBar(
 }
 
 @Composable
-fun ProgressBanner(progress: Progress) {
+fun ProgressBanner(progress: Progress, onCancel: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(
-            text = stringResource(R.string.progress_working, progress.done.coerceAtMost(progress.total), progress.total) +
-                if (progress.current.isNotEmpty()) " · ${progress.current}" else "",
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 1,
-            overflow = TextOverflow.MiddleEllipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.progress_working, progress.done.coerceAtMost(progress.total), progress.total) +
+                    if (progress.current.isNotEmpty()) " · ${progress.current}" else "",
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
         LinearProgressIndicator(
             progress = { if (progress.total == 0) 0f else progress.done.toFloat() / progress.total },
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

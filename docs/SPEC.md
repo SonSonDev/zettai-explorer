@@ -25,8 +25,14 @@ GIF thumbnails, tablet layout)
 - Permission gate: explains all-files access and opens the system settings screen; re-checked on resume.
 - States: loading, empty folder, error (unreadable), content.
 ## F2 — Selection and file operations
-Status: `in progress` (select, cut, copy, paste, delete with undo, rename, share: done; cancel of a running
-operation, notification and WorkManager: planned. Rename and share checked on an API 36 emulator (debug build):
+Status: `in progress` (select, cut, copy, paste, delete with undo, rename, share, background paste with
+notification, cancel and resume: done. Background paste checked on an API 36 emulator (debug build): a foreground
+service of type data sync with a "Copying n / total · name" notification, the in-app banner with Cancel, a cancel
+of 3000 small files (62 done, none partial, source intact, snackbar "Cancelled: 62 of 3000 done"), and a resume
+after `kill -9` of the process (new process, 3000 files at the end, no duplicate, no ".part", contents equal).
+Not checked: the Cancel button of the notification itself, a cut across volumes, huge files, the permission prompt
+(the permission was granted by adb), tablet. Known limit: after a process kill the final message counts only the
+items handled after the restart. Rename and share checked on an API 36 emulator (debug build):
 base name pre-selected, taken name refused with the dialog kept open and both files untouched, valid rename
 updates the list and leaves selection mode, Share greyed out when a folder is selected, share sheet opens with
 2 files of mixed types. Not checked: a receiving app actually reading the shared files, renaming a folder through
@@ -36,8 +42,10 @@ the UI, an SD/USB volume, long names, tablet)
 - Cut/Copy fills a clipboard and leaves selection mode; the user browses normally; a bottom bar offers
   "Paste here" (disabled with a hint in the folder the files come from, or inside a copied folder) and Cancel.
   Moving a file = long-press, Cut, navigate, Paste here (4 actions plus the navigation).
-- A name clash asks once per operation: Replace (the old file goes to the trash first), Keep both ("name (1).ext"),
-  Skip, with "Apply to the rest". Dismissing counts as Skip. Copying into the same folder duplicates without asking.
+- Name clashes are settled before anything starts, because the paste then runs in the background: "Paste here"
+  checks the destination and asks once per clash: Replace (the old file goes to the trash first), Keep both
+  ("name (1).ext"), Skip, with "Apply to the rest". Dismissing counts as Skip. Copying into the same folder
+  duplicates without asking. A name that appeared after the questions (no decision) is kept both, never overwritten.
 - Cross-volume move = copy, verify (size and file count), then delete the source; a failed copy leaves the source and
   removes the partial result. Files are written under a hidden ".part" name and renamed when complete.
 - Rename: enabled for exactly one selected item (file or folder). A dialog pre-selects the name without its
@@ -46,7 +54,14 @@ the UI, an SD/USB volume, long names, tablet)
 - Share: enabled when the selection holds only files (no folder). Opens the system share sheet with one file or
   several (mixed types are offered as any-type); the receiving app gets read access to those files only.
 - Delete: plain files go straight to the trash with an "Undo" snackbar; a selection containing a folder asks first.
-- Progress banner with "n/total · name" while pasting. One operation at a time. No cancel yet.
+- The paste runs in a WorkManager foreground service: it goes on when the screen is closed. A notification shows
+  "n / total · name" with a Cancel action, and the explorer shows a banner with the same numbers and a Cancel
+  button; the "Paste here" button waits for the end (one operation at a time). The first paste asks for the
+  notification permission; the paste starts whether or not it is granted.
+- Cancel stops between items and inside a big file: what was already pasted stays, the item cut short leaves nothing
+  behind (no ".part", and a file being replaced is brought back from the trash). A message gives "n of total done".
+  After a cut, the clipboard is spent either way.
+- A killed process resumes the paste at the first unfinished item (progress is stored in the app's private files).
 - Checked on an API 36 emulator (release build): selection, cut, paste with a clash + Keep both (files, content and
   date correct on disk), delete + Undo. Not checked: copy of folders through the UI (unit-tested), Replace and
   Skip through the UI (unit-tested), cross-volume moves (the fallback path has no test), very large files,

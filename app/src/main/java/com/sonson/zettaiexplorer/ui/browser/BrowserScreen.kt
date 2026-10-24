@@ -1,7 +1,12 @@
 package com.sonson.zettaiexplorer.ui.browser
 
 import android.text.format.Formatter
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -94,6 +99,7 @@ data class BrowserActions(
     val onDelete: () -> Unit = {},
     val onPaste: () -> Unit = {},
     val onCancelPaste: () -> Unit = {},
+    val onCancelOperation: () -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
     val onDismissDelete: () -> Unit = {},
     val onResolveConflict: (ConflictDecision) -> Unit = {},
@@ -114,6 +120,9 @@ fun BrowserScreen(
     val shareFailed = stringResource(R.string.share_failed)
     val openFailed = stringResource(R.string.open_failed)
     val scope = rememberCoroutineScope()
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.paste()
+    }
     // Back leaves selection mode, then goes to the parent folder; at the root the system handles it.
     BackHandler(enabled = state.selecting || !state.atRoot) { viewModel.up() }
     BrowserMessages(viewModel, snackbarHost)
@@ -154,8 +163,18 @@ fun BrowserScreen(
                 }
             },
             onDelete = viewModel::requestDelete,
-            onPaste = viewModel::paste,
+            // The progress notification needs the notification permission; ask first, paste either way.
+            onPaste = {
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    viewModel.paste()
+                } else {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            },
             onCancelPaste = viewModel::cancelClipboard,
+            onCancelOperation = viewModel::cancelOperation,
             onConfirmDelete = viewModel::deleteSelection,
             onDismissDelete = viewModel::dismissDelete,
             onResolveConflict = viewModel::resolveConflict,
@@ -187,6 +206,8 @@ private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState
                 }
                 is BrowserEvent.DeleteFailed ->
                     host.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, event.count, event.count))
+                is BrowserEvent.PasteCancelled ->
+                    host.showSnackbar(resources.getString(R.string.paste_cancelled, event.done, event.total))
                 BrowserEvent.RenameFailed -> host.showSnackbar(resources.getString(R.string.rename_failed))
                 is BrowserEvent.Pasted -> {
                     val r = event.result
@@ -228,7 +249,8 @@ fun BrowserContent(
                 clipboard != null -> PasteBar(
                     mode = clipboard.mode,
                     count = clipboard.paths.size,
-                    canPaste = canPaste && state.progress == null,
+                    canPaste = canPaste,
+                    busy = state.progress != null,
                     onPaste = actions.onPaste,
                     onCancel = actions.onCancelPaste,
                 )
@@ -236,7 +258,7 @@ fun BrowserContent(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            state.progress?.let { ProgressBanner(it) }
+            state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val listing = state.listing) {
                     Listing.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))

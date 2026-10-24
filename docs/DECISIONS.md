@@ -2,6 +2,26 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Copy and move run in WorkManager
+- Decision: a paste is a stored job (`filesDir/jobs/<id>.job` + a `.done` counter) run by a WorkManager
+  `CoroutineWorker` in a foreground service (type `dataSync`, permissions FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC
+  and POST_NOTIFICATIONS). Name clashes are asked before the start; the worker gets a name → choice map and keeps both
+  when a clash has no answer. Cancel (banner or notification) stops between items and inside big files, restores a
+  file that was being replaced, and leaves no ".part". A killed process resumes at the first unfinished item.
+  WorkManager 2.12.0 was already planned in CLAUDE.md (checked 2026-10-24); it is now added.
+- Why: the developer chose "ask before starting" over one rule for the whole operation or pausing on a clash. A
+  background paste cannot open a dialog, and the job must live on disk, not in the screen, to survive a kill; a
+  `.done` file avoids rewriting a 20 000-line job at every item. Resuming by item count never redoes a finished
+  item, so a finished replace is not repeated.
+- Notification permission: requested at the first paste, the paste starts either way (the foreground service runs
+  without it, the notification is just hidden).
+- Alternatives rejected: Room for jobs (a database for a queue of one); `Data` input of the work request (10 KB limit,
+  a selection can hold tens of thousands of names); asking in the middle of the paste (needs the screen);
+  serialising with `org.json` or kotlinx.serialization (new dependency or untestable stub, an escaped text file is
+  enough); a user-initiated data transfer job (not supported by WorkManager yet, not verified).
+- Not moved to WorkManager: delete (a rename into the trash, near instant) and the trash screen operations.
+- Known limit: after a process kill the final count only covers the items handled after the restart.
+
 ## 2026-10-24 — Gradle wrapper 9.6.0 → 9.8.0
 - Decision: keep the wrapper at Gradle 9.8.0. It was changed in the working tree by something other than a requested
   edit (probably the IDE); the developer chose to keep it. The `distributionSha256Sum` line was dropped by that

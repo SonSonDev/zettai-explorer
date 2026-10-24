@@ -18,18 +18,24 @@ internal fun File.treeStats(): TreeStats {
     return TreeStats(bytes, files)
 }
 
+/** Thrown inside a copy when [isCancelled] turns true; handled in [copyTree], never seen by callers. */
+private class CopyCancelled : IOException("copy cancelled")
+
+private const val CopyBufferSize = 256 * 1024
+
 /**
  * Copies [source] to a path that must not exist yet. Files are written to a hidden ".part" sibling and renamed once
  * their size matches, so an interrupted copy never leaves a truncated file under the final name. On any failure the
- * partial result is removed and false is returned; the source is never touched.
+ * partial result is removed and false is returned; the source is never touched. [isCancelled] is polled between
+ * chunks so a huge file can be stopped; a cancelled copy is a failed copy (nothing is left behind).
  */
-internal fun copyTree(source: File, target: File): Boolean {
+internal fun copyTree(source: File, target: File, isCancelled: () -> Boolean = { false }): Boolean {
     val ok = try {
         if (source.isDirectory) {
             val children = source.listFiles()
-            children != null && target.mkdirs() && children.all { copyTree(it, File(target, it.name)) }
+            children != null && target.mkdirs() && children.all { copyTree(it, File(target, it.name), isCancelled) }
         } else {
-            copyFile(source, target)
+            copyFile(source, target, isCancelled)
         }
     } catch (_: IOException) {
         false
@@ -40,10 +46,25 @@ internal fun copyTree(source: File, target: File): Boolean {
     return ok
 }
 
-private fun copyFile(source: File, target: File): Boolean {
+private fun copyFile(source: File, target: File, isCancelled: () -> Boolean): Boolean {
     val partial = File(target.parentFile, ".${target.name}.part")
     partial.delete()
-    source.inputStream().use { input -> partial.outputStream().use { output -> input.copyTo(output) } }
+    try {
+        source.inputStream().use { input ->
+            partial.outputStream().use { output ->
+                val buffer = ByteArray(CopyBufferSize)
+                while (true) {
+                    if (isCancelled()) throw CopyCancelled()
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    output.write(buffer, 0, read)
+                }
+            }
+        }
+    } catch (e: IOException) {
+        partial.delete()
+        throw e
+    }
     if (partial.length() != source.length() || !partial.renameTo(target)) {
         partial.delete()
         return false
@@ -57,11 +78,11 @@ private fun copyFile(source: File, target: File): Boolean {
  * is copied, verified (same size and file count), and only then is the source deleted: a failure at any point leaves
  * the source intact.
  */
-internal fun moveTree(source: File, target: File): MoveOutcome {
+internal fun moveTree(source: File, target: File, isCancelled: () -> Boolean = { false }): MoveOutcome {
     target.parentFile?.mkdirs()
     if (source.renameTo(target)) return MoveOutcome.Moved
     val expected = source.treeStats()
-    if (!copyTree(source, target)) return MoveOutcome.CopyFailed
+    if (!copyTree(source, target, isCancelled)) return MoveOutcome.CopyFailed
     if (target.treeStats() != expected) {
         target.deleteRecursively()
         return MoveOutcome.CopyFailed

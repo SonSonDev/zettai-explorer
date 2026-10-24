@@ -77,4 +77,11 @@
     <string name="share_chooser_title">Share with</string>
     <string name="share_failed">No app can receive these files.</string>
     <string name="open_failed">No app can open this file.</string>
+
+    <string name="notif_channel_name">Copy and move</string>
+    <string name="notif_title_copy">Copying</string>
+    <string name="notif_title_move">Moving</string>
+    <string name="notif_done_title">Operation finished</string>
+    <string name="notif_progress">%1$d / %2$d · %3$s</string>
+    <string name="paste_cancelled">Cancelled: %1$d of %2$d done</string>
 </resources>

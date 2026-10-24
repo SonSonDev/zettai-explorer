@@ -4,11 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.files.Clipboard
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
+import com.sonson.zettaiexplorer.data.files.ConflictChoice
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.ListResult
+import com.sonson.zettaiexplorer.data.files.OperationStatus
+import com.sonson.zettaiexplorer.data.files.OperationTracker
+import com.sonson.zettaiexplorer.data.files.PasteJob
+import com.sonson.zettaiexplorer.data.files.PasteOutcome
 import com.sonson.zettaiexplorer.data.files.PasteResult
+import com.sonson.zettaiexplorer.data.files.PasteRunner
 import com.sonson.zettaiexplorer.data.files.Progress
 import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.data.files.TrashedItem
@@ -30,6 +36,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.UUID
 
 sealed interface Listing {
     data object Loading : Listing
@@ -67,18 +74,22 @@ sealed interface BrowserEvent {
     data class Deleted(val count: Int, val items: List<TrashedItem>) : BrowserEvent
     data class DeleteFailed(val count: Int) : BrowserEvent
     data object RenameFailed : BrowserEvent
+    data class PasteCancelled(val done: Int, val total: Int) : BrowserEvent
     data class Pasted(val mode: ClipboardMode, val result: PasteResult) : BrowserEvent
 }
 
 /**
- * Explorer state: listing, selection, clipboard. File operations run on [operationScope] (the application scope), not
- * on this ViewModel, so a copy keeps going if the screen is destroyed.
+ * Explorer state: listing, selection, clipboard. Quick operations (delete, rename) run on [operationScope] (the
+ * application scope). A paste is handed to [runner] (WorkManager) once its name clashes are settled here; progress and
+ * results come back through [tracker], so the paste keeps going if the screen is destroyed.
  */
 class BrowserViewModel(
     private val source: FileSource,
     private val operations: FileOperations,
     private val operationScope: CoroutineScope,
     private val root: File,
+    private val runner: PasteRunner,
+    private val tracker: OperationTracker,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BrowserState(dir = root, atRoot = true))
@@ -88,9 +99,16 @@ class BrowserViewModel(
     val events: Flow<BrowserEvent> = _events.receiveAsFlow()
 
     private var loadJob: Job? = null
+    private var pasteStart: Job? = null
 
     init {
         load()
+        viewModelScope.launch {
+            tracker.status.collect { status ->
+                _state.update { it.copy(progress = (status as? OperationStatus.Running)?.progress) }
+            }
+        }
+        viewModelScope.launch { tracker.outcomes.collect(::onPasteOutcome) }
     }
 
     fun open(dir: File) {
@@ -153,28 +171,40 @@ class BrowserViewModel(
         return canPasteInto(state.dir, clipboard.paths.map(::File), clipboard.mode == ClipboardMode.Cut)
     }
 
+    /**
+     * "Paste here": settles every name clash with the user first (a background paste cannot ask), then hands the job
+     * to the runner. Nothing starts if the screen goes away while a question is open.
+     */
     fun paste() {
         val current = _state.value
         val clipboard = current.clipboard ?: return
-        if (current.progress != null || !canPaste(current)) return
-        _state.update { it.copy(progress = Progress(0, clipboard.paths.size, "")) }
-        operationScope.launch {
-            val result = operations.paste(
-                clipboard = clipboard,
-                destination = current.dir,
-                askConflict = ::askConflict,
-                onProgress = { progress -> _state.update { it.copy(progress = progress) } },
-            )
-            // After a move the files are gone from their old place, so the clipboard is spent; after a copy it stays.
-            _state.update {
-                it.copy(
-                    progress = null,
-                    clipboard = if (clipboard.mode == ClipboardMode.Cut) null else clipboard,
-                )
+        if (tracker.busy || pasteStart?.isActive == true || !canPaste(current)) return
+        pasteStart = viewModelScope.launch {
+            val decisions = linkedMapOf<String, ConflictChoice>()
+            var forAll: ConflictChoice? = null
+            for (name in operations.findConflicts(clipboard, current.dir)) {
+                val choice = forAll ?: askConflict(name).let { decision ->
+                    if (decision.applyToAll) forAll = decision.choice
+                    decision.choice
+                }
+                decisions[name] = choice
             }
-            _events.send(BrowserEvent.Pasted(clipboard.mode, result))
-            load()
+            runner.start(PasteJob(UUID.randomUUID().toString(), clipboard.mode, current.dir.path, clipboard.paths, decisions))
         }
+    }
+
+    fun cancelOperation() = runner.cancel()
+
+    private suspend fun onPasteOutcome(outcome: PasteOutcome) {
+        // After a move the files are gone from their old place, so the clipboard is spent; after a copy it stays.
+        if (outcome.mode == ClipboardMode.Cut) _state.update { it.copy(clipboard = null) }
+        _events.send(
+            when (outcome) {
+                is PasteOutcome.Finished -> BrowserEvent.Pasted(outcome.mode, outcome.result)
+                is PasteOutcome.Cancelled -> BrowserEvent.PasteCancelled(outcome.done, outcome.total)
+            },
+        )
+        load()
     }
 
     private suspend fun askConflict(name: String): ConflictDecision {

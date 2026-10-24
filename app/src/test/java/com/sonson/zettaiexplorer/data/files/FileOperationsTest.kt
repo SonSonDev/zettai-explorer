@@ -19,7 +19,6 @@ class FileOperationsTest {
     private lateinit var root: File
     private lateinit var trashDir: File
     private lateinit var ops: FileOperations
-    private val asked = mutableListOf<String>()
 
     @Before
     fun setUp() {
@@ -33,18 +32,19 @@ class FileOperationsTest {
 
     private fun dir(path: String) = File(root, path).apply { mkdirs() }
 
-    private fun answer(choice: ConflictChoice, applyToAll: Boolean = false): suspend (String) -> ConflictDecision =
-        { name -> asked += name; ConflictDecision(choice, applyToAll) }
+    /** Every source gets [choice] when it clashes: what the UI builds after asking the user. */
+    private fun everyClash(choice: ConflictChoice, sources: List<File>): Map<String, ConflictChoice> =
+        sources.associate { it.name to choice }
 
-    private suspend fun paste(mode: ClipboardMode, sources: List<File>, dest: File, ask: suspend (String) -> ConflictDecision) =
-        ops.paste(Clipboard(sources.map { it.path }, mode), dest, ask)
+    private suspend fun paste(mode: ClipboardMode, sources: List<File>, dest: File, choice: ConflictChoice? = null) =
+        ops.paste(Clipboard(sources.map { it.path }, mode), dest, choice?.let { everyClash(it, sources) }.orEmpty())
 
     @Test
     fun copyKeepsTheSource() = runTest {
         val source = file("a/photo.jpg", "data")
         val dest = dir("b")
 
-        val result = paste(ClipboardMode.Copy, listOf(source), dest, answer(ConflictChoice.Skip))
+        val result = paste(ClipboardMode.Copy, listOf(source), dest, ConflictChoice.Skip)
 
         assertEquals(1, result.done)
         assertEquals("data", File(dest, "photo.jpg").readText())
@@ -56,7 +56,7 @@ class FileOperationsTest {
         val source = file("a/photo.jpg", "data")
         val dest = dir("b")
 
-        val result = paste(ClipboardMode.Cut, listOf(source), dest, answer(ConflictChoice.Skip))
+        val result = paste(ClipboardMode.Cut, listOf(source), dest, ConflictChoice.Skip)
 
         assertEquals(1, result.done)
         assertEquals("data", File(dest, "photo.jpg").readText())
@@ -69,7 +69,7 @@ class FileOperationsTest {
         file("album/sub/two.txt", "22")
         val dest = dir("out")
 
-        val result = paste(ClipboardMode.Copy, listOf(File(root, "album")), dest, answer(ConflictChoice.Skip))
+        val result = paste(ClipboardMode.Copy, listOf(File(root, "album")), dest, ConflictChoice.Skip)
 
         assertEquals(1, result.done)
         assertEquals("1", File(dest, "album/one.txt").readText())
@@ -80,7 +80,7 @@ class FileOperationsTest {
     @Test
     fun noPartialFilesAreLeftBehind() = runTest {
         val dest = dir("b")
-        paste(ClipboardMode.Copy, listOf(file("a/photo.jpg")), dest, answer(ConflictChoice.Skip))
+        paste(ClipboardMode.Copy, listOf(file("a/photo.jpg")), dest, ConflictChoice.Skip)
         assertEquals(listOf("photo.jpg"), dest.list()!!.toList())
     }
 
@@ -90,7 +90,7 @@ class FileOperationsTest {
         val dest = dir("b")
         file("b/photo.jpg", "old")
 
-        val result = paste(ClipboardMode.Cut, listOf(source), dest, answer(ConflictChoice.Skip))
+        val result = paste(ClipboardMode.Cut, listOf(source), dest, ConflictChoice.Skip)
 
         assertEquals(1, result.skipped)
         assertEquals("old", File(dest, "photo.jpg").readText())
@@ -103,7 +103,7 @@ class FileOperationsTest {
         val dest = dir("b")
         file("b/photo.jpg", "old")
 
-        paste(ClipboardMode.Copy, listOf(source), dest, answer(ConflictChoice.KeepBoth))
+        paste(ClipboardMode.Copy, listOf(source), dest, ConflictChoice.KeepBoth)
 
         assertEquals("old", File(dest, "photo.jpg").readText())
         assertEquals("new", File(dest, "photo (1).jpg").readText())
@@ -115,7 +115,7 @@ class FileOperationsTest {
         val dest = dir("b")
         file("b/photo.jpg", "old")
 
-        val result = paste(ClipboardMode.Copy, listOf(source), dest, answer(ConflictChoice.Replace))
+        val result = paste(ClipboardMode.Copy, listOf(source), dest, ConflictChoice.Replace)
 
         assertEquals("new", File(dest, "photo.jpg").readText())
         assertEquals(1, result.trashed.size)
@@ -124,27 +124,72 @@ class FileOperationsTest {
     }
 
     @Test
-    fun applyToAllAsksOnlyOnce() = runTest {
+    fun conflictsListTheClashingNamesOnly() = runTest {
+        val dest = dir("b")
+        file("b/one.txt")
+        val sources = listOf(file("a/one.txt"), file("a/two.txt"))
+
+        assertEquals(listOf("one.txt"), ops.findConflicts(Clipboard(sources.map { it.path }, ClipboardMode.Copy), dest))
+    }
+
+    @Test
+    fun theSameFolderIsNeverAConflict() = runTest {
+        val source = file("a/one.txt")
+
+        val clipboard = Clipboard(listOf(source.path), ClipboardMode.Copy)
+        assertTrue(ops.findConflicts(clipboard, source.parentFile!!).isEmpty())
+    }
+
+    @Test
+    fun aClashWithoutADecisionKeepsBothAndNeverOverwrites() = runTest {
+        val source = file("a/photo.jpg", "new")
+        val dest = dir("b")
+        file("b/photo.jpg", "old")
+
+        paste(ClipboardMode.Copy, listOf(source), dest)
+
+        assertEquals("old", File(dest, "photo.jpg").readText())
+        assertEquals("new", File(dest, "photo (1).jpg").readText())
+    }
+
+    @Test
+    fun aDecisionAppliesPerName() = runTest {
         val dest = dir("b")
         file("b/one.txt", "old1")
         file("b/two.txt", "old2")
         val sources = listOf(file("a/one.txt", "n1"), file("a/two.txt", "n2"))
 
-        val result = paste(ClipboardMode.Copy, sources, dest, answer(ConflictChoice.Replace, applyToAll = true))
+        val result = ops.paste(
+            Clipboard(sources.map { it.path }, ClipboardMode.Copy),
+            dest,
+            mapOf("one.txt" to ConflictChoice.Replace, "two.txt" to ConflictChoice.Skip),
+        )
 
-        assertEquals(1, asked.size)
+        assertEquals("n1", File(dest, "one.txt").readText())
+        assertEquals("old2", File(dest, "two.txt").readText())
+        assertEquals(1, result.skipped)
+    }
+
+    @Test
+    fun applyToAllReplacesEverything() = runTest {
+        val dest = dir("b")
+        file("b/one.txt", "old1")
+        file("b/two.txt", "old2")
+        val sources = listOf(file("a/one.txt", "n1"), file("a/two.txt", "n2"))
+
+        val result = paste(ClipboardMode.Copy, sources, dest, ConflictChoice.Replace)
+
         assertEquals(2, result.done)
         assertEquals("n1", File(dest, "one.txt").readText())
         assertEquals("n2", File(dest, "two.txt").readText())
     }
 
     @Test
-    fun copyingIntoTheSameFolderDuplicatesWithoutAsking() = runTest {
+    fun copyingIntoTheSameFolderDuplicates() = runTest {
         val source = file("a/photo.jpg", "data")
 
-        val result = paste(ClipboardMode.Copy, listOf(source), source.parentFile!!, answer(ConflictChoice.Skip))
+        val result = paste(ClipboardMode.Copy, listOf(source), source.parentFile!!, ConflictChoice.Skip)
 
-        assertTrue(asked.isEmpty())
         assertEquals(1, result.done)
         assertEquals("data", File(source.parentFile, "photo (1).jpg").readText())
         assertEquals("data", source.readText())
@@ -154,7 +199,7 @@ class FileOperationsTest {
     fun movingIntoTheSameFolderDoesNothing() = runTest {
         val source = file("a/photo.jpg", "data")
 
-        val result = paste(ClipboardMode.Cut, listOf(source), source.parentFile!!, answer(ConflictChoice.Skip))
+        val result = paste(ClipboardMode.Cut, listOf(source), source.parentFile!!, ConflictChoice.Skip)
 
         assertEquals(0, result.done)
         assertEquals(1, result.skipped)
@@ -166,7 +211,7 @@ class FileOperationsTest {
         file("album/one.txt")
         val inside = dir("album/sub")
 
-        val result = paste(ClipboardMode.Cut, listOf(File(root, "album")), inside, answer(ConflictChoice.Skip))
+        val result = paste(ClipboardMode.Cut, listOf(File(root, "album")), inside, ConflictChoice.Skip)
 
         assertEquals(listOf(FailureReason.DestinationInsideSource), result.failures.map { it.reason })
         assertTrue(File(root, "album/one.txt").exists())
@@ -177,7 +222,7 @@ class FileOperationsTest {
         val good = file("a/good.txt")
         val dest = dir("b")
 
-        val result = paste(ClipboardMode.Copy, listOf(File(root, "a/ghost.txt"), good), dest, answer(ConflictChoice.Skip))
+        val result = paste(ClipboardMode.Copy, listOf(File(root, "a/ghost.txt"), good), dest, ConflictChoice.Skip)
 
         assertEquals(1, result.done)
         assertEquals(listOf(FailureReason.SourceMissing), result.failures.map { it.reason })

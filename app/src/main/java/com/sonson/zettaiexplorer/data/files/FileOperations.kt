@@ -4,6 +4,8 @@ import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.checkName
 import com.sonson.zettaiexplorer.domain.uniqueName
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -50,19 +52,38 @@ class FileOperations(
     private val io: CoroutineDispatcher,
     private val trash: TrashStore,
 ) {
-    /** Pastes [clipboard] into [destination]. [askConflict] is called at most once per clash unless "apply to all". */
+    /**
+     * Names in [clipboard] that would clash with something already in [destination], in clipboard order. Copying into
+     * the folder the files come from is not a clash (it duplicates), nor is moving them where they already are.
+     */
+    suspend fun findConflicts(clipboard: Clipboard, destination: File): List<String> = withContext(io) {
+        val destinationPath = destination.canonicalFile
+        clipboard.paths.map(::File).filter { source ->
+            source.exists() &&
+                source.canonicalFile.parentFile != destinationPath &&
+                File(destination, source.name).exists()
+        }.map { it.name }
+    }
+
+    /**
+     * Pastes [clipboard] into [destination]. A name clash is settled by [decisions] (keyed by source name); with no
+     * decision the safe default applies: keep both, never overwrite. Runs on a background worker, so it cannot ask
+     * anything: the caller asks first (see [findConflicts]). Cancelling the coroutine stops between items and inside
+     * big files; what was already pasted stays, and an item cut short leaves nothing behind.
+     */
     suspend fun paste(
         clipboard: Clipboard,
         destination: File,
-        askConflict: suspend (name: String) -> ConflictDecision,
+        decisions: Map<String, ConflictChoice> = emptyMap(),
         onProgress: (Progress) -> Unit = {},
     ): PasteResult = withContext(io) {
         var done = 0
         var skipped = 0
         val failures = mutableListOf<OperationFailure>()
         val trashed = mutableListOf<TrashedItem>()
-        var remembered: ConflictDecision? = null
         val destinationPath = destination.canonicalFile
+        val job = coroutineContext[Job]
+        val isCancelled = { job?.isActive == false }
 
         clipboard.paths.forEachIndexed { index, path ->
             coroutineContext.ensureActive()
@@ -83,14 +104,11 @@ class FileOperations(
             }
 
             var target = File(destination, source.name)
+            var trashedHere = emptyList<TrashedItem>()
             if (target.exists()) {
-                // Copying into the same folder is "duplicate": keep both without asking.
-                val decision = if (sameFolder) {
-                    ConflictDecision(ConflictChoice.KeepBoth)
-                } else {
-                    remembered ?: askConflict(source.name).also { if (it.applyToAll) remembered = it }
-                }
-                when (decision.choice) {
+                // Copying into the same folder is "duplicate": keep both. Otherwise the caller's decision, else keep both.
+                val choice = if (sameFolder) ConflictChoice.KeepBoth else decisions[source.name] ?: ConflictChoice.KeepBoth
+                when (choice) {
                     ConflictChoice.Skip -> {
                         skipped++
                         return@forEachIndexed
@@ -100,25 +118,40 @@ class FileOperations(
                     ConflictChoice.Replace -> {
                         // Replacing a folder that contains the source would trash the source itself.
                         if (sourcePath.startsWith(target.canonicalFile)) return@forEachIndexed fail(FailureReason.ReplaceFailed)
-                        val moved = trash.trash(listOf(target))
-                        if (moved.isEmpty()) return@forEachIndexed fail(FailureReason.ReplaceFailed)
-                        trashed += moved
+                        trashedHere = trash.trash(listOf(target))
+                        if (trashedHere.isEmpty()) return@forEachIndexed fail(FailureReason.ReplaceFailed)
                     }
                 }
             }
 
+            /** A cancelled item failed for no real reason: put a replaced file back, then stop. */
+            suspend fun stopIfCancelled() {
+                if (!isCancelled()) return
+                if (trashedHere.isNotEmpty()) withContext(NonCancellable) { trash.restore(trashedHere) }
+                coroutineContext.ensureActive()
+            }
+
+            stopIfCancelled() // a same-volume move is one atomic rename: decide before it, not during
+            var copyFailed = false
+            suspend fun copyDidFail() {
+                stopIfCancelled()
+                copyFailed = true
+                fail(FailureReason.CopyFailed)
+            }
+
             when (clipboard.mode) {
-                ClipboardMode.Copy ->
-                    if (copyTree(source, target)) done++ else fail(FailureReason.CopyFailed)
-                ClipboardMode.Cut -> when (moveTree(source, target)) {
+                ClipboardMode.Copy -> if (copyTree(source, target, isCancelled)) done++ else copyDidFail()
+                ClipboardMode.Cut -> when (moveTree(source, target, isCancelled)) {
                     MoveOutcome.Moved -> done++
-                    MoveOutcome.CopyFailed -> fail(FailureReason.CopyFailed)
+                    MoveOutcome.CopyFailed -> copyDidFail()
                     MoveOutcome.CopiedButSourceKept -> {
                         done++
                         fail(FailureReason.SourceNotDeleted)
                     }
                 }
             }
+            // A failed replacement keeps the old file where it was; otherwise the caller may offer an undo.
+            if (copyFailed) withContext(NonCancellable) { trash.restore(trashedHere) } else trashed += trashedHere
         }
         onProgress(Progress(clipboard.paths.size, clipboard.paths.size, ""))
         PasteResult(done, skipped, failures, trashed)
