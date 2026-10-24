@@ -26,8 +26,11 @@ GIF thumbnails, tablet layout)
 - States: loading, empty folder, error (unreadable), content.
 ## F2 — Selection and file operations
 Status: `in progress` (select, cut, copy, paste, delete with undo, rename, share: done; cancel of a running
-operation, notification and WorkManager: planned. Rename and share are unit-tested but NOT checked by hand on a
-device or emulator yet)
+operation, notification and WorkManager: planned. Rename and share checked on an API 36 emulator (debug build):
+base name pre-selected, taken name refused with the dialog kept open and both files untouched, valid rename
+updates the list and leaves selection mode, Share greyed out when a folder is selected, share sheet opens with
+2 files of mixed types. Not checked: a receiving app actually reading the shared files, renaming a folder through
+the UI, an SD/USB volume, long names, tablet)
 - Long-press a row to start a selection; a tap then toggles. Top bar shows the count and "All"; back or the close
   icon leaves the mode. Bottom bar: Cut, Copy, Rename, Share on the left, Delete alone on the right.
 - Cut/Copy fills a clipboard and leaves selection mode; the user browses normally; a bottom bar offers
