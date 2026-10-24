@@ -1,0 +1,24 @@
+# Brief
+- **Goal / what it does**: a file manager that is also a gallery — browse, move, organise all kinds of files (images, GIF,
+  video, PDF, APK, documents) and view media/PDF in-app. Started as "local photo gallery", widened by the developer to
+  "a kind of file browser that also does gallery".
+- **Audience & what a good day looks like**: the developer only. Opens the app, browses folders, selects several files,
+  moves/sorts them in a few taps, previews media and PDFs without leaving the app.
+- **Ambition / tier**: T1 personal tool, solo, personal APK (not on Play).
+- **Scale**: phones + tablets, `minSdk` 34 (Android 14+), up to tens of thousands of files per folder tree; long-lived
+  personal tool.
+- **Constraints**: all-files access (`MANAGE_EXTERNAL_STORAGE`) accepted, so no Play distribution; no network; no
+  analytics; fr + en; light/dark/auto; UI must be restylable (several interface styles over time).
+- **Non-goals (v1)**: cloud sync, network protocols (FTP/SMB), image editing, OCR, PDF text search/forms, Play release,
+  Shizuku / `Android/data` access, foldable postures.
+- **Phases**: 1 explorer + viewers (image/GIF/video/PDF) + trash + file operations · 2 organisation (favourites, tags,
+  sort rules, search) · 3 private vault · 4 editing.
+
+## Risks & assumptions to validate
+| Assumption / risk | Impact if wrong | How to validate | Status |
+|---|---|---|---|
+| Half-finished move/delete loses a file | Data loss | Copy→verify→delete + unit tests on temp dirs | to do |
+| SD/USB volumes behave differently | Broken moves/listing | Test on emulator with secondary volume | to do |
+| Huge folders / big PDFs exhaust memory | Jank or crash | Paged listing, per-page PDF rendering, measure | to do |
+| Style abstraction too weak for very different skins | Rewrites later | Prototype a 2nd style after phase 1 | accepted |
+| Scope (4 phases) too large for solo T1 | Never finishes | Each phase usable alone; phase 1 first | accepted |

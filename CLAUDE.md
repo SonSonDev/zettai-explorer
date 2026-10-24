@@ -1,0 +1,96 @@
+# CLAUDE.md — Gallery (Android, Kotlin)
+
+## Context
+- Developer: experienced web front-end (Vue, TypeScript), new to Android and Kotlin. When introducing an Android-specific
+  concept (Activity, lifecycle, recomposition, intent, scoped storage…), explain it in one or two lines with a web
+  analogy when useful.
+- Talk to the developer in **French**. Code, identifiers, comments, docs and commit messages in **English**.
+- Target: Android phones + tablets, personal APK (not on Google Play). `minSdk` 34. Test device is also a daily phone: see *Safety*.
+- Tier: **T1** personal tool (see `docs/DECISIONS.md`).
+
+## Stack (checked 2026-10-24 — re-check online before upgrading or adding anything)
+- Kotlin 2.4.21, AGP 9.4.1 (Gradle 9.6.0, JDK 21 installed), Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`.
+- Jetpack Compose (BOM 2026.09.00 = Compose UI 1.12.1; material3 version resolved by the BOM), Material 3 as theme base,
+  `material-icons-core`, single `Activity`, Lifecycle 2.11.0, `ViewModel` + `StateFlow`, Navigation 3 (1.2.0, plain
+  list back stack), Coil 3.6.3 (compose, gif, video).
+- Not added yet (planned, versions checked 2026-10-24): DataStore 1.3.0 (settings); Room 2.8.5 from phase 2 only
+  (phase 1 has no database); Media3 1.11.1 (video); WorkManager 2.12.0; `PdfRenderer` is a platform API.
+- No network, no analytics, no DI framework (manual `AppContainer`).
+- **Library policy**: anything not listed needs approval. Before adding: latest stable version, maintenance, publisher,
+  licence; prefer AndroidX / Kotlin / Google; no new Maven repository; say what was added and why; log it in
+  `DECISIONS.md`.
+- **Version freshness**: at the start of a session touching dependencies and at each milestone, compare against current
+  stable releases and report what is behind. Never claim "verified" without checking online that session.
+
+## Project documentation
+- @docs/BRIEF.md — goal, ambition, scale, constraints (the why)
+- @docs/SPEC.md — features, behaviour, scope, status
+- `docs/ARCHITECTURE.md` — code map and data flows (read when touching structure)
+- `docs/DESIGN.md` — visual direction, tokens, UX rules (read for any UI work; use the `design-ui` skill in apply mode)
+- `docs/DECISIONS.md` — decision log, newest first
+- `docs/QUESTIONS.md` — doubtful behaviours awaiting the developer's answer
+- **Docs are always in sync with the code, without being asked, in the same change:**
+  behaviour → SPEC · structure → ARCHITECTURE · any technical/product choice (even in discussion) → DECISIONS.
+  End each task by stating which docs were updated (or none). If doc and code disagree, say so.
+- Context budget: only BRIEF and SPEC are `@`-imported; each doc < ~400 lines; archive old decisions to `docs/archive/`.
+
+## Architecture rules
+- **UI**: dumb Composables (state in, events out). One `ViewModel` per screen exposing an immutable `UiState`
+  (sealed interface, exhaustive `when`), collected with `collectAsStateWithLifecycle`. Each screen = stateful `XxxScreen`
+  + stateless `XxxContent` (for `@Preview`).
+- **Data**: repositories / sources are the single source of truth; the file system is the truth for files (no mirror
+  database in phase 1). `FileOperations` is the only code that mutates files.
+- Package by feature (`ui/<feature>`, `data/<area>`, `domain`). Split files around ~400 lines.
+- No business logic in Composables, `Activity`, `Service`, `Receiver`. Navigation passes ids (encoded paths), not objects.
+- No `!!`, no `GlobalScope`, no static mutable state. Never block the main thread (file I/O included); inject dispatchers.
+- Work that outlives the screen (copy, move, big deletes) runs in WorkManager with a progress notification.
+- **File mutations**: copy → verify → delete source for cross-volume moves; delete = move to internal trash with undo;
+  never overwrite silently (conflict policy asked or auto-renamed). Errors are modelled (sealed results), never swallowed.
+- **Swappable styles**: screens read a `UiStyle` (tokens + `LayoutProfile`) from the theme; no hard-coded colours,
+  sizes, shapes or densities in screens.
+
+## UX & design rules
+- Priority order: usage efficiency, accessibility, style. See `docs/DESIGN.md`.
+- Edge-to-edge with insets, predictive back, light/dark/auto, system font scale, window-size-class layouts (phone
+  + tablet; tablet = two panes).
+- Every screen handles loading, empty, error and content states. Touch targets ≥ 48 dp; contrast ≥ WCAG AA;
+  content descriptions on icons/thumbnails; destructive actions small, away from frequent ones, always undoable.
+- Strings in `strings.xml` (fr default + en), placeholders and plurals, no concatenation. Locale-aware dates/sizes.
+- Tokens live in `ui/theme`. Every screen has at least one `@Preview` (light + dark).
+- Permissions: minimum, in context, explained first. `MANAGE_EXTERNAL_STORAGE` is requested at first launch with an
+  explanation; without it the app shows a clear blocked state.
+
+## Quality gates (a task is not done until these pass; say which were run)
+- `./gradlew testDebugUnitTest` and `./gradlew lintDebug` green; lint `NewApi` is an error.
+- New logic ships with unit tests (JUnit, kotlinx-coroutines-test, fakes over mocks, temp directories for file tests).
+  Bug fixes start with a failing test. Room schema changes (phase 2+) come with a migration and a migration test.
+- Release: R8 minify + shrink on, keep rules documented, release variant smoke-tested on an emulator.
+- Performance: lazy lists with stable keys, paginated loading, thumbnails off the main thread; measure before
+  optimizing and record in `DECISIONS.md`.
+
+## Data safety & security
+- **User files are precious**: never lose or half-move a file; verify before deleting a source; trash before delete.
+- No secrets, `local.properties`, keystores in Git. Nothing sensitive in logs or notifications.
+- Vault (phase 3): Android Keystore encryption + encrypted export; warn that phone loss loses the content otherwise.
+
+## Safety (device & environment)
+- **Never run instrumented tests or install/uninstall tasks on the developer's phone.** Use an emulator with explicit
+  `adb -s <serial>`; ask before touching the phone. File-operation tests run on temp dirs or an emulator, never on real
+  user folders.
+- Before installing over an existing install: ask for a data export first; raise `versionCode` on every install.
+- Destructive or hard-to-reverse actions (delete data, force-push, reset, uninstall) are confirmed first.
+
+## Working agreement
+- Ask when it is the developer's call (product behaviour, scope, new dependency, tier change); decide and say so when
+  there is a conventional answer. Give a recommendation, not a survey.
+- Small reviewable steps; one logical change per commit, imperative English message; commit only when asked.
+- Check whether the platform or an approved library already does it before building.
+- Milestone check (each release or ~20 commits): stale deps, dead code, files > 400 lines, docs size, untested logic,
+  TODOs — report briefly, don't refactor unasked (`/project-checkpoint`).
+- Prefer deleting code to commenting it out. Comments explain *why*.
+
+## Commands (Windows: `gradlew.bat`)
+- Build debug: `./gradlew assembleDebug` · release (R8): `./gradlew assembleRelease`
+- Unit tests: `./gradlew testDebugUnitTest` · Lint: `./gradlew lintDebug`
+- Instrumented tests (emulator only!): `./gradlew assembleDebug assembleDebugAndroidTest`, then
+  `adb -s <emulator-serial> install -r -t …` and `adb -s <emulator-serial> shell am instrument -w <test-package>/androidx.test.runner.AndroidJUnitRunner`

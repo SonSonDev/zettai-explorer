@@ -1,0 +1,306 @@
+package com.sonson.gallery.ui.browser
+
+import android.text.format.Formatter
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.sonson.gallery.R
+import com.sonson.gallery.domain.FileEntry
+import com.sonson.gallery.domain.FileType
+import com.sonson.gallery.domain.SortKey
+import com.sonson.gallery.domain.SortOrder
+import com.sonson.gallery.ui.theme.GalleryTheme
+import com.sonson.gallery.ui.theme.LocalUiStyle
+import java.io.File
+import java.text.DateFormat
+import java.util.Date
+
+@Composable
+fun BrowserScreen(viewModel: BrowserViewModel, onOpenImage: (String) -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    // Back goes to the parent folder first; at the root the system handles it (leaves the app).
+    BackHandler(enabled = !state.atRoot) { viewModel.up() }
+    BrowserContent(
+        state = state,
+        onOpen = { entry ->
+            when (entry.type) {
+                FileType.Folder -> viewModel.open(File(entry.path))
+                FileType.Image, FileType.Gif -> onOpenImage(entry.path)
+                else -> Unit // other viewers arrive with their own slices
+            }
+        },
+        onUp = { viewModel.up() },
+        onSort = viewModel::setSort,
+        onToggleHidden = viewModel::toggleHidden,
+        onRetry = viewModel::refresh,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BrowserContent(
+    state: BrowserState,
+    onOpen: (FileEntry) -> Unit,
+    onUp: () -> Unit,
+    onSort: (SortOrder) -> Unit,
+    onToggleHidden: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = if (state.atRoot) stringResource(R.string.storage_root) else state.dir.name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = state.dir.path,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.StartEllipsis,
+                        )
+                    }
+                },
+                navigationIcon = {
+                    if (!state.atRoot) {
+                        IconButton(onClick = onUp) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_up),
+                            )
+                        }
+                    }
+                },
+                actions = { OptionsMenu(state, onSort, onToggleHidden) },
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            when (val listing = state.listing) {
+                Listing.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                Listing.Empty -> Message(stringResource(R.string.empty_folder), null, onRetry)
+                Listing.NotADirectory ->
+                    Message(stringResource(R.string.error_not_folder), stringResource(R.string.action_retry), onRetry)
+                Listing.Unreadable ->
+                    Message(stringResource(R.string.error_unreadable), stringResource(R.string.action_retry), onRetry)
+                is Listing.Content -> FileList(listing.entries, onOpen)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OptionsMenu(
+    state: BrowserState,
+    onSort: (SortOrder) -> Unit,
+    onToggleHidden: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    IconButton(onClick = { expanded = true }) {
+        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options))
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        SortKey.entries.forEach { key ->
+            DropdownMenuItem(
+                text = { Text(stringResource(key.label())) },
+                leadingIcon = {
+                    RadioButton(selected = state.sort.key == key, onClick = null)
+                },
+                onClick = {
+                    // Choosing the active key again flips the direction.
+                    val descending = state.sort.key == key && !state.sort.descending
+                    onSort(SortOrder(key, descending))
+                    expanded = false
+                },
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.show_hidden)) },
+            trailingIcon = { Switch(checked = state.showHidden, onCheckedChange = null) },
+            onClick = {
+                onToggleHidden()
+                expanded = false
+            },
+        )
+    }
+}
+
+private fun SortKey.label(): Int = when (this) {
+    SortKey.Name -> R.string.sort_name
+    SortKey.Modified -> R.string.sort_modified
+    SortKey.Size -> R.string.sort_size
+    SortKey.Type -> R.string.sort_type
+}
+
+@Composable
+private fun FileList(entries: List<FileEntry>, onOpen: (FileEntry) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        items(entries, key = { it.path }) { entry -> FileRow(entry, onClick = { onOpen(entry) }) }
+    }
+}
+
+@Composable
+private fun FileRow(entry: FileEntry, onClick: () -> Unit) {
+    val style = LocalUiStyle.current
+    val context = LocalContext.current
+    val subtitle = if (entry.isDirectory) {
+        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.modifiedMillis))
+    } else {
+        Formatter.formatFileSize(context, entry.sizeBytes) + " · " +
+            DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.modifiedMillis))
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(style.rowHeight)
+            .clickable(onClick = onClick)
+            .padding(horizontal = style.rowHorizontalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        TypeBadge(entry)
+        Column(Modifier.weight(1f)) {
+            Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                subtitle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * Type label with, for images, GIFs and videos, a thumbnail drawn over it: the label stays visible while the
+ * thumbnail loads or if it fails. Decorative: the file name next to it says it all.
+ */
+@Composable
+private fun TypeBadge(entry: FileEntry) {
+    val style = LocalUiStyle.current
+    Box(
+        modifier = Modifier
+            .size(style.badgeSize)
+            .clip(RoundedCornerShape(style.badgeCorner))
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(entry.type.badge()),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+        if (entry.type == FileType.Image || entry.type == FileType.Gif || entry.type == FileType.Video) {
+            AsyncImage(
+                model = File(entry.path),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+private fun FileType.badge(): Int = when (this) {
+    FileType.Folder -> R.string.badge_folder
+    FileType.Image -> R.string.badge_image
+    FileType.Gif -> R.string.badge_gif
+    FileType.Video -> R.string.badge_video
+    FileType.Pdf -> R.string.badge_pdf
+    FileType.Apk -> R.string.badge_apk
+    FileType.Other -> R.string.badge_other
+}
+
+@Composable
+private fun Message(text: String, actionLabel: String?, onAction: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+        if (actionLabel != null) TextButton(onClick = onAction) { Text(actionLabel) }
+    }
+}
+
+private val previewEntries = listOf(
+    FileEntry("/storage/emulated/0/DCIM", "DCIM", FileType.Folder, 0, 1_700_000_000_000),
+    FileEntry("/storage/emulated/0/photo.jpg", "photo.jpg", FileType.Image, 2_400_000, 1_700_000_000_000),
+    FileEntry("/storage/emulated/0/doc.pdf", "a-very-long-document-name-that-must-be-truncated.pdf", FileType.Pdf, 820_000, 1_700_000_000_000),
+    FileEntry("/storage/emulated/0/app.apk", "app.apk", FileType.Apk, 31_000_000, 1_700_000_000_000),
+)
+
+private val previewState = BrowserState(
+    dir = File("/storage/emulated/0/Download"),
+    atRoot = false,
+    listing = Listing.Content(previewEntries),
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun BrowserContentPreview() {
+    GalleryTheme(darkTheme = false) { BrowserContent(previewState, {}, {}, {}, {}, {}) }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121212)
+@Composable
+private fun BrowserContentDarkPreview() {
+    GalleryTheme(darkTheme = true) { BrowserContent(previewState, {}, {}, {}, {}, {}) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BrowserEmptyPreview() {
+    GalleryTheme(darkTheme = false) {
+        BrowserContent(previewState.copy(listing = Listing.Empty), {}, {}, {}, {}, {})
+    }
+}
