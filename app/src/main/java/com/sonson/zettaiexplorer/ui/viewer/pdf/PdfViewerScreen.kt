@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -89,12 +90,14 @@ fun PdfViewerScreen(path: String, onBack: () -> Unit) {
 
     val listState = rememberLazyListState()
     val pageCount = (load as? PdfLoad.Ready)?.document?.pageCount ?: 0
+    // The index changes on every scroll step; read it through derivedStateOf so only a page change recomposes the bar.
+    val currentPage by remember { derivedStateOf { listState.firstVisibleItemIndex + 1 } }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         TopBar(
             name = File(path).name,
             position = if (pageCount > 0) {
-                stringResource(R.string.pdf_position, listState.firstVisibleItemIndex + 1, pageCount)
+                stringResource(R.string.pdf_position, currentPage, pageCount)
             } else {
                 null
             },

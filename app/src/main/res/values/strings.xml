@@ -49,7 +49,7 @@
     <string name="action_restore">Restaurer</string>
     <string name="action_delete_forever">Supprimer définitivement</string>
     <string name="action_empty_trash">Vider</string>
-    <string name="trash_restore_partial">%1$d restauré(s) · %2$d impossible(s) à restaurer</string>
+    <string name="trash_restore_partial">Restaurés : %1$d · échecs : %2$d</string>
     <string name="trash_irreversible">Cette action est irréversible.</string>
     <string name="trash_row_subtitle">%1$s · %2$s · supprimé le %3$s</string>
 
@@ -83,7 +83,7 @@
     <string name="notif_title_move">Déplacement en cours</string>
     <string name="notif_done_title">Opération terminée</string>
     <string name="notif_progress">%1$d / %2$d · %3$s</string>
-    <string name="paste_cancelled">Annulé : %1$d sur %2$d terminés</string>
+    <string name="paste_cancelled">Annulé · terminés : %1$d / %2$d</string>
     <string name="view_grid">Vue en grille</string>
 
     <string name="shortcut_images">Images</string>

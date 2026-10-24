@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -163,7 +164,7 @@ private fun selectedFiles(state: BrowserState): List<FileEntry> =
 /** Turns one-shot events into snackbars; a delete offers an undo. */
 @Composable
 private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState) {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {

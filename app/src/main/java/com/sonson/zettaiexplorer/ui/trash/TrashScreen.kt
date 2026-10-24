@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -64,7 +65,7 @@ import java.util.Date
 fun TrashScreen(viewModel: TrashViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
 
     // The trash changes elsewhere (deletes, retention): reload every time the screen opens.
     LaunchedEffect(viewModel) { viewModel.refresh() }

@@ -2,6 +2,18 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Lint clean-up and a placeholder launcher icon
+- Decision: `android:dataExtractionRules` excludes every domain from cloud backup and device transfer (with
+  `allowBackup="false"` already set, nothing of the app leaves the device); a placeholder adaptive launcher icon (white
+  folder on the accent blue, with a monochrome layer for themed icons); the PDF page counter reads the scroll index
+  through `derivedStateOf`; two Compose screens read `LocalResources`; two messages no longer put a word after a number.
+- Why: they were the lint findings of the checkpoint. The only lint notice left is the Play policy on
+  `MANAGE_EXTERNAL_STORAGE`, accepted since the brief (personal APK). The icon is deliberately a placeholder: the visual
+  identity is still open (see `DESIGN.md`).
+- Checked: full rerun (156 unit tests, lint, debug and release builds); on an emulator the icon shows in the launcher
+  under "Zettai Explorer" and the PDF viewer still opens a one-page PDF ("Page 1 / 1") after the `PdfDocument` change.
+- Left: the deprecated `rememberTransformableState` in the image zoom (the gestures are not verified on a device).
+
 ## 2026-10-24 — Dependency bumps from the checkpoint
 - Decision: `kotlinx-coroutines-test` 1.10.2 → 1.11.0 and Gradle 9.8.0 → 9.8.2, one change each. The wrapper now
   carries the `distributionSha256Sum` again (taken from services.gradle.org, which the 9.8.0 change had dropped).
