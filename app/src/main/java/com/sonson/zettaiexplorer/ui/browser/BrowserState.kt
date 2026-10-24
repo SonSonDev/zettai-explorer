@@ -8,6 +8,7 @@ import com.sonson.zettaiexplorer.data.files.Progress
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.NameProblem
+import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
@@ -42,6 +43,9 @@ data class BrowserState(
     val typeFilter: TypeFilter? = null,
     /** A type scan is still walking the folders; the listing grows meanwhile. */
     val scanning: Boolean = false,
+    /** The search field is open in the top bar; [query] is what it holds. */
+    val searchOpen: Boolean = false,
+    val query: String = "",
     val sort: SortOrder = SortOrder(),
     val showHidden: Boolean = false,
     val listing: Listing = Listing.Loading,
@@ -60,6 +64,12 @@ data class BrowserState(
 
     /** Back leaves this view instead of going to a parent folder. */
     val inTypeView: Boolean get() = typeFilter != null
+
+    /** A name is being searched: the listing is the matches, not the content of [dir]. */
+    val searchActive: Boolean get() = searchOpen && !SearchQuery.of(query).isEmpty
+
+    /** The listing is a list of results (a type scan or a search) rather than a folder: nothing can be pasted into it. */
+    val inResults: Boolean get() = inTypeView || searchActive
 }
 
 /** The internal storage's root, where the Downloads shortcut points even while another volume is browsed. */

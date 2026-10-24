@@ -78,6 +78,25 @@ private fun BrowserTabletPreview() {
 
 @Preview(showBackground = true)
 @Composable
+private fun BrowserSearchPreview() {
+    ZettaiExplorerTheme(darkTheme = false) {
+        BrowserContent(
+            previewState.copy(searchOpen = true, query = "photo", listing = Listing.Content(previewEntries.filter { "photo" in it.name })),
+            BrowserActions(),
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121212)
+@Composable
+private fun BrowserSearchEmptyDarkPreview() {
+    ZettaiExplorerTheme(darkTheme = true) {
+        BrowserContent(previewState.copy(searchOpen = true, query = "zzz", listing = Listing.Empty), BrowserActions())
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
 private fun BrowserSelectionPreview() {
     ZettaiExplorerTheme(darkTheme = false) {
         BrowserContent(

@@ -139,8 +139,29 @@ differ in size)
 ## F5 — Swappable UI styles
 Status: `planned`
 - Style 1 "sober and efficient" ships first; "media-centred" and "colourful" later without rewriting screens.
-## F6 — Organisation (phase 2): favourites, tags, sort rules, global search
-Status: `planned`
+## F6 — Organisation (phase 2): search, favourites, tags, sort rules
+Status: `in progress` (search: done; favourites, tags, sort rules: planned, in that order of risk, the first stored data
+bringing Room)
+### F6a — Search
+Status: `done` (release build checked on an API 36 emulator: results with their folder, nested files, the accent and case match,
+the clear and back controls, Back closing the keyboard, then the search, then going up, a search inside a sub-folder staying
+in it, a search inside the Images view keeping only images. Measured on 50,000 files in 500 folders, about 6 s from the last
+keystroke to the end of a walk with no match, first results after about 2 s when there are many; about 7 MB of Java heap.
+Not checked: dark mode and a large font in the search bar, the tablet two panes while searching, a card as the searched
+volume, results with real thumbnails)
+- A magnifier in the top bar replaces the title with a field. It looks in the current folder and all its sub-folders; in
+  a type view (Images, Videos, PDF, APK) it filters that view on every volume.
+- A name matches when it contains every typed word, in any order, ignoring case and accents ("ete" finds "Été 2024.jpg").
+  Folders whose name matches are listed too. Empty text shows the folder or view as before.
+- Results are a flat list (or grid) with each item's folder, appearing while the walk goes on, with a progress bar. The
+  scan starts 250 ms after the last keystroke and a new keystroke cancels the previous scan. The hidden toggle applies, the
+  internal trash is never searched, the active sort applies.
+- Selection, rename, share, cut, copy and delete work on results; "Paste here" does not (a result list is not a folder).
+  Back leaves selection, then closes the search (back to the folder or view it started from).
+- Not doing: searching file contents, wildcards or regular expressions, history or saved searches, a background index,
+  searching other volumes from a folder.
+### F6b — Favourites, tags, sort rules
+Status: `planned` (needs a framing round before any code)
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)

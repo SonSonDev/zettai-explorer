@@ -63,6 +63,8 @@ data class BrowserActions(
     val onNavigate: (File) -> Unit = {},
     val onOpenType: (TypeFilter) -> Unit = {},
     val onToggleTree: (String) -> Unit = {},
+    val onOpenSearch: () -> Unit = {},
+    val onQueryChange: (String) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onToggleSelect: (String) -> Unit = {},
     val onClearSelection: () -> Unit = {},
@@ -102,7 +104,7 @@ fun BrowserScreen(
         viewModel.paste()
     }
     // Back leaves selection mode, then goes to the parent folder; at the root the system handles it.
-    BackHandler(enabled = state.selecting || state.inTypeView || !state.atRoot) { viewModel.up() }
+    BackHandler(enabled = state.selecting || state.searchOpen || state.inTypeView || !state.atRoot) { viewModel.up() }
     BrowserMessages(viewModel, snackbarHost)
     // A card or a USB drive may have been plugged in or removed while the app was away.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshVolumes() }
@@ -131,6 +133,8 @@ fun BrowserScreen(
             onNavigate = viewModel::open,
             onOpenType = viewModel::openType,
             onToggleTree = viewModel::toggleTreeNode,
+            onOpenSearch = viewModel::openSearch,
+            onQueryChange = viewModel::setQuery,
             onRetry = viewModel::refresh,
             onToggleSelect = viewModel::toggleSelection,
             onClearSelection = viewModel::clearSelection,
@@ -249,11 +253,10 @@ fun BrowserContent(
                 VerticalDivider()
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                if (state.inTypeView) {
-                    if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
-                } else {
+                if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (!state.inTypeView) {
                     PathBar(state.root, state.dir, state.roots, actions.onNavigate)
-                    if (state.atRoot && !twoPane) {
+                    if (state.atRoot && !twoPane && !state.searchOpen) {
                         TypeShortcuts(actions.onOpenType) { actions.onNavigate(File(state.primaryDir, "Download")) }
                     }
                 }
@@ -262,7 +265,13 @@ fun BrowserContent(
                     when (val listing = state.listing) {
                         Listing.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                         Listing.Empty -> Message(
-                            stringResource(if (state.inTypeView) R.string.empty_type else R.string.empty_folder),
+                            stringResource(
+                                when {
+                                    state.searchActive -> R.string.empty_search
+                                    state.inTypeView -> R.string.empty_type
+                                    else -> R.string.empty_folder
+                                },
+                            ),
                             null,
                             actions.onRetry,
                         )
@@ -277,7 +286,7 @@ fun BrowserContent(
                             actions.onRetry,
                         )
                         is Listing.Content -> when (state.viewMode) {
-                            ViewMode.List -> FileList(listing.entries, state.selection, actions, showFolder = state.inTypeView)
+                            ViewMode.List -> FileList(listing.entries, state.selection, actions, showFolder = state.inResults)
                             ViewMode.Grid -> FileGrid(listing.entries, state.selection, actions)
                         }
                     }

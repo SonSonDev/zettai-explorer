@@ -2,6 +2,31 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Search measured; one optimisation tried and dropped
+- Measured (release build, API 36 emulator, warm cache, polling the UI about once a second, so about ±1 s): a name search
+  over 50,000 files in 500 folders ends about 6 s after the last keystroke when nothing matches (a full walk), and shows its
+  first results after about 2 s when many files match (5,500 results for "img1"); Java heap about 7 MB, native about 21 MB.
+  The type shortcuts measured about 4 s earlier with the same method, so matching names costs about 2 s more over 50,000 files.
+- Tried: skipping the accent normalisation for plain ASCII names. No measurable gain (6.1 s against 6.0 s), so the walk itself
+  is the cost, not the matching; the change was reverted (measure before optimising).
+- Decision: keep the search as it is. Results appear while the walk goes on, a new keystroke cancels the previous scan, and
+  6 s for a whole volume of 50,000 files is acceptable for a personal tool. Revisit only if a real phone is much slower.
+- Not measured: a real device, a cold file cache, a card volume, sorting by size or date while a large result list grows.
+
+## 2026-10-24 — Phase 2 starts with a search, without a database
+- Decision: phase 2 order is search, then favourites, tags, sort rules. The search looks in the current folder and below
+  (or in the active type view on every volume), matches names containing every typed word ignoring case and accents,
+  and reuses the scan machinery (`FileSource.scan` gains a name filter) and the results view of the type shortcuts. No
+  data is stored, so no Room yet: the database arrives with favourites.
+- Why: the developer picked search first; it is task 3 of the brief ("find a specific file") and it needs no schema,
+  so the architecture change (Room, migrations with tests) is postponed until a feature needs it. Current folder and
+  below is the most predictable scope; a magnifier with a type-aware filter reuses the type views.
+- Alternatives rejected: wildcards or regular expressions (a syntax to learn, errors to show); an always-visible field
+  (space on a phone); searching every volume from any folder (slow, noisy); a background index (state to keep in step
+  with every file operation, and the scan already answers a whole volume in seconds).
+- Risk and mitigation: a scan per search on a very large tree. Wait 250 ms after the last keystroke, cancel the previous
+  scan, show results as they arrive, and measure on 50,000 files before calling it done.
+
 ## 2026-10-24 — Several storage volumes (SD card, USB drive) with a trash per volume
 - Decision: the app lists the mounted volumes from `StorageManager` (`AndroidVolumeSource`; the primary one is the
   internal storage, the others use the system's name) and treats the volume being browsed as the root (path bar, Back,

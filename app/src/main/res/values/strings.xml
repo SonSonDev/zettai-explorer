@@ -95,4 +95,9 @@
 
     <string name="tree_expand">Déplier %1$s</string>
     <string name="tree_collapse">Replier %1$s</string>
+
+    <string name="action_search">Rechercher</string>
+    <string name="search_hint">Rechercher un nom</string>
+    <string name="search_clear">Effacer la recherche</string>
+    <string name="empty_search">Aucun résultat.</string>
 </resources>

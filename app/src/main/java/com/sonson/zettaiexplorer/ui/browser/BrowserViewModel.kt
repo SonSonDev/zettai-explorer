@@ -4,20 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.files.Clipboard
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
-import com.sonson.zettaiexplorer.data.files.ConflictChoice
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.ListResult
 import com.sonson.zettaiexplorer.data.files.OperationStatus
 import com.sonson.zettaiexplorer.data.files.OperationTracker
-import com.sonson.zettaiexplorer.data.files.PasteJob
-import com.sonson.zettaiexplorer.data.files.PasteOutcome
 import com.sonson.zettaiexplorer.data.files.PasteRunner
 import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.domain.NameProblem
+import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
@@ -27,12 +25,11 @@ import com.sonson.zettaiexplorer.domain.pathToExpand
 import com.sonson.zettaiexplorer.domain.sortedWith
 import com.sonson.zettaiexplorer.domain.volumeOf
 import java.io.File
-import java.util.UUID
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +38,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** How long to wait after the last keystroke before starting a search scan. */
+private const val SearchDebounceMillis = 250L
 
 /**
  * Explorer state: listing, selection, clipboard. Quick operations (delete, rename) run on [operationScope] (the
@@ -73,9 +73,11 @@ class BrowserViewModel(
     private val _events = Channel<BrowserEvent>(Channel.BUFFERED)
     val events: Flow<BrowserEvent> = _events.receiveAsFlow()
 
+    private val pasteFlow = PasteCoordinator(_state, _events, operations, runner, tracker, viewModelScope, { canPaste(it) }, { load() })
+
     private var loadJob: Job? = null
-    private var pasteStart: Job? = null
     private var treeJob: Job? = null
+    private var searchJob: Job? = null
 
     init {
         load()
@@ -85,7 +87,6 @@ class BrowserViewModel(
                 _state.update { it.copy(progress = (status as? OperationStatus.Running)?.progress) }
             }
         }
-        viewModelScope.launch { tracker.outcomes.collect(::onPasteOutcome) }
     }
 
     fun open(dir: File) {
@@ -98,6 +99,8 @@ class BrowserViewModel(
                 atRoot = dir == root,
                 selection = emptySet(),
                 typeFilter = null,
+                searchOpen = false,
+                query = "",
                 // The tree follows the folder being browsed: it opens the steps down to it.
                 treeExpanded = it.treeExpanded + pathToExpand(root, dir),
             )
@@ -133,8 +136,30 @@ class BrowserViewModel(
 
     /** Lists every file of [filter] on every mounted volume (a scan; see `FileSource.scan`). */
     fun openType(filter: TypeFilter) {
-        _state.update { it.copy(typeFilter = filter, selection = emptySet()) }
+        searchJob?.cancel()
+        _state.update { it.copy(typeFilter = filter, selection = emptySet(), searchOpen = false, query = "") }
         load()
+    }
+
+    // --- search ---
+
+    fun openSearch() = _state.update { it.copy(searchOpen = true) }
+
+    /** Closes the search and shows the folder or type view it started from. */
+    fun closeSearch() {
+        searchJob?.cancel()
+        _state.update { it.copy(searchOpen = false, query = "", selection = emptySet()) }
+        load()
+    }
+
+    /** Keeps the typed text at once; the scan starts [SearchDebounceMillis] after the last keystroke (none for empty text). */
+    fun setQuery(text: String) {
+        _state.update { it.copy(query = text, selection = emptySet()) }
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            if (!SearchQuery.of(text).isEmpty) delay(SearchDebounceMillis)
+            load()
+        }
     }
 
     /** Back: leaves selection mode first, then goes to the parent folder. False when there is nothing left to do. */
@@ -142,6 +167,10 @@ class BrowserViewModel(
         val current = _state.value
         if (current.selecting) {
             clearSelection()
+            return true
+        }
+        if (current.searchOpen) {
+            closeSearch()
             return true
         }
         if (current.inTypeView) {
@@ -201,59 +230,15 @@ class BrowserViewModel(
     /** Whether "Paste here" does anything in the current folder (see [canPasteInto]). */
     fun canPaste(state: BrowserState = _state.value): Boolean {
         val clipboard = state.clipboard ?: return false
-        if (state.inTypeView) return false // a scan result is not a folder
+        if (state.inResults) return false // a list of results is not a folder
         return canPasteInto(state.dir, clipboard.paths.map(::File), clipboard.mode == ClipboardMode.Cut)
     }
 
-    /**
-     * "Paste here": settles every name clash with the user first (a background paste cannot ask), then hands the job
-     * to the runner. Nothing starts if the screen goes away while a question is open.
-     */
-    fun paste() {
-        val current = _state.value
-        val clipboard = current.clipboard ?: return
-        if (tracker.busy || pasteStart?.isActive == true || !canPaste(current)) return
-        pasteStart = viewModelScope.launch {
-            val decisions = linkedMapOf<String, ConflictChoice>()
-            var forAll: ConflictChoice? = null
-            for (name in operations.findConflicts(clipboard, current.dir)) {
-                val choice = forAll ?: askConflict(name).let { decision ->
-                    if (decision.applyToAll) forAll = decision.choice
-                    decision.choice
-                }
-                decisions[name] = choice
-            }
-            runner.start(PasteJob(UUID.randomUUID().toString(), clipboard.mode, current.dir.path, clipboard.paths, decisions))
-        }
-    }
+    fun paste() = pasteFlow.paste()
 
-    fun cancelOperation() = runner.cancel()
+    fun cancelOperation() = pasteFlow.cancel()
 
-    private suspend fun onPasteOutcome(outcome: PasteOutcome) {
-        // After a move the files are gone from their old place, so the clipboard is spent; after a copy it stays.
-        if (outcome.mode == ClipboardMode.Cut) _state.update { it.copy(clipboard = null) }
-        _events.send(
-            when (outcome) {
-                is PasteOutcome.Finished -> BrowserEvent.Pasted(outcome.mode, outcome.result)
-                is PasteOutcome.Cancelled -> BrowserEvent.PasteCancelled(outcome.done, outcome.total)
-            },
-        )
-        load()
-    }
-
-    private suspend fun askConflict(name: String): ConflictDecision {
-        val reply = CompletableDeferred<ConflictDecision>()
-        _state.update { it.copy(conflict = ConflictPrompt(name, reply)) }
-        return try {
-            reply.await()
-        } finally {
-            _state.update { it.copy(conflict = null) }
-        }
-    }
-
-    fun resolveConflict(decision: ConflictDecision) {
-        _state.value.conflict?.reply?.complete(decision)
-    }
+    fun resolveConflict(decision: ConflictDecision) = pasteFlow.resolveConflict(decision)
 
     // --- delete (to the trash, with undo) ---
 
@@ -335,9 +320,12 @@ class BrowserViewModel(
         _state.update { it.copy(listing = Listing.Loading, scanning = false) }
         loadJob = viewModelScope.launch {
             val filter = request.typeFilter
-            if (filter != null) {
+            if (request.inResults) {
                 _state.update { it.copy(scanning = true) }
-                source.scan(request.roots.map { it.dir }, filter, request.showHidden).collect { snapshot ->
+                // A type view looks on every volume; a name search looks in the folder being browsed and below.
+                val roots = if (filter != null) request.roots.map { it.dir } else listOf(request.dir)
+                val query = SearchQuery.of(request.query).takeIf { request.searchActive }
+                source.scan(roots, filter, request.showHidden, query).collect { snapshot ->
                     val listing = when {
                         snapshot.entries.isNotEmpty() -> Listing.Content(snapshot.entries.sortedWith(request.sort))
                         snapshot.done -> Listing.Empty

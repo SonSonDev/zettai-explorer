@@ -1,6 +1,7 @@
 package com.sonson.zettaiexplorer.data.files
 
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.runTest
@@ -106,5 +107,95 @@ class FileSourceTest {
         assertEquals(File(tmp.root, "a/app.apk").path, entry.path)
         assertEquals(5L, entry.sizeBytes)
         assertEquals(FileType.Apk, entry.type)
+    }
+
+    // --- scan by name ---
+
+    private suspend fun searchNames(query: String, filter: TypeFilter? = null, showHidden: Boolean = false) =
+        FileSource(kotlinx.coroutines.Dispatchers.Unconfined)
+            .scan(listOf(tmp.root), filter, showHidden, SearchQuery.of(query)).last().entries.map { it.name }.sorted()
+
+    @Test
+    fun aNameSearchFindsFilesAndFoldersAtAnyDepth() = runTest {
+        touch("holiday-2024.jpg")
+        touch("Trips/summer/holiday.png")
+        touch("Trips/notes.txt")
+        File(tmp.root, "Holiday photos").mkdirs()
+
+        assertEquals(listOf("Holiday photos", "holiday-2024.jpg", "holiday.png"), searchNames("holiday"))
+    }
+
+    @Test
+    fun aNameSearchIgnoresCaseAndAccents() = runTest {
+        touch("Été 2024.jpg")
+        touch("other.txt")
+
+        assertEquals(listOf("Été 2024.jpg"), searchNames("ete"))
+    }
+
+    @Test
+    fun aNameSearchNeedsEveryWord() = runTest {
+        touch("holiday-2024.jpg")
+        touch("holiday-2023.jpg")
+
+        assertEquals(listOf("holiday-2024.jpg"), searchNames("2024 holiday"))
+    }
+
+    @Test
+    fun aTypeAndANameTogetherKeepOnlyFilesOfThatTypeAndNeverFolders() = runTest {
+        touch("holiday.jpg")
+        touch("holiday.pdf")
+        File(tmp.root, "holiday folder").mkdirs()
+
+        assertEquals(listOf("holiday.jpg"), searchNames("holiday", filter = TypeFilter.Images))
+    }
+
+    @Test
+    fun aNameSearchSkipsHiddenEntriesAndTheTrashLikeAnyScan() = runTest {
+        touch("holiday.jpg")
+        touch(".holiday-hidden.jpg")
+        touch(".cache/holiday-inside.jpg")
+        touch(".trash/1-0/holiday-trashed.jpg")
+
+        assertEquals(listOf("holiday.jpg"), searchNames("holiday"))
+        assertEquals(
+            listOf(".holiday-hidden.jpg", "holiday-inside.jpg", "holiday.jpg"),
+            searchNames("holiday", showHidden = true),
+        )
+    }
+
+    @Test
+    fun aNameSearchWithNoMatchEndsWithAnEmptyDoneSnapshot() = runTest {
+        touch("report.pdf")
+
+        val last = FileSource(kotlinx.coroutines.Dispatchers.Unconfined)
+            .scan(listOf(tmp.root), null, false, SearchQuery.of("zzz")).last()
+
+        assertTrue(last.done)
+        assertTrue(last.entries.isEmpty())
+    }
+
+    @Test
+    fun aScanWithNeitherTypeNorNameIsRefused() {
+        val failure = runCatching {
+            kotlinx.coroutines.runBlocking {
+                FileSource(kotlinx.coroutines.Dispatchers.Unconfined).scan(listOf(tmp.root), null, false).last()
+            }
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+    }
+
+    @Test
+    fun aNameSearchCoversEveryRootItIsGiven() = runTest {
+        // Outside tmp.root, as a second volume is: roots must not overlap.
+        val other = java.nio.file.Files.createTempDirectory("second").toFile()
+        touch("holiday-a.jpg")
+        File(other, "holiday-b.jpg").writeText("x")
+
+        val names = FileSource(kotlinx.coroutines.Dispatchers.Unconfined)
+            .scan(listOf(tmp.root, other), null, false, SearchQuery.of("holiday")).last().entries.map { it.name }.sorted()
+
+        assertEquals(listOf("holiday-a.jpg", "holiday-b.jpg"), names)
     }
 }

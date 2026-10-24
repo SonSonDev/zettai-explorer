@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.data.files
 
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.fileTypeOf
+import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
@@ -41,12 +42,15 @@ class FileSource(private val io: CoroutineDispatcher) {
     }
 
     /**
-     * Every file of [filter]'s types under any of [roots], found by walking the folders (no index: the file system is the
-     * truth, so the result is right after any move or delete). Emits growing snapshots about every 400 ms so a big
-     * tree shows results while it is still being walked. Skips symbolic links to folders (loops), unreadable folders,
-     * the internal trash, and hidden files and folders unless [showHidden]. Cancelling the collector stops the walk.
+     * What a walk of [roots] finds, by type, by name, or both (at least one of [filter] and [query] must be given):
+     * with only a [filter], the files of its types; with only a [query], every file and folder whose name matches; with
+     * both, the files of those types whose name matches. There is no index: the file system is the truth, so the result
+     * is right after any move or delete. Emits growing snapshots about every 400 ms so a big tree shows results while it
+     * is still being walked. Skips symbolic links to folders (loops), unreadable folders, the internal trash, and hidden
+     * files and folders unless [showHidden]. Cancelling the collector stops the walk.
      */
-    fun scan(roots: List<File>, filter: TypeFilter, showHidden: Boolean): Flow<ScanSnapshot> = flow {
+    fun scan(roots: List<File>, filter: TypeFilter?, showHidden: Boolean, query: SearchQuery? = null): Flow<ScanSnapshot> = flow {
+        require(filter != null || query != null) { "a scan needs a type filter, a query, or both" }
         val found = ArrayList<FileEntry>()
         val pending = ArrayDeque<File>().apply { addAll(roots) }
         var lastEmit = System.nanoTime()
@@ -57,7 +61,11 @@ class FileSource(private val io: CoroutineDispatcher) {
                 if (!showHidden && child.name.startsWith('.')) continue
                 if (child.isDirectory) {
                     if (child.name != TrashFolderName && !Files.isSymbolicLink(child.toPath())) pending.add(child)
-                } else if (filter.matches(fileTypeOf(child.name, false))) {
+                    // A folder is a result only of a name search, never of a type filter.
+                    if (filter == null && query != null && query.matches(child.name)) found += child.toEntry()
+                } else if ((filter == null || filter.matches(fileTypeOf(child.name, false))) &&
+                    (query == null || query.matches(child.name))
+                ) {
                     found += child.toEntry()
                 }
             }

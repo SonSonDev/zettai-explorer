@@ -1,10 +1,13 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -13,16 +16,26 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.SortKey
@@ -47,6 +60,10 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
         )
         return
     }
+    if (state.searchOpen) {
+        SearchTopBar(state.query, actions)
+        return
+    }
     TopAppBar(
         title = {
             Text(
@@ -67,7 +84,60 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
             }
         },
         actions = {
+            IconButton(onClick = actions.onOpenSearch) {
+                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
+            }
             OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash)
+        },
+    )
+}
+
+/**
+ * The top bar while searching: Back closes the search, the field holds the text, a cross clears it. The field keeps its
+ * own text state (like the rename dialog) so fast typing is never fought by the round trip through the ViewModel.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SearchTopBar(query: String, actions: BrowserActions) {
+    var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    TopAppBar(
+        title = {
+            TextField(
+                value = field,
+                onValueChange = {
+                    field = it
+                    actions.onQueryChange(it.text)
+                },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.search_hint)) },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = actions.onUp) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
+            }
+        },
+        actions = {
+            if (field.text.isNotEmpty()) {
+                IconButton(
+                    onClick = {
+                        field = TextFieldValue("")
+                        actions.onQueryChange("")
+                    },
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.search_clear))
+                }
+            }
         },
     )
 }

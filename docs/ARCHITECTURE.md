@@ -31,6 +31,10 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   30-day retention and `trashCutoff`.
 - `domain/FileNaming` (`uniqueName`), `domain/FileNameRules` (`checkName`, `NameProblem`: the disk-free rename rules),
   `domain/MimeTypes` (`commonMimeType` for multi-file shares), `domain/PathRules` (`canPasteInto`, using `File` segment comparisons).
+- `domain/SearchQuery` (words, ignoring case and accents). `FileSource.scan(roots, filter, showHidden, query)` finds files by
+  type, by name, or both (a name search also returns matching folders). The ViewModel (`BrowserState.searchOpen`, `query`,
+  `searchActive`, `inResults`) scans the folder being browsed for a name search, every volume for a type view, after a 250 ms
+  wait that a new keystroke cancels; `SearchTopBar` in `BrowserTopBar` holds the field.
 - `domain/StorageRoot` (a mounted volume: path, label, primary) and `volumeOf` (which volume holds a file).
   `data/files/VolumeSource` (mounted volumes) with `AndroidVolumeSource` (`StorageManager`, mounted volumes only, primary
   first). `data/files/VolumeTrash` = one `TrashStore` per volume root (`<root>/.trash`), routing by the file's volume, with
@@ -42,7 +46,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   (`Success`, `NotADirectory`, `Unreadable`). Hidden = dot-prefixed.
 - `ui/browser/` — `BrowserViewModel` (`BrowserState`: folder, sort, `Listing` sealed, selection, clipboard, progress,
   pending conflict, delete confirmation, `RenamePrompt`; one-shot `BrowserEvent`s for snackbars). It starts operations on the
-  application scope so they outlive the screen. `BrowserScreen` (stateful, plus snackbars) + `BrowserContent`
+  application scope so they outlive the screen. `PasteCoordinator` (the "Paste here" flow split from the ViewModel: conflict questions, job start, outcome message and reload; shares the ViewModel's state and events). `BrowserScreen` (stateful, plus snackbars) + `BrowserContent`
   (stateless, previewed, takes a `BrowserActions` bundle), `BrowserBars` (selection bar, paste bar, progress,
   conflict, delete and rename dialogs), `ExternalApps` (`shareFiles`: FileProvider URIs + system chooser; `openWithExternalApp`: ACTION_VIEW for APK and other types),
   `BrowserPreviews` (all `@Preview`s), `BrowserRows` (list, row, type badge/thumbnail/check), `BrowserGrid` (adaptive thumbnail grid, `FileCell`),

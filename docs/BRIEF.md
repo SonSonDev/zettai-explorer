@@ -11,8 +11,7 @@
   analytics; fr + en; light/dark/auto; UI must be restylable (several interface styles over time).
 - **Non-goals (v1)**: cloud sync, network protocols (FTP/SMB), image editing, OCR, PDF text search/forms, Play release,
   Shizuku / `Android/data` access, foldable postures.
-- **Phases**: 1 explorer + viewers (image/GIF/video/PDF) + trash + file operations · 2 organisation (favourites, tags,
-  sort rules, search) · 3 private vault · 4 editing.
+- **Phases**: 1 explorer + viewers (image/GIF/video/PDF) + trash + file operations · 2 organisation (search first, then favourites, tags, sort rules; the first stored data brings the Room database) · 3 private vault · 4 editing.
 
 ## Risks & assumptions to validate
 | Assumption / risk | Impact if wrong | How to validate | Status |

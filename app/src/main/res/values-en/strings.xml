@@ -95,4 +95,9 @@
 
     <string name="tree_expand">Expand %1$s</string>
     <string name="tree_collapse">Collapse %1$s</string>
+
+    <string name="action_search">Search</string>
+    <string name="search_hint">Search by name</string>
+    <string name="search_clear">Clear search</string>
+    <string name="empty_search">No results.</string>
 </resources>
