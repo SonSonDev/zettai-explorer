@@ -36,9 +36,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -111,7 +112,7 @@ fun BrowserScreen(
     BrowserContent(
         state = state,
         canPaste = viewModel.canPaste(state),
-        twoPane = LocalConfiguration.current.screenWidthDp >= TwoPaneMinWidthDp,
+        twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp,
         snackbarHost = snackbarHost,
         actions = BrowserActions(
             onOpen = { entry ->

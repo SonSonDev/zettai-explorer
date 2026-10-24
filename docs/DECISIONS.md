@@ -50,7 +50,8 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 ## 2026-10-24 — Tablet layout: folder tree and content side by side
 - Decision: from a window width of 720 dp, the explorer shows a 280 dp left pane (type shortcuts, then the folder tree)
-  next to the content; below that it is the phone layout, unchanged. The width comes from `LocalConfiguration`, not from
+  next to the content; below that it is the phone layout, unchanged. The width comes from `LocalWindowInfo` (window size in
+  px converted with `LocalDensity`; first `LocalConfiguration`, replaced 2026-10-25 because lint flags it), not from
   the `material3-adaptive` / window-size-class libraries. The tree is state in the ViewModel (`treeExpanded`,
   `treeChildren`): a tap on a name opens the folder, a tap on the chevron only expands it, and opening a folder from
   anywhere expands every step down to it. Folders are listed lazily and re-listed after every load, so operations and
