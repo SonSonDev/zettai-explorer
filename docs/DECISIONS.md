@@ -2,6 +2,16 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — The five open questions are answered: keep the current behaviour
+- Decision: all five questions of `QUESTIONS.md` were answered "keep as is", each time the recommended option:
+  trash retention stays 30 days (a constant; a setting comes with the settings screen); hidden files stay hidden by
+  default with the menu switch; deleting a plain file goes straight to the trash with an Undo, a selection holding a
+  folder asks first; no "Undo paste" for now (a replaced file is in the trash and restorable one by one); the trash
+  shows the original folder name only and restores to the original place (no "restore to another folder").
+- Why: the developer confirmed them; the behaviours are already in `SPEC.md` (F1, F2, F3), so no SPEC change.
+- Revisit if: a paste goes wrong in daily use (then an undo journal), the trash grows too large (then a retention
+  setting), or two folders with the same name confuse the trash list (then show the full path).
+
 ## 2026-10-24 — Lint clean-up and a placeholder launcher icon
 - Decision: `android:dataExtractionRules` excludes every domain from cloud backup and device transfer (with
   `allowBackup="false"` already set, nothing of the app leaves the device); a placeholder adaptive launcher icon (white
