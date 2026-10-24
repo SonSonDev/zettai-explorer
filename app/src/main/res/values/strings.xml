@@ -76,4 +76,5 @@
     <string name="rename_failed">Impossible de renommer ce fichier.</string>
     <string name="share_chooser_title">Partager avec</string>
     <string name="share_failed">Aucune application ne peut recevoir ces fichiers.</string>
+    <string name="open_failed">Aucune application ne peut ouvrir ce fichier.</string>
 </resources>

@@ -112,6 +112,7 @@ fun BrowserScreen(
     val snackbarHost = remember { SnackbarHostState() }
     val context = LocalContext.current
     val shareFailed = stringResource(R.string.share_failed)
+    val openFailed = stringResource(R.string.open_failed)
     val scope = rememberCoroutineScope()
     // Back leaves selection mode, then goes to the parent folder; at the root the system handles it.
     BackHandler(enabled = state.selecting || !state.atRoot) { viewModel.up() }
@@ -127,7 +128,10 @@ fun BrowserScreen(
                     FileType.Image, FileType.Gif -> onOpenImage(entry.path)
                     FileType.Video -> onOpenVideo(entry.path)
                     FileType.Pdf -> onOpenPdf(entry.path)
-                    else -> Unit // other viewers arrive with their own slices
+                    FileType.Apk, FileType.Other ->
+                        if (!openWithExternalApp(context, File(entry.path))) {
+                            scope.launch { snackbarHost.showSnackbar(openFailed) }
+                        }
                 }
             },
             onUp = { viewModel.up() },

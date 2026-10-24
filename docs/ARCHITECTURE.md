@@ -36,13 +36,13 @@ Status: first slice implemented (explorer); other parts planned.
   pending conflict, delete confirmation, `RenamePrompt`; one-shot `BrowserEvent`s for snackbars). It starts operations on the
   application scope so they outlive the screen. `BrowserScreen` (stateful, plus snackbars) + `BrowserContent`
   (stateless, previewed, takes a `BrowserActions` bundle), `BrowserBars` (selection bar, paste bar, progress,
-  conflict, delete and rename dialogs), `ShareFiles` (`shareFiles`: FileProvider URIs + system chooser),
+  conflict, delete and rename dialogs), `ExternalApps` (`shareFiles`: FileProvider URIs + system chooser; `openWithExternalApp`: ACTION_VIEW for APK and other types),
   `BrowserPreviews` (all `@Preview`s), `BrowserRows` (list, row, type badge/thumbnail/check).
 - `ui/trash/` — `TrashViewModel` (`TrashState`: entries, selection, pending confirmation; `TrashEvent`s for snackbars;
   reloaded each time the screen opens) and `TrashScreen` (list, selection bar, confirmation dialog). Reuses
   `TypeBadge` from `ui/browser/BrowserRows`.
 - `res/xml/file_paths.xml` + a `FileProvider` in the manifest (`<applicationId>.fileprovider`): only used to hand
-  the selected files to the share sheet.
+  files to other apps (share sheet, open with, installer).
 - `ui/permission/PermissionGate` — all-files access check (`Environment.isExternalStorageManager`), re-checked on resume.
 - `ui/theme/` — `ZettaiExplorerTheme`, `UiStyle` (row height, padding, badge size/corner) + `LocalUiStyle`, `SoberStyle`.
 - `AppContainer` also owns `appScope` (SupervisorJob + Default) and `FileOperations` with `TrashStore(<root>/.trash)`.

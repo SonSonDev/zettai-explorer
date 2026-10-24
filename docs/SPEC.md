@@ -76,7 +76,12 @@ the folder. Not checked: password-protected PDFs, large PDFs (hundreds of pages)
 zoom, no text search or selection, no links, placeholders use the first page's shape so the list can jump when pages
 differ in size)
 - Image/GIF/video: swipe between siblings in the folder. PDF via `PdfRenderer`: paged rendering, no search/forms.
-- APK and other types: shown with type icon; APK opens the system installer via Intent; others via Intent.
+- APK and other types: shown with type icon. A tap hands the file to another app (ACTION_VIEW through the
+  FileProvider): the system installer for an APK (the system asks once to allow "install unknown apps" for this
+  app), whatever is installed for other types (the system lists the candidates). With no candidate, a message says
+  so. Checked on an API 36 emulator: a .txt file opens the "Open with" list; an APK reaches the system installer,
+  which read it through our URI (the install itself failed only because the emulator disk was full). Not checked:
+  a completed install, the "unknown apps" prompt, the "no app" message.
 ## F5 — Swappable UI styles
 Status: `planned`
 - Style 1 "sober and efficient" ships first; "media-centred" and "colourful" later without rewriting screens.

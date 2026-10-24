@@ -2,6 +2,16 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Open APK and other file types in external apps
+- Decision: tapping an APK or an unsupported type fires ACTION_VIEW with a FileProvider URI and the MIME type from the
+  extension. The manifest declares `REQUEST_INSTALL_PACKAGES` so the system installer accepts an APK from this app.
+  No in-app viewer for these types.
+- Why: the developer accepted my recommendation (system installer through an Intent). The permission only lets the
+  system ask the user to allow "install unknown apps" for this app; nothing installs silently. It would need a Play
+  declaration, which does not matter for a personal APK.
+- Alternatives rejected: `PackageInstaller` sessions (more code for the same result); listing APKs without opening
+  them; a built-in text viewer (not asked for).
+
 ## 2026-10-24 — Rename and share from the selection bar
 - Decision: rename (one item at a time, in its own folder, never overwriting) and share (files only, system share
   sheet) join the selection bar. Share uses `androidx.core.content.FileProvider` with a `root-path` mapping and a
