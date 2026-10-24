@@ -2,6 +2,17 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Release smoke test and resume fix
+- Done from the checkpoint backlog: the release variant (R8) was installed on an emulator and run through paste,
+  cancel, rename, share, open with, the APK installer prompt, the image viewer, a damaged PDF and the Images
+  shortcut: all worked, no crash from the app. The emulator froze once while an APK was opened (adb stopped
+  answering, a restart fixed it); it did not come back on the second try, so treated as an emulator problem.
+- Found: a resumed paste could copy twice the item that the killed run had copied but not yet recorded ("name (1)").
+  Fixed: each item now records its completion as soon as it ends, and the first item after a restart counts as
+  done when an identical copy is already there (`resuming`). A cancel now counts the item that was finishing.
+- Alternatives rejected: always treating an identical file as done (it would hide a real "keep both" the user asked
+  for); journaling each item before copying (a second file written per item for a window of milliseconds).
+
 ## 2026-10-24 — Checkpoint (10 commits)
 - Found: no blocker. Dependencies current on 2026-10-24 (Google Maven and Maven Central metadata) except
   `kotlinx-coroutines-test` 1.10.2 (1.11.0 out) and Gradle 9.8.0 (9.8.2 out, from services.gradle.org). A `return` in an

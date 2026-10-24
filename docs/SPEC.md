@@ -45,9 +45,12 @@ notification, cancel and resume: done. Background paste checked on an API 36 emu
 service of type data sync with a "Copying n / total · name" notification, the in-app banner with Cancel, a cancel
 of 3000 small files (62 done, none partial, source intact, snackbar "Cancelled: 62 of 3000 done"), and a resume
 after `kill -9` of the process (new process, 3000 files at the end, no duplicate, no ".part", contents equal).
+The release build (R8) was also checked on an emulator: a full copy of 1503 files, a cancel ("Cancelled: 347 of 1503
+done", no ".part"), rename, share, open with, image viewer, damaged PDF message, the Images shortcut, no crash.
 Not checked: the Cancel button of the notification itself, a cut across volumes, huge files, the permission prompt
-(the permission was granted by adb), tablet. Known limit: after a process kill the final message counts only the
-items handled after the restart. Rename and share checked on an API 36 emulator (debug build):
+(the permission was granted by adb), tablet. A resumed run does not copy twice an item that the killed run had
+copied but not recorded (an identical copy counts as done; unit-tested, not reproduced on a device). Known limit:
+after a process kill the final message counts only the items handled after the restart. Rename and share checked on an API 36 emulator (debug build):
 base name pre-selected, taken name refused with the dialog kept open and both files untouched, valid rename
 updates the list and leaves selection mode, Share greyed out when a folder is selected, share sheet opens with
 2 files of mixed types. Not checked: a receiving app actually reading the shared files, renaming a folder through
@@ -110,8 +113,9 @@ differ in size)
   FileProvider): the system installer for an APK (the system asks once to allow "install unknown apps" for this
   app), whatever is installed for other types (the system lists the candidates). With no candidate, a message says
   so. Checked on an API 36 emulator: a .txt file opens the "Open with" list; an APK reaches the system installer,
-  which read it through our URI (the install itself failed only because the emulator disk was full). Not checked:
-  a completed install, the "unknown apps" prompt, the "no app" message.
+  which read it through our URI (the install itself failed only because the emulator disk was full). In the release
+  build the system shows its "Permission required" prompt (unknown apps) with a Settings button. Not checked: a
+  completed install, the "no app" message.
 ## F5 — Swappable UI styles
 Status: `planned`
 - Style 1 "sober and efficient" ships first; "media-centred" and "colourful" later without rewriting screens.

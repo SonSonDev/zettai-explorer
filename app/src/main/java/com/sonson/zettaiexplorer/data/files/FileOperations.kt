@@ -69,12 +69,14 @@ class FileOperations(
      * Pastes [clipboard] into [destination]. A name clash is settled by [decisions] (keyed by source name); with no
      * decision the safe default applies: keep both, never overwrite. Runs on a background worker, so it cannot ask
      * anything: the caller asks first (see [findConflicts]). Cancelling the coroutine stops between items and inside
-     * big files; what was already pasted stays, and an item cut short leaves nothing behind.
+     * big files; what was already pasted stays, and an item cut short leaves nothing behind. [resuming] says a killed
+     * run may already have pasted the first item: an identical copy there counts as done instead of "keep both".
      */
     suspend fun paste(
         clipboard: Clipboard,
         destination: File,
         decisions: Map<String, ConflictChoice> = emptyMap(),
+        resuming: Boolean = false,
         onProgress: (Progress) -> Unit = {},
     ): PasteResult = withContext(io) {
         var done = 0
@@ -85,25 +87,33 @@ class FileOperations(
         val job = coroutineContext[Job]
         val isCancelled = { job?.isActive == false }
 
-        clipboard.paths.forEachIndexed { index, path ->
+        suspend fun pasteItem(index: Int, path: String) {
             coroutineContext.ensureActive()
             val source = File(path)
             onProgress(Progress(index, clipboard.paths.size, source.name))
 
             fun fail(reason: FailureReason) { failures += OperationFailure(source.name, reason) }
 
-            if (!source.exists()) return@forEachIndexed fail(FailureReason.SourceMissing)
+            if (!source.exists()) return fail(FailureReason.SourceMissing)
             val sourcePath = source.canonicalFile
             if (source.isDirectory && (destinationPath == sourcePath || destinationPath.startsWith(sourcePath))) {
-                return@forEachIndexed fail(FailureReason.DestinationInsideSource)
+                return fail(FailureReason.DestinationInsideSource)
             }
             val sameFolder = sourcePath.parentFile == destinationPath
             if (sameFolder && clipboard.mode == ClipboardMode.Cut) {
                 skipped++ // moving a file where it already is: nothing to do
-                return@forEachIndexed
+                return
             }
 
             var target = File(destination, source.name)
+            // After a restart the first item may already be copied (the process died before it was recorded):
+            // an identical copy is that item, not a clash to "keep both".
+            if (resuming && index == 0 && clipboard.mode == ClipboardMode.Copy && !sameFolder &&
+                target.exists() && target.treeStats() == source.treeStats()
+            ) {
+                done++
+                return
+            }
             var trashedHere = emptyList<TrashedItem>()
             if (target.exists()) {
                 // Copying into the same folder is "duplicate": keep both. Otherwise the caller's decision, else keep both.
@@ -111,15 +121,15 @@ class FileOperations(
                 when (choice) {
                     ConflictChoice.Skip -> {
                         skipped++
-                        return@forEachIndexed
+                        return
                     }
                     ConflictChoice.KeepBoth ->
                         target = File(destination, uniqueName(source.name) { File(destination, it).exists() })
                     ConflictChoice.Replace -> {
                         // Replacing a folder that contains the source would trash the source itself.
-                        if (sourcePath.startsWith(target.canonicalFile)) return@forEachIndexed fail(FailureReason.ReplaceFailed)
+                        if (sourcePath.startsWith(target.canonicalFile)) return fail(FailureReason.ReplaceFailed)
                         trashedHere = trash.trash(listOf(target))
-                        if (trashedHere.isEmpty()) return@forEachIndexed fail(FailureReason.ReplaceFailed)
+                        if (trashedHere.isEmpty()) return fail(FailureReason.ReplaceFailed)
                     }
                 }
             }
@@ -152,6 +162,12 @@ class FileOperations(
             }
             // A failed replacement keeps the old file where it was; otherwise the caller may offer an undo.
             if (copyFailed) withContext(NonCancellable) { trash.restore(trashedHere) } else trashed += trashedHere
+        }
+
+        clipboard.paths.forEachIndexed { index, path ->
+            pasteItem(index, path)
+            // The item is finished (pasted, skipped or failed): record it, so a cancel or a kill right now does not redo it.
+            onProgress(Progress(index + 1, clipboard.paths.size, File(path).name))
         }
         onProgress(Progress(clipboard.paths.size, clipboard.paths.size, ""))
         PasteResult(done, skipped, failures, trashed)

@@ -301,4 +301,39 @@ class FileOperationsTest {
         assertTrue(result is RenameResult.Renamed)
         assertEquals("1", File(root, "trip/one.txt").readText())
     }
+
+    @Test
+    fun aResumedRunDoesNotDuplicateTheItemThatWasAlreadyCopied() = runTest {
+        val source = file("a/one.txt", "same")
+        val dest = dir("b")
+        file("b/one.txt", "same") // the killed run copied it but died before recording it
+
+        val result = ops.paste(Clipboard(listOf(source.path), ClipboardMode.Copy), dest, resuming = true)
+
+        assertEquals(1, result.done)
+        assertEquals(listOf("one.txt"), dest.list()!!.toList())
+    }
+
+    @Test
+    fun aResumedRunStillTreatsADifferentFileWithTheSameNameAsAClash() = runTest {
+        val source = file("a/one.txt", "new content")
+        val dest = dir("b")
+        file("b/one.txt", "old")
+
+        ops.paste(Clipboard(listOf(source.path), ClipboardMode.Copy), dest, resuming = true)
+
+        assertEquals("old", File(dest, "one.txt").readText())
+        assertEquals("new content", File(dest, "one (1).txt").readText())
+    }
+
+    @Test
+    fun withoutResumingAnIdenticalNameIsAClash() = runTest {
+        val source = file("a/one.txt", "same")
+        val dest = dir("b")
+        file("b/one.txt", "same")
+
+        ops.paste(Clipboard(listOf(source.path), ClipboardMode.Copy), dest)
+
+        assertEquals(listOf("one (1).txt", "one.txt"), dest.list()!!.sorted())
+    }
 }

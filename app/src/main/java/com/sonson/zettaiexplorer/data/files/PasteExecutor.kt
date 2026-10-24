@@ -24,6 +24,7 @@ class PasteExecutor(
                 clipboard = Clipboard(job.paths.drop(alreadyDone), job.mode),
                 destination = File(job.destination),
                 decisions = job.decisions,
+                resuming = alreadyDone > 0,
             ) { step ->
                 finishedItems = alreadyDone + step.done
                 val overall = Progress(finishedItems, total, step.current)

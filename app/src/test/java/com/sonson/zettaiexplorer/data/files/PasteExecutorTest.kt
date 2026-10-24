@@ -61,7 +61,8 @@ class PasteExecutorTest {
 
         executor.run(job(ClipboardMode.Copy, sources, dest)) { seen += it }
 
-        assertEquals(listOf(0, 1, 2, 3), seen.map { it.done })
+        // Each item reports its start and, once finished, its completion: that is what a cancel or a kill relies on.
+        assertEquals(listOf(0, 1, 1, 2, 2, 3, 3), seen.map { it.done })
         assertEquals(3, seen.last().total)
     }
 
@@ -130,5 +131,18 @@ class PasteExecutorTest {
         assertTrue(run.isCancelled)
         assertEquals("old", File(dest, "photo.jpg").readText())
         assertEquals("new", source.readText())
+    }
+
+    @Test
+    fun resumingDoesNotDuplicateAnItemThatWasCopiedButNotRecorded() = runTest {
+        val sources = listOf(file("a/one.txt", "1"), file("a/two.txt", "2"), file("a/three.txt", "3"))
+        val dest = File(root, "b").apply { mkdirs() }
+        File(dest, "one.txt").writeText("1") // done and recorded
+        File(dest, "two.txt").writeText("2") // copied, process killed before it was recorded
+
+        val outcome = executor.run(job(ClipboardMode.Copy, sources, dest), alreadyDone = 1)
+
+        assertEquals(2, (outcome as PasteOutcome.Finished).result.done)
+        assertEquals(listOf("one.txt", "three.txt", "two.txt"), dest.list()!!.sorted())
     }
 }
