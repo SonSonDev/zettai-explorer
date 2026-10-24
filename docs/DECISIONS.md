@@ -2,6 +2,15 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Dependency bumps from the checkpoint
+- Decision: `kotlinx-coroutines-test` 1.10.2 → 1.11.0 and Gradle 9.8.0 → 9.8.2, one change each. The wrapper now
+  carries the `distributionSha256Sum` again (taken from services.gradle.org, which the 9.8.0 change had dropped).
+- Why: both were the only outdated items of the checkpoint (checked online on 2026-10-24: Google Maven, Maven
+  Central, services.gradle.org). A full rerun passes on each: 156 unit tests (1 skipped on Windows), lint, debug and
+  release builds. Lint now reports no newer version.
+- Left as is: Gradle prints "Deprecated Gradle features were used ... incompatible with Gradle 10"; it comes from the
+  build scripts or plugins and was not investigated (`--warning-mode all` would show which).
+
 ## 2026-10-24 — Test seam for the cross-volume move
 - Decision: `moveTree` and `FileOperations` take the same-volume rename as a parameter (default `File.renameTo`), so
   unit tests force it to fail and exercise copy, verify, delete without a second volume.
