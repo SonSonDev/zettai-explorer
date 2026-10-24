@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import com.sonson.zettaiexplorer.data.favourites.FakeFavouriteDao
+import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.FakeVolumes
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
@@ -55,6 +57,7 @@ class BrowserSearchTest {
             runner = InProcessPasteRunner(PasteExecutor(operations, store, tracker), store, tracker),
             tracker = tracker,
             volumes = volumes,
+            favourites = FavouriteStore(FakeFavouriteDao()),
             io = Dispatchers.Unconfined,
         )
     }

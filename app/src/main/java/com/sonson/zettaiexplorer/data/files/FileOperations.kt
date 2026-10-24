@@ -53,6 +53,8 @@ class FileOperations(
     private val trash: VolumeTrash,
     /** Same-volume move attempt; tests replace it with one that fails, which forces the cross-volume path. */
     private val renameFile: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
+    /** Told after a successful move or rename, so favourites follow the file. Runs even if the job is being cancelled. */
+    private val onMoved: suspend (from: String, to: String) -> Unit = { _, _ -> },
 ) {
     /**
      * Names in [clipboard] that would clash with something already in [destination], in clipboard order. Copying into
@@ -154,7 +156,10 @@ class FileOperations(
             when (clipboard.mode) {
                 ClipboardMode.Copy -> if (copyTree(source, target, isCancelled)) done++ else copyDidFail()
                 ClipboardMode.Cut -> when (moveTree(source, target, isCancelled, renameFile)) {
-                    MoveOutcome.Moved -> done++
+                    MoveOutcome.Moved -> {
+                        done++
+                        withContext(NonCancellable) { onMoved(source.path, target.path) }
+                    }
                     MoveOutcome.CopyFailed -> copyDidFail()
                     MoveOutcome.CopiedButSourceKept -> {
                         done++
@@ -185,7 +190,12 @@ class FileOperations(
         checkName(newName, source.name)?.let { return@withContext RenameResult.Invalid(it) }
         val target = File(source.parentFile, newName)
         if (target.exists() && !isSameFile(source, target)) return@withContext RenameResult.Invalid(NameProblem.Taken)
-        if (source.renameTo(target)) RenameResult.Renamed(target.path) else RenameResult.Failed
+        if (source.renameTo(target)) {
+            onMoved(source.path, target.path)
+            RenameResult.Renamed(target.path)
+        } else {
+            RenameResult.Failed
+        }
     }
 
     private fun isSameFile(a: File, b: File): Boolean =

@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -41,6 +42,9 @@ import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+
+/** Opacity of a favourite whose file is gone. */
+internal const val MissingAlpha = 0.5f
 
 @Composable
 internal fun FileList(
@@ -75,12 +79,13 @@ private fun FileRow(
     val style = LocalUiStyle.current
     val context = LocalContext.current
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.modifiedMillis))
-    val details = if (entry.isDirectory) date else Formatter.formatFileSize(context, entry.sizeBytes) + " · " + date
+    val details = if (entry.missing) stringResource(R.string.favourite_missing) else if (entry.isDirectory) date else Formatter.formatFileSize(context, entry.sizeBytes) + " · " + date
     // In a type view the files come from many folders: say which one.
     val subtitle = if (showFolder) details + " · " + File(entry.path).parentFile?.name.orEmpty() else details
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (entry.missing) MissingAlpha else 1f)
             .height(style.rowHeight)
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)

@@ -161,7 +161,18 @@ volume, results with real thumbnails)
 - Not doing: searching file contents, wildcards or regular expressions, history or saved searches, a background index,
   searching other volumes from a folder.
 ### F6b — Favourites, tags, sort rules
-Status: `planned` (needs a framing round before any code)
+Status: `in progress` (favourites: done; tags and sort rules: planned, each needs its own framing)
+- Favourites (`done`): files and folders. A star button in the selection bar (filled when everything selected is starred)
+  stars the selection, or removes the stars when all of it is starred. A "Favourites" chip with the type shortcuts (a row in
+  the tablet's left pane) lists them, from every volume, newest first by default sort rules; search, sort and the list/grid
+  toggle apply, hidden starred files are always listed. A favourite follows a rename or a move made by the app (a folder
+  takes the stars below it along); a copy does not. A missing target (deleted outside the app, card removed) is greyed with
+  "Not found", kept, and a tap offers "Remove". "Paste here" is unavailable there, like in any result list. Stars live in
+  the app's database and survive restarts. Checked on an API 36 emulator (release build): starring a folder and a file,
+  the view, persistence after a force stop, a file moved outside the app shown as not found then removed, a folder renamed
+  in the app keeping its star. Not checked: a card volume, the tablet row, dark mode, a large font, a cut across volumes
+  through the UI (the callback is unit-tested), a process kill between a move and the update of its star (the star would
+  then show as not found), no star mark on the rows themselves.
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)

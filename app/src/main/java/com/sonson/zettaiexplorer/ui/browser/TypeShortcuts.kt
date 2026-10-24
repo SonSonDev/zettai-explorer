@@ -16,9 +16,9 @@ import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.TypeFilter
 
-/** Shortcuts shown at the storage root: four type scans and the Download folder. */
+/** Shortcuts shown at the storage root: the favourites, four type scans and the Download folder. */
 @Composable
-fun TypeShortcuts(onType: (TypeFilter) -> Unit, onDownloads: () -> Unit) {
+fun TypeShortcuts(onFavourites: () -> Unit, onType: (TypeFilter) -> Unit, onDownloads: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -27,6 +27,7 @@ fun TypeShortcuts(onType: (TypeFilter) -> Unit, onDownloads: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        AssistChip(onClick = onFavourites, label = { Text(stringResource(R.string.shortcut_favourites)) })
         TypeFilter.entries.forEach { filter ->
             AssistChip(onClick = { onType(filter) }, label = { Text(stringResource(filter.label())) })
         }

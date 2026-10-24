@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +59,8 @@ private val BarButtonHeight = 48.dp
 fun SelectionBar(
     canRename: Boolean,
     canShare: Boolean,
+    starred: Boolean,
+    onFavourite: () -> Unit,
     onCut: () -> Unit,
     onCopy: () -> Unit,
     onRename: () -> Unit,
@@ -80,6 +86,13 @@ fun SelectionBar(
             }
             TextButton(onClick = onShare, enabled = canShare, modifier = Modifier.heightIn(min = BarButtonHeight)) {
                 Text(stringResource(R.string.action_share))
+            }
+            IconButton(onClick = onFavourite) {
+                Icon(
+                    Icons.Default.Star,
+                    contentDescription = stringResource(R.string.action_favourite),
+                    tint = if (starred) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Spacer(Modifier.weight(1f))
             TextButton(

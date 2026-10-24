@@ -2,6 +2,26 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Favourites: framed and built
+- Decision: a favourite is a file or a folder. It is set and unset from the selection bar (a star, works on several items
+  at once). Favourites are listed under a "Favourites" chip among the type shortcuts (root on a phone, left pane on a
+  tablet), so search, sort and the hidden toggle apply. A favourite follows the item when the app moves or renames it. A
+  favourite whose target is missing (deleted outside the app, card removed) is greyed and kept, and a tap offers to
+  remove it. This last point was left to me by the developer ("no preference"): chosen because a card that is unmounted
+  must not erase the favourites of its files.
+- Storage: the first Room table `favourite(path PRIMARY KEY, addedAt)` (the volume is not stored: a path says it), schema
+  exported to `app/schemas`. Room **3.0.3** (`androidx.room3`, checked 2026-10-25 on Google Maven: stable, Room 2.x only gets
+  fixes) with KSP 2.3.12 and the Room Gradle plugin, instead of the 2.8.5 planned on 2026-10-24. Driver: the bundled SQLite
+  (`sqlite-bundled` 2.7.1), the same on the device and in tests. Host unit tests use `sqlite-bundled-jvm`, because the Android
+  build has no Windows library: the SQL (including the move-by-prefix update) runs in plain JUnit, no emulator. No migration
+  exists yet (version 1): the first schema change must come with a migration and its test.
+- Built 2026-10-25: `FavouriteStore` over the DAO, `FileOperations(onMoved)` called after a rename or a real move (not a
+  copy), `FavouriteCoordinator` in the explorer, star in the selection bar, "Favourites" chip and tree row. A star is not
+  shown on the rows themselves (only the selection-bar star is filled when everything selected is starred). Hidden files
+  that were starred are listed whatever the hidden toggle says. The release build (R8) was run on an emulator.
+- Why: favourites are the first data the app owns, so the database arrives with them and tags and sort rules reuse it.
+- Rejected: a star on every row (loads each row, false taps), folders-only favourites, losing favourites on a move.
+
 ## 2026-10-24 — Search measured; one optimisation tried and dropped
 - Measured (release build, API 36 emulator, warm cache, polling the UI about once a second, so about ±1 s): a name search
   over 50,000 files in 500 folders ends about 6 s after the last keystroke when nothing matches (a full walk), and shows its

@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
                                     container.pasteRunner,
                                     container.operationTracker,
                                     container.volumes,
+                                    container.favourites,
                                     Dispatchers.IO,
                                 )
                             }

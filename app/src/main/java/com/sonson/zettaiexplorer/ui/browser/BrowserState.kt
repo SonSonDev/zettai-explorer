@@ -41,6 +41,10 @@ data class BrowserState(
     val viewMode: ViewMode = ViewMode.List,
     /** Set while a type shortcut is shown: the listing is a scan of the whole storage, not the folder [dir]. */
     val typeFilter: TypeFilter? = null,
+    /** The Favourites shortcut is shown: the listing is the starred paths, not a folder. */
+    val favouritesView: Boolean = false,
+    /** Every starred path, kept up to date from the database. */
+    val favourites: Set<String> = emptySet(),
     /** A type scan is still walking the folders; the listing grows meanwhile. */
     val scanning: Boolean = false,
     /** The search field is open in the top bar; [query] is what it holds. */
@@ -65,11 +69,14 @@ data class BrowserState(
     /** Back leaves this view instead of going to a parent folder. */
     val inTypeView: Boolean get() = typeFilter != null
 
+    /** The selection is entirely starred: the star button then removes the stars instead of adding them. */
+    val selectionStarred: Boolean get() = selection.isNotEmpty() && selection.all { it in favourites }
+
     /** A name is being searched: the listing is the matches, not the content of [dir]. */
     val searchActive: Boolean get() = searchOpen && !SearchQuery.of(query).isEmpty
 
     /** The listing is a list of results (a type scan or a search) rather than a folder: nothing can be pasted into it. */
-    val inResults: Boolean get() = inTypeView || searchActive
+    val inResults: Boolean get() = inTypeView || favouritesView || searchActive
 }
 
 /** The internal storage's root, where the Downloads shortcut points even while another volume is browsed. */
@@ -83,6 +90,8 @@ sealed interface BrowserEvent {
     data class Deleted(val count: Int, val items: List<TrashedItem>) : BrowserEvent
     data class DeleteFailed(val count: Int) : BrowserEvent
     data object RenameFailed : BrowserEvent
+    /** A starred file was tapped but is gone; the snackbar offers to drop the star. */
+    data class FavouriteMissing(val path: String) : BrowserEvent
     data class PasteCancelled(val done: Int, val total: Int) : BrowserEvent
     data class Pasted(val mode: ClipboardMode, val result: PasteResult) : BrowserEvent
 }

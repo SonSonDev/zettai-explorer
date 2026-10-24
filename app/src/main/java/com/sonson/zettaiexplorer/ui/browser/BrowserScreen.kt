@@ -63,6 +63,8 @@ data class BrowserActions(
     val onToggleViewMode: () -> Unit = {},
     val onNavigate: (File) -> Unit = {},
     val onOpenType: (TypeFilter) -> Unit = {},
+    val onOpenFavourites: () -> Unit = {},
+    val onFavourite: () -> Unit = {},
     val onToggleTree: (String) -> Unit = {},
     val onOpenSearch: () -> Unit = {},
     val onQueryChange: (String) -> Unit = {},
@@ -105,7 +107,7 @@ fun BrowserScreen(
         viewModel.paste()
     }
     // Back leaves selection mode, then goes to the parent folder; at the root the system handles it.
-    BackHandler(enabled = state.selecting || state.searchOpen || state.inTypeView || !state.atRoot) { viewModel.up() }
+    BackHandler(enabled = state.selecting || state.searchOpen || state.inTypeView || state.favouritesView || !state.atRoot) { viewModel.up() }
     BrowserMessages(viewModel, snackbarHost)
     // A card or a USB drive may have been plugged in or removed while the app was away.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshVolumes() }
@@ -116,7 +118,8 @@ fun BrowserScreen(
         snackbarHost = snackbarHost,
         actions = BrowserActions(
             onOpen = { entry ->
-                when (entry.type) {
+                when (if (entry.missing) null else entry.type) {
+                    null -> viewModel.reportMissing(entry.path)
                     FileType.Folder -> viewModel.open(File(entry.path))
                     FileType.Image, FileType.Gif -> onOpenImage(entry.path)
                     FileType.Video -> onOpenVideo(entry.path)
@@ -133,6 +136,8 @@ fun BrowserScreen(
             onToggleViewMode = viewModel::toggleViewMode,
             onNavigate = viewModel::open,
             onOpenType = viewModel::openType,
+            onOpenFavourites = viewModel::openFavourites,
+            onFavourite = viewModel::toggleFavourite,
             onToggleTree = viewModel::toggleTreeNode,
             onOpenSearch = viewModel::openSearch,
             onQueryChange = viewModel::setQuery,
@@ -199,6 +204,14 @@ private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState
                 is BrowserEvent.PasteCancelled ->
                     host.showSnackbar(resources.getString(R.string.paste_cancelled, event.done, event.total))
                 BrowserEvent.RenameFailed -> host.showSnackbar(resources.getString(R.string.rename_failed))
+                is BrowserEvent.FavouriteMissing -> {
+                    val result = host.showSnackbar(
+                        message = resources.getString(R.string.favourite_missing_message),
+                        actionLabel = resources.getString(R.string.favourite_remove),
+                        withDismissAction = true,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.removeFavourite(event.path)
+                }
                 is BrowserEvent.Pasted -> {
                     val r = event.result
                     val message = if (r.failures.isEmpty()) {
@@ -231,6 +244,8 @@ fun BrowserContent(
                 state.selecting -> SelectionBar(
                     canRename = state.selection.size == 1,
                     canShare = selectedFiles(state).let { it.isNotEmpty() && it.size == state.selection.size },
+                    starred = state.selectionStarred,
+                    onFavourite = actions.onFavourite,
                     onCut = actions.onCut,
                     onCopy = actions.onCopy,
                     onRename = actions.onRename,
@@ -255,10 +270,10 @@ fun BrowserContent(
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (!state.inTypeView) {
+                if (!state.inTypeView && !state.favouritesView) {
                     PathBar(state.root, state.dir, state.roots, actions.onNavigate)
                     if (state.atRoot && !twoPane && !state.searchOpen) {
-                        TypeShortcuts(actions.onOpenType) { actions.onNavigate(File(state.primaryDir, "Download")) }
+                        TypeShortcuts(actions.onOpenFavourites, actions.onOpenType) { actions.onNavigate(File(state.primaryDir, "Download")) }
                     }
                 }
                 state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }
@@ -269,6 +284,7 @@ fun BrowserContent(
                             stringResource(
                                 when {
                                     state.searchActive -> R.string.empty_search
+                                    state.favouritesView -> R.string.empty_favourites
                                     state.inTypeView -> R.string.empty_type
                                     else -> R.string.empty_folder
                                 },

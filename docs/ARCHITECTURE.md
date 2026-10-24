@@ -42,11 +42,15 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
 - `domain/FolderTree` (`treeRows`: the visible lines of the tree; `pathToExpand`: the steps to open for a folder).
 - `domain/TypeFilter` (Images, Videos, Pdf, Apk → file types). `FileSource.scan(root, filter, showHidden)` walks the tree
   and emits growing `ScanSnapshot`s (about every 400 ms, last one `done`); the ViewModel sorts and publishes each.
+- `data/favourites/` — the app's only database: `AppDatabase` (Room 3, bundled SQLite driver), `FavouriteEntity`, `FavouriteDao`
+  (one `UPDATE OR REPLACE` re-points a path and everything below it, prefix test, no `LIKE`), `FavouriteStore` (paths
+  newest first, `add`, `remove`, `moved`). Built in `AppContainer`; `FileOperations` gets `favourites::moved` as `onMoved`.
+  `FileSource.entriesOf(paths)` builds the Favourites listing (a gone path becomes a `FileEntry.missing`).
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
   (`Success`, `NotADirectory`, `Unreadable`). Hidden = dot-prefixed.
 - `ui/browser/` — `BrowserViewModel` (`BrowserState`: folder, sort, `Listing` sealed, selection, clipboard, progress,
   pending conflict, delete confirmation, `RenamePrompt`; one-shot `BrowserEvent`s for snackbars). It starts operations on the
-  application scope so they outlive the screen. `PasteCoordinator` (the "Paste here" flow split from the ViewModel: conflict questions, job start, outcome message and reload; shares the ViewModel's state and events). `BrowserScreen` (stateful, plus snackbars) + `BrowserContent`
+  application scope so they outlive the screen. `FavouriteCoordinator` (the star button, and `BrowserState.favourites` kept in step with the database). `PasteCoordinator` (the "Paste here" flow split from the ViewModel: conflict questions, job start, outcome message and reload; shares the ViewModel's state and events). `BrowserScreen` (stateful, plus snackbars) + `BrowserContent`
   (stateless, previewed, takes a `BrowserActions` bundle), `BrowserBars` (selection bar, paste bar, progress,
   conflict, delete and rename dialogs), `ExternalApps` (`shareFiles`: FileProvider URIs + system chooser; `openWithExternalApp`: ACTION_VIEW for APK and other types),
   `BrowserPreviews` (all `@Preview`s), `BrowserRows` (list, row, type badge/thumbnail/check), `BrowserGrid` (adaptive thumbnail grid, `FileCell`),

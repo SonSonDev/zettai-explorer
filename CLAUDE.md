@@ -15,8 +15,8 @@
   list back stack), Coil 3.6.3 (compose, gif, video), Media3 1.11.1 (`exoplayer`, `ui-compose`; `@UnstableApi` opt-in
   limited to the video screen).
 - WorkManager 2.12.0 (background copy/move, added 2026-10-24, version checked that day).
-- Not added yet (planned, versions checked 2026-10-24): DataStore 1.3.0 (settings); Room 2.8.5 from phase 2 only
-  (phase 1 has no database); `PdfRenderer` is a platform API.
+- Room 3.0.3 (`androidx.room3`, KSP 2.3.12, sqlite-bundled 2.7.1; added 2026-10-25 with favourites; versions checked that day).
+- Not added yet (planned): DataStore 1.3.0 (settings, checked 2026-10-24); `PdfRenderer` is a platform API.
 - No network, no analytics, no DI framework (manual `AppContainer`).
 - **Library policy**: anything not listed needs approval. Before adding: latest stable version, maintenance, publisher,
   licence; prefer AndroidX / Kotlin / Google; no new Maven repository; say what was added and why; log it in

@@ -9,6 +9,8 @@ data class FileEntry(
     val type: FileType,
     val sizeBytes: Long,
     val modifiedMillis: Long,
+    /** A favourite whose file is gone (deleted elsewhere, card removed): shown greyed, never opened. */
+    val missing: Boolean = false,
 ) {
     val isDirectory: Boolean get() = type == FileType.Folder
 }

@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -64,6 +65,7 @@ private fun FileCell(entry: FileEntry, selected: Boolean, onClick: () -> Unit, o
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (entry.missing) MissingAlpha else 1f)
             .clip(RoundedCornerShape(style.badgeCorner))
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)

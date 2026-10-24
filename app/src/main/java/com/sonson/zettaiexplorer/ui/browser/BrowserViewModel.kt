@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.ui.browser
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.Clipboard
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
@@ -56,6 +57,7 @@ class BrowserViewModel(
     private val runner: PasteRunner,
     private val tracker: OperationTracker,
     private val volumes: VolumeSource,
+    private val favourites: FavouriteStore,
     private val io: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -74,6 +76,8 @@ class BrowserViewModel(
     val events: Flow<BrowserEvent> = _events.receiveAsFlow()
 
     private val pasteFlow = PasteCoordinator(_state, _events, operations, runner, tracker, viewModelScope, { canPaste(it) }, { load() })
+
+    private val stars = FavouriteCoordinator(_state, favourites, viewModelScope, operationScope) { load() }
 
     private var loadJob: Job? = null
     private var treeJob: Job? = null
@@ -99,6 +103,7 @@ class BrowserViewModel(
                 atRoot = dir == root,
                 selection = emptySet(),
                 typeFilter = null,
+                favouritesView = false,
                 searchOpen = false,
                 query = "",
                 // The tree follows the folder being browsed: it opens the steps down to it.
@@ -120,7 +125,7 @@ class BrowserViewModel(
             _state.update { it.copy(roots = mounted) }
             when {
                 mounted.none { it.path == before.root.path } -> open(startRoot)
-                before.inTypeView -> load() // a card came or went: scan again
+                before.inTypeView || before.favouritesView -> load() // a card came or went: scan again
                 else -> refreshTree()
             }
         }
@@ -137,9 +142,28 @@ class BrowserViewModel(
     /** Lists every file of [filter] on every mounted volume (a scan; see `FileSource.scan`). */
     fun openType(filter: TypeFilter) {
         searchJob?.cancel()
-        _state.update { it.copy(typeFilter = filter, selection = emptySet(), searchOpen = false, query = "") }
+        _state.update { it.copy(typeFilter = filter, favouritesView = false, selection = emptySet(), searchOpen = false, query = "") }
         load()
     }
+
+    /** Lists the starred files and folders, missing ones included (greyed). */
+    fun openFavourites() {
+        searchJob?.cancel()
+        _state.update { it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), searchOpen = false, query = "") }
+        load()
+    }
+
+    // --- favourites ---
+
+    /** The star button of the selection bar: stars the selection, or unstars it when it is all starred. */
+    fun toggleFavourite() = stars.toggleSelection()
+
+    /** A starred file that is gone was tapped: tell the screen, which offers to drop the star. */
+    fun reportMissing(path: String) {
+        viewModelScope.launch { _events.send(BrowserEvent.FavouriteMissing(path)) }
+    }
+
+    fun removeFavourite(path: String) = stars.remove(path)
 
     // --- search ---
 
@@ -173,8 +197,8 @@ class BrowserViewModel(
             closeSearch()
             return true
         }
-        if (current.inTypeView) {
-            _state.update { it.copy(typeFilter = null) }
+        if (current.inTypeView || current.favouritesView) {
+            _state.update { it.copy(typeFilter = null, favouritesView = false) }
             load()
             return true
         }
@@ -319,6 +343,13 @@ class BrowserViewModel(
         val request = _state.value
         _state.update { it.copy(listing = Listing.Loading, scanning = false) }
         loadJob = viewModelScope.launch {
+            if (request.favouritesView) {
+                // The stars are the listing: hidden files are shown (they were starred on purpose), a search narrows them.
+                val query = SearchQuery.of(request.query).takeIf { request.searchActive }
+                val entries = source.entriesOf(request.favourites.toList()).filter { query == null || query.matches(it.name) }
+                publish(if (entries.isEmpty()) Listing.Empty else Listing.Content(entries.sortedWith(request.sort)), scanning = false)
+                return@launch
+            }
             val filter = request.typeFilter
             if (request.inResults) {
                 _state.update { it.copy(scanning = true) }

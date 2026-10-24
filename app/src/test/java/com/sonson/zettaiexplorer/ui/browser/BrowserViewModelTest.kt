@@ -9,6 +9,8 @@ import com.sonson.zettaiexplorer.data.files.InProcessPasteRunner
 import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteExecutor
 import com.sonson.zettaiexplorer.data.files.PasteJobStore
+import com.sonson.zettaiexplorer.data.favourites.FakeFavouriteDao
+import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.FakeVolumes
 import com.sonson.zettaiexplorer.data.files.VolumeTrash
 import com.sonson.zettaiexplorer.domain.NameProblem
@@ -63,6 +65,7 @@ class BrowserViewModelTest {
             runner = InProcessPasteRunner(PasteExecutor(operations, store, tracker), store, tracker),
             tracker = tracker,
             volumes = volumes,
+            favourites = FavouriteStore(FakeFavouriteDao()),
             io = Dispatchers.Unconfined,
         )
     }

@@ -41,6 +41,14 @@ class FileSource(private val io: CoroutineDispatcher) {
         )
     }
 
+    /** The entries for [paths], in the same order. A path that no longer exists comes back as a [FileEntry.missing] one. */
+    suspend fun entriesOf(paths: List<String>): List<FileEntry> = withContext(io) {
+        paths.map { path ->
+            val file = File(path)
+            if (file.exists()) file.toEntry() else FileEntry(path, file.name, fileTypeOf(file.name, false), 0L, 0L, missing = true)
+        }
+    }
+
     /**
      * What a walk of [roots] finds, by type, by name, or both (at least one of [filter] and [query] must be given):
      * with only a [filter], the files of its types; with only a [query], every file and folder whose name matches; with

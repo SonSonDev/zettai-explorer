@@ -68,13 +68,14 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
         title = {
             Text(
                 text = state.typeFilter?.let { stringResource(it.label()) }
+                    ?: if (state.favouritesView) stringResource(R.string.shortcut_favourites) else null
                     ?: if (state.atRoot) state.rootLabel ?: stringResource(R.string.storage_root) else state.dir.name,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         },
         navigationIcon = {
-            if (!state.atRoot || state.inTypeView) {
+            if (!state.atRoot || state.inTypeView || state.favouritesView) {
                 IconButton(onClick = actions.onUp) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,

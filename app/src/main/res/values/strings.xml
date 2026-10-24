@@ -91,6 +91,12 @@
     <string name="shortcut_pdf">PDF</string>
     <string name="shortcut_apk">APK</string>
     <string name="shortcut_downloads">Téléchargements</string>
+    <string name="shortcut_favourites">Favoris</string>
+    <string name="action_favourite">Favori</string>
+    <string name="empty_favourites">Aucun favori. Sélectionne des éléments, puis touche l’étoile.</string>
+    <string name="favourite_missing">Introuvable</string>
+    <string name="favourite_missing_message">Ce favori est introuvable (supprimé ou volume absent).</string>
+    <string name="favourite_remove">Retirer</string>
     <string name="empty_type">Aucun fichier de ce type.</string>
 
     <string name="tree_expand">Déplier %1$s</string>

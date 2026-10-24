@@ -50,6 +50,13 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
         treeRows(state.roots.ifEmpty { listOf(StorageRoot(state.root.path, null, true)) }, state.treeChildren, state.treeExpanded)
     }
     LazyColumn(modifier) {
+        item(key = "favourites") {
+            PaneRow(
+                label = stringResource(R.string.shortcut_favourites),
+                selected = state.favouritesView,
+                onClick = actions.onOpenFavourites,
+            )
+        }
         items(TypeFilter.entries, key = { "type-${it.name}" }) { filter ->
             PaneRow(
                 label = stringResource(filter.label()),
@@ -72,7 +79,7 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
                 depth = row.depth,
                 expanded = row.expanded,
                 showChevron = !noChildren,
-                selected = !state.inTypeView && state.dir.path == row.path,
+                selected = !state.inTypeView && !state.favouritesView && state.dir.path == row.path,
                 onOpen = { actions.onNavigate(File(row.path)) },
                 onToggle = { actions.onToggleTree(row.path) },
             )

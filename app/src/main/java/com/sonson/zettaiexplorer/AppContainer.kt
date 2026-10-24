@@ -7,7 +7,11 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.gif.AnimatedImageDecoder
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import coil3.video.VideoFrameDecoder
+import com.sonson.zettaiexplorer.data.favourites.AppDatabase
+import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.OperationTracker
@@ -38,7 +42,14 @@ class AppContainer(context: Context) {
 
     // One hidden ".trash" folder at the root of each volume: trashing stays a rename on the file's own volume.
     val trash = VolumeTrash(roots = { volumes.roots().map { it.dir }.ifEmpty { listOf(storageRoot) } })
-    val fileOperations = FileOperations(Dispatchers.IO, trash)
+
+    // The app's only database (favourites for now); the file system stays the truth for the files themselves.
+    private val database = Room.databaseBuilder(context, AppDatabase::class.java, "zettai.db")
+        .setDriver(BundledSQLiteDriver())
+        .build()
+    val favourites = FavouriteStore(database.favourites())
+
+    val fileOperations = FileOperations(Dispatchers.IO, trash, onMoved = favourites::moved)
 
     // Background copy/move: the job is stored in the app's private files, run by WorkManager, reported through the tracker.
     val operationTracker = OperationTracker()
