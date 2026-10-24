@@ -22,7 +22,9 @@ listing, open folder, back, hidden file filtered, image thumbnails (light and da
 two-line names, selection in the grid, path bar taps up to a parent and to the root; shortcuts Images, PDF, Videos
 (empty state) and Downloads on a small tree, opening an image from the Images view and swiping across folders,
 Back leaving the view (light only). Not checked: video and GIF thumbnails, grid in dark and with a large font,
-tablet layout, a scan of tens of thousands of files, shortcuts APK and with hidden files shown through the UI)
+tablet layout, a scan on a real device or with a cold file cache, shortcuts APK and with hidden files shown through the UI).
+Measured on an API 36 emulator (release build, warm cache): the Images shortcut over 50,000 files in 500 folders showed its
+first rows after about 2 s and finished after about 4 s, found all 30,000 images, and the app used about 11 MB of Java heap
 - Path bar under the top bar: the steps from the storage root to the current folder; a tap on a step opens that
   folder (the last step is the current folder). Scrolls to the deepest step on a narrow screen.
 - List or grid is chosen in the overflow menu ("Grid view"), kept while navigating but not across app launches

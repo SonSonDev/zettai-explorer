@@ -2,6 +2,18 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — The type scan is fast enough; small-file pastes are slow
+- Measured (API 36 emulator, release build, warm file cache, polling the UI about once a second): 50,000 empty files
+  in 500 folders (30,000 images, 10,000 videos, 5,000 PDF, 5,000 text). The Images shortcut showed its first rows after
+  about 2 s and finished after about 4 s, "select all" counted 30,000, the app held about 11 MB of Java heap and 11 MB of
+  native heap. The earlier worry (a walk slower than an index) does not hold at this size, so the scan stays.
+- Not measured: a real device (slower flash, many real thumbnails), a cold file cache, files with real content, sorting
+  by size or date (the list is re-sorted at each snapshot, about every 400 ms).
+- Observed while measuring: pasting many small files is slow, about 30 files per second on this emulator (1,503 files
+  took about 50 s, 3,000 about 100 s), so 30,000 files would take about 17 minutes. Each item writes a `.part` file,
+  renames it, sets its date and rewrites the `.done` counter. Not yet profiled; a fix would be to write the counter
+  less often and, on resume, treat any identical copy as done (not only the first item). To do if it hurts in use.
+
 ## 2026-10-24 — The five open questions are answered: keep the current behaviour
 - Decision: all five questions of `QUESTIONS.md` were answered "keep as is", each time the recommended option:
   trash retention stays 30 days (a constant; a setting comes with the settings screen); hidden files stay hidden by
