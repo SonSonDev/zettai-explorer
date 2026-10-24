@@ -43,13 +43,19 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-internal fun FileList(entries: List<FileEntry>, selection: Set<String>, actions: BrowserActions) {
+internal fun FileList(
+    entries: List<FileEntry>,
+    selection: Set<String>,
+    actions: BrowserActions,
+    showFolder: Boolean = false,
+) {
     val selecting = selection.isNotEmpty()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         items(entries, key = { it.path }) { entry ->
             FileRow(
                 entry = entry,
                 selected = entry.path in selection,
+                showFolder = showFolder,
                 // In selection mode a tap toggles; otherwise it opens. A long press always starts or extends a selection.
                 onClick = { if (selecting) actions.onToggleSelect(entry.path) else actions.onOpen(entry) },
                 onLongClick = { actions.onToggleSelect(entry.path) },
@@ -59,11 +65,19 @@ internal fun FileList(entries: List<FileEntry>, selection: Set<String>, actions:
 }
 
 @Composable
-private fun FileRow(entry: FileEntry, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun FileRow(
+    entry: FileEntry,
+    selected: Boolean,
+    showFolder: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     val style = LocalUiStyle.current
     val context = LocalContext.current
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.modifiedMillis))
-    val subtitle = if (entry.isDirectory) date else Formatter.formatFileSize(context, entry.sizeBytes) + " · " + date
+    val details = if (entry.isDirectory) date else Formatter.formatFileSize(context, entry.sizeBytes) + " · " + date
+    // In a type view the files come from many folders: say which one.
+    val subtitle = if (showFolder) details + " · " + File(entry.path).parentFile?.name.orEmpty() else details
     Row(
         modifier = Modifier
             .fillMaxWidth()

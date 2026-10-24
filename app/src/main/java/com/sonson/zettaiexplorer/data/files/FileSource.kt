@@ -2,15 +2,28 @@ package com.sonson.zettaiexplorer.data.files
 
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.fileTypeOf
+import com.sonson.zettaiexplorer.domain.TypeFilter
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.file.Files
 
 sealed interface ListResult {
     data class Success(val entries: List<FileEntry>) : ListResult
     data object NotADirectory : ListResult
     data object Unreadable : ListResult
 }
+
+/** What a scan has found so far; the last snapshot has [done] = true. */
+data class ScanSnapshot(val entries: List<FileEntry>, val done: Boolean)
+
+private const val SnapshotIntervalNanos = 400_000_000L
+private const val TrashFolderName = ".trash"
 
 /** Read-only view of the file system. All mutations will live in a separate `FileOperations`. */
 class FileSource(private val io: CoroutineDispatcher) {
@@ -26,6 +39,36 @@ class FileSource(private val io: CoroutineDispatcher) {
                 .map { it.toEntry() },
         )
     }
+
+    /**
+     * Every file of [filter]'s types under [root], found by walking the folders (no index: the file system is the
+     * truth, so the result is right after any move or delete). Emits growing snapshots about every 400 ms so a big
+     * tree shows results while it is still being walked. Skips symbolic links to folders (loops), unreadable folders,
+     * the internal trash, and hidden files and folders unless [showHidden]. Cancelling the collector stops the walk.
+     */
+    fun scan(root: File, filter: TypeFilter, showHidden: Boolean): Flow<ScanSnapshot> = flow {
+        val found = ArrayList<FileEntry>()
+        val pending = ArrayDeque<File>().apply { add(root) }
+        var lastEmit = System.nanoTime()
+        while (pending.isNotEmpty()) {
+            currentCoroutineContext().ensureActive()
+            val children = pending.removeLast().listFiles() ?: continue
+            for (child in children) {
+                if (!showHidden && child.name.startsWith('.')) continue
+                if (child.isDirectory) {
+                    if (child.name != TrashFolderName && !Files.isSymbolicLink(child.toPath())) pending.add(child)
+                } else if (filter.matches(fileTypeOf(child.name, false))) {
+                    found += child.toEntry()
+                }
+            }
+            val now = System.nanoTime()
+            if (now - lastEmit >= SnapshotIntervalNanos) {
+                lastEmit = now
+                emit(ScanSnapshot(found.toList(), done = false))
+            }
+        }
+        emit(ScanSnapshot(found.toList(), done = true))
+    }.flowOn(io)
 
     private fun File.toEntry(): FileEntry {
         val directory = isDirectory

@@ -13,6 +13,7 @@ import com.sonson.zettaiexplorer.data.files.TrashStore
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SortKey
 import com.sonson.zettaiexplorer.domain.SortOrder
+import com.sonson.zettaiexplorer.domain.TypeFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -167,6 +168,114 @@ class BrowserViewModelTest {
         vm.selectAll()
 
         assertEquals(3, vm.state.value.selection.size)
+    }
+
+    // --- type shortcuts ---
+
+    @Test
+    fun aTypeShortcutListsMatchingFilesFromEveryFolder() {
+        file("a.jpg")
+        file("DCIM/Camera/b.png")
+        file("notes.txt")
+        val vm = viewModel()
+
+        vm.openType(TypeFilter.Images)
+
+        assertTrue(vm.state.value.inTypeView)
+        assertFalse(vm.state.value.scanning)
+        assertEquals(listOf("a.jpg", "b.png"), names(vm))
+    }
+
+    @Test
+    fun aTypeShortcutWithNoMatchShowsTheEmptyState() {
+        file("notes.txt")
+        val vm = viewModel()
+
+        vm.openType(TypeFilter.Pdf)
+
+        assertEquals(Listing.Empty, vm.state.value.listing)
+    }
+
+    @Test
+    fun backLeavesTheTypeViewForTheFolderView() {
+        file("a.jpg")
+        file("sub/b.txt")
+        val vm = viewModel()
+        vm.openType(TypeFilter.Images)
+
+        assertTrue(vm.up())
+
+        assertFalse(vm.state.value.inTypeView)
+        assertEquals(listOf("sub", "a.jpg"), names(vm))
+        assertFalse(vm.up()) // already at the root: nothing left to do
+    }
+
+    @Test
+    fun openingAFolderLeavesTheTypeView() {
+        file("sub/b.txt")
+        val vm = viewModel()
+        vm.openType(TypeFilter.Images)
+
+        vm.open(File(tmp.root, "sub"))
+
+        assertFalse(vm.state.value.inTypeView)
+        assertEquals(listOf("b.txt"), names(vm))
+    }
+
+    @Test
+    fun nothingCanBePastedIntoATypeView() {
+        file("src/a.txt")
+        val vm = viewModel()
+        vm.open(File(tmp.root, "src"))
+        vm.toggleSelection(File(tmp.root, "src/a.txt").path)
+        vm.copy()
+        assertTrue(vm.canPaste())
+
+        vm.openType(TypeFilter.Images)
+
+        assertFalse(vm.canPaste())
+    }
+
+    @Test
+    fun deletingFromATypeViewRemovesTheFileFromTheResults() = runTest {
+        val photo = file("deep/a.jpg")
+        file("deep/b.jpg")
+        val vm = viewModel()
+        vm.openType(TypeFilter.Images)
+
+        vm.toggleSelection(photo.path)
+        vm.requestDelete()
+
+        assertEquals(listOf("b.jpg"), names(vm))
+        assertTrue(vm.state.value.inTypeView)
+    }
+
+    @Test
+    fun backLeavesSelectionBeforeTheTypeView() {
+        file("a.jpg")
+        val vm = viewModel()
+        vm.openType(TypeFilter.Images)
+        vm.toggleSelection(File(tmp.root, "a.jpg").path)
+
+        vm.up()
+        assertTrue(vm.state.value.inTypeView)
+        assertFalse(vm.state.value.selecting)
+
+        vm.up()
+        assertFalse(vm.state.value.inTypeView)
+    }
+
+    @Test
+    fun hiddenToggleRescansTheTypeView() {
+        file(".hidden.jpg")
+        file("visible.jpg")
+        val vm = viewModel()
+        vm.openType(TypeFilter.Images)
+        assertEquals(listOf("visible.jpg"), names(vm))
+
+        vm.toggleHidden()
+
+        assertEquals(listOf(".hidden.jpg", "visible.jpg"), names(vm).sorted())
     }
 
     // --- clipboard, paste ---

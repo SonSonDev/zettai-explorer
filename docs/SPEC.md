@@ -17,15 +17,24 @@ Cloud/network storage, image editing, OCR, PDF text search/forms, Play release, 
 
 ## F1 — Folder explorer
 Status: `in progress` (list view, grid view, thumbnails for images/GIF/video, sort, hidden toggle, back to parent,
-tappable path bar: done; type shortcuts: planned. Checked by hand on an API 36 emulator: permission gate, root
+tappable path bar, type shortcuts: done. Checked by hand on an API 36 emulator: permission gate, root
 listing, open folder, back, hidden file filtered, image thumbnails (light and dark); grid with image thumbnails,
-two-line names, selection in the grid, path bar taps up to a parent and to the root (light only). Not checked: video
-and GIF thumbnails, grid in dark and with a large font, tablet layout)
+two-line names, selection in the grid, path bar taps up to a parent and to the root; shortcuts Images, PDF, Videos
+(empty state) and Downloads on a small tree, opening an image from the Images view and swiping across folders,
+Back leaving the view (light only). Not checked: video and GIF thumbnails, grid in dark and with a large font,
+tablet layout, a scan of tens of thousands of files, shortcuts APK and with hidden files shown through the UI)
 - Path bar under the top bar: the steps from the storage root to the current folder; a tap on a step opens that
   folder (the last step is the current folder). Scrolls to the deepest step on a narrow screen.
 - List or grid is chosen in the overflow menu ("Grid view"), kept while navigating but not across app launches
   (no settings storage yet). The grid fits as many columns as the cell size allows; each cell is a square thumbnail
   (type label for other files) with the name on up to two lines.
+- Type shortcuts: at the storage root, a row of chips: Images (images and GIFs), Videos, PDF, APK, and Downloads
+  (opens the "Download" folder). A type chip lists every file of that type found anywhere under the storage root,
+  by walking the folders (no index, so it is right after any move or delete). Results appear while the walk goes on
+  (a progress bar shows it is not finished); the list/grid, sort and hidden toggles apply; each row names its folder.
+  Skipped: the internal trash, hidden files and folders (unless shown), symbolic links to folders, unreadable folders.
+  Selection, cut, copy, rename, share and delete work on the results; "Paste here" does not (a result list is not a
+  folder). The viewers swipe through the results. Back leaves selection, then the view.
 - Browse any folder of shared storage; list or grid; sort by name/date/size/type (choosing the active key again flips
   the direction; folders always first); hidden files (dot-prefixed) toggle, off by default.
 - Permission gate: explains all-files access and opens the system settings screen; re-checked on resume.

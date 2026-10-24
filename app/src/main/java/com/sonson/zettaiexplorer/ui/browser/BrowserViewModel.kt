@@ -21,6 +21,7 @@ import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SortOrder
+import com.sonson.zettaiexplorer.domain.TypeFilter
 import com.sonson.zettaiexplorer.domain.canPasteInto
 import com.sonson.zettaiexplorer.domain.checkName
 import com.sonson.zettaiexplorer.domain.sortedWith
@@ -60,6 +61,10 @@ data class BrowserState(
     /** Top of the browsable storage; the path bar starts here. */
     val root: File = dir,
     val viewMode: ViewMode = ViewMode.List,
+    /** Set while a type shortcut is shown: the listing is a scan of the whole storage, not the folder [dir]. */
+    val typeFilter: TypeFilter? = null,
+    /** A type scan is still walking the folders; the listing grows meanwhile. */
+    val scanning: Boolean = false,
     val sort: SortOrder = SortOrder(),
     val showHidden: Boolean = false,
     val listing: Listing = Listing.Loading,
@@ -72,6 +77,9 @@ data class BrowserState(
     val rename: RenamePrompt? = null,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
+
+    /** Back leaves this view instead of going to a parent folder. */
+    val inTypeView: Boolean get() = typeFilter != null
 }
 
 /** One-shot messages for the screen (snackbars). */
@@ -117,7 +125,13 @@ class BrowserViewModel(
     }
 
     fun open(dir: File) {
-        _state.update { it.copy(dir = dir, atRoot = dir == root, selection = emptySet()) }
+        _state.update { it.copy(dir = dir, atRoot = dir == root, selection = emptySet(), typeFilter = null) }
+        load()
+    }
+
+    /** Lists every file of [filter] under the storage root (a scan; see `FileSource.scan`). */
+    fun openType(filter: TypeFilter) {
+        _state.update { it.copy(typeFilter = filter, selection = emptySet()) }
         load()
     }
 
@@ -126,6 +140,11 @@ class BrowserViewModel(
         val current = _state.value
         if (current.selecting) {
             clearSelection()
+            return true
+        }
+        if (current.inTypeView) {
+            _state.update { it.copy(typeFilter = null) }
+            load()
             return true
         }
         if (current.atRoot) return false
@@ -177,6 +196,7 @@ class BrowserViewModel(
     /** Whether "Paste here" does anything in the current folder (see [canPasteInto]). */
     fun canPaste(state: BrowserState = _state.value): Boolean {
         val clipboard = state.clipboard ?: return false
+        if (state.inTypeView) return false // a scan result is not a folder
         return canPasteInto(state.dir, clipboard.paths.map(::File), clipboard.mode == ClipboardMode.Cut)
     }
 
@@ -306,8 +326,21 @@ class BrowserViewModel(
     private fun load() {
         loadJob?.cancel()
         val request = _state.value
-        _state.update { it.copy(listing = Listing.Loading) }
+        _state.update { it.copy(listing = Listing.Loading, scanning = false) }
         loadJob = viewModelScope.launch {
+            val filter = request.typeFilter
+            if (filter != null) {
+                _state.update { it.copy(scanning = true) }
+                source.scan(root, filter, request.showHidden).collect { snapshot ->
+                    val listing = when {
+                        snapshot.entries.isNotEmpty() -> Listing.Content(snapshot.entries.sortedWith(request.sort))
+                        snapshot.done -> Listing.Empty
+                        else -> Listing.Loading
+                    }
+                    publish(listing, scanning = !snapshot.done)
+                }
+                return@launch
+            }
             val listing = when (val result = source.list(request.dir, request.showHidden)) {
                 is ListResult.Success ->
                     if (result.entries.isEmpty()) Listing.Empty
@@ -315,11 +348,17 @@ class BrowserViewModel(
                 ListResult.NotADirectory -> Listing.NotADirectory
                 ListResult.Unreadable -> Listing.Unreadable
             }
-            // Drop selected paths that no longer exist in this listing (deleted, moved away, or another folder).
-            _state.update { state ->
-                val visible = (listing as? Listing.Content)?.entries?.mapTo(HashSet()) { it.path }.orEmpty()
-                state.copy(listing = listing, selection = state.selection.filterTo(LinkedHashSet()) { it in visible })
-            }
+            publish(listing, scanning = false)
         }
+    }
+
+    /** Shows [listing]; drops selected paths that no longer exist in it (deleted, moved away, or another folder). */
+    private fun publish(listing: Listing, scanning: Boolean) = _state.update { state ->
+        val visible = (listing as? Listing.Content)?.entries?.mapTo(HashSet()) { it.path }.orEmpty()
+        state.copy(
+            listing = listing,
+            scanning = scanning,
+            selection = state.selection.filterTo(LinkedHashSet()) { it in visible },
+        )
     }
 }

@@ -1,0 +1,133 @@
+package com.sonson.zettaiexplorer.ui.browser
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.style.TextOverflow
+import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.domain.SortKey
+import com.sonson.zettaiexplorer.domain.SortOrder
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
+    if (state.selecting) {
+        TopAppBar(
+            title = {
+                Text(pluralStringResource(R.plurals.selected_count, state.selection.size, state.selection.size))
+            },
+            navigationIcon = {
+                IconButton(onClick = actions.onClearSelection) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_selection))
+                }
+            },
+            actions = {
+                TextButton(onClick = actions.onSelectAll) { Text(stringResource(R.string.action_select_all)) }
+            },
+        )
+        return
+    }
+    TopAppBar(
+        title = {
+            Text(
+                text = state.typeFilter?.let { stringResource(it.label()) }
+                    ?: if (state.atRoot) stringResource(R.string.storage_root) else state.dir.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        navigationIcon = {
+            if (!state.atRoot || state.inTypeView) {
+                IconButton(onClick = actions.onUp) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.action_up),
+                    )
+                }
+            }
+        },
+        actions = {
+            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash)
+        },
+    )
+}
+
+@Composable
+private fun OptionsMenu(
+    state: BrowserState,
+    onSort: (SortOrder) -> Unit,
+    onToggleHidden: () -> Unit,
+    onToggleViewMode: () -> Unit,
+    onOpenTrash: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    IconButton(onClick = { expanded = true }) {
+        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options))
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        SortKey.entries.forEach { key ->
+            DropdownMenuItem(
+                text = { Text(stringResource(key.label())) },
+                leadingIcon = {
+                    RadioButton(selected = state.sort.key == key, onClick = null)
+                },
+                onClick = {
+                    // Choosing the active key again flips the direction.
+                    val descending = state.sort.key == key && !state.sort.descending
+                    onSort(SortOrder(key, descending))
+                    expanded = false
+                },
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.show_hidden)) },
+            trailingIcon = { Switch(checked = state.showHidden, onCheckedChange = null) },
+            onClick = {
+                onToggleHidden()
+                expanded = false
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.view_grid)) },
+            trailingIcon = { Switch(checked = state.viewMode == ViewMode.Grid, onCheckedChange = null) },
+            onClick = {
+                onToggleViewMode()
+                expanded = false
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.trash_title)) },
+            onClick = {
+                onOpenTrash()
+                expanded = false
+            },
+        )
+    }
+}
+
+private fun SortKey.label(): Int = when (this) {
+    SortKey.Name -> R.string.sort_name
+    SortKey.Modified -> R.string.sort_modified
+    SortKey.Size -> R.string.sort_size
+    SortKey.Type -> R.string.sort_type
+}

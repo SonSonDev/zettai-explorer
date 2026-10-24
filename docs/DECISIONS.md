@@ -2,6 +2,18 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Type shortcuts scan the storage
+- Decision: the Images / Videos / PDF / APK shortcuts list files by walking the folder tree (`FileSource.scan`),
+  streaming growing snapshots; Downloads simply opens the "Download" folder. The scan skips hidden entries (unless
+  shown), the internal trash (always), symbolic links to folders and unreadable folders. Results live in the explorer
+  state (`typeFilter`), so selection, file operations and the viewers work on them; pasting is refused there.
+- Why: the developer chose the scan. The file system stays the single source of truth, so the list is right
+  after our own moves, renames and deletes, which an index would not be unless every operation told Android.
+- Cost accepted: a walk is slower than an index on tens of thousands of files. Not measured yet; to measure on a big
+  tree and record here, and to revisit (cache, background index) only if it hurts.
+- Alternatives rejected: MediaStore (stale after our operations without extra scan calls); shortcuts that only open
+  usual folders (not a filter by type).
+
 ## 2026-10-24 — Path bar and grid view
 - Decision: a tappable path bar (steps from the storage root) replaces the path line under the folder name; list or
   grid is a switch in the overflow menu, held in the ViewModel only. The grid uses adaptive columns from two new

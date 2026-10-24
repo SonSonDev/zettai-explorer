@@ -30,6 +30,8 @@ Status: first slice implemented (explorer); other parts planned.
   30-day retention and `trashCutoff`.
 - `domain/FileNaming` (`uniqueName`), `domain/FileNameRules` (`checkName`, `NameProblem`: the disk-free rename rules),
   `domain/MimeTypes` (`commonMimeType` for multi-file shares), `domain/PathRules` (`canPasteInto`, using `File` segment comparisons).
+- `domain/TypeFilter` (Images, Videos, Pdf, Apk → file types). `FileSource.scan(root, filter, showHidden)` walks the tree
+  and emits growing `ScanSnapshot`s (about every 400 ms, last one `done`); the ViewModel sorts and publishes each.
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
   (`Success`, `NotADirectory`, `Unreadable`). Hidden = dot-prefixed.
 - `ui/browser/` — `BrowserViewModel` (`BrowserState`: folder, sort, `Listing` sealed, selection, clipboard, progress,
@@ -38,7 +40,8 @@ Status: first slice implemented (explorer); other parts planned.
   (stateless, previewed, takes a `BrowserActions` bundle), `BrowserBars` (selection bar, paste bar, progress,
   conflict, delete and rename dialogs), `ExternalApps` (`shareFiles`: FileProvider URIs + system chooser; `openWithExternalApp`: ACTION_VIEW for APK and other types),
   `BrowserPreviews` (all `@Preview`s), `BrowserRows` (list, row, type badge/thumbnail/check), `BrowserGrid` (adaptive thumbnail grid, `FileCell`),
-  `PathBar` (tappable steps from `domain/Breadcrumbs`). `BrowserState` carries `root` and `viewMode` (`List`/`Grid`).
+  `PathBar` (tappable steps from `domain/Breadcrumbs`), `TypeShortcuts` (chips at the root), `BrowserTopBar` (top bar and
+  overflow menu). `BrowserState` carries `root`, `viewMode` (`List`/`Grid`), `typeFilter` and `scanning`.
 - `ui/trash/` — `TrashViewModel` (`TrashState`: entries, selection, pending confirmation; `TrashEvent`s for snackbars;
   reloaded each time the screen opens) and `TrashScreen` (list, selection bar, confirmation dialog). Reuses
   `TypeBadge` from `ui/browser/BrowserRows`.

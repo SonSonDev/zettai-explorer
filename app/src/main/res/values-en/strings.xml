@@ -85,4 +85,11 @@
     <string name="notif_progress">%1$d / %2$d · %3$s</string>
     <string name="paste_cancelled">Cancelled: %1$d of %2$d done</string>
     <string name="view_grid">Grid view</string>
+
+    <string name="shortcut_images">Images</string>
+    <string name="shortcut_videos">Videos</string>
+    <string name="shortcut_pdf">PDF</string>
+    <string name="shortcut_apk">APK</string>
+    <string name="shortcut_downloads">Downloads</string>
+    <string name="empty_type">No file of this type.</string>
 </resources>

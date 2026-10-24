@@ -1,6 +1,8 @@
 package com.sonson.zettaiexplorer.data.files
 
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.TypeFilter
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,5 +45,66 @@ class FileSourceTest {
         val result = FileSource(kotlinx.coroutines.Dispatchers.Unconfined)
             .list(File(tmp.root, "nope"), showHidden = false)
         assertTrue(result is ListResult.NotADirectory)
+    }
+
+    // --- scan by type ---
+
+    private fun touch(path: String) = File(tmp.root, path).apply { parentFile!!.mkdirs(); writeText("x") }
+
+    private suspend fun scanNames(filter: TypeFilter, showHidden: Boolean = false) =
+        FileSource(kotlinx.coroutines.Dispatchers.Unconfined)
+            .scan(tmp.root, filter, showHidden).last().entries.map { it.name }.sorted()
+
+    @Test
+    fun scanFindsTheTypeInNestedFoldersOnly() = runTest {
+        touch("a.jpg")
+        touch("DCIM/Camera/b.png")
+        touch("DCIM/c.gif")
+        touch("doc.pdf")
+        touch("notes.txt")
+        touch("Movies/clip.mp4")
+
+        assertEquals(listOf("a.jpg", "b.png", "c.gif"), scanNames(TypeFilter.Images))
+        assertEquals(listOf("clip.mp4"), scanNames(TypeFilter.Videos))
+        assertEquals(listOf("doc.pdf"), scanNames(TypeFilter.Pdf))
+    }
+
+    @Test
+    fun scanSkipsHiddenFilesAndFoldersUnlessAsked() = runTest {
+        touch("visible.jpg")
+        touch(".hidden.jpg")
+        touch(".cache/inside.jpg")
+
+        assertEquals(listOf("visible.jpg"), scanNames(TypeFilter.Images))
+        assertEquals(listOf("inside.jpg", "visible.jpg", ".hidden.jpg").sorted(), scanNames(TypeFilter.Images, showHidden = true))
+    }
+
+    @Test
+    fun scanNeverLooksInsideTheTrashEvenWhenHiddenFilesAreShown() = runTest {
+        touch("keep.jpg")
+        touch(".trash/123/deleted.jpg")
+
+        assertEquals(listOf("keep.jpg"), scanNames(TypeFilter.Images, showHidden = true))
+    }
+
+    @Test
+    fun scanOfAnEmptyTreeEndsWithAnEmptyDoneSnapshot() = runTest {
+        val last = FileSource(kotlinx.coroutines.Dispatchers.Unconfined).scan(tmp.root, TypeFilter.Apk, false).last()
+
+        assertTrue(last.done)
+        assertTrue(last.entries.isEmpty())
+    }
+
+    @Test
+    fun scanReportsFullEntriesWithPathAndSize() = runTest {
+        File(tmp.root, "a").mkdir()
+        File(tmp.root, "a/app.apk").writeText("12345")
+
+        val entry = FileSource(kotlinx.coroutines.Dispatchers.Unconfined)
+            .scan(tmp.root, TypeFilter.Apk, false).last().entries.single()
+
+        assertEquals(File(tmp.root, "a/app.apk").path, entry.path)
+        assertEquals(5L, entry.sizeBytes)
+        assertEquals(FileType.Apk, entry.type)
     }
 }
