@@ -2,6 +2,19 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Checkpoint (10 commits)
+- Found: no blocker. Dependencies current on 2026-10-24 (Google Maven and Maven Central metadata) except
+  `kotlinx-coroutines-test` 1.10.2 (1.11.0 out) and Gradle 9.8.0 (9.8.2 out, from services.gradle.org). A `return` in an
+  expression-body function in `PdfDocument.kt` becomes an error in Kotlin 2.5 (KTLC-288). The release variant builds
+  with R8 but has not been smoke-tested since WorkManager and FileProvider were added. The cross-volume move
+  fallback has no test. `BrowserViewModelTest` is 535 lines, `BrowserViewModel` 364. Lint: deprecated
+  `rememberTransformableState`, two `LocalContext.resources` reads, two strings that should be plurals, no launcher icon.
+  No secrets in git; every permission has a decision entry.
+- Decided: fix the docs first (this entry, `ARCHITECTURE.md` status line, `BRIEF.md` risk table).
+- Deferred: release smoke test on an emulator, injectable rename + cross-volume move tests, the Kotlin 2.5 fix, the two
+  dependency bumps (one at a time), splitting the ViewModel test, the lint warnings, measuring the type scan, closing
+  the five open questions. The old commits that still carry a `Co-Authored-By` line wait for the developer's cleanup.
+
 ## 2026-10-24 — Type shortcuts scan the storage
 - Decision: the Images / Videos / PDF / APK shortcuts list files by walking the folder tree (`FileSource.scan`),
   streaming growing snapshots; Downloads simply opens the "Download" folder. The scan skips hidden entries (unless

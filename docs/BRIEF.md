@@ -17,8 +17,8 @@
 ## Risks & assumptions to validate
 | Assumption / risk | Impact if wrong | How to validate | Status |
 |---|---|---|---|
-| Half-finished move/delete loses a file | Data loss | Copy→verify→delete + unit tests on temp dirs | to do |
-| SD/USB volumes behave differently | Broken moves/listing | Test on emulator with secondary volume | to do |
-| Huge folders / big PDFs exhaust memory | Jank or crash | Paged listing, per-page PDF rendering, measure | to do |
+| Half-finished move/delete loses a file | Data loss | Copy→verify→delete + unit tests on temp dirs | validated for same-volume moves and copies (tests, cancel, resume after kill -9 on an emulator); the cross-volume fallback is not tested yet |
+| SD/USB volumes behave differently | Broken moves/listing | Test on emulator with secondary volume | to do (cross-volume move fallback has no test) |
+| Huge folders / big PDFs exhaust memory | Jank or crash | Paged listing, per-page PDF rendering, measure | to do (type scan not measured on tens of thousands of files) |
 | Style abstraction too weak for very different skins | Rewrites later | Prototype a 2nd style after phase 1 | accepted |
 | Scope (4 phases) too large for solo T1 | Never finishes | Each phase usable alone; phase 1 first | accepted |

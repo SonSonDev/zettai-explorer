@@ -1,6 +1,6 @@
 # Architecture — code map
 Updated whenever a structural element is added, moved or removed. Principles live in CLAUDE.md.
-Status: first slice implemented (explorer); other parts planned.
+Status: phase 1 implemented (explorer, viewers, file operations, trash, background paste); phases 2 to 4 planned.
 
 ## Layout (single module `app`, package `com.sonson.zettaiexplorer`)
 - `MainActivity` — single Activity: edge-to-edge, theme, `PermissionGate`, creates `BrowserViewModel` via a factory,
