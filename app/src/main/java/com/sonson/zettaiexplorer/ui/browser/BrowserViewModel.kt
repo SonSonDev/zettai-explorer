@@ -10,10 +10,13 @@ import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.ListResult
 import com.sonson.zettaiexplorer.data.files.PasteResult
 import com.sonson.zettaiexplorer.data.files.Progress
+import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.canPasteInto
+import com.sonson.zettaiexplorer.domain.checkName
 import com.sonson.zettaiexplorer.domain.sortedWith
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +42,9 @@ sealed interface Listing {
 /** A name clash waiting for the user; the paste is suspended until [reply] is completed. */
 data class ConflictPrompt(val name: String, val reply: CompletableDeferred<ConflictDecision>)
 
+/** The rename dialog: [problem] is shown under the field; null means the typed [name] looks fine. */
+data class RenamePrompt(val path: String, val originalName: String, val name: String, val problem: NameProblem? = null)
+
 data class BrowserState(
     val dir: File,
     val atRoot: Boolean,
@@ -51,6 +57,7 @@ data class BrowserState(
     val progress: Progress? = null,
     val conflict: ConflictPrompt? = null,
     val confirmDelete: Boolean = false,
+    val rename: RenamePrompt? = null,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
 }
@@ -59,6 +66,7 @@ data class BrowserState(
 sealed interface BrowserEvent {
     data class Deleted(val count: Int, val items: List<TrashedItem>) : BrowserEvent
     data class DeleteFailed(val count: Int) : BrowserEvent
+    data object RenameFailed : BrowserEvent
     data class Pasted(val mode: ClipboardMode, val result: PasteResult) : BrowserEvent
 }
 
@@ -215,6 +223,44 @@ class BrowserViewModel(
         operationScope.launch {
             operations.restore(items)
             load()
+        }
+    }
+
+    // --- rename (one file at a time) ---
+
+    fun requestRename() {
+        val path = _state.value.selection.singleOrNull() ?: return
+        val name = File(path).name
+        _state.update { it.copy(rename = RenamePrompt(path, name, name)) }
+    }
+
+    fun setRenameText(text: String) = _state.update { state ->
+        val prompt = state.rename ?: return@update state
+        val problem = checkName(text.trim(), prompt.originalName)
+        // "Unchanged" needs no message: the confirm button is simply disabled.
+        state.copy(rename = prompt.copy(name = text, problem = problem.takeUnless { it == NameProblem.Unchanged }))
+    }
+
+    fun dismissRename() = _state.update { it.copy(rename = null) }
+
+    fun confirmRename() {
+        val prompt = _state.value.rename ?: return
+        val newName = prompt.name.trim()
+        if (checkName(newName, prompt.originalName) != null) return
+        operationScope.launch {
+            when (val result = operations.rename(prompt.path, newName)) {
+                is RenameResult.Renamed -> {
+                    _state.update { it.copy(rename = null, selection = emptySet()) }
+                    load()
+                }
+                is RenameResult.Invalid ->
+                    _state.update { state -> state.copy(rename = state.rename?.copy(problem = result.problem)) }
+                RenameResult.SourceMissing, RenameResult.Failed -> {
+                    _state.update { it.copy(rename = null) }
+                    _events.send(BrowserEvent.RenameFailed)
+                    load()
+                }
+            }
         }
     }
 

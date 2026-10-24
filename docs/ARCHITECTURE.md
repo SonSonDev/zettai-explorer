@@ -22,23 +22,27 @@ Status: first slice implemented (explorer); other parts planned.
 - `domain/` — pure Kotlin: `FileEntry`, `FileType`, `fileTypeOf` (by extension), `SortKey`/`SortOrder`/`sortedWith`
   (folders first, name tie-break).
 - `data/files/FileOperations` — the only code that mutates user files: `paste(Clipboard, destination, askConflict)`,
-  `delete`, `restore`. Rules: never lose data, never overwrite silently, never leave a truncated file under its final
+  `delete`, `restore`, `rename(path, newName)` (same folder, never overwrites, returns `RenameResult`). Rules: never lose data, never overwrite silently, never leave a truncated file under its final
   name. `FileTree` (internal) holds `copyTree` (via ".part" files), `moveTree` (rename, else copy + verify + delete)
   and size/count verification. `TrashStore` keeps trashed items under `<root>/.trash/<id>/` with `origin.txt`
   (id = trash time in ms + counter) and offers `list`, `restore`, `deleteForever` (refuses ids leaving the trash
   folder), `empty` and `purgeOlderThan` (also removes interrupted-trash leftovers). `domain/TrashPolicy` holds the
   30-day retention and `trashCutoff`.
-- `domain/FileNaming` (`uniqueName`), `domain/PathRules` (`canPasteInto`, using `File` segment comparisons).
+- `domain/FileNaming` (`uniqueName`), `domain/FileNameRules` (`checkName`, `NameProblem`: the disk-free rename rules),
+  `domain/MimeTypes` (`commonMimeType` for multi-file shares), `domain/PathRules` (`canPasteInto`, using `File` segment comparisons).
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
   (`Success`, `NotADirectory`, `Unreadable`). Hidden = dot-prefixed.
 - `ui/browser/` — `BrowserViewModel` (`BrowserState`: folder, sort, `Listing` sealed, selection, clipboard, progress,
-  pending conflict, delete confirmation; one-shot `BrowserEvent`s for snackbars). It starts operations on the
+  pending conflict, delete confirmation, `RenamePrompt`; one-shot `BrowserEvent`s for snackbars). It starts operations on the
   application scope so they outlive the screen. `BrowserScreen` (stateful, plus snackbars) + `BrowserContent`
   (stateless, previewed, takes a `BrowserActions` bundle), `BrowserBars` (selection bar, paste bar, progress,
-  conflict and delete dialogs), `BrowserRows` (list, row, type badge/thumbnail/check).
+  conflict, delete and rename dialogs), `ShareFiles` (`shareFiles`: FileProvider URIs + system chooser),
+  `BrowserPreviews` (all `@Preview`s), `BrowserRows` (list, row, type badge/thumbnail/check).
 - `ui/trash/` — `TrashViewModel` (`TrashState`: entries, selection, pending confirmation; `TrashEvent`s for snackbars;
   reloaded each time the screen opens) and `TrashScreen` (list, selection bar, confirmation dialog). Reuses
   `TypeBadge` from `ui/browser/BrowserRows`.
+- `res/xml/file_paths.xml` + a `FileProvider` in the manifest (`<applicationId>.fileprovider`): only used to hand
+  the selected files to the share sheet.
 - `ui/permission/PermissionGate` — all-files access check (`Environment.isExternalStorageManager`), re-checked on resume.
 - `ui/theme/` — `ZettaiExplorerTheme`, `UiStyle` (row height, padding, badge size/corner) + `LocalUiStyle`, `SoberStyle`.
 - `AppContainer` also owns `appScope` (SupervisorJob + Default) and `FileOperations` with `TrashStore(<root>/.trash)`.

@@ -2,6 +2,16 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Rename and share from the selection bar
+- Decision: rename (one item at a time, in its own folder, never overwriting) and share (files only, system share
+  sheet) join the selection bar. Share uses `androidx.core.content.FileProvider` with a `root-path` mapping and a
+  `ClipData`; the provider is not exported and URIs are only built for the picked files. The "taken name" check
+  happens when renaming, not per keystroke, so the dialog never touches the disk on the main thread.
+- Why: rename first, then share, was my recommendation and the developer chose it. FileProvider is part of AndroidX
+  core, already a dependency, so no new library. `root-path` is needed because files live on any volume.
+- Alternatives rejected: bulk rename (no pattern UI worth it yet); sharing folders (would need zipping, see backlog);
+  `file://` URIs (blocked by `FileUriExposedException`); a per-keystroke disk check (blocking I/O in the UI).
+
 ## 2026-10-24 — Rename the app to "Zettai Explorer" (name, package and applicationId)
 - Decision: displayed name (`app_name`, fr + en), Gradle `rootProject.name`, docs, and the package / `namespace` /
   `applicationId` (`com.sonson.gallery` → `com.sonson.zettaiexplorer`, source folders moved), plus the code names (`GalleryApp` → `ZettaiExplorerApp`, `GalleryTheme` →

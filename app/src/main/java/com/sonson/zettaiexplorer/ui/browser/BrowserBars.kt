@@ -12,18 +12,27 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,12 +42,25 @@ import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.data.files.ConflictChoice
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.data.files.Progress
+import com.sonson.zettaiexplorer.domain.NameProblem
+import com.sonson.zettaiexplorer.domain.checkName
 
 private val BarButtonHeight = 48.dp
 
-/** Bottom bar while files are selected: frequent actions on the left, the destructive one alone on the far right. */
+/**
+ * Bottom bar while files are selected: frequent actions on the left, the destructive one alone on the far right.
+ * Rename needs exactly one item; share needs files only (no folder).
+ */
 @Composable
-fun SelectionBar(onCut: () -> Unit, onCopy: () -> Unit, onDelete: () -> Unit) {
+fun SelectionBar(
+    canRename: Boolean,
+    canShare: Boolean,
+    onCut: () -> Unit,
+    onCopy: () -> Unit,
+    onRename: () -> Unit,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
+) {
     Surface(tonalElevation = 3.dp) {
         Row(
             modifier = Modifier
@@ -52,6 +74,12 @@ fun SelectionBar(onCut: () -> Unit, onCopy: () -> Unit, onDelete: () -> Unit) {
             }
             TextButton(onClick = onCopy, modifier = Modifier.heightIn(min = BarButtonHeight)) {
                 Text(stringResource(R.string.action_copy))
+            }
+            TextButton(onClick = onRename, enabled = canRename, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+                Text(stringResource(R.string.action_rename))
+            }
+            TextButton(onClick = onShare, enabled = canShare, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+                Text(stringResource(R.string.action_share))
             }
             Spacer(Modifier.weight(1f))
             TextButton(
@@ -173,4 +201,58 @@ fun DeleteDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+/**
+ * Rename one file. The base name (without the extension) is pre-selected so typing keeps the extension.
+ * [prompt].problem is shown under the field; the confirm button stays off until the name passes the pure checks.
+ */
+@Composable
+fun RenameDialog(
+    prompt: RenamePrompt,
+    onTextChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // The field keeps its own selection state; the typed text is mirrored to the ViewModel.
+    var field by remember {
+        val dot = prompt.originalName.lastIndexOf('.')
+        val end = if (dot > 0) dot else prompt.originalName.length
+        mutableStateOf(TextFieldValue(prompt.originalName, TextRange(0, end)))
+    }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val canConfirm = checkName(prompt.name.trim(), prompt.originalName) == null && prompt.problem == null
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rename_title)) },
+        text = {
+            OutlinedTextField(
+                value = field,
+                onValueChange = {
+                    field = it
+                    onTextChange(it.text)
+                },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                singleLine = true,
+                isError = prompt.problem != null,
+                supportingText = prompt.problem?.let { { Text(stringResource(it.message())) } },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (canConfirm) onConfirm() }),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = canConfirm) { Text(stringResource(R.string.action_rename)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+private fun NameProblem.message(): Int = when (this) {
+    NameProblem.Empty -> R.string.rename_error_empty
+    NameProblem.Unchanged -> R.string.rename_error_empty
+    NameProblem.InvalidChars -> R.string.rename_error_chars
+    NameProblem.ReservedDots -> R.string.rename_error_dots
+    NameProblem.TooLong -> R.string.rename_error_long
+    NameProblem.Taken -> R.string.rename_error_taken
 }

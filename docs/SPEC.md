@@ -25,10 +25,11 @@ GIF thumbnails, tablet layout)
 - Permission gate: explains all-files access and opens the system settings screen; re-checked on resume.
 - States: loading, empty folder, error (unreadable), content.
 ## F2 — Selection and file operations
-Status: `in progress` (select, cut, copy, paste, delete with undo: done; rename, share, cancel of a running
-operation, notification and WorkManager: planned)
+Status: `in progress` (select, cut, copy, paste, delete with undo, rename, share: done; cancel of a running
+operation, notification and WorkManager: planned. Rename and share are unit-tested but NOT checked by hand on a
+device or emulator yet)
 - Long-press a row to start a selection; a tap then toggles. Top bar shows the count and "All"; back or the close
-  icon leaves the mode. Bottom bar: Cut, Copy on the left, Delete alone on the right.
+  icon leaves the mode. Bottom bar: Cut, Copy, Rename, Share on the left, Delete alone on the right.
 - Cut/Copy fills a clipboard and leaves selection mode; the user browses normally; a bottom bar offers
   "Paste here" (disabled with a hint in the folder the files come from, or inside a copied folder) and Cancel.
   Moving a file = long-press, Cut, navigate, Paste here (4 actions plus the navigation).
@@ -36,6 +37,11 @@ operation, notification and WorkManager: planned)
   Skip, with "Apply to the rest". Dismissing counts as Skip. Copying into the same folder duplicates without asking.
 - Cross-volume move = copy, verify (size and file count), then delete the source; a failed copy leaves the source and
   removes the partial result. Files are written under a hidden ".part" name and renamed when complete.
+- Rename: enabled for exactly one selected item (file or folder). A dialog pre-selects the name without its
+  extension. It never overwrites: a taken name shows "A file already has this name" and nothing changes. Refused
+  names: empty, containing "/", "." or "..", over 255 bytes. Changing only the letter case is allowed.
+- Share: enabled when the selection holds only files (no folder). Opens the system share sheet with one file or
+  several (mixed types are offered as any-type); the receiving app gets read access to those files only.
 - Delete: plain files go straight to the trash with an "Undo" snackbar; a selection containing a folder asks first.
 - Progress banner with "n/total · name" while pasting. One operation at a time. No cancel yet.
 - Checked on an API 36 emulator (release build): selection, cut, paste with a clash + Keep both (files, content and

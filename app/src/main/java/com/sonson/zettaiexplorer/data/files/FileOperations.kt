@@ -1,10 +1,13 @@
 package com.sonson.zettaiexplorer.data.files
 
+import com.sonson.zettaiexplorer.domain.NameProblem
+import com.sonson.zettaiexplorer.domain.checkName
 import com.sonson.zettaiexplorer.domain.uniqueName
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.file.Files
 import kotlin.coroutines.coroutineContext
 
 enum class ClipboardMode { Cut, Copy }
@@ -29,6 +32,13 @@ data class PasteResult(
     val failures: List<OperationFailure>,
     val trashed: List<TrashedItem>,
 )
+
+sealed interface RenameResult {
+    data class Renamed(val newPath: String) : RenameResult
+    data class Invalid(val problem: NameProblem) : RenameResult
+    data object SourceMissing : RenameResult
+    data object Failed : RenameResult
+}
 
 /**
  * The only code that mutates user files. Rules, in order of importance:
@@ -113,6 +123,26 @@ class FileOperations(
         onProgress(Progress(clipboard.paths.size, clipboard.paths.size, ""))
         PasteResult(done, skipped, failures, trashed)
     }
+
+    /**
+     * Renames [path] inside its own folder. Never overwrites: a taken name is refused as [NameProblem.Taken]. A change
+     * of letter case only ("a.jpg" to "A.jpg") is allowed even on a file system that treats both names as the same file.
+     */
+    suspend fun rename(path: String, newName: String): RenameResult = withContext(io) {
+        val source = File(path)
+        if (!source.exists()) return@withContext RenameResult.SourceMissing
+        checkName(newName, source.name)?.let { return@withContext RenameResult.Invalid(it) }
+        val target = File(source.parentFile, newName)
+        if (target.exists() && !isSameFile(source, target)) return@withContext RenameResult.Invalid(NameProblem.Taken)
+        if (source.renameTo(target)) RenameResult.Renamed(target.path) else RenameResult.Failed
+    }
+
+    private fun isSameFile(a: File, b: File): Boolean =
+        try {
+            Files.isSameFile(a.toPath(), b.toPath())
+        } catch (_: java.io.IOException) {
+            false
+        }
 
     /** Moves [paths] to the trash. Returns what was trashed (for undo); missing or unmovable files are omitted. */
     suspend fun delete(paths: List<String>): List<TrashedItem> = withContext(io) {

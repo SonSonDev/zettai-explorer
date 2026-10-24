@@ -6,6 +6,7 @@ import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.TrashStore
+import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SortKey
 import com.sonson.zettaiexplorer.domain.SortOrder
 import kotlinx.coroutines.CoroutineScope
@@ -255,6 +256,102 @@ class BrowserViewModelTest {
         vm.dismissDelete()
 
         assertFalse(vm.state.value.confirmDelete)
+        assertTrue(vm.state.value.selecting)
+    }
+
+    // --- rename ---
+
+    private fun select(vm: BrowserViewModel, vararg names: String) =
+        names.forEach { vm.toggleSelection(File(tmp.root, it).path) }
+
+    @Test
+    fun renameNeedsExactlyOneSelectedItem() {
+        file("a.txt")
+        file("b.txt")
+        val vm = viewModel()
+
+        vm.requestRename()
+        assertNull(vm.state.value.rename)
+
+        select(vm, "a.txt", "b.txt")
+        vm.requestRename()
+        assertNull(vm.state.value.rename)
+    }
+
+    @Test
+    fun renamingRenamesOnDiskAndReloads() {
+        file("a.txt", "data")
+        val vm = viewModel()
+        select(vm, "a.txt")
+
+        vm.requestRename()
+        assertEquals("a.txt", vm.state.value.rename?.name)
+        vm.setRenameText("b.txt")
+        vm.confirmRename()
+
+        assertNull(vm.state.value.rename)
+        assertFalse(vm.state.value.selecting)
+        assertEquals(listOf("b.txt"), names(vm))
+        assertEquals("data", File(tmp.root, "b.txt").readText())
+    }
+
+    @Test
+    fun aTakenNameKeepsTheDialogOpenWithAnError() {
+        file("a.txt", "1")
+        file("b.txt", "2")
+        val vm = viewModel()
+        select(vm, "a.txt")
+
+        vm.requestRename()
+        vm.setRenameText("b.txt")
+        vm.confirmRename()
+
+        assertEquals(NameProblem.Taken, vm.state.value.rename?.problem)
+        assertEquals("1", File(tmp.root, "a.txt").readText())
+        assertEquals("2", File(tmp.root, "b.txt").readText())
+    }
+
+    @Test
+    fun typingClearsThePreviousErrorAndFlagsInvalidNames() {
+        file("a.txt")
+        val vm = viewModel()
+        select(vm, "a.txt")
+        vm.requestRename()
+
+        vm.setRenameText("x/y")
+        assertEquals(NameProblem.InvalidChars, vm.state.value.rename?.problem)
+
+        vm.setRenameText("ok.txt")
+        assertNull(vm.state.value.rename?.problem)
+
+        vm.setRenameText("a.txt")
+        assertNull(vm.state.value.rename?.problem) // unchanged: no message, confirm is just disabled
+    }
+
+    @Test
+    fun confirmingAnInvalidNameDoesNothing() {
+        file("a.txt")
+        val vm = viewModel()
+        select(vm, "a.txt")
+        vm.requestRename()
+
+        vm.setRenameText("  ")
+        vm.confirmRename()
+
+        assertNotNull(vm.state.value.rename)
+        assertEquals(listOf("a.txt"), names(vm))
+    }
+
+    @Test
+    fun dismissingRenameKeepsTheSelection() {
+        file("a.txt")
+        val vm = viewModel()
+        select(vm, "a.txt")
+        vm.requestRename()
+
+        vm.dismissRename()
+
+        assertNull(vm.state.value.rename)
         assertTrue(vm.state.value.selecting)
     }
 }

@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,7 @@ import com.sonson.zettaiexplorer.domain.SortKey
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
+import kotlinx.coroutines.launch
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -84,6 +86,11 @@ data class BrowserActions(
     val onSelectAll: () -> Unit = {},
     val onCut: () -> Unit = {},
     val onCopy: () -> Unit = {},
+    val onRename: () -> Unit = {},
+    val onRenameText: (String) -> Unit = {},
+    val onConfirmRename: () -> Unit = {},
+    val onDismissRename: () -> Unit = {},
+    val onShare: () -> Unit = {},
     val onDelete: () -> Unit = {},
     val onPaste: () -> Unit = {},
     val onCancelPaste: () -> Unit = {},
@@ -103,6 +110,9 @@ fun BrowserScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val shareFailed = stringResource(R.string.share_failed)
+    val scope = rememberCoroutineScope()
     // Back leaves selection mode, then goes to the parent folder; at the root the system handles it.
     BackHandler(enabled = state.selecting || !state.atRoot) { viewModel.up() }
     BrowserMessages(viewModel, snackbarHost)
@@ -129,6 +139,16 @@ fun BrowserScreen(
             onSelectAll = viewModel::selectAll,
             onCut = viewModel::cut,
             onCopy = viewModel::copy,
+            onRename = viewModel::requestRename,
+            onRenameText = viewModel::setRenameText,
+            onConfirmRename = viewModel::confirmRename,
+            onDismissRename = viewModel::dismissRename,
+            onShare = {
+                val files = selectedFiles(state).map { File(it.path) }
+                if (!shareFiles(context, files)) {
+                    scope.launch { snackbarHost.showSnackbar(shareFailed) }
+                }
+            },
             onDelete = viewModel::requestDelete,
             onPaste = viewModel::paste,
             onCancelPaste = viewModel::cancelClipboard,
@@ -139,6 +159,11 @@ fun BrowserScreen(
         ),
     )
 }
+
+/** Selected entries that are plain files (folders cannot be shared). */
+private fun selectedFiles(state: BrowserState): List<FileEntry> =
+    (state.listing as? Listing.Content)?.entries.orEmpty()
+        .filter { it.path in state.selection && it.type != FileType.Folder }
 
 /** Turns one-shot events into snackbars; a delete offers an undo. */
 @Composable
@@ -158,6 +183,7 @@ private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState
                 }
                 is BrowserEvent.DeleteFailed ->
                     host.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, event.count, event.count))
+                BrowserEvent.RenameFailed -> host.showSnackbar(resources.getString(R.string.rename_failed))
                 is BrowserEvent.Pasted -> {
                     val r = event.result
                     val message = if (r.failures.isEmpty()) {
@@ -186,7 +212,15 @@ fun BrowserContent(
         bottomBar = {
             val clipboard = state.clipboard
             when {
-                state.selecting -> SelectionBar(actions.onCut, actions.onCopy, actions.onDelete)
+                state.selecting -> SelectionBar(
+                    canRename = state.selection.size == 1,
+                    canShare = selectedFiles(state).let { it.isNotEmpty() && it.size == state.selection.size },
+                    onCut = actions.onCut,
+                    onCopy = actions.onCopy,
+                    onRename = actions.onRename,
+                    onShare = actions.onShare,
+                    onDelete = actions.onDelete,
+                )
                 clipboard != null -> PasteBar(
                     mode = clipboard.mode,
                     count = clipboard.paths.size,
@@ -219,6 +253,7 @@ fun BrowserContent(
         }
     }
     state.conflict?.let { ConflictDialog(it.name, actions.onResolveConflict) }
+    state.rename?.let { RenameDialog(it, actions.onRenameText, actions.onConfirmRename, actions.onDismissRename) }
     if (state.confirmDelete) {
         DeleteDialog(state.selection.size, actions.onConfirmDelete, actions.onDismissDelete)
     }
@@ -333,61 +368,5 @@ private fun Message(text: String, actionLabel: String?, onAction: () -> Unit) {
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge)
         if (actionLabel != null) TextButton(onClick = onAction) { Text(actionLabel) }
-    }
-}
-
-private val previewEntries = listOf(
-    FileEntry("/storage/emulated/0/DCIM", "DCIM", FileType.Folder, 0, 1_700_000_000_000),
-    FileEntry("/storage/emulated/0/photo.jpg", "photo.jpg", FileType.Image, 2_400_000, 1_700_000_000_000),
-    FileEntry("/storage/emulated/0/doc.pdf", "a-very-long-document-name-that-must-be-truncated.pdf", FileType.Pdf, 820_000, 1_700_000_000_000),
-    FileEntry("/storage/emulated/0/app.apk", "app.apk", FileType.Apk, 31_000_000, 1_700_000_000_000),
-)
-
-private val previewState = BrowserState(
-    dir = File("/storage/emulated/0/Download"),
-    atRoot = false,
-    listing = Listing.Content(previewEntries),
-)
-
-@Preview(showBackground = true)
-@Composable
-private fun BrowserContentPreview() {
-    ZettaiExplorerTheme(darkTheme = false) { BrowserContent(previewState, BrowserActions()) }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFF121212)
-@Composable
-private fun BrowserContentDarkPreview() {
-    ZettaiExplorerTheme(darkTheme = true) { BrowserContent(previewState, BrowserActions()) }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun BrowserSelectionPreview() {
-    ZettaiExplorerTheme(darkTheme = false) {
-        BrowserContent(
-            previewState.copy(selection = setOf("/storage/emulated/0/photo.jpg", "/storage/emulated/0/app.apk")),
-            BrowserActions(),
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun BrowserPastePreview() {
-    ZettaiExplorerTheme(darkTheme = false) {
-        BrowserContent(
-            previewState.copy(clipboard = com.sonson.zettaiexplorer.data.files.Clipboard(listOf("/a", "/b"), ClipboardMode.Cut)),
-            BrowserActions(),
-            canPaste = true,
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun BrowserEmptyPreview() {
-    ZettaiExplorerTheme(darkTheme = false) {
-        BrowserContent(previewState.copy(listing = Listing.Empty), BrowserActions())
     }
 }

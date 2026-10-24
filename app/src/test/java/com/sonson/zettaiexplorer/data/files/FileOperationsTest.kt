@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.data.files
 
+import com.sonson.zettaiexplorer.domain.NameProblem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -204,5 +205,55 @@ class FileOperationsTest {
 
         assertFalse(ok)
         assertTrue(source.exists())
+    }
+
+    // --- rename ---
+
+    @Test
+    fun renameKeepsContentAndStaysInTheFolder() = runTest {
+        val source = file("a/photo.jpg", "data")
+
+        val result = ops.rename(source.path, "holiday.jpg")
+
+        assertEquals(RenameResult.Renamed(File(source.parentFile, "holiday.jpg").path), result)
+        assertFalse(source.exists())
+        assertEquals("data", File(source.parentFile, "holiday.jpg").readText())
+    }
+
+    @Test
+    fun renameRefusesATakenNameAndTouchesNothing() = runTest {
+        val source = file("a/one.txt", "1")
+        val other = file("a/two.txt", "2")
+
+        val result = ops.rename(source.path, "two.txt")
+
+        assertEquals(RenameResult.Invalid(NameProblem.Taken), result)
+        assertEquals("1", source.readText())
+        assertEquals("2", other.readText())
+    }
+
+    @Test
+    fun renameRejectsInvalidNamesWithoutTouchingDisk() = runTest {
+        val source = file("a/one.txt")
+
+        assertEquals(RenameResult.Invalid(NameProblem.InvalidChars), ops.rename(source.path, "x/y"))
+        assertEquals(RenameResult.Invalid(NameProblem.Empty), ops.rename(source.path, " "))
+        assertEquals(RenameResult.Invalid(NameProblem.Unchanged), ops.rename(source.path, "one.txt"))
+        assertTrue(source.exists())
+    }
+
+    @Test
+    fun renameOfAMissingFileReportsIt() = runTest {
+        assertEquals(RenameResult.SourceMissing, ops.rename(File(root, "gone.txt").path, "x.txt"))
+    }
+
+    @Test
+    fun renameWorksOnFolders() = runTest {
+        file("album/one.txt", "1")
+
+        val result = ops.rename(File(root, "album").path, "trip")
+
+        assertTrue(result is RenameResult.Renamed)
+        assertEquals("1", File(root, "trip/one.txt").readText())
     }
 }

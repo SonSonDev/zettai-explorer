@@ -10,6 +10,5 @@ Doubtful behaviours awaiting the developer's answer. Ask, never decide silently.
   Keep, or always confirm? — Recommended: keep (decided by default, see DECISIONS.md 2026-10-24).
 - [ ] "Replace" in a paste: the old file goes to the trash, but the whole paste cannot be undone as one step.
   Is an "Undo paste" needed? — Recommended: not for now.
-- [ ] Rename and share from the selection bar: which first? — Recommended: rename, then share.
 - [ ] The trash has no "restore to another folder" and the original folder name only (not the full path) is shown.
   Is that enough? — Recommended: yes for now.

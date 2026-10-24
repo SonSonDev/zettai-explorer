@@ -64,4 +64,16 @@
     <string name="badge_pdf">PDF</string>
     <string name="badge_apk">APK</string>
     <string name="badge_other">FILE</string>
+
+    <string name="action_rename">Rename</string>
+    <string name="action_share">Share</string>
+    <string name="rename_title">Rename</string>
+    <string name="rename_error_empty">The name cannot be empty.</string>
+    <string name="rename_error_chars">The name cannot contain &quot;/&quot;.</string>
+    <string name="rename_error_dots">This name is reserved.</string>
+    <string name="rename_error_long">This name is too long.</string>
+    <string name="rename_error_taken">A file already has this name.</string>
+    <string name="rename_failed">Could not rename this file.</string>
+    <string name="share_chooser_title">Share with</string>
+    <string name="share_failed">No app can receive these files.</string>
 </resources>
