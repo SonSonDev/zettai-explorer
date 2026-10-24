@@ -103,6 +103,26 @@
     <string name="tags_add">Add</string>
     <string name="tags_done">Done</string>
     <string name="tags_none">No tags yet. Type a name below.</string>
+    <string name="rules_title">Rules</string>
+    <string name="rules_empty">No rules yet. Run a search, then tap + to save it as a rule.</string>
+    <string name="rule_save">Save as rule</string>
+    <string name="rule_save_confirm">Save</string>
+    <string name="rule_name_hint">Rule name</string>
+    <string name="rule_destination_hint">Destination folder (e.g. Documents/Invoices)</string>
+    <string name="rule_destination_invalid">A path relative to the storage, without ".."</string>
+    <string name="rule_saved">Rule "%1$s" saved</string>
+    <string name="rule_destination_failed">Could not create the folder %1$s</string>
+    <string name="rule_delete_title">Delete the rule "%1$s"?</string>
+    <string name="rule_delete_body">The files are not touched.</string>
+    <plurals name="rule_preview_count">
+        <item quantity="one">%1$d item will be moved to %2$s:</item>
+        <item quantity="other">%1$d items will be moved to %2$s:</item>
+    </plurals>
+    <string name="rule_preview_none">Nothing to move right now.</string>
+    <string name="rule_preview_more">… and %1$d more</string>
+    <string name="rule_destination_new">The folder will be created.</string>
+    <string name="rule_busy">Another copy or move is running.</string>
+    <string name="rule_move">Move</string>
     <string name="empty_type">No file of this type.</string>
 
     <string name="tree_expand">Expand %1$s</string>

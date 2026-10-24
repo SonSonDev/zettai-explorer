@@ -11,6 +11,8 @@ import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.browser.BrowserScreen
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.browser.Listing
+import com.sonson.zettaiexplorer.ui.rules.RulesScreen
+import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.trash.TrashScreen
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
 import com.sonson.zettaiexplorer.ui.viewer.image.ImageViewerScreen
@@ -24,6 +26,7 @@ sealed interface Screen {
     data class VideoViewer(val path: String) : Screen
     data class PdfViewer(val path: String) : Screen
     data object Trash : Screen
+    data object Rules : Screen
 }
 
 /**
@@ -31,7 +34,7 @@ sealed interface Screen {
  * stack so the folder, sort and scroll position survive opening and closing a screen.
  */
 @Composable
-fun AppRoot(browser: BrowserViewModel, trash: TrashViewModel) {
+fun AppRoot(browser: BrowserViewModel, trash: TrashViewModel, rules: RulesViewModel) {
     val backStack = remember { mutableStateListOf<Screen>(Screen.Browser) }
     val browserState by browser.state.collectAsStateWithLifecycle()
 
@@ -51,10 +54,22 @@ fun AppRoot(browser: BrowserViewModel, trash: TrashViewModel) {
                     onOpenVideo = { path -> backStack.add(Screen.VideoViewer(path)) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
+                    onOpenRules = { backStack.add(Screen.Rules) },
                 )
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
             entry<Screen.VideoViewer> { key -> VideoViewerScreen(path = key.path, onBack = ::pop) }
+            entry<Screen.Rules> {
+                // Confirming a run goes back to the explorer, where the paste shows its banner and asks about clashes.
+                RulesScreen(
+                    viewModel = rules,
+                    onRun = { paths, destination ->
+                        pop()
+                        browser.moveInto(paths, destination)
+                    },
+                    onBack = ::pop,
+                )
+            }
             entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = ::pop) }
             entry<Screen.ImageViewer> { key ->
                 val images = (browserState.listing as? Listing.Content)?.entries

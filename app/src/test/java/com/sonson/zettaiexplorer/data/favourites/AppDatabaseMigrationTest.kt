@@ -3,7 +3,9 @@ package com.sonson.zettaiexplorer.data.favourites
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
+import com.sonson.zettaiexplorer.domain.SortRule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -13,7 +15,8 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * Version 1 held only the favourites; the automatic migration 1 to 2 must add the tags without touching them. The file is
+ * Version 1 held only the favourites; the automatic migrations must add the tags (2) and the rules (3) without touching
+ * what was there. The file is
  * built by hand from the exported schema `app/schemas/.../1.json` (the same statements, the same identity hash), then
  * opened by Room itself, which migrates and validates it. If the entities change without a new version and migration,
  * this test or the build fails. The helper from `room3-testing` was tried: its JVM build does not match the Android
@@ -35,6 +38,37 @@ class AppDatabaseMigrationTest {
             db.execSQL("PRAGMA user_version = 1")
         }
         return file
+    }
+
+    /** The same, from the exported `2.json`: favourites and tags, identity hash of version 2. */
+    private fun versionTwoFile(): File {
+        val file = File(tmp.root, "zettai2.db")
+        driver.open(file.path).use { db ->
+            db.execSQL("CREATE TABLE IF NOT EXISTS `favourite` (`path` TEXT NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `item_tag` (`path` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`path`, `name`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ae177755c6a6ea0d17d97ecf3f2bf918')")
+            db.execSQL("INSERT INTO favourite (path, addedAt) VALUES ('/s/a.jpg', 42)")
+            db.execSQL("INSERT INTO item_tag (path, name) VALUES ('/s/a.jpg', 'voyage')")
+            db.execSQL("PRAGMA user_version = 2")
+        }
+        return file
+    }
+
+    @Test
+    fun migratingFromVersionTwoKeepsFavouritesAndTagsAndCreatesTheRules() = runBlocking {
+        val file = versionTwoFile()
+        val database = Room.databaseBuilder<AppDatabase>(file.path) { AppDatabase_Impl() }.setDriver(driver).build()
+        try {
+            assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
+            assertEquals(mapOf("/s/a.jpg" to listOf("voyage")), TagStore(database.tags()).tagsByPath.first())
+
+            val rules = RuleStore(database.sortRules())
+            rules.add(SortRule(name = "r", query = "#voyage", type = null, scope = null, destination = "/s/Trips"))
+            assertEquals(listOf("r"), rules.rules.first().map { it.name }) // the new table works
+        } finally {
+            database.close()
+        }
     }
 
     @Test

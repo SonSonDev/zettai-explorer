@@ -91,6 +91,12 @@ data class BrowserActions(
     val onDismissDelete: () -> Unit = {},
     val onResolveConflict: (ConflictDecision) -> Unit = {},
     val onOpenTrash: () -> Unit = {},
+    val onOpenRules: () -> Unit = {},
+    val onSaveRule: () -> Unit = {},
+    val onRuleName: (String) -> Unit = {},
+    val onRuleDestination: (String) -> Unit = {},
+    val onConfirmRule: () -> Unit = {},
+    val onDismissRule: () -> Unit = {},
 )
 
 @Composable
@@ -100,6 +106,7 @@ fun BrowserScreen(
     onOpenVideo: (String) -> Unit,
     onOpenPdf: (String) -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenRules: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
@@ -146,6 +153,12 @@ fun BrowserScreen(
             onToggleTag = viewModel::toggleTag,
             onCreateTag = viewModel::createTag,
             onCloseTags = viewModel::closeTagDialog,
+            onOpenRules = onOpenRules,
+            onSaveRule = viewModel::openRuleDialog,
+            onRuleName = viewModel::setRuleName,
+            onRuleDestination = viewModel::setRuleDestination,
+            onConfirmRule = viewModel::confirmRule,
+            onDismissRule = viewModel::dismissRule,
             onToggleTree = viewModel::toggleTreeNode,
             onOpenSearch = viewModel::openSearch,
             onQueryChange = viewModel::setQuery,
@@ -212,6 +225,9 @@ private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState
                 is BrowserEvent.PasteCancelled ->
                     host.showSnackbar(resources.getString(R.string.paste_cancelled, event.done, event.total))
                 BrowserEvent.RenameFailed -> host.showSnackbar(resources.getString(R.string.rename_failed))
+                is BrowserEvent.RuleSaved -> host.showSnackbar(resources.getString(R.string.rule_saved, event.name))
+                is BrowserEvent.DestinationUnavailable ->
+                    host.showSnackbar(resources.getString(R.string.rule_destination_failed, event.path))
                 is BrowserEvent.FavouriteMissing -> {
                     val result = host.showSnackbar(
                         message = resources.getString(R.string.favourite_missing_message),
@@ -320,6 +336,7 @@ fun BrowserContent(
             }
         }
     }
+    state.ruleDraft?.let { RuleDialog(it, actions.onRuleName, actions.onRuleDestination, actions.onConfirmRule, actions.onDismissRule) }
     if (state.tagging) TagDialog(state, actions.onToggleTag, actions.onCreateTag, actions.onCloseTags)
     state.conflict?.let { ConflictDialog(it.name, actions.onResolveConflict) }
     state.rename?.let { RenameDialog(it, actions.onRenameText, actions.onConfirmRename, actions.onDismissRename) }

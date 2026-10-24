@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import com.sonson.zettaiexplorer.data.files.Clipboard
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.data.files.ConflictChoice
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
@@ -15,6 +16,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.UUID
 
 /**
@@ -44,18 +46,31 @@ internal class PasteCoordinator(
     fun paste() {
         val current = state.value
         val clipboard = current.clipboard ?: return
-        if (tracker.busy || start?.isActive == true || !canPaste(current)) return
+        if (!canPaste(current)) return
+        pasteInto(clipboard, current.dir)
+    }
+
+    /**
+     * The same flow for a destination that is not the folder being browsed (a sort rule): the folder is created if it is
+     * missing, then the clashes are settled and the job started. Does nothing while another operation runs.
+     */
+    fun pasteInto(clipboard: Clipboard, destination: File) {
+        if (tracker.busy || start?.isActive == true) return
         start = scope.launch {
+            if (!operations.ensureFolder(destination)) {
+                events.send(BrowserEvent.DestinationUnavailable(destination.path))
+                return@launch
+            }
             val decisions = linkedMapOf<String, ConflictChoice>()
             var forAll: ConflictChoice? = null
-            for (name in operations.findConflicts(clipboard, current.dir)) {
+            for (name in operations.findConflicts(clipboard, destination)) {
                 val choice = forAll ?: ask(name).let { decision ->
                     if (decision.applyToAll) forAll = decision.choice
                     decision.choice
                 }
                 decisions[name] = choice
             }
-            runner.start(PasteJob(UUID.randomUUID().toString(), clipboard.mode, current.dir.path, clipboard.paths, decisions))
+            runner.start(PasteJob(UUID.randomUUID().toString(), clipboard.mode, destination.path, clipboard.paths, decisions))
         }
     }
 

@@ -103,6 +103,26 @@
     <string name="tags_add">Ajouter</string>
     <string name="tags_done">Terminé</string>
     <string name="tags_none">Aucune étiquette pour l’instant. Tape un nom ci-dessous.</string>
+    <string name="rules_title">Règles</string>
+    <string name="rules_empty">Aucune règle. Fais une recherche, puis touche + pour l’enregistrer comme règle.</string>
+    <string name="rule_save">Enregistrer comme règle</string>
+    <string name="rule_save_confirm">Enregistrer</string>
+    <string name="rule_name_hint">Nom de la règle</string>
+    <string name="rule_destination_hint">Dossier de destination (ex. Documents/Factures)</string>
+    <string name="rule_destination_invalid">Chemin relatif au stockage, sans « .. »</string>
+    <string name="rule_saved">Règle « %1$s » enregistrée</string>
+    <string name="rule_destination_failed">Impossible de créer le dossier %1$s</string>
+    <string name="rule_delete_title">Supprimer la règle « %1$s » ?</string>
+    <string name="rule_delete_body">Les fichiers ne sont pas touchés.</string>
+    <plurals name="rule_preview_count">
+        <item quantity="one">%1$d élément sera déplacé vers %2$s :</item>
+        <item quantity="other">%1$d éléments seront déplacés vers %2$s :</item>
+    </plurals>
+    <string name="rule_preview_none">Rien à déplacer pour l’instant.</string>
+    <string name="rule_preview_more">… et %1$d autres</string>
+    <string name="rule_destination_new">Le dossier sera créé.</string>
+    <string name="rule_busy">Une autre copie ou un autre déplacement est en cours.</string>
+    <string name="rule_move">Déplacer</string>
     <string name="empty_type">Aucun fichier de ce type.</string>
 
     <string name="tree_expand">Déplier %1$s</string>

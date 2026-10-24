@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -61,7 +62,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
         return
     }
     if (state.searchOpen) {
-        SearchTopBar(state.query, actions)
+        SearchTopBar(state.query, state.searchActive, actions)
         return
     }
     TopAppBar(
@@ -88,7 +89,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
             IconButton(onClick = actions.onOpenSearch) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
-            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash)
+            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules)
         },
     )
 }
@@ -99,7 +100,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchTopBar(query: String, actions: BrowserActions) {
+private fun SearchTopBar(query: String, canSaveRule: Boolean, actions: BrowserActions) {
     var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -129,6 +130,11 @@ private fun SearchTopBar(query: String, actions: BrowserActions) {
             }
         },
         actions = {
+            if (canSaveRule) {
+                IconButton(onClick = actions.onSaveRule) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.rule_save))
+                }
+            }
             if (field.text.isNotEmpty()) {
                 IconButton(
                     onClick = {
@@ -150,6 +156,7 @@ private fun OptionsMenu(
     onToggleHidden: () -> Unit,
     onToggleViewMode: () -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenRules: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     IconButton(onClick = { expanded = true }) {
@@ -183,6 +190,13 @@ private fun OptionsMenu(
             trailingIcon = { Switch(checked = state.viewMode == ViewMode.Grid, onCheckedChange = null) },
             onClick = {
                 onToggleViewMode()
+                expanded = false
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.rules_title)) },
+            onClick = {
+                onOpenRules()
                 expanded = false
             },
         )

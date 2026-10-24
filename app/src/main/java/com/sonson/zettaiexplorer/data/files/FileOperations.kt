@@ -198,6 +198,9 @@ class FileOperations(
         }
     }
 
+    /** Makes sure [dir] exists as a folder (creating it and its parents). False when something else is in the way. */
+    suspend fun ensureFolder(dir: File): Boolean = withContext(io) { dir.isDirectory || (!dir.exists() && dir.mkdirs()) }
+
     private fun isSameFile(a: File, b: File): Boolean =
         try {
             Files.isSameFile(a.toPath(), b.toPath())

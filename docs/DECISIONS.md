@@ -2,6 +2,27 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Sort rules: framed and built
+- Decision (developer): a sort rule files things away in one gesture, on demand, never in the background. It selects files
+  with what the app already knows (type, `#tag`, words of the name, i.e. the search) and names a destination folder. Running a
+  rule shows a preview (the files found, the destination) and asks to confirm; the move then goes through the existing paste
+  (cut, conflicts asked, background, cancellable). A rule is created from the search: search, then "Save as rule" and pick the
+  folder; rules are listed and run from a "Rules" screen in the overflow menu.
+- Decided by me: a rule stores its name, query text, optional type, the folder it searches (or every volume) and its
+  destination; it re-runs the search each time, so it is right after any change. Matches already inside the destination are
+  left out (nothing is flattened). A missing destination is created when the run is confirmed, and the preview says so.
+  Rules do not follow a renamed or moved folder (a rule whose folder is gone shows as broken and can be edited or deleted).
+  Stored in Room schema 3 (`sort_rule`) with a migration 2 to 3 and its test.
+- Built 2026-10-25: Room schema 3 (`sort_rule`, automatic migration 2 to 3, tested from a hand-built version 2 file), `RuleStore`,
+  `RuleRunner` (preview: the saved search run again, a walk or the tag table, minus what is in the destination), the "Save as
+  rule" dialog behind a "+" in the search bar (a name and a destination typed relative to the volume being browsed; no folder
+  picker, to keep the slice small), the Rules screen (menu "Rules": tap = preview, trash icon = delete with confirmation), and
+  `PasteCoordinator.pasteInto` (the paste flow for any destination, creating the folder through `FileOperations.ensureFolder`).
+  A rule run refuses to start while another paste runs (the Move button is off). Hidden files are never moved by a rule.
+  `FolderTreeLoader` was extracted from the ViewModel to stay under 400 lines.
+- Rejected: automatic filing of new files (risky for precious files, needs a background watcher), date and size criteria
+  (later if wanted), a saved search with no confirmation, copy-only rules.
+
 ## 2026-10-25 — Tags: framed and built
 - Decision (developer): tags classify and find without moving anything. An item (file or folder) has several tags, created by
   typing a name or picked from the existing ones. They are found through the search field: `#voyage` keeps the items carrying

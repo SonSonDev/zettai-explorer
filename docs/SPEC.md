@@ -161,7 +161,7 @@ volume, results with real thumbnails)
 - Not doing: searching file contents, wildcards or regular expressions, history or saved searches, a background index,
   searching other volumes from a folder.
 ### F6b — Favourites, tags, sort rules
-Status: `in progress` (favourites and tags: done; sort rules: planned, needs its own framing)
+Status: `done` (favourites, tags and sort rules)
 - Favourites (`done`): files and folders. A star button in the selection bar (filled when everything selected is starred)
   stars the selection, or removes the stars when all of it is starred. A "Favourites" chip with the type shortcuts (a row in
   the tablet's left pane) lists them, from every volume; search, the active sort and the list/grid
@@ -185,6 +185,19 @@ Status: `in progress` (favourites and tags: done; sort rules: planned, needs its
   kept after a force stop, the selection bar on a 411 dp phone. Not checked: a rename of a tagged file through the UI (unit-tested),
   the dash state, a card volume, tablet, dark mode, large font, the upgrade of a real version 1 install, a process kill between
   a move and the update of its tags.
+- Sort rules (`done`): a "+" in the search bar (shown while a search is active) saves it as a rule: a name (the query by
+  default) and a destination folder typed relative to the volume being browsed ("Documents/Invoices"; empty, ".." and "." steps
+  are refused). The rule keeps the query (words and `#tags`), the type of a type view, the folder searched (none in a type
+  view: every volume) and the destination. "Rules" in the overflow menu lists them (name, query, destination); a tap runs the
+  search again and shows a preview (how many items, the first five names, the destination, "The folder will be created" when
+  it is missing); "Move" hands the items to the explorer's paste as a cut, so name clashes are asked, it runs in the background
+  and can be cancelled; the explorer is shown again with its progress banner. Items already inside the destination stay, an
+  item nested in another match goes with its parent, hidden files are never moved. The Move button is off while another paste
+  runs. Deleting a rule asks first and leaves the files. A rule does not follow a renamed or moved folder (it then finds
+  nothing). Checked on an API 36 emulator (release build): saving a rule, the Rules list, the preview, the move (folder created,
+  files moved, listing refreshed) and a second run finding nothing. Not checked: a rule with a tag or a type, a name clash
+  during a rule run, a rule on a card volume, cancelling a rule run, tablet, dark mode, large font, the upgrade of a real
+  version 2 install, many matches (thousands).
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)

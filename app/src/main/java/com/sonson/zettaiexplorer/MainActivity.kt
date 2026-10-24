@@ -11,6 +11,7 @@ import com.sonson.zettaiexplorer.ui.AppRoot
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.permission.PermissionGate
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
+import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
 import kotlinx.coroutines.Dispatchers
 
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
                                     container.volumes,
                                     container.favourites,
                                     container.tags,
+                                    container.rules,
                                     Dispatchers.IO,
                                 )
                             }
@@ -46,7 +48,21 @@ class MainActivity : ComponentActivity() {
                             initializer { TrashViewModel(container.fileOperations, container.appScope) }
                         },
                     )
-                    AppRoot(viewModel, trashViewModel)
+                    val rulesViewModel: RulesViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer {
+                                RulesViewModel(
+                                    container.rules,
+                                    container.ruleRunner,
+                                    container.volumes,
+                                    container.operationTracker,
+                                    container.appScope,
+                                    Dispatchers.IO,
+                                )
+                            }
+                        },
+                    )
+                    AppRoot(viewModel, trashViewModel, rulesViewModel)
                 }
             }
         }

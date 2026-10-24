@@ -14,6 +14,7 @@ import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteRunner
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.data.files.VolumeSource
+import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SortOrder
@@ -57,6 +58,7 @@ class BrowserViewModel(
     private val volumes: VolumeSource,
     private val favourites: FavouriteStore,
     private val tags: TagStore,
+    rules: RuleStore,
     private val io: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -80,10 +82,11 @@ class BrowserViewModel(
 
     private val tagFlow = TagCoordinator(_state, tags, viewModelScope, operationScope) { load() }
     private val listings = ResultListings(source)
+    private val ruleSaving = RuleSaveCoordinator(_state, _events, rules, operationScope)
+    private val tree = FolderTreeLoader(_state, source, viewModelScope)
     private val renaming = RenameCoordinator(_state, _events, operations, operationScope) { load() }
 
     private var loadJob: Job? = null
-    private var treeJob: Job? = null
     private var searchJob: Job? = null
 
     init {
@@ -129,18 +132,13 @@ class BrowserViewModel(
             when {
                 mounted.none { it.path == before.root.path } -> open(startRoot)
                 before.inTypeView || before.favouritesView -> load() // a card came or went: scan again
-                else -> refreshTree()
+                else -> tree.refresh()
             }
         }
     }
 
     /** Opens or closes a folder of the tree (a chevron tap) without leaving the folder being browsed. */
-    fun toggleTreeNode(path: String) {
-        _state.update {
-            it.copy(treeExpanded = if (path in it.treeExpanded) it.treeExpanded - path else it.treeExpanded + path)
-        }
-        refreshTree()
-    }
+    fun toggleTreeNode(path: String) = tree.toggle(path)
 
     /** Lists every file of [filter] on every mounted volume (a scan; see `FileSource.scan`). */
     fun openType(filter: TypeFilter) {
@@ -167,6 +165,21 @@ class BrowserViewModel(
     }
 
     fun removeFavourite(path: String) = stars.remove(path)
+
+    // --- sort rules ---
+
+    fun openRuleDialog() = ruleSaving.open()
+
+    fun setRuleName(text: String) = ruleSaving.setName(text)
+
+    fun setRuleDestination(text: String) = ruleSaving.setDestination(text)
+
+    fun confirmRule() = ruleSaving.confirm()
+
+    fun dismissRule() = ruleSaving.dismiss()
+
+    /** Moves [paths] into [destination] (a confirmed rule run): the paste flow, clashes asked, in the background. */
+    fun moveInto(paths: List<String>, destination: File) = pasteFlow.pasteInto(Clipboard(paths, ClipboardMode.Cut), destination)
 
     // --- tags ---
 
@@ -323,7 +336,7 @@ class BrowserViewModel(
     fun confirmRename() = renaming.confirm()
 
     private fun load() {
-        refreshTree()
+        tree.refresh()
         loadJob?.cancel()
         val request = _state.value
         _state.update { it.copy(listing = Listing.Loading, scanning = false) }
@@ -360,21 +373,6 @@ class BrowserViewModel(
                 ListResult.Unreadable -> Listing.Unreadable
             }
             publish(listing, scanning = false)
-        }
-    }
-
-    /** Lists the sub-folders of every open tree folder, publishing each result as soon as it is known. */
-    private fun refreshTree() {
-        treeJob?.cancel()
-        val request = _state.value
-        treeJob = viewModelScope.launch {
-            for (path in request.treeExpanded) {
-                val folders = (source.list(File(path), request.showHidden) as? ListResult.Success)?.entries.orEmpty()
-                    .filter { it.isDirectory }
-                    .sortedBy { it.name.lowercase() }
-                    .map { File(it.path) }
-                _state.update { it.copy(treeChildren = it.treeChildren + (path to folders)) }
-            }
         }
     }
 

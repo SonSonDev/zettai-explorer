@@ -49,6 +49,8 @@ data class BrowserState(
     val tags: Map<String, List<String>> = emptyMap(),
     /** The tag dialog is open for the selection. */
     val tagging: Boolean = false,
+    /** The "Save as rule" dialog of the current search. */
+    val ruleDraft: RuleDraft? = null,
     /** A type scan is still walking the folders; the listing grows meanwhile. */
     val scanning: Boolean = false,
     /** The search field is open in the top bar; [query] is what it holds. */
@@ -100,6 +102,10 @@ sealed interface BrowserEvent {
     data class Deleted(val count: Int, val items: List<TrashedItem>) : BrowserEvent
     data class DeleteFailed(val count: Int) : BrowserEvent
     data object RenameFailed : BrowserEvent
+    /** A rule's destination folder could not be created (or is a file). */
+    data class DestinationUnavailable(val path: String) : BrowserEvent
+    /** A sort rule was saved from the search. */
+    data class RuleSaved(val name: String) : BrowserEvent
     /** A starred file was tapped but is gone; the snackbar offers to drop the star. */
     data class FavouriteMissing(val path: String) : BrowserEvent
     data class PasteCancelled(val done: Int, val total: Int) : BrowserEvent

@@ -12,6 +12,8 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import coil3.video.VideoFrameDecoder
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
+import com.sonson.zettaiexplorer.data.rules.RuleRunner
+import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
@@ -50,6 +52,8 @@ class AppContainer(context: Context) {
         .build()
     val favourites = FavouriteStore(database.favourites())
     val tags = TagStore(database.tags())
+    val rules = RuleStore(database.sortRules())
+    val ruleRunner = RuleRunner(fileSource, tags)
 
     val fileOperations = FileOperations(Dispatchers.IO, trash, onMoved = { from, to ->
         favourites.moved(from, to)
