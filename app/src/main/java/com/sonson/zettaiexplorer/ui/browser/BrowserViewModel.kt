@@ -52,9 +52,14 @@ data class ConflictPrompt(val name: String, val reply: CompletableDeferred<Confl
 /** The rename dialog: [problem] is shown under the field; null means the typed [name] looks fine. */
 data class RenamePrompt(val path: String, val originalName: String, val name: String, val problem: NameProblem? = null)
 
+enum class ViewMode { List, Grid }
+
 data class BrowserState(
     val dir: File,
     val atRoot: Boolean,
+    /** Top of the browsable storage; the path bar starts here. */
+    val root: File = dir,
+    val viewMode: ViewMode = ViewMode.List,
     val sort: SortOrder = SortOrder(),
     val showHidden: Boolean = false,
     val listing: Listing = Listing.Loading,
@@ -92,7 +97,7 @@ class BrowserViewModel(
     private val tracker: OperationTracker,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(BrowserState(dir = root, atRoot = true))
+    private val _state = MutableStateFlow(BrowserState(dir = root, atRoot = true, root = root))
     val state: StateFlow<BrowserState> = _state.asStateFlow()
 
     private val _events = Channel<BrowserEvent>(Channel.BUFFERED)
@@ -136,6 +141,10 @@ class BrowserViewModel(
     fun toggleHidden() {
         _state.update { it.copy(showHidden = !it.showHidden) }
         load()
+    }
+
+    fun toggleViewMode() = _state.update {
+        it.copy(viewMode = if (it.viewMode == ViewMode.List) ViewMode.Grid else ViewMode.List)
     }
 
     fun refresh() = load()

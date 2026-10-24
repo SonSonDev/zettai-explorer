@@ -115,6 +115,25 @@ class BrowserViewModelTest {
         assertEquals(listOf(".hidden"), names(vm))
     }
 
+    @Test
+    fun viewModeTogglesBetweenListAndGridAndSurvivesNavigation() {
+        file("sub/a.txt")
+        val vm = viewModel()
+        assertEquals(ViewMode.List, vm.state.value.viewMode)
+
+        vm.toggleViewMode()
+        vm.open(File(tmp.root, "sub"))
+        assertEquals(ViewMode.Grid, vm.state.value.viewMode)
+
+        vm.toggleViewMode()
+        assertEquals(ViewMode.List, vm.state.value.viewMode)
+    }
+
+    @Test
+    fun theStateKnowsTheRootForThePathBar() {
+        assertEquals(tmp.root, viewModel().state.value.root)
+    }
+
     // --- selection ---
 
     @Test

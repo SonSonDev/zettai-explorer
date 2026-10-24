@@ -20,6 +20,8 @@ data class UiStyle(
     val rowHorizontalPadding: Dp,
     val badgeSize: Dp,
     val badgeCorner: Dp,
+    val gridCellMinSize: Dp,
+    val gridSpacing: Dp,
 )
 
 /** Style 1: sober and efficient (see docs/DESIGN.md). Row height stays >= 48 dp. */
@@ -28,6 +30,8 @@ val SoberStyle = UiStyle(
     rowHorizontalPadding = 16.dp,
     badgeSize = 40.dp,
     badgeCorner = 8.dp,
+    gridCellMinSize = 104.dp,
+    gridSpacing = 4.dp,
 )
 
 val LocalUiStyle = staticCompositionLocalOf { SoberStyle }

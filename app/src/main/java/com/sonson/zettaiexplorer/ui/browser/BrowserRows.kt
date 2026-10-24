@@ -104,7 +104,7 @@ internal fun TypeBadge(entry: FileEntry, selected: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = stringResource(entry.type.badge()),
+            text = stringResource(entry.type.badgeLabel()),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
@@ -124,7 +124,7 @@ internal fun TypeBadge(entry: FileEntry, selected: Boolean) {
     }
 }
 
-private fun FileType.badge(): Int = when (this) {
+internal fun FileType.badgeLabel(): Int = when (this) {
     FileType.Folder -> R.string.badge_folder
     FileType.Image -> R.string.badge_image
     FileType.Gif -> R.string.badge_gif

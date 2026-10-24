@@ -85,6 +85,8 @@ data class BrowserActions(
     val onUp: () -> Unit = {},
     val onSort: (SortOrder) -> Unit = {},
     val onToggleHidden: () -> Unit = {},
+    val onToggleViewMode: () -> Unit = {},
+    val onNavigate: (File) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onToggleSelect: (String) -> Unit = {},
     val onClearSelection: () -> Unit = {},
@@ -146,6 +148,8 @@ fun BrowserScreen(
             onUp = { viewModel.up() },
             onSort = viewModel::setSort,
             onToggleHidden = viewModel::toggleHidden,
+            onToggleViewMode = viewModel::toggleViewMode,
+            onNavigate = viewModel::open,
             onRetry = viewModel::refresh,
             onToggleSelect = viewModel::toggleSelection,
             onClearSelection = viewModel::clearSelection,
@@ -258,6 +262,7 @@ fun BrowserContent(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            PathBar(state.root, state.dir, actions.onNavigate)
             state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val listing = state.listing) {
@@ -273,7 +278,10 @@ fun BrowserContent(
                         stringResource(R.string.action_retry),
                         actions.onRetry,
                     )
-                    is Listing.Content -> FileList(listing.entries, state.selection, actions)
+                    is Listing.Content -> when (state.viewMode) {
+                        ViewMode.List -> FileList(listing.entries, state.selection, actions)
+                        ViewMode.Grid -> FileGrid(listing.entries, state.selection, actions)
+                    }
                 }
             }
         }
@@ -306,19 +314,11 @@ private fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
     }
     TopAppBar(
         title = {
-            Column {
-                Text(
-                    text = if (state.atRoot) stringResource(R.string.storage_root) else state.dir.name,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = state.dir.path,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.StartEllipsis,
-                )
-            }
+            Text(
+                text = if (state.atRoot) stringResource(R.string.storage_root) else state.dir.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
         navigationIcon = {
             if (!state.atRoot) {
@@ -330,7 +330,9 @@ private fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
                 }
             }
         },
-        actions = { OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onOpenTrash) },
+        actions = {
+            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash)
+        },
     )
 }
 
@@ -339,6 +341,7 @@ private fun OptionsMenu(
     state: BrowserState,
     onSort: (SortOrder) -> Unit,
     onToggleHidden: () -> Unit,
+    onToggleViewMode: () -> Unit,
     onOpenTrash: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -365,6 +368,14 @@ private fun OptionsMenu(
             trailingIcon = { Switch(checked = state.showHidden, onCheckedChange = null) },
             onClick = {
                 onToggleHidden()
+                expanded = false
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.view_grid)) },
+            trailingIcon = { Switch(checked = state.viewMode == ViewMode.Grid, onCheckedChange = null) },
+            onClick = {
+                onToggleViewMode()
                 expanded = false
             },
         )

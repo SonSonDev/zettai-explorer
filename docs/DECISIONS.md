@@ -2,6 +2,15 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Path bar and grid view
+- Decision: a tappable path bar (steps from the storage root) replaces the path line under the folder name; list or
+  grid is a switch in the overflow menu, held in the ViewModel only. The grid uses adaptive columns from two new
+  `UiStyle` tokens (`gridCellMinSize`, `gridSpacing`).
+- Why: the path line could not be tapped and went off-screen on deep folders. The view mode is not saved because there
+  is no settings storage yet; DataStore 1.3.0 comes with the settings screen and will then hold it.
+- Alternatives rejected: a toolbar icon for the grid (the core icon set has none, and `material-icons-extended` is a
+  large dependency for one glyph); adding DataStore now just for one flag.
+
 ## 2026-10-24 — Copy and move run in WorkManager
 - Decision: a paste is a stored job (`filesDir/jobs/<id>.job` + a `.done` counter) run by a WorkManager
   `CoroutineWorker` in a foreground service (type `dataSync`, permissions FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC

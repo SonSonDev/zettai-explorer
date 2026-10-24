@@ -36,6 +36,25 @@ private fun BrowserContentDarkPreview() {
 
 @Preview(showBackground = true)
 @Composable
+private fun BrowserGridPreview() {
+    ZettaiExplorerTheme(darkTheme = false) {
+        BrowserContent(previewState.copy(viewMode = ViewMode.Grid), BrowserActions())
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121212)
+@Composable
+private fun BrowserGridDarkPreview() {
+    ZettaiExplorerTheme(darkTheme = true) {
+        BrowserContent(
+            previewState.copy(viewMode = ViewMode.Grid, selection = setOf("/storage/emulated/0/photo.jpg")),
+            BrowserActions(),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
 private fun BrowserSelectionPreview() {
     ZettaiExplorerTheme(darkTheme = false) {
         BrowserContent(

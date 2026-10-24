@@ -16,10 +16,16 @@ Cloud/network storage, image editing, OCR, PDF text search/forms, Play release, 
 - **Permission gate**: explains and requests all-files access; clear blocked state if refused.
 
 ## F1 — Folder explorer
-Status: `in progress` (list view, thumbnails for images/GIF/video, sort, hidden toggle, back to parent: done;
-grid view, type shortcuts, breadcrumb taps: planned. Checked by hand on an API 36 emulator in light and dark:
-permission gate, root listing, open folder, back, hidden file filtered, image thumbnails. Not checked: video and
-GIF thumbnails, tablet layout)
+Status: `in progress` (list view, grid view, thumbnails for images/GIF/video, sort, hidden toggle, back to parent,
+tappable path bar: done; type shortcuts: planned. Checked by hand on an API 36 emulator: permission gate, root
+listing, open folder, back, hidden file filtered, image thumbnails (light and dark); grid with image thumbnails,
+two-line names, selection in the grid, path bar taps up to a parent and to the root (light only). Not checked: video
+and GIF thumbnails, grid in dark and with a large font, tablet layout)
+- Path bar under the top bar: the steps from the storage root to the current folder; a tap on a step opens that
+  folder (the last step is the current folder). Scrolls to the deepest step on a narrow screen.
+- List or grid is chosen in the overflow menu ("Grid view"), kept while navigating but not across app launches
+  (no settings storage yet). The grid fits as many columns as the cell size allows; each cell is a square thumbnail
+  (type label for other files) with the name on up to two lines.
 - Browse any folder of shared storage; list or grid; sort by name/date/size/type (choosing the active key again flips
   the direction; folders always first); hidden files (dot-prefixed) toggle, off by default.
 - Permission gate: explains all-files access and opens the system settings screen; re-checked on resume.

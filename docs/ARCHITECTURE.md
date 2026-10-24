@@ -37,7 +37,8 @@ Status: first slice implemented (explorer); other parts planned.
   application scope so they outlive the screen. `BrowserScreen` (stateful, plus snackbars) + `BrowserContent`
   (stateless, previewed, takes a `BrowserActions` bundle), `BrowserBars` (selection bar, paste bar, progress,
   conflict, delete and rename dialogs), `ExternalApps` (`shareFiles`: FileProvider URIs + system chooser; `openWithExternalApp`: ACTION_VIEW for APK and other types),
-  `BrowserPreviews` (all `@Preview`s), `BrowserRows` (list, row, type badge/thumbnail/check).
+  `BrowserPreviews` (all `@Preview`s), `BrowserRows` (list, row, type badge/thumbnail/check), `BrowserGrid` (adaptive thumbnail grid, `FileCell`),
+  `PathBar` (tappable steps from `domain/Breadcrumbs`). `BrowserState` carries `root` and `viewMode` (`List`/`Grid`).
 - `ui/trash/` — `TrashViewModel` (`TrashState`: entries, selection, pending confirmation; `TrashEvent`s for snackbars;
   reloaded each time the screen opens) and `TrashScreen` (list, selection bar, confirmation dialog). Reuses
   `TypeBadge` from `ui/browser/BrowserRows`.
