@@ -51,7 +51,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
         title = {
             Text(
                 text = state.typeFilter?.let { stringResource(it.label()) }
-                    ?: if (state.atRoot) stringResource(R.string.storage_root) else state.dir.name,
+                    ?: if (state.atRoot) state.rootLabel ?: stringResource(R.string.storage_root) else state.dir.name,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

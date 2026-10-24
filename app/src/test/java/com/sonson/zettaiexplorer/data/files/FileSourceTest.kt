@@ -53,7 +53,7 @@ class FileSourceTest {
 
     private suspend fun scanNames(filter: TypeFilter, showHidden: Boolean = false) =
         FileSource(kotlinx.coroutines.Dispatchers.Unconfined)
-            .scan(tmp.root, filter, showHidden).last().entries.map { it.name }.sorted()
+            .scan(listOf(tmp.root), filter, showHidden).last().entries.map { it.name }.sorted()
 
     @Test
     fun scanFindsTheTypeInNestedFoldersOnly() = runTest {
@@ -89,7 +89,7 @@ class FileSourceTest {
 
     @Test
     fun scanOfAnEmptyTreeEndsWithAnEmptyDoneSnapshot() = runTest {
-        val last = FileSource(kotlinx.coroutines.Dispatchers.Unconfined).scan(tmp.root, TypeFilter.Apk, false).last()
+        val last = FileSource(kotlinx.coroutines.Dispatchers.Unconfined).scan(listOf(tmp.root), TypeFilter.Apk, false).last()
 
         assertTrue(last.done)
         assertTrue(last.entries.isEmpty())
@@ -101,7 +101,7 @@ class FileSourceTest {
         File(tmp.root, "a/app.apk").writeText("12345")
 
         val entry = FileSource(kotlinx.coroutines.Dispatchers.Unconfined)
-            .scan(tmp.root, TypeFilter.Apk, false).last().entries.single()
+            .scan(listOf(tmp.root), TypeFilter.Apk, false).last().entries.single()
 
         assertEquals(File(tmp.root, "a/app.apk").path, entry.path)
         assertEquals(5L, entry.sizeBytes)

@@ -31,6 +31,10 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   30-day retention and `trashCutoff`.
 - `domain/FileNaming` (`uniqueName`), `domain/FileNameRules` (`checkName`, `NameProblem`: the disk-free rename rules),
   `domain/MimeTypes` (`commonMimeType` for multi-file shares), `domain/PathRules` (`canPasteInto`, using `File` segment comparisons).
+- `domain/StorageRoot` (a mounted volume: path, label, primary) and `volumeOf` (which volume holds a file).
+  `data/files/VolumeSource` (mounted volumes) with `AndroidVolumeSource` (`StorageManager`, mounted volumes only, primary
+  first). `data/files/VolumeTrash` = one `TrashStore` per volume root (`<root>/.trash`), routing by the file's volume, with
+  ids shared across volumes; `FileOperations` uses it. `FileSource.scan` takes a list of roots.
 - `domain/FolderTree` (`treeRows`: the visible lines of the tree; `pathToExpand`: the steps to open for a folder).
 - `domain/TypeFilter` (Images, Videos, Pdf, Apk → file types). `FileSource.scan(root, filter, showHidden)` walks the tree
   and emits growing `ScanSnapshot`s (about every 400 ms, last one `done`); the ViewModel sorts and publishes each.
@@ -44,7 +48,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   `BrowserPreviews` (all `@Preview`s), `BrowserRows` (list, row, type badge/thumbnail/check), `BrowserGrid` (adaptive thumbnail grid, `FileCell`),
   `PathBar` (tappable steps from `domain/Breadcrumbs`), `TypeShortcuts` (chips at the root, phone), `FolderTreePane` (tablet left pane: shortcuts + tree, shown from
   `TwoPaneMinWidthDp` = 720), `BrowserTopBar` (top bar and
-  overflow menu). `BrowserState` (in `BrowserState.kt`, with `Listing`, `RenamePrompt`, `BrowserEvent`) carries `root`, `viewMode`
+  overflow menu). `BrowserState` (in `BrowserState.kt`, with `Listing`, `RenamePrompt`, `BrowserEvent`) carries `root` (the volume being browsed), `roots` (every mounted volume), `viewMode`
   (`List`/`Grid`), `typeFilter`, `scanning` and the tree (`treeExpanded`, `treeChildren`: sub-folders per open folder,
   refreshed by the ViewModel after every load).
 - `ui/trash/` — `TrashViewModel` (`TrashState`: entries, selection, pending confirmation; `TrashEvent`s for snackbars;
@@ -54,7 +58,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   files to other apps (share sheet, open with, installer).
 - `ui/permission/PermissionGate` — all-files access check (`Environment.isExternalStorageManager`), re-checked on resume.
 - `ui/theme/` — `ZettaiExplorerTheme`, `UiStyle` (row height, padding, badge size/corner) + `LocalUiStyle`, `SoberStyle`.
-- `AppContainer` also owns `appScope` (SupervisorJob + Default) and `FileOperations` with `TrashStore(<root>/.trash)`.
+- `AppContainer` also owns `volumes` and `trash` (`VolumeTrash`), and `appScope` (SupervisorJob + Default) and `FileOperations` with `TrashStore(<root>/.trash)`.
 - `ZettaiExplorerApp.onCreate` purges the expired trash on `appScope`.
 - Background paste: `data/files/PasteJob` (+ `PasteJobStore`: `<id>.job` written once, `<id>.done` counter, in
   `filesDir/jobs`), `PasteRunner` (interface), `PasteExecutor` (runs a job, updates the store and the tracker, reports

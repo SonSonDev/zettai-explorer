@@ -2,6 +2,27 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Several storage volumes (SD card, USB drive) with a trash per volume
+- Decision: the app lists the mounted volumes from `StorageManager` (`AndroidVolumeSource`; the primary one is the
+  internal storage, the others use the system's name) and treats the volume being browsed as the root (path bar, Back,
+  tree, title). With several volumes the first path-bar step is a switch menu; the tablet tree shows every volume as a
+  top-level node. The Images / Videos / PDF / APK scans walk every volume; the Downloads shortcut stays on the internal
+  storage. Each volume has its own `.trash` at its root (`VolumeTrash`), so deleting on a card is a rename on the card.
+  Volumes are re-read on resume and on refresh; a browsed volume that disappeared sends the user back to the internal
+  storage. Ids of trashed items are shared across volumes.
+- Why: the SPEC promised SD/USB roots but the app only saw the internal storage, and with the old single trash a delete
+  on a card would have copied the file into the internal trash. The developer chose to add the volumes (and not to drop
+  SD/USB from the scope).
+- Found while testing: the old trash made `delete` on another volume a cross-volume copy; this is why the trash change
+  ships with the volumes and not later.
+- Alternatives rejected: one trash on the internal storage (copies a file out of the card at each delete, can fill the
+  internal storage); a separate "storage" home screen (an extra screen to pass through when there is one volume most of
+  the time); a switch only on tablets.
+- Emulator note: `sm set-virtual-disk true` mounted a virtual SD card, but the emulator's internal storage broke
+  (unmounted, permission denied) after files were written to both volumes at once, and came back after
+  `set-virtual-disk false` and a reboot; the card then persisted as mounted across boots. Treated as emulator
+  behaviour. Not tested: a physical card, a card used as internal storage, several cards.
+
 ## 2026-10-24 — Tablet layout: folder tree and content side by side
 - Decision: from a window width of 720 dp, the explorer shows a 280 dp left pane (type shortcuts, then the folder tree)
   next to the content; below that it is the phone layout, unchanged. The width comes from `LocalConfiguration`, not from

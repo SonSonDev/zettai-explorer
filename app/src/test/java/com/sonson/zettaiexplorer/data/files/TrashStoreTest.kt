@@ -93,7 +93,7 @@ class TrashStoreTest {
     // --- listing, deleting for good, retention ---
 
     private var now = 1_000L
-    private fun clockedStore() = TrashStore(trashDir) { now }
+    private fun clockedStore() = TrashStore(trashDir, clock = { now })
 
     @Test
     fun listShowsNewestFirstWithOriginSizeAndKind() {

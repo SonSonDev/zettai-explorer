@@ -9,6 +9,7 @@ import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SortOrder
+import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
@@ -32,8 +33,10 @@ enum class ViewMode { List, Grid }
 data class BrowserState(
     val dir: File,
     val atRoot: Boolean,
-    /** Top of the browsable storage; the path bar starts here. */
+    /** Root of the volume being browsed; the path bar starts here. */
     val root: File = dir,
+    /** Every mounted volume (internal storage first). */
+    val roots: List<StorageRoot> = emptyList(),
     val viewMode: ViewMode = ViewMode.List,
     /** Set while a type shortcut is shown: the listing is a scan of the whole storage, not the folder [dir]. */
     val typeFilter: TypeFilter? = null,
@@ -58,6 +61,12 @@ data class BrowserState(
     /** Back leaves this view instead of going to a parent folder. */
     val inTypeView: Boolean get() = typeFilter != null
 }
+
+/** The internal storage's root, where the Downloads shortcut points even while another volume is browsed. */
+val BrowserState.primaryDir: File get() = roots.firstOrNull { it.primary }?.dir ?: root
+
+/** Name of the volume being browsed; null for the internal storage, which the UI names itself. */
+val BrowserState.rootLabel: String? get() = roots.firstOrNull { it.path == root.path }?.label
 
 /** One-shot messages for the screen (snackbars). */
 sealed interface BrowserEvent {

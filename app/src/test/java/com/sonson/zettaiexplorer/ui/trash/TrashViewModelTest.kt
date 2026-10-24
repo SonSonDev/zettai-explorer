@@ -1,7 +1,7 @@
 package com.sonson.zettaiexplorer.ui.trash
 
 import com.sonson.zettaiexplorer.data.files.FileOperations
-import com.sonson.zettaiexplorer.data.files.TrashStore
+import com.sonson.zettaiexplorer.data.files.VolumeTrash
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -27,7 +27,7 @@ class TrashViewModelTest {
     @Before
     fun setUp() {
         root = tmp.newFolder("storage")
-        operations = FileOperations(Dispatchers.Unconfined, TrashStore(File(root, ".trash")))
+        operations = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(root) }))
         vm = TrashViewModel(operations, CoroutineScope(Dispatchers.Unconfined))
     }
 

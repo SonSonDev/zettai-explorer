@@ -16,16 +16,20 @@ import com.sonson.zettaiexplorer.data.files.PasteOutcome
 import com.sonson.zettaiexplorer.data.files.PasteRunner
 import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.data.files.TrashedItem
+import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SortOrder
+import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import com.sonson.zettaiexplorer.domain.canPasteInto
 import com.sonson.zettaiexplorer.domain.checkName
 import com.sonson.zettaiexplorer.domain.pathToExpand
 import com.sonson.zettaiexplorer.domain.sortedWith
+import com.sonson.zettaiexplorer.domain.volumeOf
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -36,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Explorer state: listing, selection, clipboard. Quick operations (delete, rename) run on [operationScope] (the
@@ -46,12 +51,23 @@ class BrowserViewModel(
     private val source: FileSource,
     private val operations: FileOperations,
     private val operationScope: CoroutineScope,
-    private val root: File,
+    /** Where browsing starts: the root of the internal storage, also the fallback when a volume goes away. */
+    private val startRoot: File,
     private val runner: PasteRunner,
     private val tracker: OperationTracker,
+    private val volumes: VolumeSource,
+    private val io: CoroutineDispatcher,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(BrowserState(dir = root, atRoot = true, root = root, treeExpanded = setOf(root.path)))
+    private val _state = MutableStateFlow(
+        BrowserState(
+            dir = startRoot,
+            atRoot = true,
+            root = startRoot,
+            roots = listOf(StorageRoot(startRoot.path, null, primary = true)),
+            treeExpanded = setOf(startRoot.path),
+        ),
+    )
     val state: StateFlow<BrowserState> = _state.asStateFlow()
 
     private val _events = Channel<BrowserEvent>(Channel.BUFFERED)
@@ -63,6 +79,7 @@ class BrowserViewModel(
 
     init {
         load()
+        refreshVolumes()
         viewModelScope.launch {
             tracker.status.collect { status ->
                 _state.update { it.copy(progress = (status as? OperationStatus.Running)?.progress) }
@@ -73,8 +90,11 @@ class BrowserViewModel(
 
     fun open(dir: File) {
         _state.update {
+            // Browsing a folder of another volume makes that volume the current root (path bar, Back, tree).
+            val root = volumeOf(it.roots, dir)?.dir ?: it.root
             it.copy(
                 dir = dir,
+                root = root,
                 atRoot = dir == root,
                 selection = emptySet(),
                 typeFilter = null,
@@ -85,6 +105,24 @@ class BrowserViewModel(
         load()
     }
 
+    /**
+     * Re-reads the mounted volumes (at start, on resume, on refresh). If the volume being browsed is gone, browsing
+     * falls back to the internal storage rather than showing a folder that no longer exists.
+     */
+    fun refreshVolumes() {
+        viewModelScope.launch {
+            val mounted = withContext(io) { volumes.roots() }.ifEmpty { listOf(StorageRoot(startRoot.path, null, true)) }
+            val before = _state.value
+            if (mounted == before.roots) return@launch
+            _state.update { it.copy(roots = mounted) }
+            when {
+                mounted.none { it.path == before.root.path } -> open(startRoot)
+                before.inTypeView -> load() // a card came or went: scan again
+                else -> refreshTree()
+            }
+        }
+    }
+
     /** Opens or closes a folder of the tree (a chevron tap) without leaving the folder being browsed. */
     fun toggleTreeNode(path: String) {
         _state.update {
@@ -93,7 +131,7 @@ class BrowserViewModel(
         refreshTree()
     }
 
-    /** Lists every file of [filter] under the storage root (a scan; see `FileSource.scan`). */
+    /** Lists every file of [filter] on every mounted volume (a scan; see `FileSource.scan`). */
     fun openType(filter: TypeFilter) {
         _state.update { it.copy(typeFilter = filter, selection = emptySet()) }
         load()
@@ -112,7 +150,7 @@ class BrowserViewModel(
             return true
         }
         if (current.atRoot) return false
-        open(current.dir.parentFile?.takeIf { it.path.startsWith(root.path) } ?: root)
+        open(current.dir.parentFile?.takeIf { it.path.startsWith(current.root.path) } ?: current.root)
         return true
     }
 
@@ -130,7 +168,10 @@ class BrowserViewModel(
         it.copy(viewMode = if (it.viewMode == ViewMode.List) ViewMode.Grid else ViewMode.List)
     }
 
-    fun refresh() = load()
+    fun refresh() {
+        refreshVolumes()
+        load()
+    }
 
     // --- selection ---
 
@@ -296,7 +337,7 @@ class BrowserViewModel(
             val filter = request.typeFilter
             if (filter != null) {
                 _state.update { it.copy(scanning = true) }
-                source.scan(root, filter, request.showHidden).collect { snapshot ->
+                source.scan(request.roots.map { it.dir }, filter, request.showHidden).collect { snapshot ->
                     val listing = when {
                         snapshot.entries.isNotEmpty() -> Listing.Content(snapshot.entries.sortedWith(request.sort))
                         snapshot.done -> Listing.Empty

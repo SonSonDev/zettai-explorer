@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
@@ -102,6 +104,8 @@ fun BrowserScreen(
     // Back leaves selection mode, then goes to the parent folder; at the root the system handles it.
     BackHandler(enabled = state.selecting || state.inTypeView || !state.atRoot) { viewModel.up() }
     BrowserMessages(viewModel, snackbarHost)
+    // A card or a USB drive may have been plugged in or removed while the app was away.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshVolumes() }
     BrowserContent(
         state = state,
         canPaste = viewModel.canPaste(state),
@@ -248,9 +252,9 @@ fun BrowserContent(
                 if (state.inTypeView) {
                     if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
                 } else {
-                    PathBar(state.root, state.dir, actions.onNavigate)
+                    PathBar(state.root, state.dir, state.roots, actions.onNavigate)
                     if (state.atRoot && !twoPane) {
-                        TypeShortcuts(actions.onOpenType) { actions.onNavigate(File(state.root, "Download")) }
+                        TypeShortcuts(actions.onOpenType) { actions.onNavigate(File(state.primaryDir, "Download")) }
                     }
                 }
                 state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }

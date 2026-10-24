@@ -32,7 +32,7 @@ class PasteExecutorTest {
         root = tmp.newFolder("storage")
         store = PasteJobStore(File(tmp.root, "jobs"))
         tracker = OperationTracker()
-        executor = PasteExecutor(FileOperations(Dispatchers.Unconfined, TrashStore(File(root, ".trash"))), store, tracker)
+        executor = PasteExecutor(FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(root) })), store, tracker)
     }
 
     private fun file(path: String, text: String = "x") = File(root, path).apply { parentFile!!.mkdirs(); writeText(text) }

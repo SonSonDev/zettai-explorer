@@ -12,6 +12,7 @@ import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.permission.PermissionGate
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
+import kotlinx.coroutines.Dispatchers
 
 /** Single Activity: only hosts the theme and the screens (think of it as the `index.html` of the app). */
 class MainActivity : ComponentActivity() {
@@ -32,6 +33,8 @@ class MainActivity : ComponentActivity() {
                                     container.storageRoot,
                                     container.pasteRunner,
                                     container.operationTracker,
+                                    container.volumes,
+                                    Dispatchers.IO,
                                 )
                             }
                         },

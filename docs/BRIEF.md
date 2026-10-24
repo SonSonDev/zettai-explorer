@@ -17,8 +17,8 @@
 ## Risks & assumptions to validate
 | Assumption / risk | Impact if wrong | How to validate | Status |
 |---|---|---|---|
-| Half-finished move/delete loses a file | Data loss | Copy→verify→delete + unit tests on temp dirs | validated for same-volume moves and copies (tests, cancel, resume after kill -9 on an emulator); the cross-volume fallback is unit-tested by forcing the rename to fail (not yet on a real second volume) |
-| SD/USB volumes behave differently | Broken moves/listing | Test on emulator with secondary volume | to do on a real second volume (the move fallback is unit-tested) |
+| Half-finished move/delete loses a file | Data loss | Copy→verify→delete + unit tests on temp dirs | validated for same-volume moves and copies (tests, cancel, resume after kill -9 on an emulator); the cross-volume move is unit-tested and was run between the internal storage and a virtual SD card on an emulator |
+| SD/USB volumes behave differently | Broken moves/listing | Test on emulator with secondary volume | validated on an emulator with a virtual SD card (browse, delete and restore on the card, cut across volumes, unmount and mount); a physical card or USB drive is still to try |
 | Huge folders / big PDFs exhaust memory | Jank or crash | Paged listing, per-page PDF rendering, measure | type scan measured: 50,000 files in 500 folders scanned in about 4 s on an emulator (see DECISIONS.md); big PDFs and a real device still to measure |
 | Style abstraction too weak for very different skins | Rewrites later | Prototype a 2nd style after phase 1 | accepted |
 | Scope (4 phases) too large for solo T1 | Never finishes | Each phase usable alone; phase 1 first | accepted |

@@ -8,15 +8,18 @@ import java.io.File
  */
 data class TreeRow(val path: String, val name: String?, val depth: Int, val expanded: Boolean, val loaded: Boolean)
 
-/** The lines to draw: [root], then, under every expanded folder, its sub-folders from [children] (already sorted). */
-fun treeRows(root: File, children: Map<String, List<File>>, expanded: Set<String>): List<TreeRow> {
+/**
+ * The lines to draw: every volume of [roots] as a top-level line, then, under every expanded folder, its sub-folders
+ * from [children] (already sorted). A volume line carries the volume's label (null for the internal storage).
+ */
+fun treeRows(roots: List<StorageRoot>, children: Map<String, List<File>>, expanded: Set<String>): List<TreeRow> {
     val rows = mutableListOf<TreeRow>()
-    fun add(dir: File, depth: Int) {
+    fun add(dir: File, name: String?, depth: Int) {
         val open = dir.path in expanded
-        rows += TreeRow(dir.path, if (depth == 0) null else dir.name, depth, open, loaded = dir.path in children)
-        if (open) children[dir.path].orEmpty().forEach { add(it, depth + 1) }
+        rows += TreeRow(dir.path, name, depth, open, loaded = dir.path in children)
+        if (open) children[dir.path].orEmpty().forEach { add(it, it.name, depth + 1) }
     }
-    add(root, 0)
+    roots.forEach { add(it.dir, it.label, 0) }
     return rows
 }
 

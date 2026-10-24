@@ -14,7 +14,9 @@ import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteExecutor
 import com.sonson.zettaiexplorer.data.files.PasteJobStore
 import com.sonson.zettaiexplorer.data.files.PasteRunner
-import com.sonson.zettaiexplorer.data.files.TrashStore
+import com.sonson.zettaiexplorer.data.files.AndroidVolumeSource
+import com.sonson.zettaiexplorer.data.files.VolumeSource
+import com.sonson.zettaiexplorer.data.files.VolumeTrash
 import com.sonson.zettaiexplorer.domain.trashCutoff
 import com.sonson.zettaiexplorer.work.WorkPasteRunner
 import kotlinx.coroutines.CoroutineScope
@@ -31,8 +33,12 @@ class AppContainer(context: Context) {
     /** Outlives screens and ViewModels: file operations started from the UI keep running if the screen goes away. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    // Hidden folder (dot prefix) at the root of the primary storage: same volume as most files, so trashing is a rename.
-    val fileOperations = FileOperations(Dispatchers.IO, TrashStore(File(storageRoot, ".trash")))
+    /** Internal storage plus every mounted SD card or USB drive; asked each time, so a plugged card is seen. */
+    val volumes: VolumeSource = AndroidVolumeSource(context)
+
+    // One hidden ".trash" folder at the root of each volume: trashing stays a rename on the file's own volume.
+    val trash = VolumeTrash(roots = { volumes.roots().map { it.dir }.ifEmpty { listOf(storageRoot) } })
+    val fileOperations = FileOperations(Dispatchers.IO, trash)
 
     // Background copy/move: the job is stored in the app's private files, run by WorkManager, reported through the tracker.
     val operationTracker = OperationTracker()

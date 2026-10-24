@@ -9,7 +9,7 @@ folders also offer a thumbnail grid. Files open in built-in viewers.
 Cloud/network storage, image editing, OCR, PDF text search/forms, Play release, Shizuku, foldable postures.
 
 ## Screens and navigation
-- **Explorer** (home): storage roots (internal, SD/USB), type shortcuts (Images, Videos, PDF, APK, Downloads),
+- **Explorer** (home): the internal storage, with a switch to every mounted SD card or USB drive, type shortcuts (Images, Videos, PDF, APK, Downloads),
   breadcrumb, list/grid toggle, sort. Tablet: two panes (tree/folder + content).
 - **Viewer**: image (zoom, swipe between siblings), GIF (animated), video (Media3), PDF (page by page).
 - **Settings**: theme (light/dark/auto), style, language, trash retention.
@@ -29,7 +29,12 @@ opening the folder, Images shortcut with its highlight, selection bar across the
 unchanged; at exactly 720 dp the tree shows. Not checked: rotation, a foldable, dark mode and a large font in two panes.
 Measured on an API 36 emulator (release build, warm cache): the Images shortcut over 50,000 files in 500 folders showed its
 first rows after about 2 s and finished after about 4 s, found all 30,000 images, and the app used about 11 MB of Java heap
-- Path bar under the top bar: the steps from the storage root to the current folder; a tap on a step opens that
+- Several volumes: the internal storage and every mounted SD card or USB drive (as named by the system). When there is
+  more than one, the first step of the path bar reads "Internal storage ▾" (or the volume's name) and opens a menu to
+  switch; the title, Back, the path bar and the tree follow the volume being browsed; Back stops at its root. The
+  volumes are re-read when the app comes back to the front and on refresh: if the volume being browsed is gone, the
+  explorer returns to the internal storage; a card that was plugged in appears.
+- Path bar under the top bar: the steps from the root of the current volume to the current folder; a tap on a step opens that
   folder (the last step is the current folder). Scrolls to the deepest step on a narrow screen.
 - List or grid is chosen in the overflow menu ("Grid view"), kept while navigating but not across app launches
   (no settings storage yet). The grid fits as many columns as the cell size allows; each cell is a square thumbnail
@@ -40,7 +45,7 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
   and the tree opens every step down to it when a folder is opened from anywhere. Right: path bar and the list or grid.
   The selection bar, paste bar and progress banner span the full width. On a phone nothing changes.
 - Type shortcuts: at the storage root (on a phone; on a tablet they sit in the left pane), a row of chips: Images (images and GIFs), Videos, PDF, APK, and Downloads
-  (opens the "Download" folder). A type chip lists every file of that type found anywhere under the storage root,
+  (opens the "Download" folder). A type chip lists every file of that type found anywhere on every mounted volume,
   by walking the folders (no index, so it is right after any move or delete). Results appear while the walk goes on
   (a progress bar shows it is not finished); the list/grid, sort and hidden toggles apply; each row names its folder.
   Skipped: the internal trash, hidden files and folders (unless shown), symbolic links to folders, unreadable folders.
@@ -99,8 +104,10 @@ the UI, an SD/USB volume, long names, tablet)
   a process kill mid-operation, tablet.
 ## F3 — Internal trash
 Status: `done` (checked on an API 36 emulator, release build; not checked: "Empty" through the UI (unit-tested),
-folders in the trash through the UI (unit-tested), a trash on an SD/USB volume, a very large trash)
-- Items live in `<storage root>/.trash/<id>/<name>` with an `origin.txt`; hidden because the name starts with a dot.
+folders in the trash through the UI (unit-tested), a very large trash)
+- Items live in `<volume root>/.trash/<id>/<name>` with an `origin.txt`, on the volume the file came from (so trashing is
+  a rename, never a copy across volumes); the trash screen lists every mounted volume and a card's items are back with
+  the card; hidden because the name starts with a dot.
   Restoring never overwrites: if the original name is taken, the item comes back as "name (1).ext".
 - Trash screen (overflow menu of the explorer, "Trash"): newest first, thumbnail, name, original folder, size, date
   deleted, and a note about retention. A tap selects (nothing to open there); the bottom bar offers Restore (left)

@@ -41,14 +41,14 @@ class FileSource(private val io: CoroutineDispatcher) {
     }
 
     /**
-     * Every file of [filter]'s types under [root], found by walking the folders (no index: the file system is the
+     * Every file of [filter]'s types under any of [roots], found by walking the folders (no index: the file system is the
      * truth, so the result is right after any move or delete). Emits growing snapshots about every 400 ms so a big
      * tree shows results while it is still being walked. Skips symbolic links to folders (loops), unreadable folders,
      * the internal trash, and hidden files and folders unless [showHidden]. Cancelling the collector stops the walk.
      */
-    fun scan(root: File, filter: TypeFilter, showHidden: Boolean): Flow<ScanSnapshot> = flow {
+    fun scan(roots: List<File>, filter: TypeFilter, showHidden: Boolean): Flow<ScanSnapshot> = flow {
         val found = ArrayList<FileEntry>()
-        val pending = ArrayDeque<File>().apply { add(root) }
+        val pending = ArrayDeque<File>().apply { addAll(roots) }
         var lastEmit = System.nanoTime()
         while (pending.isNotEmpty()) {
             currentCoroutineContext().ensureActive()

@@ -24,7 +24,7 @@ class FileOperationsTest {
     fun setUp() {
         root = tmp.newFolder("storage")
         trashDir = File(root, ".trash")
-        ops = FileOperations(Dispatchers.Unconfined, TrashStore(trashDir))
+        ops = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(root) }))
     }
 
     private fun file(path: String, text: String = "x") =
@@ -339,7 +339,7 @@ class FileOperationsTest {
 
     // --- cross-volume move (the same-volume rename fails, so the copy fallback runs) ---
 
-    private fun crossVolumeOps() = FileOperations(Dispatchers.Unconfined, TrashStore(trashDir), renameFile = { _, _ -> false })
+    private fun crossVolumeOps() = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(root) }), renameFile = { _, _ -> false })
 
     @Test
     fun aCrossVolumeMoveCopiesVerifiesAndRemovesTheSource() = runTest {

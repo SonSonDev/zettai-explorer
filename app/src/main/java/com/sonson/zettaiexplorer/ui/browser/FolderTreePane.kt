@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import com.sonson.zettaiexplorer.domain.treeRows
 import java.io.File
@@ -45,8 +46,8 @@ private val IndentStep = 16.dp
  */
 @Composable
 fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modifier = Modifier) {
-    val rows = remember(state.root, state.treeChildren, state.treeExpanded) {
-        treeRows(state.root, state.treeChildren, state.treeExpanded)
+    val rows = remember(state.root, state.roots, state.treeChildren, state.treeExpanded) {
+        treeRows(state.roots.ifEmpty { listOf(StorageRoot(state.root.path, null, true)) }, state.treeChildren, state.treeExpanded)
     }
     LazyColumn(modifier) {
         items(TypeFilter.entries, key = { "type-${it.name}" }) { filter ->
@@ -60,7 +61,7 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
             PaneRow(
                 label = stringResource(R.string.shortcut_downloads),
                 selected = false,
-                onClick = { actions.onNavigate(File(state.root, "Download")) },
+                onClick = { actions.onNavigate(File(state.primaryDir, "Download")) },
             )
         }
         item(key = "divider") { HorizontalDivider(Modifier.padding(vertical = 4.dp)) }

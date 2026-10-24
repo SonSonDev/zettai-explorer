@@ -50,7 +50,7 @@ sealed interface RenameResult {
  */
 class FileOperations(
     private val io: CoroutineDispatcher,
-    private val trash: TrashStore,
+    private val trash: VolumeTrash,
     /** Same-volume move attempt; tests replace it with one that fails, which forces the cross-volume path. */
     private val renameFile: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
 ) {

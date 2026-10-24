@@ -9,9 +9,11 @@ import com.sonson.zettaiexplorer.data.files.InProcessPasteRunner
 import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteExecutor
 import com.sonson.zettaiexplorer.data.files.PasteJobStore
-import com.sonson.zettaiexplorer.data.files.TrashStore
+import com.sonson.zettaiexplorer.data.files.FakeVolumes
+import com.sonson.zettaiexplorer.data.files.VolumeTrash
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SortKey
+import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import kotlinx.coroutines.CoroutineScope
@@ -48,8 +50,8 @@ class BrowserViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(): BrowserViewModel {
-        val trash = TrashStore(File(tmp.root, ".trash"))
+    private fun viewModel(volumes: FakeVolumes = FakeVolumes(tmp.root)): BrowserViewModel {
+        val trash = VolumeTrash({ volumes.roots.map { it.dir } })
         val operations = FileOperations(Dispatchers.Unconfined, trash)
         val tracker = OperationTracker()
         val store = PasteJobStore(File(jobsDir, "jobs"))
@@ -57,9 +59,11 @@ class BrowserViewModelTest {
             source = FileSource(Dispatchers.Unconfined),
             operations = operations,
             operationScope = CoroutineScope(Dispatchers.Unconfined),
-            root = tmp.root,
+            startRoot = tmp.root,
             runner = InProcessPasteRunner(PasteExecutor(operations, store, tracker), store, tracker),
             tracker = tracker,
+            volumes = volumes,
+            io = Dispatchers.Unconfined,
         )
     }
 
@@ -253,6 +257,117 @@ class BrowserViewModelTest {
         vm.refresh()
 
         assertEquals(listOf("album"), treeNames(vm, tmp.root))
+    }
+
+    // --- several volumes ---
+
+    // A second volume must live outside tmp.root (the internal storage), so it gets its own temp folder.
+    private val card by lazy { java.nio.file.Files.createTempDirectory("card").toFile() }
+
+    private fun twoVolumes() = FakeVolumes(
+        listOf(StorageRoot(tmp.root.path, null, primary = true), StorageRoot(card.path, "SD card", primary = false)),
+    )
+
+    private fun cardFile(path: String, text: String = "x") = File(card, path).apply { parentFile!!.mkdirs(); writeText(text) }
+
+    @Test
+    fun everyMountedVolumeIsKnownToTheState() {
+        val vm = viewModel(twoVolumes())
+
+        assertEquals(listOf(tmp.root.path, card.path), vm.state.value.roots.map { it.path })
+        assertEquals(tmp.root, vm.state.value.root)
+    }
+
+    @Test
+    fun openingAFolderOfAnotherVolumeMakesThatVolumeTheRoot() {
+        cardFile("Music/song.mp3")
+        val vm = viewModel(twoVolumes())
+
+        vm.open(card)
+        assertEquals(card, vm.state.value.root)
+        assertTrue(vm.state.value.atRoot)
+        assertEquals("SD card", vm.state.value.rootLabel)
+
+        vm.open(File(card, "Music"))
+        assertEquals(card, vm.state.value.root)
+        assertFalse(vm.state.value.atRoot)
+        assertEquals(listOf("song.mp3"), names(vm))
+    }
+
+    @Test
+    fun backStopsAtTheRootOfTheCurrentVolume() {
+        cardFile("Music/song.mp3")
+        val vm = viewModel(twoVolumes())
+        vm.open(File(card, "Music"))
+
+        assertTrue(vm.up())
+        assertEquals(card, vm.state.value.dir)
+        assertFalse(vm.up()) // does not climb out of the card into the internal storage
+        assertEquals(card, vm.state.value.dir)
+    }
+
+    @Test
+    fun unpluggingTheVolumeBeingBrowsedFallsBackToTheInternalStorage() {
+        cardFile("Music/song.mp3")
+        val volumes = twoVolumes()
+        val vm = viewModel(volumes)
+        vm.open(File(card, "Music"))
+
+        volumes.roots = volumes.roots.take(1)
+        vm.refreshVolumes()
+
+        assertEquals(tmp.root, vm.state.value.root)
+        assertEquals(tmp.root, vm.state.value.dir)
+        assertEquals(listOf(tmp.root.path), vm.state.value.roots.map { it.path })
+    }
+
+    @Test
+    fun pluggingAVolumeAddsItWithoutLeavingTheCurrentFolder() {
+        File(tmp.root, "sub").mkdirs()
+        val volumes = FakeVolumes(tmp.root)
+        val vm = viewModel(volumes)
+        vm.open(File(tmp.root, "sub"))
+
+        volumes.roots = twoVolumes().roots
+        vm.refreshVolumes()
+
+        assertEquals(2, vm.state.value.roots.size)
+        assertEquals(File(tmp.root, "sub"), vm.state.value.dir)
+    }
+
+    @Test
+    fun aTypeScanCoversEveryVolume() {
+        file("internal.jpg")
+        cardFile("DCIM/card.jpg")
+        val vm = viewModel(twoVolumes())
+
+        vm.openType(TypeFilter.Images)
+
+        assertEquals(listOf("card.jpg", "internal.jpg"), names(vm).sorted())
+    }
+
+    @Test
+    fun theTreeListsAVolumeWhenItsNodeIsOpened() {
+        cardFile("Music/song.mp3")
+        val vm = viewModel(twoVolumes())
+
+        vm.toggleTreeNode(card.path)
+
+        assertEquals(listOf("Music"), treeNames(vm, card))
+    }
+
+    @Test
+    fun deletingOnAnotherVolumeTrashesItThereAndNotOnTheInternalStorage() = runTest {
+        val song = cardFile("Music/song.mp3", "la")
+        val vm = viewModel(twoVolumes())
+        vm.open(File(card, "Music"))
+
+        vm.toggleSelection(song.path)
+        vm.requestDelete()
+
+        assertFalse(song.exists())
+        assertTrue(File(card, ".trash").listFiles()!!.isNotEmpty())
+        assertFalse(File(tmp.root, ".trash").exists())
     }
 
     // --- type shortcuts ---

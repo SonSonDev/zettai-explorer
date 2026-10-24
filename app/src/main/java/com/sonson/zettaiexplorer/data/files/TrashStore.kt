@@ -27,13 +27,16 @@ data class TrashEntry(
 class TrashStore(
     private val trashRoot: File,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Source of item ids; the volume-wide trash shares one so ids never collide between volumes. */
+    nextId: (() -> String)? = null,
 ) {
     private var counter = 0
+    private val newId: () -> String = nextId ?: { "${clock()}-${counter++}" }
 
     /** Moves [files] to the trash; files that could not be moved are left in place and omitted from the result. */
     fun trash(files: List<File>): List<TrashedItem> = files.mapNotNull { file ->
         if (!file.exists()) return@mapNotNull null
-        val id = "${clock()}-${counter++}"
+        val id = newId()
         val folder = File(trashRoot, id)
         if (!folder.mkdirs()) return@mapNotNull null
         File(folder, ORIGIN_FILE).writeText(file.path)
