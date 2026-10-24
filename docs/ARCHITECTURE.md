@@ -2,10 +2,10 @@
 Updated whenever a structural element is added, moved or removed. Principles live in CLAUDE.md.
 Status: first slice implemented (explorer); other parts planned.
 
-## Layout (single module `app`, package `com.sonson.gallery`)
+## Layout (single module `app`, package `com.sonson.zettaiexplorer`)
 - `MainActivity` — single Activity: edge-to-edge, theme, `PermissionGate`, creates `BrowserViewModel` via a factory,
   hosts `AppRoot`.
-- `AppContainer` / `GalleryApp` — manual dependency container (no DI framework) held by the `Application`; `GalleryApp`
+- `AppContainer` / `ZettaiExplorerApp` — manual dependency container (no DI framework) held by the `Application`; `ZettaiExplorerApp`
   also provides the shared Coil `ImageLoader` (animated GIF/WebP decoder, video-frame decoder).
 - `ui/AppRoot` — Navigation 3: `Screen` keys (`Browser`, `ImageViewer(path)`, `VideoViewer(path)`, `PdfViewer(path)`, `Trash`) on a plain `mutableStateListOf` back
   stack (not saved across process death), `NavDisplay` + `entryProvider`.
@@ -40,9 +40,9 @@ Status: first slice implemented (explorer); other parts planned.
   reloaded each time the screen opens) and `TrashScreen` (list, selection bar, confirmation dialog). Reuses
   `TypeBadge` from `ui/browser/BrowserRows`.
 - `ui/permission/PermissionGate` — all-files access check (`Environment.isExternalStorageManager`), re-checked on resume.
-- `ui/theme/` — `GalleryTheme`, `UiStyle` (row height, padding, badge size/corner) + `LocalUiStyle`, `SoberStyle`.
+- `ui/theme/` — `ZettaiExplorerTheme`, `UiStyle` (row height, padding, badge size/corner) + `LocalUiStyle`, `SoberStyle`.
 - `AppContainer` also owns `appScope` (SupervisorJob + Default) and `FileOperations` with `TrashStore(<root>/.trash)`.
-- `GalleryApp.onCreate` purges the expired trash on `appScope`.
+- `ZettaiExplorerApp.onCreate` purges the expired trash on `appScope`.
 - Planned, not yet created: `work/` (WorkManager, notification), `ui/settings`, `data/settings`.
 
 ## Data flow

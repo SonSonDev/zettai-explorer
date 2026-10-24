@@ -1,0 +1,29 @@
+package com.sonson.zettaiexplorer.domain
+
+/** Coarse kind of a file, used for icons, sorting and (later) choosing a viewer. */
+enum class FileType { Folder, Image, Gif, Video, Pdf, Apk, Other }
+
+data class FileEntry(
+    val path: String,
+    val name: String,
+    val type: FileType,
+    val sizeBytes: Long,
+    val modifiedMillis: Long,
+) {
+    val isDirectory: Boolean get() = type == FileType.Folder
+}
+
+private val imageExtensions = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "bmp")
+private val videoExtensions = setOf("mp4", "mkv", "webm", "mov", "3gp", "avi", "m4v")
+
+fun fileTypeOf(name: String, isDirectory: Boolean): FileType {
+    if (isDirectory) return FileType.Folder
+    return when (name.substringAfterLast('.', missingDelimiterValue = "").lowercase()) {
+        in imageExtensions -> FileType.Image
+        "gif" -> FileType.Gif
+        in videoExtensions -> FileType.Video
+        "pdf" -> FileType.Pdf
+        "apk" -> FileType.Apk
+        else -> FileType.Other
+    }
+}

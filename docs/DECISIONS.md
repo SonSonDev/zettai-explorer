@@ -2,6 +2,15 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Rename the app to "Zettai Explorer" (name, package and applicationId)
+- Decision: displayed name (`app_name`, fr + en), Gradle `rootProject.name`, docs, and the package / `namespace` /
+  `applicationId` (`com.sonson.gallery` → `com.sonson.zettaiexplorer`, source folders moved), plus the code names (`GalleryApp` → `ZettaiExplorerApp`, `GalleryTheme` →
+  `ZettaiExplorerTheme`, `Theme.Gallery` → `Theme.ZettaiExplorer`).
+- Why: the name matches the repo folder and avoids confusion with the phone's Gallery app; the developer asked for the
+  id to follow. Consequence: Android sees a new app, so it installs next to any old "Gallery" build, with separate
+  data and its own all-files permission; the old one must be uninstalled by hand (after exporting anything needed).
+- Alternatives rejected: keeping the old id or code names (a first step of this rename did, then was superseded); keeping "Gallery".
+
 ## 2026-10-24 — Trash screen and retention
 - Decision: a trash screen (overflow menu "Trash") with restore, delete permanently and empty; permanent deletions
   always confirm. Retention is 30 days, purged at every app launch, as a constant (`TrashRetentionDays`), not a setting.

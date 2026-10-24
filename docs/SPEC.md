@@ -2,7 +2,7 @@
 Source of truth for scope and behaviour. Status: `planned` · `in progress` · `done` · `dropped`.
 
 ## Overview
-Gallery is a file manager + media gallery for Android 14+ (phone and tablet). Home is a folder explorer; media
+Zettai Explorer is a file manager + media gallery for Android 14+ (phone and tablet). Home is a folder explorer; media
 folders also offer a thumbnail grid. Files open in built-in viewers.
 
 ## Out of scope (v1)

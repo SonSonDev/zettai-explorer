@@ -1,4 +1,4 @@
-# CLAUDE.md — Gallery (Android, Kotlin)
+# CLAUDE.md — Zettai Explorer (Android, Kotlin)
 
 ## Context
 - Developer: experienced web front-end (Vue, TypeScript), new to Android and Kotlin. When introducing an Android-specific

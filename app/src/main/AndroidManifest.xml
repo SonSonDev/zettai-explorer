@@ -5,11 +5,11 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
     <application
-        android:name=".GalleryApp"
+        android:name=".ZettaiExplorerApp"
         android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Gallery">
+        android:theme="@style/Theme.ZettaiExplorer">
         <activity
             android:name=".MainActivity"
             android:exported="true">

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Window theme only (splash/background); the real look is GalleryTheme in Compose. -->
-    <style name="Theme.Gallery" parent="android:Theme.DeviceDefault.DayNight">
+    <!-- Window theme only (splash/background); the real look is ZettaiExplorerTheme in Compose. -->
+    <style name="Theme.ZettaiExplorer" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
     </style>

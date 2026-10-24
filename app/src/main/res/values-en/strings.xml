@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gallery</string>
+    <string name="app_name">Zettai Explorer</string>
 
     <string name="permission_title">All files access</string>
-    <string name="permission_body">To browse and organise your folders, Gallery needs access to all files. Nothing leaves your device.</string>
+    <string name="permission_body">To browse and organise your folders, Zettai Explorer needs access to all files. Nothing leaves your device.</string>
     <string name="permission_grant">Allow in settings</string>
 
     <string name="storage_root">Internal storage</string>

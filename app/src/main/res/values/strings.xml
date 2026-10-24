@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gallery</string>
+    <string name="app_name">Zettai Explorer</string>
 
     <string name="permission_title">Accès à tous les fichiers</string>
-    <string name="permission_body">Pour parcourir et organiser vos dossiers, Gallery a besoin de l\'accès à tous les fichiers. Rien ne quitte votre appareil.</string>
+    <string name="permission_body">Pour parcourir et organiser vos dossiers, Zettai Explorer a besoin de l\'accès à tous les fichiers. Rien ne quitte votre appareil.</string>
     <string name="permission_grant">Autoriser dans les réglages</string>
 
     <string name="storage_root">Stockage interne</string>

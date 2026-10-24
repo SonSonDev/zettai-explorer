@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.sonson.gallery"
+    namespace = "com.sonson.zettaiexplorer"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.sonson.gallery"
+        applicationId = "com.sonson.zettaiexplorer"
         minSdk = 34
         targetSdk = 37
         versionCode = 1

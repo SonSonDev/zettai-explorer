@@ -1,0 +1,53 @@
+package com.sonson.zettaiexplorer
+
+import android.app.Application
+import android.os.Environment
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.gif.AnimatedImageDecoder
+import coil3.video.VideoFrameDecoder
+import com.sonson.zettaiexplorer.data.files.FileOperations
+import com.sonson.zettaiexplorer.data.files.FileSource
+import com.sonson.zettaiexplorer.data.files.TrashStore
+import com.sonson.zettaiexplorer.domain.trashCutoff
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.io.File
+
+/** Manual dependency container (no DI framework at tier T1). */
+class AppContainer {
+    val storageRoot: File get() = Environment.getExternalStorageDirectory()
+    val fileSource = FileSource(Dispatchers.IO)
+
+    /** Outlives screens and ViewModels: file operations started from the UI keep running if the screen goes away. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // Hidden folder (dot prefix) at the root of the primary storage: same volume as most files, so trashing is a rename.
+    val fileOperations = FileOperations(Dispatchers.IO, TrashStore(File(storageRoot, ".trash")))
+}
+
+class ZettaiExplorerApp : Application(), SingletonImageLoader.Factory {
+    val container = AppContainer()
+
+    override fun onCreate() {
+        super.onCreate()
+        // Retention: items trashed more than TrashRetentionDays ago are deleted for good at each launch. Does nothing
+        // while all-files access is not granted (the trash cannot be read).
+        container.appScope.launch {
+            container.fileOperations.purgeTrash(trashCutoff(System.currentTimeMillis()))
+        }
+    }
+
+    // Thumbnails and the viewer share one loader: animated GIF/WebP (ImageDecoder, API 28+, so always on minSdk 34)
+    // and a first-frame decoder for videos.
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .components {
+                add(AnimatedImageDecoder.Factory())
+                add(VideoFrameDecoder.Factory())
+            }
+            .build()
+}
