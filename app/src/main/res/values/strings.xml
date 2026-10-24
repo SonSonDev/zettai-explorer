@@ -92,4 +92,7 @@
     <string name="shortcut_apk">APK</string>
     <string name="shortcut_downloads">Téléchargements</string>
     <string name="empty_type">Aucun fichier de ce type.</string>
+
+    <string name="tree_expand">Déplier %1$s</string>
+    <string name="tree_collapse">Replier %1$s</string>
 </resources>

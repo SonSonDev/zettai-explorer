@@ -1,0 +1,69 @@
+package com.sonson.zettaiexplorer.ui.browser
+
+import com.sonson.zettaiexplorer.data.files.Clipboard
+import com.sonson.zettaiexplorer.data.files.ClipboardMode
+import com.sonson.zettaiexplorer.data.files.ConflictDecision
+import com.sonson.zettaiexplorer.data.files.PasteResult
+import com.sonson.zettaiexplorer.data.files.Progress
+import com.sonson.zettaiexplorer.data.files.TrashedItem
+import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.NameProblem
+import com.sonson.zettaiexplorer.domain.SortOrder
+import com.sonson.zettaiexplorer.domain.TypeFilter
+import java.io.File
+import kotlinx.coroutines.CompletableDeferred
+
+sealed interface Listing {
+    data object Loading : Listing
+    data object Empty : Listing
+    data object NotADirectory : Listing
+    data object Unreadable : Listing
+    data class Content(val entries: List<FileEntry>) : Listing
+}
+
+/** A name clash waiting for the user; the paste is suspended until [reply] is completed. */
+data class ConflictPrompt(val name: String, val reply: CompletableDeferred<ConflictDecision>)
+
+/** The rename dialog: [problem] is shown under the field; null means the typed [name] looks fine. */
+data class RenamePrompt(val path: String, val originalName: String, val name: String, val problem: NameProblem? = null)
+
+enum class ViewMode { List, Grid }
+
+data class BrowserState(
+    val dir: File,
+    val atRoot: Boolean,
+    /** Top of the browsable storage; the path bar starts here. */
+    val root: File = dir,
+    val viewMode: ViewMode = ViewMode.List,
+    /** Set while a type shortcut is shown: the listing is a scan of the whole storage, not the folder [dir]. */
+    val typeFilter: TypeFilter? = null,
+    /** A type scan is still walking the folders; the listing grows meanwhile. */
+    val scanning: Boolean = false,
+    val sort: SortOrder = SortOrder(),
+    val showHidden: Boolean = false,
+    val listing: Listing = Listing.Loading,
+    /** Paths selected in this folder; non-empty means "selection mode". */
+    val selection: Set<String> = emptySet(),
+    val clipboard: Clipboard? = null,
+    val progress: Progress? = null,
+    val conflict: ConflictPrompt? = null,
+    val confirmDelete: Boolean = false,
+    val rename: RenamePrompt? = null,
+    /** Tablet folder tree: which folders are open, and the sub-folders listed so far for each. */
+    val treeExpanded: Set<String> = emptySet(),
+    val treeChildren: Map<String, List<File>> = emptyMap(),
+) {
+    val selecting: Boolean get() = selection.isNotEmpty()
+
+    /** Back leaves this view instead of going to a parent folder. */
+    val inTypeView: Boolean get() = typeFilter != null
+}
+
+/** One-shot messages for the screen (snackbars). */
+sealed interface BrowserEvent {
+    data class Deleted(val count: Int, val items: List<TrashedItem>) : BrowserEvent
+    data class DeleteFailed(val count: Int) : BrowserEvent
+    data object RenameFailed : BrowserEvent
+    data class PasteCancelled(val done: Int, val total: Int) : BrowserEvent
+    data class Pasted(val mode: ClipboardMode, val result: PasteResult) : BrowserEvent
+}

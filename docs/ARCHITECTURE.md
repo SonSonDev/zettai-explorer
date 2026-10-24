@@ -31,6 +31,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   30-day retention and `trashCutoff`.
 - `domain/FileNaming` (`uniqueName`), `domain/FileNameRules` (`checkName`, `NameProblem`: the disk-free rename rules),
   `domain/MimeTypes` (`commonMimeType` for multi-file shares), `domain/PathRules` (`canPasteInto`, using `File` segment comparisons).
+- `domain/FolderTree` (`treeRows`: the visible lines of the tree; `pathToExpand`: the steps to open for a folder).
 - `domain/TypeFilter` (Images, Videos, Pdf, Apk → file types). `FileSource.scan(root, filter, showHidden)` walks the tree
   and emits growing `ScanSnapshot`s (about every 400 ms, last one `done`); the ViewModel sorts and publishes each.
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
@@ -41,8 +42,11 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   (stateless, previewed, takes a `BrowserActions` bundle), `BrowserBars` (selection bar, paste bar, progress,
   conflict, delete and rename dialogs), `ExternalApps` (`shareFiles`: FileProvider URIs + system chooser; `openWithExternalApp`: ACTION_VIEW for APK and other types),
   `BrowserPreviews` (all `@Preview`s), `BrowserRows` (list, row, type badge/thumbnail/check), `BrowserGrid` (adaptive thumbnail grid, `FileCell`),
-  `PathBar` (tappable steps from `domain/Breadcrumbs`), `TypeShortcuts` (chips at the root), `BrowserTopBar` (top bar and
-  overflow menu). `BrowserState` carries `root`, `viewMode` (`List`/`Grid`), `typeFilter` and `scanning`.
+  `PathBar` (tappable steps from `domain/Breadcrumbs`), `TypeShortcuts` (chips at the root, phone), `FolderTreePane` (tablet left pane: shortcuts + tree, shown from
+  `TwoPaneMinWidthDp` = 720), `BrowserTopBar` (top bar and
+  overflow menu). `BrowserState` (in `BrowserState.kt`, with `Listing`, `RenamePrompt`, `BrowserEvent`) carries `root`, `viewMode`
+  (`List`/`Grid`), `typeFilter`, `scanning` and the tree (`treeExpanded`, `treeChildren`: sub-folders per open folder,
+  refreshed by the ViewModel after every load).
 - `ui/trash/` — `TrashViewModel` (`TrashState`: entries, selection, pending confirmation; `TrashEvent`s for snackbars;
   reloaded each time the screen opens) and `TrashScreen` (list, selection bar, confirmation dialog). Reuses
   `TypeBadge` from `ui/browser/BrowserRows`.

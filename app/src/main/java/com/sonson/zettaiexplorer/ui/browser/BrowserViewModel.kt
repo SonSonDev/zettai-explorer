@@ -13,18 +13,18 @@ import com.sonson.zettaiexplorer.data.files.OperationStatus
 import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteJob
 import com.sonson.zettaiexplorer.data.files.PasteOutcome
-import com.sonson.zettaiexplorer.data.files.PasteResult
 import com.sonson.zettaiexplorer.data.files.PasteRunner
-import com.sonson.zettaiexplorer.data.files.Progress
 import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.data.files.TrashedItem
-import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import com.sonson.zettaiexplorer.domain.canPasteInto
 import com.sonson.zettaiexplorer.domain.checkName
+import com.sonson.zettaiexplorer.domain.pathToExpand
 import com.sonson.zettaiexplorer.domain.sortedWith
+import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -36,60 +36,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
-import java.util.UUID
-
-sealed interface Listing {
-    data object Loading : Listing
-    data object Empty : Listing
-    data object NotADirectory : Listing
-    data object Unreadable : Listing
-    data class Content(val entries: List<FileEntry>) : Listing
-}
-
-/** A name clash waiting for the user; the paste is suspended until [reply] is completed. */
-data class ConflictPrompt(val name: String, val reply: CompletableDeferred<ConflictDecision>)
-
-/** The rename dialog: [problem] is shown under the field; null means the typed [name] looks fine. */
-data class RenamePrompt(val path: String, val originalName: String, val name: String, val problem: NameProblem? = null)
-
-enum class ViewMode { List, Grid }
-
-data class BrowserState(
-    val dir: File,
-    val atRoot: Boolean,
-    /** Top of the browsable storage; the path bar starts here. */
-    val root: File = dir,
-    val viewMode: ViewMode = ViewMode.List,
-    /** Set while a type shortcut is shown: the listing is a scan of the whole storage, not the folder [dir]. */
-    val typeFilter: TypeFilter? = null,
-    /** A type scan is still walking the folders; the listing grows meanwhile. */
-    val scanning: Boolean = false,
-    val sort: SortOrder = SortOrder(),
-    val showHidden: Boolean = false,
-    val listing: Listing = Listing.Loading,
-    /** Paths selected in this folder; non-empty means "selection mode". */
-    val selection: Set<String> = emptySet(),
-    val clipboard: Clipboard? = null,
-    val progress: Progress? = null,
-    val conflict: ConflictPrompt? = null,
-    val confirmDelete: Boolean = false,
-    val rename: RenamePrompt? = null,
-) {
-    val selecting: Boolean get() = selection.isNotEmpty()
-
-    /** Back leaves this view instead of going to a parent folder. */
-    val inTypeView: Boolean get() = typeFilter != null
-}
-
-/** One-shot messages for the screen (snackbars). */
-sealed interface BrowserEvent {
-    data class Deleted(val count: Int, val items: List<TrashedItem>) : BrowserEvent
-    data class DeleteFailed(val count: Int) : BrowserEvent
-    data object RenameFailed : BrowserEvent
-    data class PasteCancelled(val done: Int, val total: Int) : BrowserEvent
-    data class Pasted(val mode: ClipboardMode, val result: PasteResult) : BrowserEvent
-}
 
 /**
  * Explorer state: listing, selection, clipboard. Quick operations (delete, rename) run on [operationScope] (the
@@ -105,7 +51,7 @@ class BrowserViewModel(
     private val tracker: OperationTracker,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(BrowserState(dir = root, atRoot = true, root = root))
+    private val _state = MutableStateFlow(BrowserState(dir = root, atRoot = true, root = root, treeExpanded = setOf(root.path)))
     val state: StateFlow<BrowserState> = _state.asStateFlow()
 
     private val _events = Channel<BrowserEvent>(Channel.BUFFERED)
@@ -113,6 +59,7 @@ class BrowserViewModel(
 
     private var loadJob: Job? = null
     private var pasteStart: Job? = null
+    private var treeJob: Job? = null
 
     init {
         load()
@@ -125,8 +72,25 @@ class BrowserViewModel(
     }
 
     fun open(dir: File) {
-        _state.update { it.copy(dir = dir, atRoot = dir == root, selection = emptySet(), typeFilter = null) }
+        _state.update {
+            it.copy(
+                dir = dir,
+                atRoot = dir == root,
+                selection = emptySet(),
+                typeFilter = null,
+                // The tree follows the folder being browsed: it opens the steps down to it.
+                treeExpanded = it.treeExpanded + pathToExpand(root, dir),
+            )
+        }
         load()
+    }
+
+    /** Opens or closes a folder of the tree (a chevron tap) without leaving the folder being browsed. */
+    fun toggleTreeNode(path: String) {
+        _state.update {
+            it.copy(treeExpanded = if (path in it.treeExpanded) it.treeExpanded - path else it.treeExpanded + path)
+        }
+        refreshTree()
     }
 
     /** Lists every file of [filter] under the storage root (a scan; see `FileSource.scan`). */
@@ -324,6 +288,7 @@ class BrowserViewModel(
     }
 
     private fun load() {
+        refreshTree()
         loadJob?.cancel()
         val request = _state.value
         _state.update { it.copy(listing = Listing.Loading, scanning = false) }
@@ -349,6 +314,21 @@ class BrowserViewModel(
                 ListResult.Unreadable -> Listing.Unreadable
             }
             publish(listing, scanning = false)
+        }
+    }
+
+    /** Lists the sub-folders of every open tree folder, publishing each result as soon as it is known. */
+    private fun refreshTree() {
+        treeJob?.cancel()
+        val request = _state.value
+        treeJob = viewModelScope.launch {
+            for (path in request.treeExpanded) {
+                val folders = (source.list(File(path), request.showHidden) as? ListResult.Success)?.entries.orEmpty()
+                    .filter { it.isDirectory }
+                    .sortedBy { it.name.lowercase() }
+                    .map { File(it.path) }
+                _state.update { it.copy(treeChildren = it.treeChildren + (path to folders)) }
+            }
         }
     }
 

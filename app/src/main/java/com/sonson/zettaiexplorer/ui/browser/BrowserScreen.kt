@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -55,6 +60,7 @@ data class BrowserActions(
     val onToggleViewMode: () -> Unit = {},
     val onNavigate: (File) -> Unit = {},
     val onOpenType: (TypeFilter) -> Unit = {},
+    val onToggleTree: (String) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onToggleSelect: (String) -> Unit = {},
     val onClearSelection: () -> Unit = {},
@@ -99,6 +105,7 @@ fun BrowserScreen(
     BrowserContent(
         state = state,
         canPaste = viewModel.canPaste(state),
+        twoPane = LocalConfiguration.current.screenWidthDp >= TwoPaneMinWidthDp,
         snackbarHost = snackbarHost,
         actions = BrowserActions(
             onOpen = { entry ->
@@ -119,6 +126,7 @@ fun BrowserScreen(
             onToggleViewMode = viewModel::toggleViewMode,
             onNavigate = viewModel::open,
             onOpenType = viewModel::openType,
+            onToggleTree = viewModel::toggleTreeNode,
             onRetry = viewModel::refresh,
             onToggleSelect = viewModel::toggleSelection,
             onClearSelection = viewModel::clearSelection,
@@ -202,6 +210,7 @@ fun BrowserContent(
     state: BrowserState,
     actions: BrowserActions,
     canPaste: Boolean = false,
+    twoPane: Boolean = false,
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
@@ -230,37 +239,43 @@ fun BrowserContent(
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (state.inTypeView) {
-                if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
-            } else {
-                PathBar(state.root, state.dir, actions.onNavigate)
-                if (state.atRoot) {
-                    TypeShortcuts(actions.onOpenType) { actions.onNavigate(File(state.root, "Download")) }
-                }
+        Row(Modifier.fillMaxSize().padding(padding)) {
+            if (twoPane) {
+                FolderTreePane(state, actions, Modifier.width(280.dp).fillMaxHeight())
+                VerticalDivider()
             }
-            state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (val listing = state.listing) {
-                    Listing.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                    Listing.Empty -> Message(
-                        stringResource(if (state.inTypeView) R.string.empty_type else R.string.empty_folder),
-                        null,
-                        actions.onRetry,
-                    )
-                    Listing.NotADirectory -> Message(
-                        stringResource(R.string.error_not_folder),
-                        stringResource(R.string.action_retry),
-                        actions.onRetry,
-                    )
-                    Listing.Unreadable -> Message(
-                        stringResource(R.string.error_unreadable),
-                        stringResource(R.string.action_retry),
-                        actions.onRetry,
-                    )
-                    is Listing.Content -> when (state.viewMode) {
-                        ViewMode.List -> FileList(listing.entries, state.selection, actions, showFolder = state.inTypeView)
-                        ViewMode.Grid -> FileGrid(listing.entries, state.selection, actions)
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                if (state.inTypeView) {
+                    if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
+                } else {
+                    PathBar(state.root, state.dir, actions.onNavigate)
+                    if (state.atRoot && !twoPane) {
+                        TypeShortcuts(actions.onOpenType) { actions.onNavigate(File(state.root, "Download")) }
+                    }
+                }
+                state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (val listing = state.listing) {
+                        Listing.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                        Listing.Empty -> Message(
+                            stringResource(if (state.inTypeView) R.string.empty_type else R.string.empty_folder),
+                            null,
+                            actions.onRetry,
+                        )
+                        Listing.NotADirectory -> Message(
+                            stringResource(R.string.error_not_folder),
+                            stringResource(R.string.action_retry),
+                            actions.onRetry,
+                        )
+                        Listing.Unreadable -> Message(
+                            stringResource(R.string.error_unreadable),
+                            stringResource(R.string.action_retry),
+                            actions.onRetry,
+                        )
+                        is Listing.Content -> when (state.viewMode) {
+                            ViewMode.List -> FileList(listing.entries, state.selection, actions, showFolder = state.inTypeView)
+                            ViewMode.Grid -> FileGrid(listing.entries, state.selection, actions)
+                        }
                     }
                 }
             }

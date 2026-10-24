@@ -170,6 +170,91 @@ class BrowserViewModelTest {
         assertEquals(3, vm.state.value.selection.size)
     }
 
+    // --- folder tree (tablet) ---
+
+    private fun treeNames(vm: BrowserViewModel, path: File) = vm.state.value.treeChildren[path.path]?.map { it.name }
+
+    @Test
+    fun theTreeStartsWithTheRootOpenAndItsFoldersListed() {
+        File(tmp.root, "DCIM").mkdirs()
+        File(tmp.root, "Music").mkdirs()
+        file("note.txt") // files are not tree nodes
+        val vm = viewModel()
+
+        assertEquals(setOf(tmp.root.path), vm.state.value.treeExpanded)
+        assertEquals(listOf("DCIM", "Music"), treeNames(vm, tmp.root))
+    }
+
+    @Test
+    fun theTreeSortsFoldersByNameIgnoringCase() {
+        File(tmp.root, "beta").mkdirs()
+        File(tmp.root, "Alpha").mkdirs()
+        File(tmp.root, "charlie").mkdirs()
+
+        assertEquals(listOf("Alpha", "beta", "charlie"), treeNames(viewModel(), tmp.root))
+    }
+
+    @Test
+    fun togglingAFolderOpensItAndListsItsSubFolders() {
+        File(tmp.root, "DCIM/Camera").mkdirs()
+        val vm = viewModel()
+        val dcim = File(tmp.root, "DCIM")
+
+        vm.toggleTreeNode(dcim.path)
+
+        assertTrue(dcim.path in vm.state.value.treeExpanded)
+        assertEquals(listOf("Camera"), treeNames(vm, dcim))
+
+        vm.toggleTreeNode(dcim.path)
+        assertFalse(dcim.path in vm.state.value.treeExpanded)
+    }
+
+    @Test
+    fun togglingTheTreeDoesNotLeaveTheFolderBeingBrowsed() {
+        File(tmp.root, "DCIM").mkdirs()
+        val vm = viewModel()
+
+        vm.toggleTreeNode(File(tmp.root, "DCIM").path)
+
+        assertEquals(tmp.root, vm.state.value.dir)
+    }
+
+    @Test
+    fun openingADeepFolderOpensEveryStepOfTheTree() {
+        File(tmp.root, "a/b/c").mkdirs()
+        val vm = viewModel()
+
+        vm.open(File(tmp.root, "a/b"))
+
+        val expanded = vm.state.value.treeExpanded
+        assertTrue(File(tmp.root, "a").path in expanded)
+        assertTrue(File(tmp.root, "a/b").path in expanded)
+        assertEquals(listOf("c"), treeNames(vm, File(tmp.root, "a/b")))
+    }
+
+    @Test
+    fun theTreeHidesDotFoldersUntilHiddenFilesAreShown() {
+        File(tmp.root, ".cache").mkdirs()
+        File(tmp.root, "visible").mkdirs()
+        val vm = viewModel()
+        assertEquals(listOf("visible"), treeNames(vm, tmp.root))
+
+        vm.toggleHidden()
+
+        assertEquals(listOf(".cache", "visible"), treeNames(vm, tmp.root))
+    }
+
+    @Test
+    fun theTreeSeesAFolderCreatedByAFileOperation() = runTest {
+        val vm = viewModel()
+        assertEquals(emptyList<String>(), treeNames(vm, tmp.root))
+        file("album/one.txt")
+
+        vm.refresh()
+
+        assertEquals(listOf("album"), treeNames(vm, tmp.root))
+    }
+
     // --- type shortcuts ---
 
     @Test

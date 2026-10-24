@@ -2,6 +2,21 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-24 — Tablet layout: folder tree and content side by side
+- Decision: from a window width of 720 dp, the explorer shows a 280 dp left pane (type shortcuts, then the folder tree)
+  next to the content; below that it is the phone layout, unchanged. The width comes from `LocalConfiguration`, not from
+  the `material3-adaptive` / window-size-class libraries. The tree is state in the ViewModel (`treeExpanded`,
+  `treeChildren`): a tap on a name opens the folder, a tap on the chevron only expands it, and opening a folder from
+  anywhere expands every step down to it. Folders are listed lazily and re-listed after every load, so operations and
+  the hidden toggle are reflected.
+- Why: the developer chose the folder tree (the SPEC's "tree + content") over a flat list of siblings or a wider single
+  pane. 720 dp leaves at least 440 dp for the content next to the 280 dp tree (a 10-inch tablet in portrait is about
+  800 dp wide); the library would add a dependency for one comparison.
+- Alternatives rejected: Material 3 adaptive navigation suite (new dependency, more than needed); 600 or 840 dp as
+  the threshold (600 leaves too little room for the content, 840 would keep a tablet in portrait on one pane).
+- Not done: remembering which folders are open across launches, drag and drop between panes, a tablet-specific
+  grid size, a preview pane. Checked on the resized phone emulator only, not on a tablet.
+
 ## 2026-10-24 — Small-file paste profiled: the earlier "30 files per second" was wrong
 - Correction: the entry below says a paste of small files runs at about 30 files per second (17 minutes for 30,000). That
   figure was an estimate from earlier runs made while the screen was also being polled, not a measurement. Measured

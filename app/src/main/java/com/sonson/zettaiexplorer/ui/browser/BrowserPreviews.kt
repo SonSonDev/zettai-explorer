@@ -53,6 +53,29 @@ private fun BrowserGridDarkPreview() {
     }
 }
 
+@Preview(showBackground = true, widthDp = 1000, heightDp = 600)
+@Composable
+private fun BrowserTabletPreview() {
+    val root = File("/storage/emulated/0")
+    val dcim = File(root, "DCIM")
+    ZettaiExplorerTheme(darkTheme = false) {
+        BrowserContent(
+            previewState.copy(
+                root = root,
+                dir = dcim,
+                atRoot = false,
+                treeExpanded = setOf(root.path, dcim.path),
+                treeChildren = mapOf(
+                    root.path to listOf(dcim, File(root, "Download"), File(root, "Music")),
+                    dcim.path to listOf(File(dcim, "Camera"), File(dcim, "Screenshots")),
+                ),
+            ),
+            BrowserActions(),
+            twoPane = true,
+        )
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun BrowserSelectionPreview() {

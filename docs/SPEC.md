@@ -17,12 +17,16 @@ Cloud/network storage, image editing, OCR, PDF text search/forms, Play release, 
 
 ## F1 — Folder explorer
 Status: `in progress` (list view, grid view, thumbnails for images/GIF/video, sort, hidden toggle, back to parent,
-tappable path bar, type shortcuts: done. Checked by hand on an API 36 emulator: permission gate, root
+tappable path bar, type shortcuts, tablet two panes: done. Checked by hand on an API 36 emulator: permission gate, root
 listing, open folder, back, hidden file filtered, image thumbnails (light and dark); grid with image thumbnails,
 two-line names, selection in the grid, path bar taps up to a parent and to the root; shortcuts Images, PDF, Videos
 (empty state) and Downloads on a small tree, opening an image from the Images view and swiping across folders,
 Back leaving the view (light only). Not checked: video and GIF thumbnails, grid in dark and with a large font,
-tablet layout, a scan on a real device or with a cold file cache, shortcuts APK and with hidden files shown through the UI).
+a scan on a real device or with a cold file cache, shortcuts APK and with hidden files shown through the UI). The tablet
+layout was checked on the phone emulator resized to 1280 x 800 dp (`wm size` / `wm density`), not on a tablet image or a
+real tablet: two panes, tree expanding to the folder opened on the right, chevron without navigation, folder name
+opening the folder, Images shortcut with its highlight, selection bar across the width, and the one-pane phone layout
+unchanged; at exactly 720 dp the tree shows. Not checked: rotation, a foldable, dark mode and a large font in two panes.
 Measured on an API 36 emulator (release build, warm cache): the Images shortcut over 50,000 files in 500 folders showed its
 first rows after about 2 s and finished after about 4 s, found all 30,000 images, and the app used about 11 MB of Java heap
 - Path bar under the top bar: the steps from the storage root to the current folder; a tap on a step opens that
@@ -30,7 +34,12 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
 - List or grid is chosen in the overflow menu ("Grid view"), kept while navigating but not across app launches
   (no settings storage yet). The grid fits as many columns as the cell size allows; each cell is a square thumbnail
   (type label for other files) with the name on up to two lines.
-- Type shortcuts: at the storage root, a row of chips: Images (images and GIFs), Videos, PDF, APK, and Downloads
+- Tablet (window at least 720 dp wide): two panes under the top bar. Left (280 dp): the five shortcuts, then the folder
+  tree from the storage root (folders only, by name ignoring case, hidden ones only when shown). A tap on a folder name
+  opens it in the content pane; a tap on its chevron only opens or closes it; the folder being browsed is highlighted,
+  and the tree opens every step down to it when a folder is opened from anywhere. Right: path bar and the list or grid.
+  The selection bar, paste bar and progress banner span the full width. On a phone nothing changes.
+- Type shortcuts: at the storage root (on a phone; on a tablet they sit in the left pane), a row of chips: Images (images and GIFs), Videos, PDF, APK, and Downloads
   (opens the "Download" folder). A type chip lists every file of that type found anywhere under the storage root,
   by walking the folders (no index, so it is right after any move or delete). Results appear while the walk goes on
   (a progress bar shows it is not finished); the list/grid, sort and hidden toggles apply; each row names its folder.
