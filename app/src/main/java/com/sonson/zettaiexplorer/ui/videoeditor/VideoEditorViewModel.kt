@@ -4,10 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.video.VideoExportJob
 import com.sonson.zettaiexplorer.data.video.VideoExportStarter
+import com.sonson.zettaiexplorer.domain.DefaultGifFps
+import com.sonson.zettaiexplorer.domain.DefaultGifSide
 import com.sonson.zettaiexplorer.domain.MediaDetails
 import com.sonson.zettaiexplorer.domain.PixelSize
 import com.sonson.zettaiexplorer.domain.ResizeSpec
 import com.sonson.zettaiexplorer.domain.VideoEdit
+import com.sonson.zettaiexplorer.domain.gifFits
+import com.sonson.zettaiexplorer.domain.gifFrameCount
+import com.sonson.zettaiexplorer.domain.gifOutputSize
 import com.sonson.zettaiexplorer.domain.videoOutputSize
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -27,14 +32,24 @@ data class VideoEditorState(
     /** The picture's size as it is shown (the video's own turn applied). */
     val size: PixelSize? = null,
     val edit: VideoEdit = VideoEdit(),
+    /** Making a GIF of the part kept instead of a video. */
+    val gifMode: Boolean = false,
+    val gifFps: Int = DefaultGifFps,
+    val gifSide: Int = DefaultGifSide,
 ) {
     /** The size the exported picture will have. */
-    val output: PixelSize? get() = size?.let { videoOutputSize(it, edit.resize) }
+    val output: PixelSize? get() = size?.let { if (gifMode) gifOutputSize(it, gifSide) else videoOutputSize(it, edit.resize) }
+
+    /** How many pictures the GIF would hold. */
+    val gifFrames: Int get() = gifFrameCount(clipLengthMs, gifFps)
+
+    /** The part kept is too long for a GIF at this rate. */
+    val gifTooLong: Boolean get() = gifMode && !gifFits(clipLengthMs, gifFps)
 
     val clipLengthMs: Long get() = edit.clipLength(durationMs)
 
     /** Something would change, so there is something to export. */
-    val savable: Boolean get() = !loading && !failed && durationMs > 0L && !edit.isUntouched(durationMs)
+    val savable: Boolean get() = !loading && !failed && durationMs > 0L && if (gifMode) !gifTooLong else !edit.isUntouched(durationMs)
 }
 
 sealed interface VideoEditorEvent {
@@ -73,6 +88,12 @@ class VideoEditorViewModel(
     /** The two trim handles moved to [startMs] and [endMs] (they are held inside the video and apart). */
     fun setTrim(startMs: Long, endMs: Long) = _state.update { it.copy(edit = it.edit.trimmedTo(startMs, endMs, it.durationMs)) }
 
+    fun setGifMode(on: Boolean) = _state.update { it.copy(gifMode = on) }
+
+    fun setGifFps(fps: Int) = _state.update { it.copy(gifFps = fps) }
+
+    fun setGifSide(side: Int) = _state.update { it.copy(gifSide = side) }
+
     fun setMuted(muted: Boolean) = _state.update { it.copy(edit = it.edit.copy(muted = muted)) }
 
     fun setResize(resize: ResizeSpec) = _state.update { it.copy(edit = it.edit.copy(resize = resize)) }
@@ -87,6 +108,12 @@ class VideoEditorViewModel(
         val current = _state.value
         if (!current.savable) return
         val edit = current.edit
+        if (current.gifMode) {
+            // A GIF is always a new file: it never takes a video's place.
+            starter.start(VideoExportJob(path, edit.startMs, edit.endMs, muted = true, height = null, replace = false, gifFps = current.gifFps, gifSide = current.gifSide))
+            _events.trySend(VideoEditorEvent.Started(replace = false))
+            return
+        }
         val height = if (edit.resize == ResizeSpec.Original) null else current.output?.height
         starter.start(VideoExportJob(path, edit.startMs, edit.endMs, edit.muted, height, replace))
         _events.trySend(VideoEditorEvent.Started(replace))

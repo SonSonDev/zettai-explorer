@@ -120,4 +120,45 @@ class VideoEditorViewModelTest {
         val edit = vm.state.value.edit
         assertTrue(edit.endMs!! > edit.startMs)
     }
+
+    @Test
+    fun `a whole minute is too long for a gif until it is trimmed`() {
+        val vm = viewModel()
+        vm.setGifMode(true)
+
+        assertTrue(vm.state.value.gifTooLong)
+        assertFalse(vm.state.value.savable)
+        vm.setTrim(0L, 20_000L)
+
+        assertFalse(vm.state.value.gifTooLong)
+        assertTrue(vm.state.value.savable)
+        assertEquals(200, vm.state.value.gifFrames)
+        assertEquals(PixelSize(480, 270), vm.state.value.output)
+    }
+
+    @Test
+    fun `a gif job carries the rate and size and never replaces the original`() {
+        val vm = viewModel()
+        vm.setGifMode(true)
+        vm.setTrim(10_000L, 25_000L)
+        vm.setGifFps(15)
+        vm.setGifSide(320)
+
+        vm.replaceOriginal()
+
+        assertEquals(VideoExportJob("/v/clip.mp4", 10_000L, 25_000L, true, null, replace = false, gifFps = 15, gifSide = 320), starter.jobs.single())
+        assertTrue(starter.jobs.single().isGif)
+    }
+
+    @Test
+    fun `an untouched video can still become a gif when it is short enough`() {
+        val short = MediaDetails("/v/clip.mp4", 1, 1, 640, 360, 12_000L)
+        val vm = viewModel(short)
+        vm.setGifMode(true)
+
+        assertTrue(vm.state.value.savable)
+        vm.saveCopy()
+
+        assertEquals(1, starter.jobs.size)
+    }
 }

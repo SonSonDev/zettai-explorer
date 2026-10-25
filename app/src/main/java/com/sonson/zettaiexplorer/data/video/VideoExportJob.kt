@@ -3,7 +3,8 @@ package com.sonson.zettaiexplorer.data.video
 /**
  * One video export, as plain values so it can travel through WorkManager's input data. [height] is the exported picture's height in pixels
  * (null keeps the source's); [endMs] null means "to the end". With [replace] the finished video takes the original's place and the
- * original goes to the trash, otherwise it is saved next to it under a free name.
+ * original goes to the trash, otherwise it is saved next to it under a free name. With [gifFps] above zero the job makes an animated GIF
+ * of the part kept (every 1/[gifFps] second, its longer side cut to [gifSide] pixels) instead of a video; a GIF is never a replacement.
  */
 data class VideoExportJob(
     val source: String,
@@ -12,7 +13,11 @@ data class VideoExportJob(
     val muted: Boolean,
     val height: Int?,
     val replace: Boolean,
-)
+    val gifFps: Int = 0,
+    val gifSide: Int = 0,
+) {
+    val isGif: Boolean get() = gifFps > 0
+}
 
 /** Starts an export that outlives the screen. Production uses WorkManager (`work/WorkVideoExporter`). */
 interface VideoExportStarter {

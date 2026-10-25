@@ -275,6 +275,14 @@
     <string name="video_editor_mute">Remove the sound</string>
     <string name="video_editor_export_copy">Export a copy</string>
     <string name="video_editor_started">Export started: a notification will say when it is done.</string>
+    <string name="video_editor_mode_video">Video</string>
+    <string name="video_editor_mode_gif">GIF</string>
+    <string name="video_editor_create_gif">Create the GIF</string>
+    <string name="gif_fps">%d fps</string>
+    <string name="gif_result">Result: %1$d × %2$d px · %3$d frames</string>
+    <string name="gif_too_long">Too long for a GIF at this rate: keep %d s at most.</string>
+    <string name="video_editor_preview">Play the part kept</string>
+    <string name="video_editor_preview_time">%1$s / %2$s</string>
     <string name="editor_aspect_free">Free</string>
     <string name="editor_aspect_original">Original</string>
     <string name="editor_rotate_left">Rotate left</string>

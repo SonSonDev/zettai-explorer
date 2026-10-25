@@ -19,6 +19,8 @@ internal const val KeyEndMs = "endMs"
 internal const val KeyMuted = "muted"
 internal const val KeyHeight = "height"
 internal const val KeyReplace = "replace"
+internal const val KeyGifFps = "gifFps"
+internal const val KeyGifSide = "gifSide"
 
 /**
  * Exports one edited video in a foreground service with a progress notification, then puts the result next to the original (or in its place).
@@ -39,6 +41,8 @@ class VideoExportWorker(context: Context, params: WorkerParameters) : CoroutineW
             muted = inputData.getBoolean(KeyMuted, false),
             height = inputData.getInt(KeyHeight, 0).takeIf { it > 0 },
             replace = inputData.getBoolean(KeyReplace, false),
+            gifFps = inputData.getInt(KeyGifFps, 0),
+            gifSide = inputData.getInt(KeyGifSide, 0),
         )
         val name = File(source).name
         val notifier = OperationNotifier(applicationContext)
@@ -46,7 +50,8 @@ class VideoExportWorker(context: Context, params: WorkerParameters) : CoroutineW
         val part = File(File(source).parentFile, ".$name.${id}.part")
         var lastUpdate = 0L
         try {
-            val outcome = container.videoExporter.export(job, part) { percent ->
+            val export = if (job.isGif) container.gifExporter::export else container.videoExporter::export
+            val outcome = export(job, part) { percent ->
                 val now = System.currentTimeMillis()
                 if (now - lastUpdate >= NotificationThrottleMillis) {
                     lastUpdate = now

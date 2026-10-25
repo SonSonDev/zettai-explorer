@@ -102,4 +102,16 @@ class VideoExportFinalizerTest {
         assertEquals(FinalizeOutcome.Failed, outcome)
         assertFalse(part.exists())
     }
+
+    @Test
+    fun `a gif is saved as a gif next to the video and the video stays`() = runBlocking {
+        val source = file("clip.mp4", "video").also { it.setLastModified(1_700_000_000_000L) }
+        val part = file(".x.part", "gif")
+
+        val outcome = finalizer().finish(VideoExportJob(source.path, 0L, null, true, null, replace = false, gifFps = 10, gifSide = 480), part)
+
+        assertEquals(FinalizeOutcome.Saved("clip.gif", replaced = false), outcome)
+        assertEquals("video", source.readText())
+        assertEquals("gif", File(tmp.root, "clip.gif").readText())
+    }
 }

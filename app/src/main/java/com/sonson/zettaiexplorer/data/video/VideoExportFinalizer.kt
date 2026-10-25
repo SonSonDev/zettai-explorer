@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.data.video
 
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.domain.gifFileName
 import com.sonson.zettaiexplorer.domain.uniqueName
 import com.sonson.zettaiexplorer.domain.videoEditedFileName
 import java.io.File
@@ -26,7 +27,7 @@ class VideoExportFinalizer(
     suspend fun finish(job: VideoExportJob, part: File): FinalizeOutcome {
         val source = File(job.source)
         val folder = source.parentFile ?: return failed(part)
-        val fitting = videoEditedFileName(source.name)
+        val fitting = if (job.isGif) gifFileName(source.name) else videoEditedFileName(source.name)
         if (!job.replace) {
             val name = uniqueName(fitting) { File(folder, it).exists() }
             val target = File(folder, name)

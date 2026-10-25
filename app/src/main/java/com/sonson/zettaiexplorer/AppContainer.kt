@@ -18,6 +18,7 @@ import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.images.ImageEditor
 import com.sonson.zettaiexplorer.data.images.MediaDetailsReader
+import com.sonson.zettaiexplorer.data.video.GifExporter
 import com.sonson.zettaiexplorer.data.video.VideoExportFinalizer
 import com.sonson.zettaiexplorer.data.video.VideoExportStarter
 import com.sonson.zettaiexplorer.data.video.VideoExporter
@@ -78,6 +79,7 @@ class AppContainer(context: Context) {
     val imageEditor = ImageEditor(Dispatchers.IO)
     val mediaDetails = MediaDetailsReader(Dispatchers.IO)
     val videoExporter = VideoExporter(appContext)
+    val gifExporter = GifExporter(Dispatchers.IO)
     val videoStarter: VideoExportStarter = WorkVideoExporter(appContext)
 
     /**

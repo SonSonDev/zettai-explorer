@@ -32,6 +32,15 @@ Not logged: visual tweaks, tuning values, reverted trials.
   job travels as plain values in the work's input data, the video is written under a hidden ".part" name and `VideoExportFinalizer` (tested) puts it
   in place, never overwriting. A replacement has no in-app Undo (the editor is closed by then): the original is in the trash. Output is always MP4
   (H.264/AAC), whatever the source. Trim handles keep a 32 dp side margin (the Back gesture swallowed them at the edge, as with the image crop).
+- V2 (video to GIF): no library: `data/video/GifEncoder` (GIF89a, per-frame 256-colour local palette by median cut on 5 bits a channel, GIF LZW with a
+  stamp-cleared dictionary), tested by decoding its output with the JDK's `ImageIO` GIF reader (a random picture of 200 colours exercises the table
+  filling and the clear codes). Frames come from `MediaMetadataRetriever.getScaledFrameAtTime` at the GIF's size, one at a time, so memory stays
+  small; it is slow (a seek and a decode per picture) but simple, and the export is in the background anyway. A hard limit of 300 pictures keeps
+  files reasonable; a GIF never replaces the video (a GIF in place of a video would lose it, and "Replace" would be a trap). The same work request,
+  notification and finalizer as the video export, told apart by `gifFps` in the job.
+- Preview of the part kept (asked by the developer: "play the video before saving to confirm it starts and stops where I want"): the editor checks the
+  player's position every 25 ms and pauses at the end handle's position, then seeks to it so the last picture of the cut stays on screen (a 250 ms
+  check overshot, and jumping back to the start hid the very picture the user wants to judge). One press always starts from the start of the part.
 - Not editing GIFs (animated); videos come with the video editor, which needs Media3 Transformer (to approve) and a GIF encoder written in the app.
 - Slices: E1 base (crop, rotate, flip, resize, save), E2 light, colour and filters, E3 hide a zone, E4 location switch and details panel.
 

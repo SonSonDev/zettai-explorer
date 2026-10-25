@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
@@ -56,11 +57,21 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.domain.GifFpsChoices
+import com.sonson.zettaiexplorer.domain.GifSideChoices
 import com.sonson.zettaiexplorer.domain.ResizeSpec
+import com.sonson.zettaiexplorer.domain.gifMaxClipMillis
 import com.sonson.zettaiexplorer.domain.formatDuration
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaPlayerState
 import com.sonson.zettaiexplorer.ui.viewer.media.rememberMediaPlayer
+import kotlinx.coroutines.delay
+
+/** How often playing checks whether the end of the part kept has been reached. */
+private const val PreviewTickMillis = 25L
+
+/** From this close to the end, playing again starts over instead of stopping at once. */
+private const val RestartMarginMillis = 100L
 
 /** The video editor: the picture with a play button, the two trim handles, the sound and size options, and the two ways to export. */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -84,12 +95,18 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
     LaunchedEffect(state.durationMs > 0L) {
         if (state.durationMs > 0L) player.play(viewModel.path, 0L, autoplay = false)
     }
-    // Playing stops at the end of the part kept and goes back to its start.
-    LaunchedEffect(player.positionMs, player.isPlaying) {
+    // Playing the part kept: it stops exactly at its end (the last picture stays, so the cut can be judged) and the position is followed closely.
+    LaunchedEffect(player.isPlaying, state.edit.startMs, state.edit.endMs, state.durationMs) {
         val end = state.edit.endOf(state.durationMs)
-        if (player.isPlaying && state.durationMs > 0L && player.positionMs >= end) {
-            player.player.pause()
-            player.seekTo(state.edit.startMs)
+        while (player.isPlaying && state.durationMs > 0L) {
+            val position = player.player.currentPosition
+            if (position >= end) {
+                player.player.pause()
+                player.seekTo(end)
+                break
+            }
+            player.positionMs = position
+            delay(PreviewTickMillis)
         }
     }
 
@@ -107,12 +124,17 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
                 Column(Modifier.navigationBarsPadding()) {
-                    if (state.savable || state.durationMs > 0L) {
+                    if (state.durationMs > 0L) {
+                        ModeChips(state, viewModel)
                         TrimControls(state, viewModel, player)
-                        MuteRow(state, viewModel)
-                        SizeChips(state, viewModel)
+                        if (state.gifMode) {
+                            GifOptions(state, viewModel)
+                        } else {
+                            MuteRow(state, viewModel)
+                            SizeChips(state, viewModel)
+                        }
                     }
-                    SaveRow(state, viewModel)
+                    if (state.gifMode) GifSaveRow(state, viewModel) else SaveRow(state, viewModel)
                 }
             }
         },
@@ -123,7 +145,7 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
                 state.failed || player.failed -> Text(stringResource(R.string.video_editor_open_failed), color = Color.White, modifier = Modifier.padding(24.dp))
                 else -> {
                     Box(
-                        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { player.togglePlay() }) },
+                        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { player.previewToggle(state.edit.startMs, state.edit.endOf(state.durationMs)) }) },
                         contentAlignment = Alignment.Center,
                     ) {
                         PlayerSurface(player = player.player, surfaceType = SURFACE_TYPE_TEXTURE_VIEW, modifier = Modifier.aspectRatio(player.aspectRatio))
@@ -158,6 +180,7 @@ private fun TrimControls(state: VideoEditorState, viewModel: VideoEditorViewMode
     val start = state.edit.startMs
     val end = state.edit.endOf(state.durationMs)
     val description = stringResource(R.string.video_editor_trim)
+    PreviewBar(player, start, end)
     // A wide side margin keeps the handles out of the system's Back gesture zone at the screen's edge.
     Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 4.dp)) {
         RangeSlider(
@@ -165,6 +188,8 @@ private fun TrimControls(state: VideoEditorState, viewModel: VideoEditorViewMode
             onValueChange = { range ->
                 val newStart = range.start.toLong()
                 val newEnd = range.endInclusive.toLong()
+                // Moving a handle stops the preview: the picture must show where the cut is.
+                if (player.isPlaying) player.player.pause()
                 viewModel.setTrim(newStart, newEnd)
                 // The picture follows the handle that moved, so the cut can be placed by eye.
                 player.seekTo(if (newStart != start) newStart else newEnd)
@@ -176,6 +201,100 @@ private fun TrimControls(state: VideoEditorState, viewModel: VideoEditorViewMode
             Text(formatDuration(start), style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.video_editor_kept, formatDuration(state.clipLengthMs)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text(formatDuration(end), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** Plays the part kept from its start: a button, how far along it is, and its length, so the first and last picture can be checked before exporting. */
+@Composable
+private fun PreviewBar(player: MediaPlayerState, start: Long, end: Long) {
+    val length = (end - start).coerceAtLeast(1L)
+    val played = (player.positionMs - start).coerceIn(0L, length)
+    val playing = player.isPlaying
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { player.previewToggle(start, end) }) {
+            Icon(
+                if (playing) Glyphs.Pause else Glyphs.Play,
+                contentDescription = stringResource(if (playing) R.string.video_pause else R.string.video_editor_preview),
+            )
+        }
+        LinearProgressIndicator(progress = { played.toFloat() / length }, modifier = Modifier.weight(1f))
+        Text(
+            stringResource(R.string.video_editor_preview_time, formatDuration(played), formatDuration(length)),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(start = 12.dp),
+        )
+    }
+}
+
+/**
+ * Plays the part kept, or pauses. From anywhere outside it, or from its very end, playing starts at its start: so one tap always shows the
+ * cut from the first picture to the last.
+ */
+private fun MediaPlayerState.previewToggle(start: Long, end: Long) {
+    if (player.isPlaying) {
+        player.pause()
+        return
+    }
+    val now = player.currentPosition
+    if (now < start || now >= end - RestartMarginMillis) seekTo(start)
+    player.play()
+}
+
+/** What to make: the edited video, or a GIF of the part kept. */
+@Composable
+private fun ModeChips(state: VideoEditorState, viewModel: VideoEditorViewModel) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(!state.gifMode, { viewModel.setGifMode(false) }, { Text(stringResource(R.string.video_editor_mode_video)) })
+        FilterChip(state.gifMode, { viewModel.setGifMode(true) }, { Text(stringResource(R.string.video_editor_mode_gif)) })
+    }
+}
+
+/** The GIF's rate and size, the result in pixels and pictures, and a word when the part is too long. */
+@Composable
+private fun GifOptions(state: VideoEditorState, viewModel: VideoEditorViewModel) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GifFpsChoices.forEach { fps ->
+            FilterChip(state.gifFps == fps, { viewModel.setGifFps(fps) }, { Text(stringResource(R.string.gif_fps, fps)) })
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GifSideChoices.forEach { side ->
+            FilterChip(state.gifSide == side, { viewModel.setGifSide(side) }, { Text(stringResource(R.string.editor_resize_long, side)) })
+        }
+    }
+    val size = state.output
+    if (state.gifTooLong) {
+        Text(
+            stringResource(R.string.gif_too_long, (gifMaxClipMillis(state.gifFps) / 1000).toInt()),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    } else if (size != null) {
+        Text(
+            stringResource(R.string.gif_result, size.width, size.height, state.gifFrames),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/** A GIF is only ever a new file, so there is one action. */
+@Composable
+private fun GifSaveRow(state: VideoEditorState, viewModel: VideoEditorViewModel) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
+        Button(onClick = viewModel::saveCopy, enabled = state.savable, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.video_editor_create_gif))
         }
     }
 }
