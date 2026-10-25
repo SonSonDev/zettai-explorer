@@ -212,22 +212,13 @@ private fun selectedFiles(state: BrowserState): List<FileEntry> =
     (state.listing as? Listing.Content)?.entries.orEmpty()
         .filter { it.path in state.selection && it.type != FileType.Folder }
 
-/** Turns one-shot events into snackbars; a delete offers an undo. */
+/** Turns one-shot events into snackbars. */
 @Composable
 private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState) {
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is BrowserEvent.Deleted -> {
-                    val result = host.showSnackbar(
-                        message = resources.getQuantityString(R.plurals.deleted_to_trash, event.count, event.count),
-                        actionLabel = resources.getString(R.string.action_undo),
-                        withDismissAction = true,
-                        duration = SnackbarDuration.Long,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(event.items)
-                }
                 is BrowserEvent.DeleteFailed ->
                     host.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, event.count, event.count))
                 is BrowserEvent.PasteCancelled ->

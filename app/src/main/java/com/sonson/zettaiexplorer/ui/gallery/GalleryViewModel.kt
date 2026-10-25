@@ -74,6 +74,8 @@ data class GalleryState(
     val collection: Long? = null,
     /** Folders selected in the Folders view, to add to a collection. */
     val folderSelection: Set<String> = emptySet(),
+    /** The selected items are about to go to the trash: the dialog is shown. */
+    val confirmDelete: Boolean = false,
     val dialog: GalleryDialog? = null,
     /** The folder picker, open while a folder is being added to the collection being managed. */
     val picker: PickerState? = null,
@@ -127,7 +129,6 @@ private class Shown(
 
 /** One-shot messages for the screen (snackbars). */
 sealed interface GalleryEvent {
-    data class Deleted(val count: Int, val items: List<TrashedItem>) : GalleryEvent
     data class DeleteFailed(val count: Int) : GalleryEvent
 
     /** The selected folders were added to the collection named [name]. */
@@ -287,23 +288,23 @@ class GalleryViewModel(
         operationScope.launch { tagStore.add(paths, typed) }
     }
 
-    /** The selected items go to the trash, with an undo; the index is told so they leave the Gallery. */
+    /** Asks before anything is deleted: the dialog's confirm button calls [deleteSelection]. */
+    fun requestDelete() {
+        if (_state.value.selection.isEmpty()) return
+        _state.update { it.copy(confirmDelete = true) }
+    }
+
+    fun dismissDelete() = _state.update { it.copy(confirmDelete = false) }
+
+    /** The selected items go to the trash; the index is told so they leave the Gallery. */
     fun deleteSelection() {
         val paths = _state.value.selection.toList()
         if (paths.isEmpty()) return
-        _state.update { it.copy(selection = emptySet()) }
+        _state.update { it.copy(selection = emptySet(), confirmDelete = false) }
         operationScope.launch {
             val items = operations.delete(paths)
-            _events.send(if (items.isEmpty()) GalleryEvent.DeleteFailed(paths.size) else GalleryEvent.Deleted(paths.size, items))
+            if (items.isEmpty()) _events.send(GalleryEvent.DeleteFailed(paths.size))
             index.rescan(paths)
-            refresh()
-        }
-    }
-
-    fun undoDelete(items: List<TrashedItem>) {
-        operationScope.launch {
-            val restored = operations.restore(items)
-            index.rescan(restored.map { it.originalPath })
             refresh()
         }
     }

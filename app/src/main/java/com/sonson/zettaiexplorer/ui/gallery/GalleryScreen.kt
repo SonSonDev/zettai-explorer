@@ -86,6 +86,7 @@ import com.sonson.zettaiexplorer.domain.sameTag
 import com.sonson.zettaiexplorer.ui.browser.BarAction
 import com.sonson.zettaiexplorer.ui.browser.SelectionBar
 import com.sonson.zettaiexplorer.ui.browser.TwoPaneMinWidthDp
+import com.sonson.zettaiexplorer.ui.browser.DeleteDialog
 import com.sonson.zettaiexplorer.ui.browser.TagDialog
 import com.sonson.zettaiexplorer.ui.browser.shareFiles
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
@@ -129,7 +130,6 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
     val context = LocalContext.current
     val resources = LocalResources.current
     val shareFailed = stringResource(R.string.share_failed)
-    val undo = stringResource(R.string.action_undo)
 
     // The media index and the disk change while the app is away: read again every time the screen opens.
     LaunchedEffect(viewModel) { viewModel.refresh() }
@@ -144,18 +144,10 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
             else -> viewModel.closeCollection()
         }
     }
+    if (state.confirmDelete) DeleteDialog(state.selection.size, viewModel::deleteSelection, viewModel::dismissDelete)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is GalleryEvent.Deleted -> {
-                    val result = snackbar.showSnackbar(
-                        message = resources.getQuantityString(R.plurals.deleted_to_trash, event.count, event.count),
-                        actionLabel = undo,
-                        withDismissAction = true,
-                        duration = SnackbarDuration.Long,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(event.items)
-                }
                 is GalleryEvent.DeleteFailed ->
                     snackbar.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, event.count, event.count))
                 is GalleryEvent.AddedToCollection -> snackbar.showSnackbar(resources.getString(R.string.collections_added, event.name))
@@ -214,7 +206,7 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
             onToggleTag = viewModel::toggleTag,
             onCreateTag = viewModel::createTag,
             onCloseTags = viewModel::closeTagDialog,
-            onDelete = viewModel::deleteSelection,
+            onDelete = viewModel::requestDelete,
             onRetry = viewModel::refresh,
         ),
     )

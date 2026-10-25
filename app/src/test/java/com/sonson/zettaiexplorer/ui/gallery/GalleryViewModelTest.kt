@@ -252,7 +252,7 @@ class GalleryViewModelTest {
     private fun realFile(name: String) = File(tmp.root, name).apply { writeText("x") }
 
     @Test
-    fun deletingGoesToTheTrashTellsTheIndexAndLeavesTheGallery() = runTest {
+    fun deletingAsksFirstThenGoesToTheTrashTellsTheIndexAndLeavesTheGallery() = runTest {
         val a = realFile("a.jpg")
         val b = realFile("b.jpg")
         val index = FakeIndex(listOf(media(a.path, taken = 2), media(b.path, taken = 1)))
@@ -260,30 +260,43 @@ class GalleryViewModelTest {
         vm.refresh()
         vm.toggleSelection(a.path)
 
+        vm.requestDelete()
+        assertTrue(vm.state.value.confirmDelete)
+        assertTrue(a.exists())
+
         vm.deleteSelection()
 
         assertFalse(a.exists())
         assertEquals(listOf(b.path), paths(vm))
         assertEquals(listOf(a.path), index.rescanned)
         assertTrue(vm.state.value.selection.isEmpty())
-        val event = vm.events.first() as GalleryEvent.Deleted
-        assertEquals(1, event.count)
+        assertFalse(vm.state.value.confirmDelete)
     }
 
     @Test
-    fun anUndoBringsTheFileBackIntoTheGallery() = runTest {
+    fun refusingTheConfirmationKeepsTheFileAndTheSelection() = runTest {
         val a = realFile("a.jpg")
         val index = FakeIndex(listOf(media(a.path)))
         val vm = viewModel(index, exists = { File(it).exists() })
         vm.refresh()
         vm.toggleSelection(a.path)
-        vm.deleteSelection()
-        val event = vm.events.first() as GalleryEvent.Deleted
+        vm.requestDelete()
 
-        vm.undoDelete(event.items)
+        vm.dismissDelete()
 
         assertTrue(a.exists())
-        assertEquals(listOf(a.path), paths(vm))
+        assertFalse(vm.state.value.confirmDelete)
+        assertEquals(setOf(a.path), vm.state.value.selection)
+    }
+
+    @Test
+    fun askingToDeleteWithNothingSelectedAsksNothing() = runTest {
+        val vm = viewModel(FakeIndex(listOf(media("/s/a.jpg"))))
+        vm.refresh()
+
+        vm.requestDelete()
+
+        assertFalse(vm.state.value.confirmDelete)
     }
 
     // Folders -----------------------------------------------------------------------------------------------------------

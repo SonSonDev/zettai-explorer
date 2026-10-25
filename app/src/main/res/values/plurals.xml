@@ -15,11 +15,6 @@
         <item quantity="many">Copier %d éléments</item>
         <item quantity="other">Copier %d éléments</item>
     </plurals>
-    <plurals name="deleted_to_trash">
-        <item quantity="one">%d élément placé dans la corbeille</item>
-        <item quantity="many">%d éléments placés dans la corbeille</item>
-        <item quantity="other">%d éléments placés dans la corbeille</item>
-    </plurals>
     <plurals name="delete_failed">
         <item quantity="one">Impossible de supprimer %d élément</item>
         <item quantity="many">Impossible de supprimer %d éléments</item>

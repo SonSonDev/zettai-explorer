@@ -46,7 +46,7 @@ No dedicated UX research pass was run (T1). Based on Material 3 / Android adapti
   actions of the selection bar. An icon next to a label is decorative; an icon alone has a content description.
 - Rows are a minimum height that grows with the text (never a fixed height): a 200 % font must not cut a line.
 - Explorer: breadcrumb + list/grid toggle; multi-select by long press; bottom action bar (move, copy, delete, rename,
-  share); destructive actions undoable via snackbar; tablet two panes.
+  share); destructive actions ask first and go to the trash (no undo banner: the developer found it in the way); tablet two panes.
 - Image editor: the picture on black (like the viewers) inside a margin, a crop frame with thirds and four heavy corner handles; the tools
   (Crop, Size) as icon-over-label tabs, one primary action ("Save a copy"), the riskier one ("Replace the original") small and a text button;
   undo, redo and hold-to-compare in the top bar; a full-row switch ("Remove the location") above the save buttons only when it applies; five tool tabs (Crop, Size, Light, Filters, Hide); the Hide tool draws on the picture itself (a dark-edged white outline while dragging) with two style chips and one line of help; sliders show their value at the right and one Reset; filters are plain chips, the picture is the preview. Never put a drag handle against the screen edge (Back gesture).

@@ -50,7 +50,7 @@
 - No business logic in Composables, `Activity`, `Service`, `Receiver`. Navigation passes ids (encoded paths), not objects.
 - No `!!`, no `GlobalScope`, no static mutable state. Never block the main thread (file I/O included); inject dispatchers.
 - Work that outlives the screen (copy, move, big deletes) runs in WorkManager with a progress notification.
-- **File mutations**: copy → verify → delete source for cross-volume moves; delete = move to internal trash with undo;
+- **File mutations**: copy → verify → delete source for cross-volume moves; delete = ask first, then move to the internal trash (restorable from the Trash screen; no undo banner);
   never overwrite silently (conflict policy asked or auto-renamed). Errors are modelled (sealed results), never swallowed.
 - **Swappable styles**: screens read a `UiStyle` (tokens + `LayoutProfile`) from the theme; no hard-coded colours,
   sizes, shapes or densities in screens.
@@ -60,7 +60,7 @@
 - Edge-to-edge with insets, predictive back, light/dark/auto, system font scale, window-size-class layouts (phone
   + tablet; tablet = two panes).
 - Every screen handles loading, empty, error and content states. Touch targets ≥ 48 dp; contrast ≥ WCAG AA;
-  content descriptions on icons/thumbnails; destructive actions small, away from frequent ones, always undoable.
+  content descriptions on icons/thumbnails; destructive actions small, away from frequent ones, always asked first (a delete goes to the trash and can be restored from there).
 - Strings in `strings.xml` (fr default + en), placeholders and plurals, no concatenation. Locale-aware dates/sizes.
 - Tokens live in `ui/theme`. Every screen has at least one `@Preview` (light + dark).
 - Permissions: minimum, in context, explained first. `MANAGE_EXTERNAL_STORAGE` is requested at first launch with an

@@ -302,15 +302,13 @@ class BrowserViewModel(
 
     fun resolveConflict(decision: ConflictDecision) = pasteFlow.resolveConflict(decision)
 
-    // --- delete (to the trash, with undo) ---
+    // --- delete (asks first, then to the trash) ---
 
     fun requestDelete() = deleting.request()
 
     fun dismissDelete() = deleting.dismiss()
 
     fun deleteSelection() = deleting.deleteSelection()
-
-    fun undoDelete(items: List<TrashedItem>) = deleting.undo(items)
 
     // --- rename (one file at a time) ---
 

@@ -112,7 +112,6 @@ val BrowserState.rootLabel: String? get() = roots.firstOrNull { it.path == root.
 
 /** One-shot messages for the screen (snackbars). */
 sealed interface BrowserEvent {
-    data class Deleted(val count: Int, val items: List<TrashedItem>) : BrowserEvent
     data class DeleteFailed(val count: Int) : BrowserEvent
     data object RenameFailed : BrowserEvent
     /** A rule's destination folder could not be created (or is a file). */

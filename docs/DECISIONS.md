@@ -7,6 +7,12 @@ Not logged: visual tweaks, tuning values, reverted trials.
   becomes 4 (it must go up at every install over an existing one). Not installed on a phone yet: the developer chose to check everything on an emulator.
   Before the first install over the phone's current version, ask for a data export (Settings, Export my data).
 
+## 2026-10-25 — Deleting asks first, with no undo banner
+- Asked by the developer: a confirmation before a deletion, and the banner with "Undo" removed. Every delete (explorer, viewer, Gallery) now shows the same dialog ("Delete n items?
+  They will be moved to the trash and can be restored") and then moves the files to the trash; nothing is shown afterwards except a message when it failed. The trash and its
+  restore remain, so nothing is lost. This reverses the earlier rule "always undoable" (CLAUDE.md and DESIGN.md updated). "Replace the original" in the editors keeps its "Undo".
+  Before this, plain files went straight to the trash and only folders asked.
+
 ## 2026-10-25 — Gallery mosaic: Aves's look-ahead rule (developer asked to look at how Aves lays it out)
 - Read `computeMosaicRows` in `deckerst/aves` (lib/widgets/common/grid/sections/mosaic/section_layout_builder.dart). Two ideas taken, rewritten in our own words and
   tested (Aves is GPL-3.0, so no code was copied): (1) a row is closed *before* a picture joins it when the row would then be lower than the target or its narrowest

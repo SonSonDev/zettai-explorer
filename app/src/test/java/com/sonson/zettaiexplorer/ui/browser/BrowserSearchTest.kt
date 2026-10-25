@@ -312,6 +312,7 @@ class BrowserSearchTest {
 
         vm.toggleSelection(a.path)
         vm.requestDelete()
+        vm.deleteSelection()
 
         assertEquals(listOf("holiday-b.jpg"), names(vm))
         assertTrue(vm.state.value.searchActive)

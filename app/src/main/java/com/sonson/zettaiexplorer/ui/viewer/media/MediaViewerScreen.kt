@@ -53,6 +53,7 @@ import com.sonson.zettaiexplorer.ui.browser.BarAction
 import com.sonson.zettaiexplorer.ui.editor.EditOutcome
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import com.sonson.zettaiexplorer.ui.browser.DeleteDialog
 import com.sonson.zettaiexplorer.ui.browser.RenameDialog
 import com.sonson.zettaiexplorer.ui.browser.TagDialog
 import com.sonson.zettaiexplorer.ui.browser.shareFiles
@@ -154,15 +155,6 @@ fun MediaViewerScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is MediaEvent.Deleted -> {
-                    val result = snackbar.showSnackbar(
-                        message = resources.getQuantityString(R.plurals.deleted_to_trash, 1, 1),
-                        actionLabel = resources.getString(R.string.action_undo),
-                        withDismissAction = true,
-                        duration = SnackbarDuration.Long,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(event)
-                }
                 MediaEvent.DeleteFailed -> snackbar.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, 1, 1))
                 MediaEvent.RenameFailed -> snackbar.showSnackbar(resources.getString(R.string.rename_failed))
             }
@@ -237,7 +229,7 @@ fun MediaViewerScreen(
                         }
                     },
                     onRename = { viewModel.requestRename(current.path) },
-                    onDelete = { viewModel.delete(current.path) },
+                    onDelete = { viewModel.requestDelete(current.path) },
                 )
             }
         }
@@ -257,6 +249,7 @@ fun MediaViewerScreen(
         )
     }
     state.details?.let { DetailsDialog(it, viewModel::closeDetails) }
+    if (state.confirmDelete != null) DeleteDialog(1, viewModel::confirmDelete, viewModel::dismissDelete)
     state.rename?.let { RenameDialog(it, viewModel::setRenameText, viewModel::confirmRename, viewModel::dismissRename) }
 }
 

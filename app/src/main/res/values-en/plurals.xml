@@ -12,10 +12,6 @@
         <item quantity="one">Copy %d item</item>
         <item quantity="other">Copy %d items</item>
     </plurals>
-    <plurals name="deleted_to_trash">
-        <item quantity="one">%d item moved to the trash</item>
-        <item quantity="other">%d items moved to the trash</item>
-    </plurals>
     <plurals name="delete_failed">
         <item quantity="one">Could not delete %d item</item>
         <item quantity="other">Could not delete %d items</item>

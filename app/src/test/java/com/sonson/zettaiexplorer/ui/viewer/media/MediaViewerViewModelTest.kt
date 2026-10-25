@@ -112,41 +112,38 @@ class MediaViewerViewModelTest {
     }
 
     @Test
-    fun deletingGoesToTheTrashLeavesTheListAndSaysSo() = runBlocking {
+    fun deletingAsksFirstThenGoesToTheTrashAndLeavesTheList() = runBlocking {
         val a = file("a.jpg")
         val b = file("b.jpg")
         val vm = viewModel()
         vm.open(listOf(entry(a), entry(b)))
-        val seen = mutableListOf<MediaEvent>()
-        val job = CoroutineScope(Dispatchers.Unconfined).launch { vm.events.collect { seen += it } }
 
-        vm.delete(a.path)
+        vm.requestDelete(a.path)
+        assertEquals(a.path, vm.state.value.confirmDelete)
+        assertTrue(a.exists())
+        assertEquals(listOf("a.jpg", "b.jpg"), names(vm))
+
+        vm.confirmDelete()
 
         assertFalse(a.exists())
         assertEquals(listOf("b.jpg"), names(vm))
         assertTrue(vm.state.value.changed)
-        val deleted = seen.single() as MediaEvent.Deleted
-        assertEquals(0, deleted.index)
-        assertEquals("a.jpg", deleted.entry.name)
-        job.cancel()
+        assertEquals(null, vm.state.value.confirmDelete)
     }
 
     @Test
-    fun undoingBringsTheFileAndItsPlaceBack() = runBlocking {
+    fun refusingTheConfirmationKeepsTheFileInTheList() = runBlocking {
         val a = file("a.jpg")
-        val b = file("b.jpg")
-        val c = file("c.jpg")
         val vm = viewModel()
-        vm.open(listOf(entry(a), entry(b), entry(c)))
-        val seen = mutableListOf<MediaEvent>()
-        val job = CoroutineScope(Dispatchers.Unconfined).launch { vm.events.collect { seen += it } }
-        vm.delete(b.path)
+        vm.open(listOf(entry(a)))
+        vm.requestDelete(a.path)
 
-        vm.undoDelete(seen.single() as MediaEvent.Deleted)
+        vm.dismissDelete()
+        vm.confirmDelete()
 
-        assertTrue(b.exists())
-        assertEquals(listOf("a.jpg", "b.jpg", "c.jpg"), names(vm))
-        job.cancel()
+        assertTrue(a.exists())
+        assertEquals(listOf("a.jpg"), names(vm))
+        assertFalse(vm.state.value.changed)
     }
 
     @Test
@@ -155,7 +152,8 @@ class MediaViewerViewModelTest {
         val vm = viewModel()
         vm.open(listOf(entry(a)))
 
-        vm.delete(a.path)
+        vm.requestDelete(a.path)
+        vm.confirmDelete()
 
         assertTrue(vm.state.value.opened)
         assertTrue(vm.state.value.entries.isEmpty())

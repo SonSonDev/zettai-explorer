@@ -376,6 +376,7 @@ class BrowserViewModelTest {
 
         vm.toggleSelection(song.path)
         vm.requestDelete()
+        vm.deleteSelection()
 
         assertFalse(song.exists())
         assertTrue(File(card, ".trash").listFiles()!!.isNotEmpty())
@@ -457,6 +458,7 @@ class BrowserViewModelTest {
 
         vm.toggleSelection(photo.path)
         vm.requestDelete()
+        vm.deleteSelection()
 
         assertEquals(listOf("b.jpg"), names(vm))
         assertTrue(vm.state.value.inTypeView)
@@ -602,22 +604,37 @@ class BrowserViewModelTest {
         assertEquals("data", File(tmp.root, "dst/a.txt").readText())
     }
 
-    // --- delete, undo ---
+    // --- delete, asked first ---
 
     @Test
-    fun deletingAFileGoesStraightToTheTrashAndCanBeUndone() = runTest {
+    fun deletingAFileAsksFirstThenGoesToTheTrash() = runTest {
         val photo = file("a.txt", "data")
         val vm = viewModel()
         vm.toggleSelection(photo.path)
 
         vm.requestDelete()
-        val event = vm.events.first() as BrowserEvent.Deleted
+        assertTrue(vm.state.value.confirmDelete)
+        assertTrue(photo.exists())
+
+        vm.deleteSelection()
 
         assertFalse(photo.exists())
         assertFalse(vm.state.value.confirmDelete)
+        assertTrue(File(tmp.root, ".trash").walkTopDown().any { it.isFile && it.name == "a.txt" })
+    }
 
-        vm.undoDelete(event.items)
-        assertEquals("data", photo.readText())
+    @Test
+    fun refusingTheConfirmationLeavesTheFileWhereItIs() = runTest {
+        val photo = file("a.txt", "data")
+        val vm = viewModel()
+        vm.toggleSelection(photo.path)
+        vm.requestDelete()
+
+        vm.dismissDelete()
+
+        assertTrue(photo.exists())
+        assertFalse(vm.state.value.confirmDelete)
+        assertTrue(vm.state.value.selecting)
     }
 
     @Test
@@ -632,7 +649,6 @@ class BrowserViewModelTest {
         assertTrue(folder.exists())
 
         vm.deleteSelection()
-        vm.events.first()
         assertFalse(folder.exists())
     }
 

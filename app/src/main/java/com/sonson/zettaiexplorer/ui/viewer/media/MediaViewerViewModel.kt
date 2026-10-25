@@ -38,6 +38,8 @@ data class MediaViewerState(
     /** The path whose tags are being edited in the tag dialog. */
     val tagging: String? = null,
     val rename: RenamePrompt? = null,
+    /** The path about to go to the trash: the dialog asks first. */
+    val confirmDelete: String? = null,
     /** What the details panel shows; null while it is closed. */
     val details: MediaDetails? = null,
     /** Something was deleted or renamed: the explorer's listing is out of date and must be reloaded when the viewer closes. */
@@ -49,7 +51,6 @@ data class MediaViewerState(
 
 sealed interface MediaEvent {
     /** [entry] went to the trash from position [index]; [items] undo it. */
-    data class Deleted(val entry: FileEntry, val index: Int, val items: List<TrashedItem>) : MediaEvent
     data object DeleteFailed : MediaEvent
     data object RenameFailed : MediaEvent
 }
@@ -117,31 +118,25 @@ class MediaViewerViewModel(
         operationScope.launch { tags.add(listOf(path), typed) }
     }
 
-    // --- delete, with undo
+    // --- delete (asks first, then to the trash)
 
-    fun delete(path: String) {
-        val entries = _state.value.entries
-        val index = entries.indexOfFirst { it.path == path }
-        if (index < 0) return
-        val entry = entries[index]
+    fun requestDelete(path: String) {
+        if (_state.value.entries.none { it.path == path }) return
+        _state.update { it.copy(confirmDelete = path) }
+    }
+
+    fun dismissDelete() = _state.update { it.copy(confirmDelete = null) }
+
+    /** The file the dialog asked about goes to the trash and leaves the list (the viewer then shows the next one). */
+    fun confirmDelete() {
+        val path = _state.value.confirmDelete ?: return
+        _state.update { it.copy(confirmDelete = null) }
         operationScope.launch {
             val items = operations.delete(listOf(path))
             if (items.isEmpty()) {
                 _events.send(MediaEvent.DeleteFailed)
             } else {
                 _state.update { state -> state.copy(entries = state.entries.filterNot { it.path == path }, changed = true) }
-                _events.send(MediaEvent.Deleted(entry, index, items))
-            }
-        }
-    }
-
-    /** Brings a deleted file back from the trash and puts it where it was in the list. */
-    fun undoDelete(deleted: MediaEvent.Deleted) {
-        operationScope.launch {
-            operations.restore(deleted.items)
-            _state.update { state ->
-                val at = deleted.index.coerceIn(0, state.entries.size)
-                state.copy(entries = state.entries.toMutableList().apply { add(at, deleted.entry) }, changed = true)
             }
         }
     }
