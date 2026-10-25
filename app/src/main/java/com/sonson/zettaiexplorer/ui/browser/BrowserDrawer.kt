@@ -70,6 +70,10 @@ internal fun PhoneDrawer(
             close()
             actions.onOpenFavourites()
         },
+        onOpenGallery = {
+            close()
+            actions.onOpenGallery()
+        },
     )
     BackHandler(enabled = open) { close() }
 

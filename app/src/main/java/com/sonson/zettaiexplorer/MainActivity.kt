@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sonson.zettaiexplorer.ui.AppRoot
+import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.permission.PermissionGate
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
@@ -73,8 +74,14 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
+                    val galleryViewModel: GalleryViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer { GalleryViewModel(container.mediaIndex, container.exclusions, Dispatchers.IO) }
+                        },
+                    )
                     AppRoot(
                         browser = viewModel,
+                        gallery = galleryViewModel,
                         trash = trashViewModel,
                         rules = rulesViewModel,
                         transfer = container.dataTransfer,

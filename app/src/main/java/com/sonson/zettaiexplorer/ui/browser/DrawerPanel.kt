@@ -42,6 +42,9 @@ internal fun DrawerPanel(state: BrowserState, actions: BrowserActions, modifier:
     LazyColumn(modifier) {
         item(key = "header") { DrawerHeader() }
         item(key = "divider") { HorizontalDivider(Modifier.padding(bottom = 8.dp)) }
+        item(key = "gallery") {
+            PaneRow(stringResource(R.string.shortcut_gallery), false, Glyphs.Gallery, onClick = actions.onOpenGallery)
+        }
         item(key = "favourites") {
             PaneRow(stringResource(R.string.shortcut_favourites), state.favouritesView, Glyphs.StarOutline, onClick = actions.onOpenFavourites)
         }

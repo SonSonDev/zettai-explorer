@@ -56,6 +56,14 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
         treeRows(state.roots.ifEmpty { listOf(StorageRoot(state.root.path, null, true)) }, state.treeChildren, state.treeExpanded)
     }
     LazyColumn(modifier) {
+        item(key = "gallery") {
+            PaneRow(
+                label = stringResource(R.string.shortcut_gallery),
+                selected = false,
+                icon = Glyphs.Gallery,
+                onClick = actions.onOpenGallery,
+            )
+        }
         item(key = "favourites") {
             PaneRow(
                 label = stringResource(R.string.shortcut_favourites),

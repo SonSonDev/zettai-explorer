@@ -12,6 +12,7 @@ Cloud/network storage, image editing, OCR, PDF text search/forms, Play release, 
 - **Explorer** (home): the internal storage, with a switch to every mounted SD card or USB drive, type shortcuts (Images, Videos, PDF, APK, Downloads),
   breadcrumb, list/grid toggle, sort. Tablet: two panes (tree/folder + content).
 - **Viewer**: image (zoom, swipe between siblings), GIF (animated), video (Media3), PDF (page by page).
+- **Gallery** (F9): all photos and videos by date, by folder or by collection; opened from the drawer, the tablet pane or the shortcut chips.
 - **Settings** ("Settings" in the explorer's overflow menu): the appearance (theme and typeface), the folders excluded from scans, and the export and import of the data (see F5, F6c, F6d). Language, trash retention and a forced light or dark mode are not settings yet.
 - **Permission gate**: explains and requests all-files access; clear blocked state if refused.
 
@@ -306,6 +307,34 @@ the UI (unit-tested), a very long exclusion list, the upgrade of a real version 
 - An exclusion follows a rename or a move of its folder made by the app, like favourites and tags, and stays when its folder is
   missing. The list is stored in the database and is part of the export and the import (an older file has none).
 - Not doing: an "exclude" action in the explorer's selection bar, honouring `.nomedia` files.
+## F9 — Gallery
+Status: `in progress` (G1 done; G2 to G5 planned)
+A Gallery view of every photo, GIF and video on the device, read from the system media index (MediaStore), newest first, with three ways to
+see it chosen by a selector at the top: **Timeline** | **Folders** | **Collections**. Opened from a "Gallery" entry at the head of the drawer,
+of the tablet's left pane and of the shortcut chips.
+- **G1 — Timeline** (`done`, checked on an API 36 emulator, debug build: 24 generated photos over 4 days and 2 videos, plus a hidden folder; the days and their counts, the All, Photos and Videos filters, the end of the list, light and dark, a tap opening the viewer at "1 / 26" and a swipe following the Gallery's order. Not checked: a real phone, a card volume, tens of thousands of files, the excluded folders through the UI (unit-tested), a delete or rename made in the viewer then reflected here, tablet): a thumbnail grid grouped under date headers (one per day, newest first, in the phone's locale), photos
+  and videos mixed, a filter All | Photos | Videos. Date = the date taken, else the date modified. Mounted volumes are all read. The excluded
+  folders (F6d) are left out, hidden files and folders (any dot-prefixed step) never, and the internal trash never
+  shows. A file that no longer exists is not listed. A tap opens the media viewer (F4b) on the Gallery's items, in the Gallery's order.
+- **G2 — Favourites and tags**: the selection bar and its actions as in any result list (cut, copy, rename, share, delete to the trash,
+  favourite, tags; "Paste here" is not offered), the star on favourite thumbnails, a "favourites only" filter, `#tag` in a search field.
+  After an operation made by the app, the media index is asked to rescan the touched paths so the Gallery does not show moved files.
+- **G3 — Folders**: the folders that hold media as albums (cover, name, count), a tap opens that folder's grid by date.
+- **G4 — Collections**: a named group of folders (sub-folders included, exclusions applied) shown as one grid by date. A collection copies and
+  moves nothing. Made from the Folders view by selecting folders then "Add to a collection" (existing or new), or from the Collections view
+  with "+" (name, then folders through the folder picker); renamed, a folder removed, deleted there. Stored in the app database (version 5,
+  migration and migration test), follows a folder renamed or moved by the app, part of the export and import (F6c).
+- **G5**: tablet layout, a fast scroller by date.
+- **G6 — Layouts** (requested 2026-10-25): the Gallery can be shown in several layouts, chosen from its overflow menu and kept across launches
+  (the settings store): the **square grid** of G1 (kept as the default), a **mosaic** of justified rows (every row the same height, each picture at
+  its own aspect ratio, as in the big gallery apps), a **masonry** of staggered columns (equal widths, uneven heights), and a **large single
+  column** for browsing one picture at a time. Ideas to add to it: pinch to change the density (2 to 6 columns), a zoom from days to months
+  to years (headers by month, a year overview), a compact mode without headers. They need each picture's width and height, which MediaStore
+  already stores (`WIDTH`, `HEIGHT`): `IndexedMedia` gains them (a video's rotation counts) and a missing size falls back to a square.
+- Not doing: albums by anything but folder, a map or places, faces, editing, a slideshow, searching file contents.
+- Risks: the media index can lag behind the disk (a fresh copy, a card just inserted) and `MANAGE_EXTERNAL_STORAGE` may not be enough to
+  read all of it without the media permissions: to check on a device in G1.
+
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)

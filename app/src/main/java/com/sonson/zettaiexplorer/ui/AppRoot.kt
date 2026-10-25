@@ -18,6 +18,8 @@ import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.ui.browser.BrowserScreen
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.browser.Listing
+import com.sonson.zettaiexplorer.ui.gallery.GalleryScreen
+import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
@@ -32,7 +34,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface Screen : NavKey {
     @Serializable data object Browser : Screen
-    @Serializable data class Media(val path: String) : Screen
+    /** [fromGallery]: the viewer swipes through the Gallery's media instead of the explorer's listing. */
+    @Serializable data class Media(val path: String, val fromGallery: Boolean = false) : Screen
+    @Serializable data object Gallery : Screen
     @Serializable data class PdfViewer(val path: String) : Screen
     @Serializable data object Trash : Screen
     @Serializable data object Rules : Screen
@@ -47,6 +51,7 @@ sealed interface Screen : NavKey {
 @Composable
 fun AppRoot(
     browser: BrowserViewModel,
+    gallery: GalleryViewModel,
     trash: TrashViewModel,
     rules: RulesViewModel,
     transfer: DataTransfer,
@@ -76,7 +81,11 @@ fun AppRoot(
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
                     onOpenSettings = { backStack.add(Screen.Settings) },
+                    onOpenGallery = { backStack.add(Screen.Gallery) },
                 )
+            }
+            entry<Screen.Gallery> {
+                GalleryScreen(viewModel = gallery, onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true)) }, onBack = ::pop)
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
             entry<Screen.Rules> {
@@ -93,14 +102,22 @@ fun AppRoot(
             entry<Screen.Settings> { SettingsScreen(viewModel = settings, transfer = transfer, onBack = ::pop) }
             entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = ::pop) }
             entry<Screen.Media> { key ->
-                // The viewer takes a snapshot of the explorer's listing when it opens: the images and videos, in list order.
-                val listing = (browserState.listing as? Listing.Content)?.entries.orEmpty()
+                // The viewer takes a snapshot of the list it was opened from: the explorer's listing or the Gallery's, in list order.
+                val galleryState by gallery.state.collectAsStateWithLifecycle()
+                val listing = if (key.fromGallery) galleryState.entries else (browserState.listing as? Listing.Content)?.entries.orEmpty()
                 val viewer: MediaViewerViewModel = viewModel(
-                    key = "media:${key.path}",
+                    key = "media:${key.fromGallery}:${key.path}",
                     factory = viewModelFactory { initializer { newMediaViewer(listing) } },
                 )
-                // A delete or a rename made in the viewer leaves the explorer's listing out of date: reload it once the viewer has closed.
-                DisposableEffect(viewer) { onDispose { if (viewer.state.value.changed) browser.refresh() } }
+                // A delete or a rename made in the viewer leaves the lists out of date: reload them once the viewer has closed.
+                DisposableEffect(viewer) {
+                    onDispose {
+                        if (viewer.state.value.changed) {
+                            browser.refresh()
+                            gallery.refresh()
+                        }
+                    }
+                }
                 MediaViewerScreen(viewModel = viewer, startPath = key.path, onBack = ::pop)
             }
         },

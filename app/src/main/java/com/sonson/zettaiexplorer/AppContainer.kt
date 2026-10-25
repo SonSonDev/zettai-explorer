@@ -14,6 +14,8 @@ import coil3.video.VideoFrameDecoder
 import com.sonson.zettaiexplorer.data.backup.BackupStore
 import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
+import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.data.gallery.MediaStoreIndex
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.rules.RuleRunner
@@ -62,6 +64,7 @@ class AppContainer(context: Context) {
     val ruleRunner = RuleRunner(fileSource, tags, exclusions)
     val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "datastore/settings.preferences_pb") })
     val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
+    val mediaIndex: MediaIndex = MediaStoreIndex(context.contentResolver, Dispatchers.IO)
 
     val fileOperations = FileOperations(Dispatchers.IO, trash, onMoved = { from, to ->
         favourites.moved(from, to)

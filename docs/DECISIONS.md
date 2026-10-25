@@ -2,6 +2,27 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Gallery (F9)
+- Developer's call: a Gallery of all media, with the Timeline, Folders and Collections views behind one selector, favourites, tags and
+  exclusions working in it; collections are groups of folders (e.g. `DCIM/Screenshots` + `RetroArch/screenshots`), made from the Folders
+  view by selection and from the Collections view with "+"; entered from the drawer, the tablet pane and the chips.
+- Source: MediaStore (platform API, no dependency) rather than walking folders: instant, with the date taken, on tens of thousands of
+  files. The rule "the file system is the truth" stays: rows whose file is gone are dropped, and the app asks the index to rescan what it
+  moves, copies or deletes. Rejected: a folder walk (about 4 s per 50,000 files and no date taken), and an index of our own (a second copy
+  of the truth to keep in step).
+- A separate screen with its own ViewModel (`Screen.Gallery`), not one more mode of `BrowserViewModel` (already 375 lines and full of
+  view flags); it reuses the grid cell, the selection actions and the viewer. The viewer takes the Gallery's list through
+  `Screen.Media(path, fromGallery)`.
+- Collections include sub-folders and apply the exclusions (decided, conventional: `DCIM` should cover `DCIM/Camera`).
+- Hidden files and folders (any dot-prefixed step) never show in the Gallery, and there is no toggle: it keeps the Gallery independent of
+  the explorer's state. To add one later if wanted.
+- `MANAGE_EXTERNAL_STORAGE` alone was enough to read the whole MediaStore on an API 36 emulator (the permission was granted with `appops`, as
+  the gate's settings screen does); to confirm on the real phone.
+- Layouts (developer's request, to do after G1): square grid (default), justified-row mosaic, masonry, large single column, with pinch density and
+  a month and year zoom as candidates; the layout is a setting and a pure function of the entries and the width, so each one is unit-tested.
+  Slice G6.
+- Slices: G1 Timeline, G2 favourites and tags, G3 Folders, G4 Collections (database version 5), G5 tablet and date scroller, G6 layouts.
+
 ## 2026-10-25 — A rotation no longer pauses the video
 - Found on an API 36 emulator with a generated H.264 and H.265 video: after a rotation the position was kept but the video was paused,
   against the spec. Cause: a rotation stops the screen before tearing it down, the stop pauses the player, and the save made on teardown read

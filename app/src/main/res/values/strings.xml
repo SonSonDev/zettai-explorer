@@ -175,4 +175,11 @@
     <string name="search_hint">Rechercher un nom</string>
     <string name="search_clear">Effacer la recherche</string>
     <string name="empty_search">Aucun résultat.</string>
+    <string name="shortcut_gallery">Galerie</string>
+    <string name="gallery_title">Galerie</string>
+    <string name="gallery_filter_all">Tout</string>
+    <string name="gallery_filter_photos">Photos</string>
+    <string name="gallery_filter_videos">Vidéos</string>
+    <string name="gallery_empty">Aucune photo ni vidéo.</string>
+    <string name="gallery_error">Impossible de lire la liste des médias.</string>
 </resources>

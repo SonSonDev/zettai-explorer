@@ -1,0 +1,118 @@
+package com.sonson.zettaiexplorer.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+class GalleryTest {
+    private fun media(path: String, type: FileType = FileType.Image, taken: Long = 0L) =
+        IndexedMedia(path, path.substringAfterLast('/'), type, 10L, taken)
+
+    private fun entries(
+        vararg items: IndexedMedia,
+        filter: GalleryFilter = GalleryFilter.All,
+        exclusions: Set<String> = emptySet(),
+        exists: (String) -> Boolean = { true },
+    ) = galleryEntries(items.toList(), filter, exclusions, exists).map { it.path }
+
+    @Test
+    fun theNewestComesFirstAndTiesSortByName() {
+        val result = entries(
+            media("/s/b.jpg", taken = 100),
+            media("/s/c.jpg", taken = 300),
+            media("/s/A.jpg", taken = 100),
+        )
+
+        assertEquals(listOf("/s/c.jpg", "/s/A.jpg", "/s/b.jpg"), result)
+    }
+
+    @Test
+    fun theFilterKeepsPhotosAndGifsOrVideos() {
+        val all = arrayOf(media("/s/a.jpg"), media("/s/b.gif", FileType.Gif), media("/s/c.mp4", FileType.Video))
+
+        assertEquals(listOf("/s/a.jpg", "/s/b.gif"), entries(*all, filter = GalleryFilter.Photos).sorted())
+        assertEquals(listOf("/s/c.mp4"), entries(*all, filter = GalleryFilter.Videos))
+        assertEquals(3, entries(*all).size)
+    }
+
+    @Test
+    fun hiddenFilesAndFoldersAndTheTrashNeverShow() {
+        val result = entries(
+            media("/s/.hidden.jpg"),
+            media("/s/.thumbnails/a.jpg"),
+            media("/s/.trash/12/a.jpg"),
+            media("/s/ok.jpg"),
+        )
+
+        assertEquals(listOf("/s/ok.jpg"), result)
+    }
+
+    @Test
+    fun anExcludedFolderIsLeftOutWithEverythingBelowIt() {
+        val result = entries(
+            media("/s/DCIM/Cache/a.jpg"),
+            media("/s/DCIM/Cache/deep/b.jpg"),
+            media("/s/DCIM/CacheNot/c.jpg"),
+            media("/s/DCIM/d.jpg"),
+            exclusions = setOf("/s/DCIM/Cache"),
+        )
+
+        assertEquals(listOf("/s/DCIM/CacheNot/c.jpg", "/s/DCIM/d.jpg"), result.sorted())
+    }
+
+    @Test
+    fun aFileThatIsGoneIsDropped() {
+        val result = entries(media("/s/a.jpg"), media("/s/gone.jpg"), exists = { it != "/s/gone.jpg" })
+
+        assertEquals(listOf("/s/a.jpg"), result)
+    }
+
+    @Test
+    fun aPathListedTwiceAppearsOnce() {
+        assertEquals(1, entries(media("/s/a.jpg"), media("/s/a.jpg")).size)
+    }
+
+    @Test
+    fun hiddenPathsAreOnlyDotPrefixedSteps() {
+        assertTrue(inHiddenPath("/storage/emulated/0/.trash/1/a.jpg"))
+        assertFalse(inHiddenPath("/storage/emulated/0/DCIM/a.b.jpg"))
+        assertFalse(inHiddenPath("/storage/emulated/0/DCIM/Camera/a.jpg"))
+    }
+
+    @Test
+    fun daysAreCalendarDaysInTheGivenZone() {
+        val utc = ZoneOffset.UTC
+        val day1Late = LocalDate.of(2026, 10, 24).atTime(23, 30).toInstant(utc).toEpochMilli()
+        val day1Early = LocalDate.of(2026, 10, 24).atTime(0, 10).toInstant(utc).toEpochMilli()
+        val day2 = LocalDate.of(2026, 10, 25).atTime(9, 0).toInstant(utc).toEpochMilli()
+        val sorted = galleryEntries(
+            listOf(media("/s/a.jpg", taken = day1Early), media("/s/b.jpg", taken = day2), media("/s/c.jpg", taken = day1Late)),
+            GalleryFilter.All,
+            emptySet(),
+        ) { true }
+
+        val groups = groupByDay(sorted, utc)
+
+        assertEquals(listOf(LocalDate.of(2026, 10, 25), LocalDate.of(2026, 10, 24)), groups.map { it.day })
+        assertEquals(listOf("/s/b.jpg"), groups[0].entries.map { it.path })
+        assertEquals(listOf("/s/c.jpg", "/s/a.jpg"), groups[1].entries.map { it.path })
+    }
+
+    @Test
+    fun theSameInstantFallsOnDifferentDaysInDifferentZones() {
+        val instant = LocalDate.of(2026, 10, 24).atTime(23, 30).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val one = galleryEntries(listOf(media("/s/a.jpg", taken = instant)), GalleryFilter.All, emptySet()) { true }
+
+        assertEquals(LocalDate.of(2026, 10, 24), groupByDay(one, ZoneOffset.UTC).single().day)
+        assertEquals(LocalDate.of(2026, 10, 25), groupByDay(one, ZoneId.of("Asia/Tokyo")).single().day)
+    }
+
+    @Test
+    fun noEntriesMakeNoGroups() {
+        assertTrue(groupByDay(emptyList(), ZoneOffset.UTC).isEmpty())
+    }
+}
