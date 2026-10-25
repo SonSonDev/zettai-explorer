@@ -8,6 +8,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -18,6 +21,9 @@ import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.ui.browser.BrowserScreen
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.browser.Listing
+import com.sonson.zettaiexplorer.ui.editor.EditOutcome
+import com.sonson.zettaiexplorer.ui.editor.ImageEditorScreen
+import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryScreen
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesScreen
@@ -37,6 +43,12 @@ sealed interface Screen : NavKey {
     /** [fromGallery]: the viewer swipes through the Gallery's media instead of the explorer's listing. */
     @Serializable data class Media(val path: String, val fromGallery: Boolean = false) : Screen
     @Serializable data object Gallery : Screen
+
+    /**
+     * The image editor, opened from the viewer on the picture at [path]. [session] is new at each opening: a rotation keeps it (and the
+     * editor with its steps), but opening the same picture again starts a fresh editor instead of finding the old one.
+     */
+    @Serializable data class ImageEditor(val path: String, val session: Long) : Screen
     @Serializable data class PdfViewer(val path: String) : Screen
     @Serializable data object Trash : Screen
     @Serializable data object Rules : Screen
@@ -57,8 +69,11 @@ fun AppRoot(
     transfer: DataTransfer,
     settings: SettingsViewModel,
     newMediaViewer: (List<FileEntry>) -> MediaViewerViewModel,
+    newImageEditor: (String) -> ImageEditorViewModel,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
+    // What the editor did, for the viewer underneath it to say once the editor has closed.
+    val editOutcomes = remember { Channel<EditOutcome>(Channel.BUFFERED) }
     val browserState by browser.state.collectAsStateWithLifecycle()
 
     // Leaving the trash may have restored files into the folder being browsed: reload it.
@@ -118,7 +133,30 @@ fun AppRoot(
                         }
                     }
                 }
-                MediaViewerScreen(viewModel = viewer, startPath = key.path, onBack = ::pop)
+                MediaViewerScreen(
+                    viewModel = viewer,
+                    startPath = key.path,
+                    onBack = ::pop,
+                    onEdit = { path -> backStack.add(Screen.ImageEditor(path, System.nanoTime())) },
+                    edits = remember(editOutcomes) { editOutcomes.receiveAsFlow() },
+                )
+            }
+            entry<Screen.ImageEditor> { key ->
+                val editor: ImageEditorViewModel = viewModel(
+                    key = "editor:${key.path}:${key.session}",
+                    factory = viewModelFactory { initializer { newImageEditor(key.path) } },
+                )
+                ImageEditorScreen(
+                    viewModel = editor,
+                    onClose = ::pop,
+                    onDone = { outcome ->
+                        editOutcomes.trySend(outcome)
+                        // The folder and the Gallery hold a new file, or a changed one.
+                        browser.refresh()
+                        gallery.refresh()
+                        pop()
+                    },
+                )
             }
         },
     )

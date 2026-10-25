@@ -47,4 +47,7 @@ No dedicated UX research pass was run (T1). Based on Material 3 / Android adapti
 - Rows are a minimum height that grows with the text (never a fixed height): a 200 % font must not cut a line.
 - Explorer: breadcrumb + list/grid toggle; multi-select by long press; bottom action bar (move, copy, delete, rename,
   share); destructive actions undoable via snackbar; tablet two panes.
+- Image editor: the picture on black (like the viewers) inside a margin, a crop frame with thirds and four heavy corner handles; the tools
+  (Crop, Size) as icon-over-label tabs, one primary action ("Save a copy"), the riskier one ("Replace the original") small and a text button;
+  undo, redo and hold-to-compare in the top bar. Never put a drag handle against the screen edge (Back gesture).
 - States for every screen: loading, empty, error, content.

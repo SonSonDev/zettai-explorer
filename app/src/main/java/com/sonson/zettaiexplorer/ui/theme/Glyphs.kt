@@ -69,6 +69,73 @@ object Glyphs {
         }
     }
 
+    val Crop: ImageVector by lazy {
+        glyph("Crop") {
+            moveTo(7f, 3f); verticalLineTo(17f); horizontalLineTo(21f)
+            moveTo(3f, 7f); horizontalLineTo(17f); verticalLineTo(21f)
+        }
+    }
+
+    val RotateRight: ImageVector by lazy {
+        glyph("RotateRight") {
+            moveTo(5f, 14f); arcTo(7f, 7f, 0f, true, true, 17.5f, 9f)
+            moveTo(18f, 3.5f); verticalLineTo(9.5f); horizontalLineTo(12f)
+        }
+    }
+
+    val RotateLeft: ImageVector by lazy {
+        glyph("RotateLeft") {
+            moveTo(19f, 14f); arcTo(7f, 7f, 0f, true, false, 6.5f, 9f)
+            moveTo(6f, 3.5f); verticalLineTo(9.5f); horizontalLineTo(12f)
+        }
+    }
+
+    val FlipHorizontal: ImageVector by lazy {
+        glyph("FlipHorizontal") {
+            moveTo(12f, 3f); verticalLineTo(21f)
+            moveTo(9f, 7f); lineTo(4f, 17f); horizontalLineTo(9f); close()
+            moveTo(15f, 7f); lineTo(20f, 17f); horizontalLineTo(15f); close()
+        }
+    }
+
+    val FlipVertical: ImageVector by lazy {
+        glyph("FlipVertical") {
+            moveTo(3f, 12f); horizontalLineTo(21f)
+            moveTo(7f, 9f); lineTo(17f, 4f); verticalLineTo(9f); close()
+            moveTo(7f, 15f); lineTo(17f, 20f); verticalLineTo(15f); close()
+        }
+    }
+
+    val Undo: ImageVector by lazy {
+        glyph("Undo") {
+            moveTo(9f, 6f); lineTo(4f, 11f); lineTo(9f, 16f)
+            moveTo(4f, 11f); horizontalLineTo(14f); arcTo(5f, 5f, 0f, false, true, 14f, 21f); horizontalLineTo(9f)
+        }
+    }
+
+    val Redo: ImageVector by lazy {
+        glyph("Redo") {
+            moveTo(15f, 6f); lineTo(20f, 11f); lineTo(15f, 16f)
+            moveTo(20f, 11f); horizontalLineTo(10f); arcTo(5f, 5f, 0f, false, false, 10f, 21f); horizontalLineTo(15f)
+        }
+    }
+
+    val Compare: ImageVector by lazy {
+        glyph("Compare") {
+            moveTo(4f, 5f); horizontalLineTo(20f); verticalLineTo(19f); horizontalLineTo(4f); close()
+            moveTo(12f, 5f); verticalLineTo(19f)
+        }
+    }
+
+    val Resize: ImageVector by lazy {
+        glyph("Resize") {
+            moveTo(14f, 5f); horizontalLineTo(19f); verticalLineTo(10f)
+            moveTo(19f, 5f); lineTo(13f, 11f)
+            moveTo(10f, 19f); horizontalLineTo(5f); verticalLineTo(14f)
+            moveTo(5f, 19f); lineTo(11f, 13f)
+        }
+    }
+
     val Video: ImageVector by lazy {
         glyph("Video") {
             moveTo(3.5f, 6f); horizontalLineTo(20.5f); verticalLineTo(18f); horizontalLineTo(3.5f); close()

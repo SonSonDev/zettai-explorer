@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sonson.zettaiexplorer.ui.AppRoot
+import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.permission.PermissionGate
@@ -100,8 +101,14 @@ class MainActivity : ComponentActivity() {
                         rules = rulesViewModel,
                         transfer = container.dataTransfer,
                         settings = settingsViewModel,
+                        newImageEditor = { path ->
+                            ImageEditorViewModel(
+                                path, container.imageEditor, container.fileOperations, container.mediaIndex, container.appScope,
+                                container.forgetPictures,
+                            )
+                        },
                         newMediaViewer = { entries ->
-                            MediaViewerViewModel(container.fileOperations, container.favourites, container.tags, container.appScope)
+                            MediaViewerViewModel(container.fileOperations, container.favourites, container.tags, container.appScope, container.forgetPictures)
                                 .also { it.open(entries) }
                         },
                     )

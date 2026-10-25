@@ -13,6 +13,7 @@ import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.checkName
 import com.sonson.zettaiexplorer.domain.fileTypeOf
 import com.sonson.zettaiexplorer.ui.browser.RenamePrompt
+import com.sonson.zettaiexplorer.ui.editor.EditOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -58,6 +59,8 @@ class MediaViewerViewModel(
     private val favourites: FavouriteStore,
     private val tags: TagStore,
     private val operationScope: CoroutineScope,
+    /** Told when a picture was rewritten in place (an edit undone), so cached copies of it are dropped. */
+    private val onPictureRewritten: () -> Unit = {},
 ) : ViewModel() {
     private val _state = MutableStateFlow(MediaViewerState())
     val state: StateFlow<MediaViewerState> = _state.asStateFlow()
@@ -125,6 +128,31 @@ class MediaViewerViewModel(
                 val at = deleted.index.coerceIn(0, state.entries.size)
                 state.copy(entries = state.entries.toMutableList().apply { add(at, deleted.entry) }, changed = true)
             }
+        }
+    }
+
+    // --- edit
+
+    /** The picture at [EditOutcome.Replaced.originalPath] now holds the edit (possibly under a new name): the list shows it, thumbnails and all. */
+    fun replaced(outcome: EditOutcome.Replaced) {
+        _state.update { state -> state.copy(entries = reassigned(state.entries, outcome.originalPath, outcome.path), changed = true) }
+    }
+
+    /** Brings the original back: the edit goes to the trash and the old file returns from it. */
+    fun undoReplace(outcome: EditOutcome.Replaced) {
+        operationScope.launch {
+            operations.delete(listOf(outcome.path))
+            operations.restore(outcome.originalItems)
+            onPictureRewritten()
+            _state.update { state -> state.copy(entries = reassigned(state.entries, outcome.path, outcome.originalPath), changed = true) }
+        }
+    }
+
+    /** The entry at [from] now lies at [to], with the name, size and date that file has now (a changed date makes the picture load again). */
+    private fun reassigned(entries: List<FileEntry>, from: String, to: String): List<FileEntry> {
+        val file = File(to)
+        return entries.map { entry ->
+            if (entry.path != from) entry else entry.copy(path = to, name = file.name, sizeBytes = file.length(), modifiedMillis = file.lastModified())
         }
     }
 

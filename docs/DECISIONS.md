@@ -2,6 +2,21 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Image editor (F8)
+- Developer's request, from the viewers: an editor for images (crop, resize, edit) and one for videos (trim, resize, GIF conversion, edit), with
+  simple extras recommended. Order chosen: the image editor first, then the video editor, then the GIF conversion.
+- Saving: a copy next to the original by default ("name (1).ext"), with a "Replace the original" option that sends the old file to the trash with an
+  undo (the developer chose "copy by default + replace option"). The copy keeps the original's date so it stays next to it in the Gallery.
+- Scope of the first image editor: crop, rotate, flip, resize, then light and colour, preset filters, blur or pixelate a zone, and a "without
+  location" switch (all four extras chosen). No new dependency: `Bitmap`, `Canvas`, `ColorMatrix` and the platform's `ExifInterface`.
+- Replacing a picture in place changes its date to now (so thumbnails are rebuilt); a copy keeps the original's date. Coil caches pictures by
+  path and size, not by date, so the app empties its memory cache after a replace or an undo (`AppContainer.forgetPictures`).
+- Each opening of the editor gets its own session id in `Screen.ImageEditor`, so a second opening of the same picture starts fresh; the editor
+  releases its bitmaps when it closes (not on a rotation). The picture sits in a 24 dp margin: handles at the screen edge were swallowed by
+  the system's Back gesture (found by testing).
+- Not editing GIFs (animated); videos come with the video editor, which needs Media3 Transformer (to approve) and a GIF encoder written in the app.
+- Slices: E1 base (crop, rotate, flip, resize, save), E2 light, colour and filters, E3 hide a zone, E4 location switch and details panel.
+
 ## 2026-10-25 — Gallery (F9)
 - Developer's call: a Gallery of all media, with the Timeline, Folders and Collections views behind one selector, favourites, tags and
   exclusions working in it; collections are groups of folders (e.g. `DCIM/Screenshots` + `RetroArch/screenshots`), made from the Folders

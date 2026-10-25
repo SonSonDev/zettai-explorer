@@ -16,6 +16,7 @@ import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.data.collections.CollectionStore
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.data.images.ImageEditor
 import com.sonson.zettaiexplorer.data.gallery.MediaStoreIndex
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
@@ -42,6 +43,8 @@ import java.io.File
 
 /** Manual dependency container (no DI framework at tier T1). */
 class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
     val storageRoot: File get() = Environment.getExternalStorageDirectory()
     val fileSource = FileSource(Dispatchers.IO)
 
@@ -67,6 +70,13 @@ class AppContainer(context: Context) {
     val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "datastore/settings.preferences_pb") })
     val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
     val mediaIndex: MediaIndex = MediaStoreIndex(context, Dispatchers.IO)
+    val imageEditor = ImageEditor(Dispatchers.IO)
+
+    /**
+     * Thumbnails and pictures are cached in memory under the file's path and the size drawn, not its date: once the app rewrites a picture
+     * in place, the cache is emptied so every screen loads the new pixels.
+     */
+    val forgetPictures: () -> Unit = { SingletonImageLoader.get(appContext).memoryCache?.clear() }
 
     val fileOperations = FileOperations(Dispatchers.IO, trash, onMoved = { from, to ->
         favourites.moved(from, to)

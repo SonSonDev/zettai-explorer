@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.browser.BarAction
+import com.sonson.zettaiexplorer.ui.editor.EditOutcome
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import com.sonson.zettaiexplorer.ui.browser.RenameDialog
 import com.sonson.zettaiexplorer.ui.browser.TagDialog
 import com.sonson.zettaiexplorer.ui.browser.shareFiles
@@ -72,7 +76,13 @@ private const val SkipFlashMillis = 700L
  * edits the file on screen: favourite, tags, share, rename, delete (with undo).
  */
 @Composable
-fun MediaViewerScreen(viewModel: MediaViewerViewModel, startPath: String, onBack: () -> Unit) {
+fun MediaViewerScreen(
+    viewModel: MediaViewerViewModel,
+    startPath: String,
+    onBack: () -> Unit,
+    onEdit: (String) -> Unit = {},
+    edits: Flow<EditOutcome> = emptyFlow(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val entries = state.entries
     // Everything may be deleted from here, or reloaded under us: leave when nothing is left to show.
@@ -122,6 +132,24 @@ fun MediaViewerScreen(viewModel: MediaViewerViewModel, startPath: String, onBack
             skipFlash = null
         }
     }
+    // What the editor did, said here because the editor has closed by the time it is done.
+    LaunchedEffect(viewModel, edits) {
+        edits.collect { outcome ->
+            when (outcome) {
+                is EditOutcome.Copy -> snackbar.showSnackbar(resources.getString(R.string.editor_saved_copy, outcome.name))
+                is EditOutcome.Replaced -> {
+                    viewModel.replaced(outcome)
+                    val result = snackbar.showSnackbar(
+                        message = resources.getString(R.string.editor_saved_replaced, outcome.name),
+                        actionLabel = resources.getString(R.string.action_undo),
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoReplace(outcome)
+                }
+            }
+        }
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -161,7 +189,10 @@ fun MediaViewerScreen(viewModel: MediaViewerViewModel, startPath: String, onBack
                     },
                 )
             } else {
-                ZoomableImage(file = File(entry.path), contentDescription = entry.name, onTap = { chromeVisible = !chromeVisible })
+                // A picture edited in place changes its date: the page is built again and loads the new pixels.
+                key(entry.modifiedMillis) {
+                    ZoomableImage(file = File(entry.path), contentDescription = entry.name, onTap = { chromeVisible = !chromeVisible })
+                }
             }
         }
         SkipFlashOverlay(skipFlash)
@@ -190,6 +221,8 @@ fun MediaViewerScreen(viewModel: MediaViewerViewModel, startPath: String, onBack
                     )
                 }
                 ActionBar(
+                    canEdit = current.type == FileType.Image,
+                    onEdit = { onEdit(current.path) },
                     starred = current.path in state.favourites,
                     onFavourite = { viewModel.toggleFavourite(current.path) },
                     onTags = { viewModel.openTags(current.path) },
@@ -239,6 +272,8 @@ private fun TopBar(name: String, position: Int, total: Int, onBack: () -> Unit) 
 /** What can be done to the file on screen, in the selection bar's own look: an icon over a short label. */
 @Composable
 private fun ActionBar(
+    canEdit: Boolean,
+    onEdit: () -> Unit,
     starred: Boolean,
     onFavourite: () -> Unit,
     onTags: () -> Unit,
@@ -255,6 +290,7 @@ private fun ActionBar(
         )
         BarAction(Glyphs.Tag, R.string.action_tags, Color.White, onClick = onTags)
         BarAction(Glyphs.Share, R.string.action_share, Color.White, onClick = onShare)
+        if (canEdit) BarAction(Glyphs.Crop, R.string.action_edit, Color.White, onClick = onEdit)
         BarAction(Glyphs.Pencil, R.string.action_rename, Color.White, onClick = onRename)
         BarAction(Glyphs.Trash, R.string.action_delete, OverlayDelete, onClick = onDelete)
     }

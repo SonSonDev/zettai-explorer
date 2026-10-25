@@ -328,7 +328,39 @@ of the tablet's left pane and of the shortcut chips.
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)
-Status: `planned`
+Status: `in progress` (image editor E1 done, E2 to E4 planned; the video editor and the GIF conversion planned after it)
+Edits start from the media viewer (F4b): an "Edit" action in its action bar opens the editor for the picture on screen (not for GIFs, which
+are animated; videos get their own editor later). Nothing is ever lost: the result is saved as a **copy** next to the original, named like a
+name clash ("photo (1).jpg"); "Replace the original" is offered too, and it sends the old file to the trash with an "Undo".
+- **E1 — Image editor, base** (undo and redo of every step, and a hold-to-compare with the original, come with it): crop (free, 1:1, 4:3, 3:2, 16:9, with the picture's own shape), rotate by quarter turns, flip both ways, resize
+  (by percentage or by the long side in pixels, keeping the shape), then save. The format is kept (JPEG, PNG, WebP); a copy keeps the date of the
+  original so it sits next to it in the Gallery. Heavy work runs off the main thread, on a downsized preview while editing and on the full
+  picture when saving.
+  Status E1: `done` (checked on an API 36 emulator, debug build: opening from the viewer, a corner dragged (a 640 x 480 picture cropped to 494 x 353),
+  rotation then 1:1, resize by percentage (EXIF-turned picture, 600 x 800 shown, 50 % gives 300 x 400), a copy keeping camera, date and place
+  with the orientation reset to 1, "Replace the original" (file replaced, old one in the trash, "Undo" brings it back and the viewer shows it
+  again), the discard dialog, the editor in dark mode, a new empty editor each time it is opened. The frame sits inside a margin so its
+  handles are out of the system's Back-gesture zone. Not checked: the hold-to-compare, a very large picture, a card volume, tablet, a real pinch-free drag on a phone.)
+- **E2 — Light and colour, filters**: brightness, contrast, saturation with a live preview; preset filters (black and white, sepia, and a few more).
+- **E3 — Hide a zone**: blur or pixelate a rectangle (a face, a number plate, a text).
+- **E4 — Location and details**: a "Without location" switch at saving (the copy keeps the other metadata but no GPS), and a details panel
+  (size, date, camera, place) in the viewer.
+- **Video editor and GIF** (later): trim, resize, mute and change the speed of a video (Media3 Transformer, a dependency to approve), and a
+  video to animated GIF conversion with an encoder written in the app. Background work with a progress notification.
+- Ideas kept for later (recommended by Claude, 2026-10-25; none is decided, each would be asked before it is built):
+  - *Batch, from the explorer or the Gallery selection (fits a file manager best)*: "Optimise for sharing" on many pictures at once (resize,
+    strip the location, recompress), convert the format (HEIC to JPEG, PNG to WebP), compress to a target size ("under 1 MB"), rename by date.
+  - *Quick wins*: "Share without location" in the viewer (the copy sent has no GPS and the original is untouched), set as wallpaper or contact
+    photo, copy or move to a folder from the viewer, a still frame captured from a video, extract the sound of a video.
+  - *Image editor*: straighten by a few degrees with a grid, one-tap auto-enhance, draw and write on the picture (arrows, text, emoji), a text or
+    picture watermark, crop presets (story 9:16, avatar, the phone's own screen for a wallpaper), stitch several pictures side by side or end to end
+    (a long screenshot from several).
+  - *Specific to this app*: "Trim the system bars" of a screenshot (finds the plain bands at the top and bottom and crops them, a pure algorithm that
+    can be tested); document mode (four corners of a paper page, a perspective correction and a black-and-white threshold, saved as an image or as a
+    PDF with the platform's `PdfDocument`); finding near-duplicate pictures by a small visual fingerprint (extends the duplicate finder idea).
+  - *Video*: animated WebP besides GIF, reverse and loop, merge clips, a thumbnail strip to trim by eye, compress to a target size, fix a wrong
+    orientation flag.
+  - *With the vault (phase 3)*: "Move to the vault" from the viewer, and an editor that never leaves a clear copy of a vault picture.
 
 ## Idea backlog (not committed)
 Duplicate finder, storage clean-up (large files, old APKs, screenshots), zip archives, recents, rule-based auto-sort.
