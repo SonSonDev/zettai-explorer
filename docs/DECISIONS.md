@@ -2,6 +2,14 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Own side drawer, 150 ms
+- Decision (developer): the drawer took too long to open and close once the finger was released.
+- Why: Material's `ModalNavigationDrawer` settles with a spring (about half a second) that this version of the library does not let us change
+  (`MotionScheme` and the drawer's motion spec are internal). `PhoneDrawer` is now a small drawer of our own: an `Animatable` progress
+  following the finger, a 150 ms ease on release (`Motion.DrawerMillis`), a fling above 800 px/s decides the direction, else the half-way point;
+  scrim, tap outside and Back to close, `ModalDrawerSheet` for the look. Replaces the "drawer duration is library-fixed" note below.
+- Checked: unit tests, lint and release build; the feel was not yet checked on an emulator.
+
 ## 2026-10-25 — One media viewer with player controls and actions
 - Decision (developer): fix the video appearing without a transition, add basic player controls (previous, next, double tap on the right or
   left to skip), swipe between a video, an image and a video, and edit the file from the viewing screen (delete, favourite, etc.).
@@ -22,7 +30,7 @@ Not logged: visual tweaks, tuning values, reverted trials.
   between screens. `AppRoot` now gives `NavDisplay` short ones (`Motion`: 150 ms in, a slide of an eighth of the width with a fade; 90 ms out;
   the same for going back and for the predictive back), in line with the 150 to 250 ms of `docs/DESIGN.md`.
 - Not changed: the open and close of the side drawer, the dialogs, the menus, the ripples and the snackbars keep Material's own
-  durations (the drawer's is fixed inside the library); the phone's "animation scale" setting (Developer options) still applies to all of it.
+  durations (the drawer's was fixed inside the library; replaced by an own drawer the same day, see "Own side drawer, 150 ms"); the phone's "animation scale" setting (Developer options) still applies to all of it.
 - Checked: opening and closing Settings, Trash and Rules still works (explorer back each time). The speed itself was not measured in
   milliseconds, only judged by the values.
 

@@ -18,6 +18,9 @@ object Motion {
     /** Opening or closing a screen. */
     const val ScreenMillis = 150
 
+    /** The side drawer opening, closing and settling after a release. */
+    const val DrawerMillis = 150
+
     /** The outgoing screen fades faster than the incoming one appears, so the two never sit half-visible together. */
     const val ScreenExitMillis = 90
 
