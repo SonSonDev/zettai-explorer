@@ -126,8 +126,8 @@ folders in the trash through the UI (unit-tested), a very large trash)
 ## F4 — Viewers (image, GIF, video, PDF)
 Status: `done` (images, GIFs and videos are one viewer, see F4b. PDF reader: checked on an emulator (release build) with a generated
 5-page PDF incl. one landscape page: pages in a vertical list rendered on demand at screen width, "Page n / N" in the top bar, a damaged
-file shows an error message and back returns to the folder. Not checked: password-protected PDFs, large PDFs (hundreds of pages),
-rotation, tablet; the pinch with a real finger; GIF animation. Known limits: no PDF zoom, no text search or
+file shows an error message and back returns to the folder. Large PDF checked on a real phone (see DECISIONS.md, 2026-10-25): 600 pages open and render, memory stays bounded, scrolling is jerky. Not checked: password-protected PDFs,
+rotation, tablet; the pinch with a real finger. GIF animation checked on a real phone (Xperia XZ2 Compact, Android 14+, debug build, 2026-10-25): a generated 12-frame GIF loops, and keeps playing while zoomed by double tap, then returns to the whole image. Known limits: no PDF zoom, no text search or
 selection, no links, placeholders use the first page's shape so the list can jump when pages differ in size)
 - Image/GIF/video: see F4b. PDF via `PdfRenderer`: paged rendering, no search/forms.
 - APK and other types: shown with type icon. A tap hands the file to another app (ACTION_VIEW through the
@@ -141,7 +141,7 @@ selection, no links, placeholders use the first page's shape so the list can jum
 Status: `done` (checked on an API 36 emulator, release build, with two videos recorded on the device: a photo then a video then a photo,
 swipe from page to page, the player starting by itself on a video page, the controls, the double tap on both halves, previous and next,
 favourite, tags, rename dialog, delete and undo, the explorer list afterwards; also a slowed-down transition frame showing the video
-picture sliding and fading with the screen. Not checked: rotation with a video playing, a long video, audio, a large or damaged file, H.265, the
+picture sliding and fading with the screen. Checked on an API 36 emulator (debug build 0.2.1, 2026-10-25): H.264 and H.265 (both with sound tracks) play, and a rotation keeps the position, but it paused a video that was playing (bug, fixed in the code the same day, see DECISIONS.md; the fix is not yet checked on a device). Not checked: the fixed rotation, a long video, audio heard by ear, a large or damaged file, the
 tablet, dark mode, a card volume, the swipe at the end of the list)
 - Opening an image, a GIF or a video opens the same viewer on the images, GIFs and videos of the folder or view it came from, in list order
   (PDFs and other files are not in it). Swiping left or right goes to the next or previous one, whatever its kind: a photo, then a video, then a

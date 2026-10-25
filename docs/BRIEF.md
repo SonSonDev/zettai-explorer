@@ -18,7 +18,7 @@
 |---|---|---|---|
 | Half-finished move/delete loses a file | Data loss | Copy→verify→delete + unit tests on temp dirs | validated for same-volume moves and copies (tests, cancel, resume after kill -9 on an emulator); the cross-volume move is unit-tested and was run between the internal storage and a virtual SD card on an emulator |
 | SD/USB volumes behave differently | Broken moves/listing | Test on emulator with secondary volume | validated on an emulator with a virtual SD card (browse, delete and restore on the card, cut across volumes, unmount and mount); a physical card or USB drive is still to try |
-| Huge folders / big PDFs exhaust memory | Jank or crash | Paged listing, per-page PDF rendering, measure | type scan measured: 50,000 files in 500 folders scanned in about 4 s on an emulator (see DECISIONS.md); big PDFs and a real device still to measure |
+| Huge folders / big PDFs exhaust memory | Jank or crash | Paged listing, per-page PDF rendering, measure | type scan measured: 50,000 files in 500 folders scanned in about 4 s on an emulator (see DECISIONS.md); a 600-page, 9 MB PDF measured on a real phone (see DECISIONS.md): no leak, but scrolling is jerky; a scan on the real device is still to measure |
 | Favourites, tags, rules and exclusions live only in the app database (not backed up by Android) | Lost on a reset or uninstall while the files stay | Export and import to a JSON file (F6c) | covered by the export; a restore after a real reinstall is still to try |
 | Style abstraction too weak for very different skins | Rewrites later | Prototype a 2nd style after phase 1 | accepted |
 | Scope (4 phases) too large for solo T1 | Never finishes | Each phase usable alone; phase 1 first | accepted |

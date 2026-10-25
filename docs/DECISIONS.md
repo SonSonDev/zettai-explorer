@@ -2,6 +2,23 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — A rotation no longer pauses the video
+- Found on an API 36 emulator with a generated H.264 and H.265 video: after a rotation the position was kept but the video was paused,
+  against the spec. Cause: a rotation stops the screen before tearing it down, the stop pauses the player, and the save made on teardown read
+  `playWhenReady`, which was already false.
+- Fix: `MediaPlayerState.playingWhenStopped` records `playWhenReady` at the stop (before the pause) and is cleared at the next start; the save
+  uses it first. Playback still pauses when the app goes to the background (explicit resume, unchanged).
+- No unit test: the logic sits in the Compose lifecycle around an ExoPlayer, which a JVM test cannot drive. To be checked on a device or an
+  emulator with free disk (the emulator in use was 94 % full and refused the install).
+
+## 2026-10-25 — Large PDF measured on a real phone
+- Xperia XZ2 Compact, debug build 0.2.1: a generated 600-page, 9.3 MB PDF (text plus 300 small rectangles per page) opens at once and renders
+  page by page. After about 90 fast swipes (page 307) the app held up with no crash; native heap peaked at 182 MB then fell back to 123 MB and
+  graphics stayed at 130 MB, so memory is bounded, not leaking.
+- Smoothness is the weak point: during fast swipes 39 % of frames were janky (median 30 ms, 90th percentile 93 ms). Debug build, scripted
+  swipes and heavy pages overstate it, so not acted on.
+- Then (developer): tried by hand on the phone, the PDF reader feels very good. No change to the renderer.
+
 ## 2026-10-25 — Image zoom about the fingers
 - From the checkpoint: `rememberTransformableState` without a centroid is deprecated. The new form gives the point between the fingers, so
   the zoom now keeps that point in place, and a double tap zooms on the tapped point (it used to zoom on the centre).

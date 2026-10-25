@@ -44,6 +44,13 @@ class MediaPlayerState internal constructor(val player: ExoPlayer) {
     var failed by mutableStateOf(false)
         internal set
 
+    /**
+     * Whether the video was set to play when the screen stopped, null while the screen is started. Stopping pauses the player, and a
+     * rotation stops the screen before it is torn down, so by then [Player.getPlayWhenReady] no longer says what the user was doing.
+     */
+    var playingWhenStopped: Boolean? = null
+        internal set
+
     /** Loads the video at [path], from [startAtMs], and starts it if [autoplay]. */
     fun play(path: String, startAtMs: Long, autoplay: Boolean) {
         failed = false
@@ -122,7 +129,11 @@ fun rememberMediaPlayer(): MediaPlayerState {
         }
     }
     // Pause in the background; the user resumes explicitly.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { state.player.pause() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        state.playingWhenStopped = state.player.playWhenReady
+        state.player.pause()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { state.playingWhenStopped = null }
     LaunchedEffect(state, state.isPlaying) {
         while (state.isPlaying) {
             state.positionMs = state.player.currentPosition

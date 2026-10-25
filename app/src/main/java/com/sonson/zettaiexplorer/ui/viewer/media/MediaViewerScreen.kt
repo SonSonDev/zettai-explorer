@@ -113,7 +113,7 @@ fun MediaViewerScreen(viewModel: MediaViewerViewModel, startPath: String, onBack
         onDispose {
             resumePath = current.path.takeIf { current.type == FileType.Video }
             resumeMs = player.player.currentPosition
-            resumePlaying = player.player.playWhenReady
+            resumePlaying = player.playingWhenStopped ?: player.player.playWhenReady
         }
     }
     LaunchedEffect(skipFlash) {
