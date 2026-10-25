@@ -83,6 +83,9 @@ class MainActivity : ComponentActivity() {
                                     container.favourites,
                                     container.tags,
                                     container.fileOperations,
+                                    container.collections,
+                                    container.volumes,
+                                    container.fileSource,
                                     container.appScope,
                                     Dispatchers.IO,
                                 )

@@ -129,7 +129,7 @@
     <string name="export_data">Exporter mes données</string>
     <string name="import_data">Importer des données</string>
     <string name="export_failed">L’export a échoué.</string>
-    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d, dossiers exclus : %4$d.</string>
+    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d, dossiers exclus : %4$d, collections : %5$d.</string>
     <string name="import_invalid">Ce fichier n’est pas une sauvegarde valide. Rien n’a été modifié.</string>
     <string name="import_too_new">Ce fichier vient d’une version plus récente de l’app. Rien n’a été modifié.</string>
     <string name="action_menu">Panneau de navigation</string>
@@ -188,4 +188,32 @@
         <item quantity="one">%d élément</item>
         <item quantity="other">%d éléments</item>
     </plurals>
+    <string name="gallery_view_collections">Collections</string>
+    <string name="collections_new">Nouvelle collection</string>
+    <string name="collections_name_label">Nom</string>
+    <string name="collections_create">Créer</string>
+    <string name="collections_empty">Aucune collection. Crée-en une, puis ajoute-lui des dossiers.</string>
+    <string name="collections_empty_inside">Aucun média ici. Ajoute des dossiers à cette collection.</string>
+    <plurals name="collections_folders">
+        <item quantity="one">%d dossier</item>
+        <item quantity="other">%d dossiers</item>
+    </plurals>
+    <string name="collections_manage">Gérer la collection</string>
+    <string name="collections_manage_name_taken">Ce nom est vide ou déjà pris.</string>
+    <string name="collections_rename">Renommer</string>
+    <string name="collections_remove_folder">Retirer ce dossier</string>
+    <string name="collections_add_folder">Ajouter un dossier…</string>
+    <string name="collections_no_folder">Aucun dossier pour l’instant.</string>
+    <string name="collections_delete">Supprimer la collection</string>
+    <string name="collections_delete_title">Supprimer cette collection ?</string>
+    <string name="collections_delete_body">Seul le regroupement disparaît : les dossiers et les fichiers ne sont pas touchés.</string>
+    <string name="collections_close">Fermer</string>
+    <string name="collections_add_title">Ajouter à une collection</string>
+    <string name="collections_add_or_create">Ou en créer une nouvelle</string>
+    <string name="collections_action">Collection</string>
+    <string name="collections_added">Ajouté à « %1$s »</string>
+    <string name="collections_picker_title">Ajouter un dossier à la collection</string>
+    <string name="collections_picker_mark">dans la collection</string>
+    <string name="collections_picker_add">Ajouter ce dossier</string>
+    <string name="collections_picker_remove">Retirer ce dossier</string>
 </resources>

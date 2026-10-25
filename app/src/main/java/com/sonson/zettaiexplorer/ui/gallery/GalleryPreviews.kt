@@ -6,6 +6,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.GalleryCollection
+import com.sonson.zettaiexplorer.domain.collectionSummaries
 import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.galleryFolders
 import com.sonson.zettaiexplorer.domain.groupByDay
@@ -65,3 +67,22 @@ private fun GalleryFoldersPreview() = Preview(foldersState, dark = false)
 @Preview(showBackground = true, backgroundColor = 0xFF121212)
 @Composable
 private fun GalleryFoldersDarkPreview() = Preview(foldersState, dark = true)
+
+private val previewCollections = listOf(
+    GalleryCollection(1, "Screenshots", listOf("/storage/emulated/0/DCIM", "/storage/emulated/0/Pictures/RetroArch")),
+    GalleryCollection(2, "Empty", emptyList()),
+)
+
+private val collectionsState = previewState.copy(
+    view = GalleryView.Collections,
+    collections = previewCollections,
+    summaries = collectionSummaries(previewEntries, previewCollections),
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun GalleryCollectionsPreview() = Preview(collectionsState, dark = false)
+
+@Preview(showBackground = true, backgroundColor = 0xFF121212)
+@Composable
+private fun GalleryCollectionsDarkPreview() = Preview(collectionsState, dark = true)

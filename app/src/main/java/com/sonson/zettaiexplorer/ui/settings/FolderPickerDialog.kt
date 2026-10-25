@@ -22,24 +22,32 @@ import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
 import java.io.File
 
+/** The words of the picker for one use: its title, the mark on a folder already chosen, and the action under the list. */
+data class PickerTexts(val title: Int, val mark: Int, val add: Int, val remove: Int)
+
+/** The settings page's use: choosing the folders to exclude from scans. */
+val ExcludePickerTexts = PickerTexts(R.string.picker_title, R.string.picker_excluded_mark, R.string.picker_exclude, R.string.picker_include)
+
 /**
- * A small folder browser to choose what to exclude without typing a path: the mounted storages first, then the sub-folders of the
- * folder shown. A tap on a folder goes into it; the action under the list excludes the folder being shown, or stops excluding it.
- * Folders already excluded are marked. Nothing is excluded from the list of storages (a storage cannot be excluded whole).
+ * A small folder browser to choose folders without typing a path: the mounted storages first, then the sub-folders of the
+ * folder shown. A tap on a folder goes into it; the action under the list adds the folder being shown to what is chosen, or
+ * removes it. Folders already chosen ([marked]) carry a mark. Nothing is chosen from the list of storages (a storage cannot be
+ * chosen whole).
  */
 @Composable
 fun FolderPickerDialog(
     state: PickerState,
-    excluded: Set<String>,
+    marked: Set<String>,
     onOpen: (File) -> Unit,
     onUp: () -> Unit,
     onToggle: () -> Unit,
     onClose: () -> Unit,
+    texts: PickerTexts = ExcludePickerTexts,
 ) {
     val dir = state.dir
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.picker_title)) },
+        title = { Text(stringResource(texts.title)) },
         text = {
             androidx.compose.foundation.layout.Column {
                 Text(
@@ -52,7 +60,7 @@ fun FolderPickerDialog(
                 )
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
                     if (dir != null) {
-                        item(key = "up") { PickerRow(stringResource(R.string.picker_up), marked = false, onClick = onUp) }
+                        item(key = "up") { PickerRow(stringResource(R.string.picker_up), markText = null, onClick = onUp) }
                     }
                     items(state.folders, key = { it.path }) { folder ->
                         val label = if (dir == null) {
@@ -60,7 +68,7 @@ fun FolderPickerDialog(
                         } else {
                             folder.name
                         }
-                        PickerRow(label, marked = folder.path in excluded, onClick = { onOpen(folder) })
+                        PickerRow(label, markText = if (folder.path in marked) stringResource(texts.mark) else null, onClick = { onOpen(folder) })
                     }
                     if (dir != null && state.folders.isEmpty()) {
                         item(key = "empty") {
@@ -79,7 +87,7 @@ fun FolderPickerDialog(
         confirmButton = {
             if (dir != null) {
                 TextButton(onClick = onToggle) {
-                    Text(stringResource(if (dir.path in excluded) R.string.picker_include else R.string.picker_exclude))
+                    Text(stringResource(if (dir.path in marked) texts.remove else texts.add))
                 }
             }
         },
@@ -88,15 +96,15 @@ fun FolderPickerDialog(
 }
 
 @Composable
-private fun PickerRow(label: String, marked: Boolean, onClick: () -> Unit) {
+private fun PickerRow(label: String, markText: String?, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (marked) {
+        if (markText != null) {
             Text(
-                stringResource(R.string.picker_excluded_mark),
+                markText,
                 modifier = Modifier.padding(start = 8.dp),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,

@@ -3,6 +3,7 @@ package com.sonson.zettaiexplorer.data.favourites
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import com.sonson.zettaiexplorer.data.collections.CollectionStore
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
@@ -71,6 +72,46 @@ class AppDatabaseMigrationTest {
             db.execSQL("PRAGMA user_version = 3")
         }
         return file
+    }
+
+    /** The same, from the exported `4.json`: favourites, tags, rules and excluded folders, identity hash of version 4. */
+    private fun versionFourFile(): File {
+        val file = File(tmp.root, "zettai4.db")
+        driver.open(file.path).use { db ->
+            db.execSQL("CREATE TABLE IF NOT EXISTS `favourite` (`path` TEXT NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `item_tag` (`path` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`path`, `name`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `sort_rule` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `query` TEXT NOT NULL, `type` TEXT, `scope` TEXT, `destination` TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `excluded_folder` (`path` TEXT NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6822a3004420d47d82621723c7eacdee')")
+            db.execSQL("INSERT INTO favourite (path, addedAt) VALUES ('/s/a.jpg', 42)")
+            db.execSQL("INSERT INTO item_tag (path, name) VALUES ('/s/a.jpg', 'voyage')")
+            db.execSQL("INSERT INTO sort_rule (name, query, type, scope, destination) VALUES ('r', '#voyage', NULL, NULL, '/s/Trips')")
+            db.execSQL("INSERT INTO excluded_folder (path) VALUES ('/s/Cache')")
+            db.execSQL("PRAGMA user_version = 4")
+        }
+        return file
+    }
+
+    @Test
+    fun migratingFromVersionFourKeepsEverythingAndCreatesTheCollections() = runBlocking {
+        val file = versionFourFile()
+        val database = Room.databaseBuilder<AppDatabase>(file.path) { AppDatabase_Impl() }.setDriver(driver).build()
+        try {
+            assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
+            assertEquals(mapOf("/s/a.jpg" to listOf("voyage")), TagStore(database.tags()).tagsByPath.first())
+            assertEquals(listOf("r"), RuleStore(database.sortRules()).rules.first().map { it.name })
+            assertEquals(listOf("/s/Cache"), ExclusionStore(database.excluded()).paths.first())
+
+            val collections = CollectionStore(database.collections())
+            collections.createOrAdd("Screenshots", listOf("/s/DCIM/Screenshots")) // the new tables work
+            assertEquals(
+                listOf("Screenshots" to listOf("/s/DCIM/Screenshots")),
+                collections.collections.first().map { it.name to it.folders },
+            )
+        } finally {
+            database.close()
+        }
     }
 
     @Test

@@ -129,7 +129,7 @@
     <string name="export_data">Export my data</string>
     <string name="import_data">Import data</string>
     <string name="export_failed">The export failed.</string>
-    <string name="import_done">Import finished. Added — favourites: %1$d, tags: %2$d, rules: %3$d, excluded folders: %4$d.</string>
+    <string name="import_done">Import finished. Added — favourites: %1$d, tags: %2$d, rules: %3$d, excluded folders: %4$d, collections: %5$d.</string>
     <string name="import_invalid">This file is not a valid backup. Nothing was changed.</string>
     <string name="import_too_new">This file comes from a newer version of the app. Nothing was changed.</string>
     <string name="action_menu">Navigation panel</string>
@@ -188,4 +188,32 @@
         <item quantity="one">%d item</item>
         <item quantity="other">%d items</item>
     </plurals>
+    <string name="gallery_view_collections">Collections</string>
+    <string name="collections_new">New collection</string>
+    <string name="collections_name_label">Name</string>
+    <string name="collections_create">Create</string>
+    <string name="collections_empty">No collection yet. Make one, then add folders to it.</string>
+    <string name="collections_empty_inside">No media here. Add folders to this collection.</string>
+    <plurals name="collections_folders">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <string name="collections_manage">Manage the collection</string>
+    <string name="collections_manage_name_taken">This name is empty or already taken.</string>
+    <string name="collections_rename">Rename</string>
+    <string name="collections_remove_folder">Remove this folder</string>
+    <string name="collections_add_folder">Add a folder…</string>
+    <string name="collections_no_folder">No folder yet.</string>
+    <string name="collections_delete">Delete the collection</string>
+    <string name="collections_delete_title">Delete this collection?</string>
+    <string name="collections_delete_body">Only the grouping goes away: the folders and the files are not touched.</string>
+    <string name="collections_close">Close</string>
+    <string name="collections_add_title">Add to a collection</string>
+    <string name="collections_add_or_create">Or make a new one</string>
+    <string name="collections_action">Collection</string>
+    <string name="collections_added">Added to “%1$s”</string>
+    <string name="collections_picker_title">Add a folder to the collection</string>
+    <string name="collections_picker_mark">in the collection</string>
+    <string name="collections_picker_add">Add this folder</string>
+    <string name="collections_picker_remove">Remove this folder</string>
 </resources>

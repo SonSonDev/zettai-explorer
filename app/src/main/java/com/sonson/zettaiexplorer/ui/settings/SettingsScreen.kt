@@ -110,7 +110,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
     picker?.let { state ->
         FolderPickerDialog(
             state = state,
-            excluded = excluded.orEmpty().toSet(),
+            marked = excluded.orEmpty().toSet(),
             onOpen = viewModel::pickerOpen,
             onUp = viewModel::pickerUp,
             onToggle = viewModel::pickerToggleCurrent,

@@ -28,6 +28,14 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - G3 (done): a folder is an album of the files directly inside it (a sub-folder is another album), found from the media paths, not by listing
   the disk. The kind, favourites and tag filters apply to the folders view too, so the counts answer "how many of these are in that folder". The
   selector has two segments until G4 adds Collections. Albums with the same name are told apart by their parent's name.
+- G4 (done): a collection is two tables (`gallery_collection`, `collection_folder`, database version 5, automatic migration, hand-built v4 test file). Deleting a
+  collection removes its folders first, then it (no foreign key, so it does not depend on the driver enabling them). A collection is a set of
+  folder paths: its media are what lies in or below them, so a folder renamed by the app is followed through `FileOperations.onMoved`. Names are
+  unique ignoring case and accents: making one with an existing name adds to that one. The export keeps collections by name (ids are not
+  stable) and the import merges folders into a collection of the same name; it counts only collections created. The folder picker of the
+  settings page became `FolderPickerModel` + a dialog with its words as a parameter, shared with the collections (excluding folders
+  behaves as before). Found by tests, fixed: the controller publishes as soon as it is built, so it must be declared after the fields
+  `publish()` reads; and a new collection must be waited for before opening it.
 - Slices: G1 Timeline, G2 favourites and tags, G3 Folders, G4 Collections (database version 5), G5 tablet and date scroller, G6 layouts.
 
 ## 2026-10-25 — A rotation no longer pauses the video

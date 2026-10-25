@@ -1,11 +1,15 @@
 package com.sonson.zettaiexplorer.ui.gallery
 
 import androidx.compose.ui.state.ToggleableState
+import com.sonson.zettaiexplorer.data.collections.CollectionStore
+import com.sonson.zettaiexplorer.data.collections.FakeCollectionDao
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.exclusions.FakeExcludedFolderDao
 import com.sonson.zettaiexplorer.data.favourites.FakeFavouriteDao
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
+import com.sonson.zettaiexplorer.data.files.FakeVolumes
 import com.sonson.zettaiexplorer.data.files.FileOperations
+import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.VolumeTrash
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
@@ -58,7 +62,8 @@ class GalleryViewModelTest {
     private fun viewModel(index: MediaIndex, exists: (String) -> Boolean = { true }): GalleryViewModel {
         val operations = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(tmp.root) }), onMoved = favourites::moved)
         return GalleryViewModel(
-            index, exclusions, favourites, tags, operations, CoroutineScope(Dispatchers.Unconfined), dispatcher,
+            index, exclusions, favourites, tags, operations, CollectionStore(FakeCollectionDao()), FakeVolumes(tmp.root),
+            FileSource(Dispatchers.Unconfined), CoroutineScope(Dispatchers.Unconfined), dispatcher,
             zone = { ZoneOffset.UTC }, exists = exists,
         )
     }

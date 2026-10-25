@@ -62,8 +62,8 @@ fun refineGallery(
     (!favouritesOnly || entry.path in favourites) && (tag == null || tags[entry.path].orEmpty().any { sameTag(it, tag) })
 }
 
-/** How the Gallery lays its media out: one list by date, or the folders that hold them. */
-enum class GalleryView { Timeline, Folders }
+/** How the Gallery lays its media out: one list by date, the folders that hold them, or the user's groups of folders. */
+enum class GalleryView { Timeline, Folders, Collections }
 
 /** A folder that holds media, as an album: its newest item is the [cover]; [count] only counts the files directly inside it. */
 data class GalleryFolder(val path: String, val name: String, val parentName: String, val count: Int, val cover: FileEntry)

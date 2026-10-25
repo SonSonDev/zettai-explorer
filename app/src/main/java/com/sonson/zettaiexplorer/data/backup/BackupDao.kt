@@ -5,7 +5,11 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
+import com.sonson.zettaiexplorer.data.collections.CollectionEntity
+import com.sonson.zettaiexplorer.data.collections.CollectionFolderEntity
 import com.sonson.zettaiexplorer.data.exclusions.ExcludedFolderEntity
+import com.sonson.zettaiexplorer.domain.cleanCollectionName
+import com.sonson.zettaiexplorer.domain.sameCollectionName
 import com.sonson.zettaiexplorer.data.favourites.FavouriteEntity
 import com.sonson.zettaiexplorer.data.rules.SortRuleEntity
 import com.sonson.zettaiexplorer.data.tags.ItemTagEntity
@@ -24,6 +28,18 @@ abstract class BackupDao {
 
     @Query("SELECT * FROM excluded_folder ORDER BY path")
     abstract suspend fun excluded(): List<ExcludedFolderEntity>
+
+    @Query("SELECT * FROM gallery_collection ORDER BY id")
+    abstract suspend fun collectionRows(): List<CollectionEntity>
+
+    @Query("SELECT * FROM collection_folder ORDER BY collectionId, path")
+    abstract suspend fun collectionFolderRows(): List<CollectionFolderEntity>
+
+    @Insert
+    abstract suspend fun insertCollection(row: CollectionEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertCollectionFolders(rows: List<CollectionFolderEntity>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insertExcluded(rows: List<ExcludedFolderEntity>)
@@ -47,6 +63,7 @@ abstract class BackupDao {
         tags: List<ItemTagEntity>,
         rules: List<SortRuleEntity>,
         excluded: List<ExcludedFolderEntity> = emptyList(),
+        collections: List<BackupCollection> = emptyList(),
     ): ImportResult.Done {
         val before = Triple(favourites().size, tags().size, rules().size)
         val excludedBefore = excluded().size
@@ -55,6 +72,26 @@ abstract class BackupDao {
         insertExcluded(excluded)
         val known = rules().map { it.copy(id = 0) }.toHashSet()
         insertRules(rules.map { it.copy(id = 0) }.filter { known.add(it) })
-        return ImportResult.Done(favourites().size - before.first, tags().size - before.second, rules().size - before.third, excluded().size - excludedBefore)
+        val created = mergeCollections(collections)
+        return ImportResult.Done(
+            favourites().size - before.first, tags().size - before.second, rules().size - before.third,
+            excluded().size - excludedBefore, created,
+        )
+    }
+
+    /** A collection with the same name (ignoring accents and case) gets the folders added; otherwise it is created. Returns how many were created. */
+    private suspend fun mergeCollections(incoming: List<BackupCollection>): Int {
+        val existing = collectionRows().toMutableList()
+        var created = 0
+        for (collection in incoming) {
+            val name = cleanCollectionName(collection.name) ?: continue
+            val id = existing.firstOrNull { sameCollectionName(it.name, name) }?.id
+                ?: CollectionEntity(id = insertCollection(CollectionEntity(name = name)), name = name).also {
+                    existing += it
+                    created++
+                }.id
+            insertCollectionFolders(collection.folders.map { CollectionFolderEntity(id, it) })
+        }
+        return created
     }
 }

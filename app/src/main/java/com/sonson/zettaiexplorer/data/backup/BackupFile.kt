@@ -15,7 +15,12 @@ data class BackupFile(
     val rules: List<BackupRule> = emptyList(),
     /** Paths of the folders excluded from scans. Absent in files written before the exclusions existed. */
     val excluded: List<String> = emptyList(),
+    /** The Gallery's collections, by name (their ids are not stable). Absent in files written before the collections existed. */
+    val collections: List<BackupCollection> = emptyList(),
 )
+
+@Serializable
+data class BackupCollection(val name: String, val folders: List<String> = emptyList())
 
 @Serializable
 data class BackupFavourite(val path: String, val addedAt: Long)
@@ -34,8 +39,11 @@ data class BackupRule(
 
 /** What an import did. A refused file changed nothing. */
 sealed interface ImportResult {
-    /** [favourites], [tags], [rules] and [excluded] count what was added; what the app already had is not counted. */
-    data class Done(val favourites: Int, val tags: Int, val rules: Int, val excluded: Int = 0) : ImportResult
+    /**
+     * [favourites], [tags], [rules], [excluded] and [collections] count what was added; what the app already had is not counted. A
+     * collection counts when it was created, not when folders were added to one that existed.
+     */
+    data class Done(val favourites: Int, val tags: Int, val rules: Int, val excluded: Int = 0, val collections: Int = 0) : ImportResult
 
     /** Not a file this app wrote (or damaged). */
     data object Invalid : ImportResult

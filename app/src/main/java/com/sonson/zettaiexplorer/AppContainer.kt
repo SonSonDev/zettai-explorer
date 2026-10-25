@@ -13,6 +13,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import coil3.video.VideoFrameDecoder
 import com.sonson.zettaiexplorer.data.backup.BackupStore
 import com.sonson.zettaiexplorer.data.backup.DataTransfer
+import com.sonson.zettaiexplorer.data.collections.CollectionStore
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.gallery.MediaStoreIndex
@@ -61,6 +62,7 @@ class AppContainer(context: Context) {
     val tags = TagStore(database.tags())
     val rules = RuleStore(database.sortRules())
     val exclusions = ExclusionStore(database.excluded())
+    val collections = CollectionStore(database.collections())
     val ruleRunner = RuleRunner(fileSource, tags, exclusions)
     val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "datastore/settings.preferences_pb") })
     val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
@@ -70,6 +72,7 @@ class AppContainer(context: Context) {
         favourites.moved(from, to)
         tags.moved(from, to)
         exclusions.moved(from, to)
+        collections.moved(from, to)
     })
 
     // Background copy/move: the job is stored in the app's private files, run by WorkManager, reported through the tracker.

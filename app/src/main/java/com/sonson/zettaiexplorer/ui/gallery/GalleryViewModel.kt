@@ -3,24 +3,33 @@ package com.sonson.zettaiexplorer.ui.gallery
 import androidx.compose.ui.state.ToggleableState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sonson.zettaiexplorer.data.collections.CollectionStore
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.FileOperations
+import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.TrashedItem
+import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.tags.TagStore
+import com.sonson.zettaiexplorer.domain.CollectionSummary
 import com.sonson.zettaiexplorer.domain.DayGroup
 import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.GalleryCollection
 import com.sonson.zettaiexplorer.domain.GalleryFilter
 import com.sonson.zettaiexplorer.domain.GalleryFolder
 import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.IndexedMedia
+import com.sonson.zettaiexplorer.domain.collectionEntries
+import com.sonson.zettaiexplorer.domain.collectionSummaries
 import com.sonson.zettaiexplorer.domain.folderOf
 import com.sonson.zettaiexplorer.domain.galleryEntries
 import com.sonson.zettaiexplorer.domain.galleryFolders
 import com.sonson.zettaiexplorer.domain.groupByDay
 import com.sonson.zettaiexplorer.domain.refineGallery
 import com.sonson.zettaiexplorer.domain.sameTag
+import com.sonson.zettaiexplorer.ui.settings.FolderPickerModel
+import com.sonson.zettaiexplorer.ui.settings.PickerState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -51,7 +60,18 @@ data class GalleryState(
     val folder: String? = null,
     /** The folders holding the media that pass the filters, whichever [folder] is open. */
     val folders: List<GalleryFolder> = emptyList(),
-    /** The media shown (those of [folder] when one is open), newest first. */
+    /** Every collection, kept up to date from the database. */
+    val collections: List<GalleryCollection> = emptyList(),
+    /** One summary per collection (count and cover of what passes the filters), for the Collections view. */
+    val summaries: List<CollectionSummary> = emptyList(),
+    /** The collection whose media the timeline shows (opened from the Collections view); null for all of them. */
+    val collection: Long? = null,
+    /** Folders selected in the Folders view, to add to a collection. */
+    val folderSelection: Set<String> = emptySet(),
+    val dialog: GalleryDialog? = null,
+    /** The folder picker, open while a folder is being added to the collection being managed. */
+    val picker: PickerState? = null,
+    /** The media shown (those of [folder] or [collection] when one is open), newest first. */
     val entries: List<FileEntry> = emptyList(),
     val groups: List<DayGroup> = emptyList(),
     /** Paths selected; non-empty means "selection mode". */
@@ -63,6 +83,11 @@ data class GalleryState(
     val tagging: Boolean = false,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
+
+    val selectingFolders: Boolean get() = folderSelection.isNotEmpty()
+
+    /** The collection open in the timeline, when it still exists. */
+    val openCollection: GalleryCollection? get() = collection?.let { id -> collections.firstOrNull { it.id == id } }
 
     /** Every tag in use, sorted ignoring case. */
     val allTags: List<String> get() = tags.values.flatten().distinct().sortedBy { it.lowercase() }
@@ -82,12 +107,22 @@ data class GalleryState(
 }
 
 /** What one pass of filtering produces. */
-private class Shown(val folder: String?, val folders: List<GalleryFolder>, val entries: List<FileEntry>, val groups: List<DayGroup>)
+private class Shown(
+    val folder: String?,
+    val collection: Long?,
+    val folders: List<GalleryFolder>,
+    val summaries: List<CollectionSummary>,
+    val entries: List<FileEntry>,
+    val groups: List<DayGroup>,
+)
 
 /** One-shot messages for the screen (snackbars). */
 sealed interface GalleryEvent {
     data class Deleted(val count: Int, val items: List<TrashedItem>) : GalleryEvent
     data class DeleteFailed(val count: Int) : GalleryEvent
+
+    /** The selected folders were added to the collection named [name]. */
+    data class AddedToCollection(val name: String) : GalleryEvent
 }
 
 /**
@@ -101,6 +136,9 @@ class GalleryViewModel(
     private val favourites: FavouriteStore,
     private val tagStore: TagStore,
     private val operations: FileOperations,
+    collectionStore: CollectionStore,
+    volumes: VolumeSource,
+    fileSource: FileSource,
     private val operationScope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
@@ -115,6 +153,17 @@ class GalleryViewModel(
     private var present: List<IndexedMedia> = emptyList()
     private var excluded: Set<String> = emptySet()
     private var loaded = false
+
+    /** The collections (declared after the fields publish() reads, because it publishes as soon as it is built): the list, the dialogs that make and edit them, and the folder picker. */
+    internal val collections = GalleryCollectionsController(
+        state = _state,
+        events = _events,
+        store = collectionStore,
+        picker = FolderPickerModel(volumes, fileSource, viewModelScope, dispatcher),
+        scope = viewModelScope,
+        operationScope = operationScope,
+        republish = { viewModelScope.launch { publish() } },
+    )
 
     init {
         viewModelScope.launch {
@@ -165,11 +214,16 @@ class GalleryViewModel(
         viewModelScope.launch { publish() }
     }
 
-    fun setView(view: GalleryView) = change { it.copy(view = view, folder = null, selection = emptySet()) }
+    fun setView(view: GalleryView) =
+        change { it.copy(view = view, folder = null, collection = null, selection = emptySet(), folderSelection = emptySet()) }
 
-    fun openFolder(path: String) = change { it.copy(folder = path, selection = emptySet()) }
+    fun openFolder(path: String) = change { it.copy(folder = path, selection = emptySet(), folderSelection = emptySet()) }
 
     fun closeFolder() = change { it.copy(folder = null, selection = emptySet()) }
+
+    fun openCollection(id: Long) = change { it.copy(collection = id, selection = emptySet()) }
+
+    fun closeCollection() = change { it.copy(collection = null, selection = emptySet()) }
 
     // Selection ---------------------------------------------------------------------------------------------------------
 
@@ -241,8 +295,14 @@ class GalleryViewModel(
             val folders = galleryFolders(refined)
             // A folder that no longer holds anything that passes the filters is closed: the list would only be empty.
             val folder = snapshot.folder?.takeIf { open -> folders.any { it.path == open } }
-            val list = if (folder == null) refined else refined.filter { folderOf(it.path) == folder }
-            Shown(folder, folders, list, groupByDay(list, zone()))
+            // A collection that was deleted is no longer open; one that merely holds nothing passing the filters stays open, empty.
+            val collection = snapshot.openCollection
+            val list = when {
+                folder != null -> refined.filter { folderOf(it.path) == folder }
+                collection != null -> collectionEntries(refined, collection)
+                else -> refined
+            }
+            Shown(folder, collection?.id, folders, collectionSummaries(refined, snapshot.collections), list, groupByDay(list, zone()))
         }
         // A selected item that left the list (deleted, filtered out) is no longer selected.
         val visible = shown.entries.mapTo(HashSet()) { it.path }
@@ -250,7 +310,9 @@ class GalleryViewModel(
             it.copy(
                 loading = !loaded,
                 folder = if (loaded) shown.folder else it.folder,
+                collection = if (loaded) shown.collection else it.collection,
                 folders = shown.folders,
+                summaries = shown.summaries,
                 entries = shown.entries,
                 groups = shown.groups,
                 selection = it.selection.filterTo(HashSet()) { path -> path in visible },

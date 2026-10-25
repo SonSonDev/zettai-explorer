@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -35,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
@@ -72,6 +74,7 @@ import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.GalleryFilter
 import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.sameTag
+import com.sonson.zettaiexplorer.ui.browser.BarAction
 import com.sonson.zettaiexplorer.ui.browser.SelectionBar
 import com.sonson.zettaiexplorer.ui.browser.TagDialog
 import com.sonson.zettaiexplorer.ui.browser.shareFiles
@@ -118,9 +121,14 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
 
     // The media index and the disk change while the app is away: read again every time the screen opens.
     LaunchedEffect(viewModel) { viewModel.refresh() }
-    // Back leaves the selection first, then the folder that is open.
-    BackHandler(enabled = state.selecting || state.folder != null) {
-        if (state.selecting) viewModel.clearSelection() else viewModel.closeFolder()
+    // Back leaves the selection first, then the folder or the collection that is open.
+    BackHandler(enabled = state.selecting || state.selectingFolders || state.folder != null || state.collection != null) {
+        when {
+            state.selecting -> viewModel.clearSelection()
+            state.selectingFolders -> viewModel.collections.clearFolders()
+            state.folder != null -> viewModel.closeFolder()
+            else -> viewModel.closeCollection()
+        }
     }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -136,13 +144,38 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
                 }
                 is GalleryEvent.DeleteFailed ->
                     snackbar.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, event.count, event.count))
+                is GalleryEvent.AddedToCollection -> snackbar.showSnackbar(resources.getString(R.string.collections_added, event.name))
             }
         }
     }
 
+    val collections = viewModel.collections
+    val collectionActions = CollectionActions(
+        onToggleFolder = collections::toggleFolder,
+        onClearFolders = collections::clearFolders,
+        onAddToCollection = collections::openAddDialog,
+        onPickCollection = collections::addSelectionTo,
+        onCreateWithSelection = collections::createWithSelection,
+        onNewCollection = collections::openNewDialog,
+        onCreateEmpty = collections::createEmpty,
+        onOpenCollection = viewModel::openCollection,
+        onCloseCollection = viewModel::closeCollection,
+        onManage = collections::openManage,
+        onRename = collections::rename,
+        onRemoveFolder = collections::removeFolder,
+        onRequestDelete = collections::requestDelete,
+        onConfirmDelete = collections::confirmDelete,
+        onDismiss = collections::dismissDialog,
+        onPickFolder = collections::openPicker,
+        onPickerOpen = collections::pickerOpen,
+        onPickerUp = collections::pickerUp,
+        onPickerToggle = collections::pickerToggleCurrent,
+        onPickerClose = collections::closePicker,
+    )
     GalleryContent(
         state = state,
         snackbar = snackbar,
+        collectionActions = collectionActions,
         actions = GalleryActions(
             onBack = onBack,
             onFilter = viewModel::setFilter,
@@ -169,14 +202,29 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
         ),
     )
     if (state.tagging) TagDialog(state.allTags, state::tagCheck, viewModel::toggleTag, viewModel::createTag, viewModel::closeTagDialog)
+    GalleryDialogs(state, collectionActions)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun GalleryContent(state: GalleryState, snackbar: SnackbarHostState, actions: GalleryActions) {
+internal fun GalleryContent(
+    state: GalleryState,
+    snackbar: SnackbarHostState,
+    actions: GalleryActions,
+    collectionActions: CollectionActions = CollectionActions(),
+) {
     Scaffold(
         topBar = {
-            if (state.selecting) {
+            if (state.selectingFolders) {
+                TopAppBar(
+                    title = { Text(pluralStringResource(R.plurals.selected_count, state.folderSelection.size, state.folderSelection.size)) },
+                    navigationIcon = {
+                        IconButton(onClick = collectionActions.onClearFolders) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_selection))
+                        }
+                    },
+                )
+            } else if (state.selecting) {
                 TopAppBar(
                     title = { Text(pluralStringResource(R.plurals.selected_count, state.selection.size, state.selection.size)) },
                     navigationIcon = {
@@ -187,18 +235,37 @@ internal fun GalleryContent(state: GalleryState, snackbar: SnackbarHostState, ac
                     actions = { TextButton(onClick = actions.onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
                 )
             } else {
+                val openCollection = state.openCollection
                 TopAppBar(
-                    title = { Text(state.folder?.substringAfterLast('/') ?: stringResource(R.string.gallery_title)) },
+                    title = { Text(state.folder?.substringAfterLast('/') ?: openCollection?.name ?: stringResource(R.string.gallery_title)) },
                     navigationIcon = {
-                        IconButton(onClick = if (state.folder != null) actions.onCloseFolder else actions.onBack) {
+                        val back = when {
+                            state.folder != null -> actions.onCloseFolder
+                            openCollection != null -> collectionActions.onCloseCollection
+                            else -> actions.onBack
+                        }
+                        IconButton(onClick = back) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
+                        }
+                    },
+                    actions = {
+                        if (openCollection != null && state.folder == null) {
+                            IconButton(onClick = { collectionActions.onManage(openCollection.id) }) {
+                                Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.collections_manage))
+                            }
                         }
                     },
                 )
             }
         },
         bottomBar = {
-            if (state.selecting) {
+            if (state.selectingFolders) {
+                Surface(tonalElevation = 3.dp) {
+                    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 2.dp)) {
+                        BarAction(Glyphs.Gallery, R.string.collections_action, MaterialTheme.colorScheme.onSurface, onClick = collectionActions.onAddToCollection)
+                    }
+                }
+            } else if (state.selecting) {
                 SelectionBar(
                     canRename = false,
                     canShare = true,
@@ -217,16 +284,31 @@ internal fun GalleryContent(state: GalleryState, snackbar: SnackbarHostState, ac
         snackbarHost = { SnackbarHost(snackbar) },
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(top = inner.calculateTopPadding())) {
-            if (state.folder == null && !state.selecting) ViewSelector(state.view, actions.onView)
+            if (state.folder == null && state.collection == null && !state.selecting && !state.selectingFolders) {
+                ViewSelector(state.view, actions.onView)
+            }
             FilterRow(state, actions)
             val foldersShown = state.view == GalleryView.Folders && state.folder == null
+            val collectionsShown = state.view == GalleryView.Collections && state.collection == null
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                     state.failed -> Message(R.string.gallery_error, Glyphs.FolderOff, R.string.action_retry, actions.onRetry)
+                    collectionsShown -> CollectionGrid(state.summaries, inner.calculateBottomPadding(), collectionActions)
                     foldersShown && state.folders.isEmpty() -> Message(R.string.gallery_empty, Glyphs.Gallery, null, actions.onRetry)
-                    foldersShown -> FolderGrid(state.folders, inner.calculateBottomPadding(), actions.onOpenFolder)
-                    state.groups.isEmpty() -> Message(R.string.gallery_empty, Glyphs.Gallery, null, actions.onRetry)
+                    foldersShown -> FolderGrid(
+                        folders = state.folders,
+                        selection = state.folderSelection,
+                        bottomInset = inner.calculateBottomPadding(),
+                        onOpen = { path -> if (state.selectingFolders) collectionActions.onToggleFolder(path) else actions.onOpenFolder(path) },
+                        onToggle = collectionActions.onToggleFolder,
+                    )
+                    state.groups.isEmpty() -> Message(
+                        if (state.collection != null) R.string.collections_empty_inside else R.string.gallery_empty,
+                        Glyphs.Gallery,
+                        null,
+                        actions.onRetry,
+                    )
                     else -> Timeline(state, inner.calculateBottomPadding(), actions)
                 }
             }
@@ -234,7 +316,7 @@ internal fun GalleryContent(state: GalleryState, snackbar: SnackbarHostState, ac
     }
 }
 
-/** Timeline or Folders: the two ways to look at the same media. */
+/** Timeline, Folders or Collections: the ways to look at the same media. */
 @Composable
 private fun ViewSelector(selected: GalleryView, onSelect: (GalleryView) -> Unit) {
     val views = GalleryView.entries
@@ -250,6 +332,7 @@ private fun ViewSelector(selected: GalleryView, onSelect: (GalleryView) -> Unit)
                         when (view) {
                             GalleryView.Timeline -> R.string.gallery_view_timeline
                             GalleryView.Folders -> R.string.gallery_view_folders
+                            GalleryView.Collections -> R.string.gallery_view_collections
                         },
                     ),
                 )
