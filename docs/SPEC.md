@@ -147,8 +147,8 @@ Status: `done` (release build checked on an API 36 emulator: results with their 
 the clear and back controls, Back closing the keyboard, then the search, then going up, a search inside a sub-folder staying
 in it, a search inside the Images view keeping only images. Measured on 50,000 files in 500 folders, about 6 s from the last
 keystroke to the end of a walk with no match, first results after about 2 s when there are many; about 7 MB of Java heap.
-Not checked: dark mode and a large font in the search bar, the tablet two panes while searching, a card as the searched
-volume, results with real thumbnails)
+Checked later on an emulator: a tag search in dark mode on the tablet two panes. Not checked: a large font in the search bar,
+a card as the searched volume, results with real thumbnails)
 - A magnifier in the top bar replaces the title with a field. It looks in the current folder and all its sub-folders; in
   a type view (Images, Videos, PDF, APK) it filters that view on every volume.
 - A name matches when it contains every typed word, in any order, ignoring case and accents ("ete" finds "Été 2024.jpg").
@@ -170,9 +170,10 @@ Status: `done` (favourites, tags and sort rules)
   "Not found", kept, and a tap offers "Remove". "Paste here" is unavailable there, like in any result list. Stars live in
   the app's database and survive restarts. Checked on an API 36 emulator (release build): starring a folder and a file,
   the view, persistence after a force stop, a file moved outside the app shown as not found then removed, a folder renamed
-  in the app keeping its star. Not checked: a card volume, the tablet row, dark mode, a large font, a cut across volumes
-  through the UI (the callback is unit-tested), a process kill between a move and the update of its star (the star would
-  then show as not found), no star mark on the rows themselves.
+  in the app keeping its star. Checked later: the tablet row and the view in dark mode on two panes, the star following a
+  move made by a sort rule, and the upgrade of a real version 1 install (the stars survived). Not checked: a card volume, a
+  cut across volumes through the UI (the callback is unit-tested), a process kill between a move and the update of its star
+  (the star would then show as not found), no star mark on the rows themselves.
 - Tags (`done`): a "#" button in the selection bar opens a dialog listing every tag in use, checked when all selected items
   carry it, dashed when only some do; a tap adds or removes it on the whole selection; a field creates a new tag. A tag is a
   single word (spaces become "-", a leading "#" is dropped, at most 40 characters); "Été" and "ete" are the same tag and keep
@@ -182,9 +183,10 @@ Status: `done` (favourites, tags and sort rules)
   all be present; plain words still match the name. A tag follows a rename or move made by the app (a folder takes the tags
   below it along); a tag on a missing file is kept and not listed. In the Favourites view the same query narrows the stars.
   Checked on an API 36 emulator (release build): tagging two files, tags in the rows, `#voyage` search from the root, tags
-  kept after a force stop, the selection bar on a 411 dp phone. Not checked: a rename of a tagged file through the UI (unit-tested),
-  the dash state, a card volume, tablet, dark mode, large font, the upgrade of a real version 1 install, a process kill between
-  a move and the update of its tags.
+  kept after a force stop, the selection bar on a 411 dp phone. Checked later: tags added to a favourite after upgrading a real
+  version 1 install, tags following a rule move, a tag search in dark mode on the tablet two panes. With a 1.5 font scale the
+  selection bar scrolls (the star and "#" are past "Share", with no visible hint). Not checked: a rename of a tagged file through
+  the UI (unit-tested), the dash state, a card volume, a process kill between a move and the update of its tags.
 - Sort rules (`done`): a "+" in the search bar (shown while a search is active) saves it as a rule: a name (the query by
   default) and a destination folder typed relative to the volume being browsed ("Documents/Invoices"; empty, ".." and "." steps
   are refused). The rule keeps the query (words and `#tags`), the type of a type view, the folder searched (none in a type
@@ -195,9 +197,10 @@ Status: `done` (favourites, tags and sort rules)
   item nested in another match goes with its parent, hidden files are never moved. The Move button is off while another paste
   runs. Deleting a rule asks first and leaves the files. A rule does not follow a renamed or moved folder (it then finds
   nothing). Checked on an API 36 emulator (release build): saving a rule, the Rules list, the preview, the move (folder created,
-  files moved, listing refreshed) and a second run finding nothing. Not checked: a rule with a tag or a type, a name clash
-  during a rule run, a rule on a card volume, cancelling a rule run, tablet, dark mode, large font, the upgrade of a real
-  version 2 install, many matches (thousands).
+  files moved, listing refreshed) and a second run finding nothing. Checked later: a rule on a tag, with a name clash in the
+  destination (the usual question, "Keep both" gave "holiday (1).txt", the old file untouched). Not checked: a rule with a
+  type, a rule on a card volume, cancelling a rule run, tablet, dark mode, the upgrade of a real version 2 install, many
+  matches (thousands).
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)

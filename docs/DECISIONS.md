@@ -2,6 +2,16 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Emulator checks of the phase 2 features
+- Done (API 36 emulator, release build): the upgrade of a real version 1 install (built from the favourites commit, stars
+  created, new build installed over it without uninstalling): the stars survived the 1 to 3 migrations and tags worked at once;
+  favourites, tags and a tag rule in dark mode and in the two-pane layout (`wm size` 1280x800, so the `LocalWindowInfo` width
+  works); a rule run into a folder holding the same name, answered "Keep both"; the star and the tag following that move.
+- Found, not fixed: at a 1.5 font scale the selection bar scrolls and the star and "#" buttons are out of sight past "Share"
+  (reachable, but nothing hints at it); list rows keep a fixed height, so a long details line is tight against the next row.
+  To revisit with a real large-font device or when the styles (F5) are done.
+- Still not checked: a card volume for any phase 2 feature, cancelling a rule run, many thousands of matches.
+
 ## 2026-10-25 — Sort rules: framed and built
 - Decision (developer): a sort rule files things away in one gesture, on demand, never in the background. It selects files
   with what the app already knows (type, `#tag`, words of the name, i.e. the search) and names a destination folder. Running a
