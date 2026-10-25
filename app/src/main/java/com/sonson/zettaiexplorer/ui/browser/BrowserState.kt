@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import androidx.compose.ui.state.ToggleableState
 import com.sonson.zettaiexplorer.data.files.Clipboard
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
@@ -79,6 +80,16 @@ data class BrowserState(
 
     /** The listing comes from stored data (favourites, or a search naming tags) and must be rebuilt when that data changes. */
     val showsStoredResults: Boolean get() = favouritesView || (searchActive && SearchQuery.of(query).hasTags)
+
+    /** The check state of [name] in the tag dialog: on when every selected item carries it, a dash when only some do. */
+    fun tagCheck(name: String): ToggleableState {
+        val carrying = selection.count { name in tags[it].orEmpty() }
+        return when (carrying) {
+            0 -> ToggleableState.Off
+            selection.size -> ToggleableState.On
+            else -> ToggleableState.Indeterminate
+        }
+    }
 
     /** Every tag in use, sorted ignoring case. */
     val allTags: List<String> get() = tags.values.flatten().distinct().sortedBy { it.lowercase() }

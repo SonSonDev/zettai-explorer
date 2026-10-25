@@ -40,6 +40,10 @@ No dedicated UX research pass was run (T1). Based on Material 3 / Android adapti
 (Fitts, Hick, 48 dp targets). To enrich if a style is made more ambitious.
 
 ## Patterns
+- Motion: `Motion` holds the durations. Opening or closing a screen takes 150 ms in (a slide of an eighth of the width plus a fade, ease-out)
+  and 90 ms out; before 2026-10-25 it used the library's default (about 300 ms or more). Nothing else is animated by the app.
+- Icons: one family of thin-line drawings (`Glyphs`), tinted per kind of file in the Ma theme (text neutral), an icon over its label for the
+  actions of the selection bar. An icon next to a label is decorative; an icon alone has a content description.
 - Rows are a minimum height that grows with the text (never a fixed height): a 200 % font must not cut a line.
 - Explorer: breadcrumb + list/grid toggle; multi-select by long press; bottom action bar (move, copy, delete, rename,
   share); destructive actions undoable via snackbar; tablet two panes.

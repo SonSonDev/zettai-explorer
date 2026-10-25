@@ -16,6 +16,7 @@ import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
+import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerViewModel
 import kotlinx.coroutines.Dispatchers
 
 /** Single Activity: only hosts the theme and the screens (think of it as the `index.html` of the app). */
@@ -72,7 +73,17 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
-                    AppRoot(viewModel, trashViewModel, rulesViewModel, container.dataTransfer, settingsViewModel)
+                    AppRoot(
+                        browser = viewModel,
+                        trash = trashViewModel,
+                        rules = rulesViewModel,
+                        transfer = container.dataTransfer,
+                        settings = settingsViewModel,
+                        newMediaViewer = { entries ->
+                            MediaViewerViewModel(container.fileOperations, container.favourites, container.tags, container.appScope)
+                                .also { it.open(entries) }
+                        },
+                    )
                 }
             }
         }

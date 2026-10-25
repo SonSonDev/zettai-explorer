@@ -29,29 +29,30 @@ import com.sonson.zettaiexplorer.R
 
 /**
  * Tags of the selection: every tag in use with a check (all selected items carry it), a dash (some do) or nothing; a tap
- * adds or removes it on the whole selection. The field creates a new tag. The dialog shows the live [state], so a change
- * is visible at once.
+ * adds or removes it on the whole selection. The field creates a new tag. The caller passes live values, so a change is visible
+ * at once; the explorer and the media viewer share this dialog.
  */
 @Composable
-fun TagDialog(state: BrowserState, onToggle: (String) -> Unit, onCreate: (String) -> Unit, onDone: () -> Unit) {
+fun TagDialog(
+    allTags: List<String>,
+    checkOf: (String) -> ToggleableState,
+    onToggle: (String) -> Unit,
+    onCreate: (String) -> Unit,
+    onDone: () -> Unit,
+) {
     var typed by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDone,
         title = { Text(stringResource(R.string.tags_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val tags = state.allTags
+                val tags = allTags
                 if (tags.isEmpty()) {
                     Text(stringResource(R.string.tags_none), style = MaterialTheme.typography.bodyMedium)
                 } else {
                     Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
                         tags.forEach { name ->
-                            val carrying = state.selection.count { name in state.tags[it].orEmpty() }
-                            val check = when (carrying) {
-                                0 -> ToggleableState.Off
-                                state.selection.size -> ToggleableState.On
-                                else -> ToggleableState.Indeterminate
-                            }
+                            val check = checkOf(name)
                             Row(
                                 Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onToggle(name) },
                                 verticalAlignment = Alignment.CenterVertically,

@@ -162,6 +162,10 @@
     <string name="picker_include">Stop excluding this folder</string>
     <string name="picker_close">Close</string>
     <string name="picker_excluded_mark">excluded</string>
+    <string name="video_previous">Previous</string>
+    <string name="video_next">Next</string>
+    <string name="video_skip_forward">+%1$d s</string>
+    <string name="video_skip_back">−%1$d s</string>
     <string name="empty_type">No file of this type.</string>
 
     <string name="tree_expand">Expand %1$s</string>

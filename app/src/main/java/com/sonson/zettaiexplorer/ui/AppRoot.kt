@@ -1,5 +1,12 @@
 package com.sonson.zettaiexplorer.ui
 
+import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerViewModel
+import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerScreen
+import com.sonson.zettaiexplorer.domain.FileEntry
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -8,7 +15,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.sonson.zettaiexplorer.data.backup.DataTransfer
-import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.browser.BrowserScreen
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.browser.Listing
@@ -19,15 +25,12 @@ import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.theme.Motion
 import com.sonson.zettaiexplorer.ui.trash.TrashScreen
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
-import com.sonson.zettaiexplorer.ui.viewer.image.ImageViewerScreen
 import com.sonson.zettaiexplorer.ui.viewer.pdf.PdfViewerScreen
-import com.sonson.zettaiexplorer.ui.viewer.video.VideoViewerScreen
 
 /** Destinations. Keys carry ids (a path), never objects. */
 sealed interface Screen {
     data object Browser : Screen
-    data class ImageViewer(val path: String) : Screen
-    data class VideoViewer(val path: String) : Screen
+    data class Media(val path: String) : Screen
     data class PdfViewer(val path: String) : Screen
     data object Trash : Screen
     data object Rules : Screen
@@ -45,6 +48,7 @@ fun AppRoot(
     rules: RulesViewModel,
     transfer: DataTransfer,
     settings: SettingsViewModel,
+    newMediaViewer: (List<FileEntry>) -> MediaViewerViewModel,
 ) {
     val backStack = remember { mutableStateListOf<Screen>(Screen.Browser) }
     val browserState by browser.state.collectAsStateWithLifecycle()
@@ -64,8 +68,7 @@ fun AppRoot(
             entry<Screen.Browser> {
                 BrowserScreen(
                     viewModel = browser,
-                    onOpenImage = { path -> backStack.add(Screen.ImageViewer(path)) },
-                    onOpenVideo = { path -> backStack.add(Screen.VideoViewer(path)) },
+                    onOpenMedia = { path -> backStack.add(Screen.Media(path)) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
@@ -73,7 +76,6 @@ fun AppRoot(
                 )
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
-            entry<Screen.VideoViewer> { key -> VideoViewerScreen(path = key.path, onBack = ::pop) }
             entry<Screen.Rules> {
                 // Confirming a run goes back to the explorer, where the paste shows its banner and asks about clashes.
                 RulesScreen(
@@ -87,11 +89,16 @@ fun AppRoot(
             }
             entry<Screen.Settings> { SettingsScreen(viewModel = settings, transfer = transfer, onBack = ::pop) }
             entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = ::pop) }
-            entry<Screen.ImageViewer> { key ->
-                val images = (browserState.listing as? Listing.Content)?.entries
-                    ?.filter { it.type == FileType.Image || it.type == FileType.Gif }
-                    .orEmpty()
-                ImageViewerScreen(entries = images, startPath = key.path, onBack = ::pop)
+            entry<Screen.Media> { key ->
+                // The viewer takes a snapshot of the explorer's listing when it opens: the images and videos, in list order.
+                val listing = (browserState.listing as? Listing.Content)?.entries.orEmpty()
+                val viewer: MediaViewerViewModel = viewModel(
+                    key = "media:${key.path}",
+                    factory = viewModelFactory { initializer { newMediaViewer(listing) } },
+                )
+                // A delete or a rename made in the viewer leaves the explorer's listing out of date: reload it once the viewer has closed.
+                DisposableEffect(viewer) { onDispose { if (viewer.state.value.changed) browser.refresh() } }
+                MediaViewerScreen(viewModel = viewer, startPath = key.path, onBack = ::pop)
             }
         },
     )

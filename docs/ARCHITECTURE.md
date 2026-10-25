@@ -7,18 +7,20 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   hosts `AppRoot`.
 - `AppContainer` / `ZettaiExplorerApp` — manual dependency container (no DI framework) held by the `Application`; `ZettaiExplorerApp`
   also provides the shared Coil `ImageLoader` (animated GIF/WebP decoder, video-frame decoder).
-- `ui/AppRoot` — Navigation 3: `Screen` keys (`Browser`, `ImageViewer(path)`, `VideoViewer(path)`, `PdfViewer(path)`, `Trash`) on a plain `mutableStateListOf` back
+- `ui/AppRoot` — Navigation 3: `Screen` keys (`Browser`, `Media(path)`, `PdfViewer(path)`, `Trash`, `Rules`, `Settings`) on a plain `mutableStateListOf` back
   stack (not saved across process death), `NavDisplay` + `entryProvider`.
 - `data/pdf/PdfDocument` — wraps the platform `PdfRenderer`: one lock around every access (the renderer allows one
   open page and is not thread-safe), `render(index, widthPx)` returns a white-backed bitmap, `close()` is idempotent.
   `domain/PdfLayout` holds the pure sizing rules (render width clamp, scaled page height).
 - `ui/viewer/pdf/PdfViewerScreen` — opens the document off the main thread, `LazyColumn` of pages each rendered on
   demand at the screen width (max 2000 px), closes the document when the screen leaves composition.
-- `ui/viewer/video/VideoViewerScreen` — Media3 ExoPlayer created per screen and released on dispose, `PlayerSurface`
-  sized to the video's aspect ratio, own controls (play/pause, seek bar, times), position and play state saved across
-  rotation, paused on `ON_STOP`, audio focus handled by the player. `domain/formatDuration` formats the times.
-- `ui/viewer/image/` — `ImageViewerScreen` (pager over the folder's images/GIFs, stateless: list comes from the
-  explorer's state) and `ZoomableImage` (pinch/double-tap zoom, pan only while zoomed).
+- `ui/viewer/media/` — the one viewer for images, GIFs and videos. `MediaViewerScreen` (a `HorizontalPager` over `MediaViewerState.entries`;
+  top bar, then at the bottom the video controls and the action bar; fades with `Motion`), `MediaViewerViewModel` (its own copy of the
+  explorer's media, in list order; favourite, tags, rename, delete with undo, `changed` so `AppRoot` reloads the explorer when the viewer
+  closes), `MediaPlayerState` / `rememberMediaPlayer` (one ExoPlayer for the whole screen, loaded when a video page settles, emptied in front
+  of an image, paused on `ON_STOP`, position and play state kept across rotation), `VideoPage` (first frame under a `PlayerSurface` on a
+  texture view so it fades and slides with the screen; double tap skips 10 s), `VideoControls`, `SkipFlashOverlay`. `ui/viewer/image/ZoomableImage`
+  (pinch and double-tap zoom, pan only while zoomed) draws the images. `domain/formatDuration` formats the times.
 - `domain/` — pure Kotlin: `FileEntry`, `FileType`, `fileTypeOf` (by extension), `SortKey`/`SortOrder`/`sortedWith`
   (folders first, name tie-break).
 - `data/files/FileOperations` — the only code that mutates user files: `paste(Clipboard, destination, askConflict)`,
@@ -65,7 +67,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   `AppDatabase` (version 4). `domain/ExcludedFolders` (`exclusionsFor`: the exclusions that apply to a scan's starting folders,
   `isExcluded`), `domain/ExcludedFolderPath` (`resolveExcludedFolder`: validates a typed path). Used by `FileSource.scan(excluded)`,
   `taggedPaths`, `RuleRunner` and `BrowserViewModel.load` (state `excluded`, kept in step with the database).
-- `ui/theme/` — `UiStyle` (sizes, row flags `badgeLook` / `hairlines` / `selectionBar`, colours light and dark, shapes, type scale),
+- `ui/theme/Motion` (screen transition durations, used by `AppRoot`'s `NavDisplay`), `ui/theme/Glyphs` (the thin-line icon family), `ui/theme/TypeLook` (`TypeTints`, `LocalTypeTints`, `FileType.glyph()`) and `ui/theme/` — `UiStyle` (sizes, row flags `badgeLook` / `hairlines` / `selectionBar`, colours light and dark, shapes, type scale),
   `SoberStyle` and `MaStyle` (own file), `ZettaiExplorerTheme(appearance)` (picks the style, sets the bundled typeface). Fonts are in
   `res/font` (Latin subsets, licence in `docs/licenses`). `ui/theme/RowStyle` (`styledRow`, the look shared by explorer and trash rows) and `ui/browser/BrowserRows` draw rows and badges from the style.
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
@@ -109,7 +111,7 @@ disk → `FileSource` → `BrowserViewModel` (`StateFlow<BrowserState>`) → `Br
 toggle hidden, retry) → `BrowserViewModel` → reload.
 
 ## Navigation
-Back stack: `Browser` then optionally `ImageViewer(path)`. In the browser, back goes to the parent folder
+Back stack: `Browser` then optionally `Media(path)`. In the browser, back goes to the parent folder
 (`BackHandler`) until the storage root, then leaves the app. In the viewer, back pops to the browser, which keeps its
 folder, sort and listing because `BrowserViewModel` lives above the stack. Checked on an emulator: back from the
 viewer returns to the same folder.

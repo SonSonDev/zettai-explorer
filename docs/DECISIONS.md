@@ -2,6 +2,40 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — One media viewer with player controls and actions
+- Decision (developer): fix the video appearing without a transition, add basic player controls (previous, next, double tap on the right or
+  left to skip), swipe between a video, an image and a video, and edit the file from the viewing screen (delete, favourite, etc.).
+- Decided by me: the images and videos are one viewer with one pager (the two old screens are gone); the skip is 10 seconds (not asked);
+  the actions are Favourite, Tags, Share, Rename and Delete with undo ("etc."); cut and copy are left out (they need a destination).
+  Previous and next are the neighbouring items of the pager. A video starts by itself when its page settles.
+- Why the video had no transition: it was drawn on a surface view, which lives outside the screen's own layer and is not faded or moved by
+  Compose. It is now drawn on a texture view, with the video's first frame under it (which also fills the neighbouring pages while swiping).
+- One ExoPlayer for the whole screen, reused: creating one per page would load several decoders while swiping.
+- `MediaViewerViewModel` keeps its own list (a snapshot of the explorer's media when it opens) because its edits must not go through the
+  explorer's state, which is not on screen; `AppRoot` reloads the explorer when the viewer closes if something changed.
+- Tested: the view model on temp files (11 tests). On an emulator with two videos recorded there (no video file exists on this machine);
+  the double tap needs two taps less than 300 ms apart, which `adb input tap` alone cannot do (each call costs more), so two overlapping
+  `input` processes were used.
+
+## 2026-10-25 — Faster animations
+- Decision (developer): speed up the animations. The app defines none of its own: the slow ones were Navigation 3's default transitions
+  between screens. `AppRoot` now gives `NavDisplay` short ones (`Motion`: 150 ms in, a slide of an eighth of the width with a fade; 90 ms out;
+  the same for going back and for the predictive back), in line with the 150 to 250 ms of `docs/DESIGN.md`.
+- Not changed: the open and close of the side drawer, the dialogs, the menus, the ripples and the snackbars keep Material's own
+  durations (the drawer's is fixed inside the library); the phone's "animation scale" setting (Developer options) still applies to all of it.
+- Checked: opening and closing Settings, Trash and Rules still works (explorer back each time). The speed itself was not measured in
+  milliseconds, only judged by the values.
+
+## 2026-10-25 — Icons and clearer differentiation (developer found the UI "not top")
+- Decision (developer): add icons and tell the elements apart better. Icons: drawn by hand in the code, thin line (rejected: Material
+  Icons Extended, a new dependency in a heavier style that clashes with Ma). Differentiation: icons tinted by kind of file in soft
+  tones of the Ma palette, text kept neutral (rejected: grey-only icons, too discreet; one strong colour per type, a break with the
+  chosen direction).
+- Done: `Glyphs` (20 icons), `TypeTints` per theme and mode, type icons in rows and grid (the icon stays under a thumbnail that cannot
+  load, which replaced a text label "VID"), bold folder names, icons in the drawer, chips, tablet pane, menu, Settings, empty states,
+  and an icon-over-label selection bar. A test (`MaContrastTest`) now guards the contrast of the text and of every icon tint.
+- Not done: icons in the trash selection bar, the dialogs and the rules screen; a section header between folders and files.
+
 ## 2026-10-25 — Checkpoint after the settings page
 - Found: every dependency is at its latest stable version (checked 2026-10-25 on Google Maven, Maven Central and services.gradle.org).
   No TODO; 381 tests green before this change; `BrowserViewModel.kt` at 399 lines (extract before the next addition);

@@ -143,6 +143,27 @@ differ in size)
   which read it through our URI (the install itself failed only because the emulator disk was full). In the release
   build the system shows its "Permission required" prompt (unknown apps) with a Settings button. Not checked: a
   completed install, the "no app" message.
+### F4b — One media viewer (images, GIFs, videos), with actions
+Status: `done` (checked on an API 36 emulator, release build, with two videos recorded on the device: a photo then a video then a photo,
+swipe from page to page, the player starting by itself on a video page, the controls, the double tap on both halves, previous and next,
+favourite, tags, rename dialog, delete and undo, the explorer list afterwards; also a slowed-down transition frame showing the video
+picture sliding and fading with the screen. Not checked: rotation with a video playing, a long video, audio, a large or damaged file, H.265, the
+tablet, dark mode, a card volume, the swipe at the end of the list)
+- Opening an image, a GIF or a video opens the same viewer on the images, GIFs and videos of the folder or view it came from, in list order
+  (PDFs and other files are not in it). Swiping left or right goes to the next or previous one, whatever its kind: a photo, then a video, then a
+  photo. "n / m" shows the position. A tap shows or hides the bars (they fade).
+- Video: it plays by itself when its page settles and pauses when another page comes. The bottom bar has the position, a seek bar and the
+  duration, then previous, play or pause and next (previous and next are the neighbouring items, images included, and are off at the ends).
+  A double tap on the right half of the picture goes forward 10 seconds, on the left half back 10 seconds, with "+10 s" or "-10 s" shown on that
+  side. The picture is a texture view, so it fades and slides with the rest of the screen when the viewer opens (it used to appear without a
+  transition). The position and the playing state survive a rotation; playback pauses when the app goes to the background.
+- Images keep the zoom (pinch, double tap) and pan only while zoomed, so the swipe between pages still works at 1x.
+- Actions on the file on screen, in an icon-over-label bar under the controls: Favourite (the icon filled when starred), Tags (the same dialog as
+  in the explorer), Share, Rename (the explorer's dialog, same checks), Delete (to the trash, with an "Undo" in a snackbar; the viewer then shows
+  the next item, or closes when none is left). Renaming a file to a name that is no longer an image or a video takes it out of the viewer. When the
+  viewer closes after a delete or a rename, the explorer reloads its list.
+- Not doing: cut and copy from the viewer, a slideshow, a speed control, choosing the skip length (10 s).
+
 ## F5 — Swappable UI styles
 Status: `done` for two themes (a third would reuse the same mechanism)
 
@@ -165,8 +186,20 @@ Status: `done` for two themes (a third would reuse the same mechanism)
   Rows of the explorer and of the trash share one look (`styledRow`).
   Not checked: the video player, the rules list with rules and the dialogs in Sober dark, a font scale between 1 and 2, the system font
   in Ma, the grid in dark.
-- Known gaps: the "#" of the tag button is drawn with the typeface and looks like a sharp sign in Zen Kaku; the grid does not show
-  tags or the favourite star.
+- Icons and differentiation (done, same day): a family of 20 thin-line icons drawn in the app (no icon library). In the Ma theme every kind
+  of file is an icon in its own soft colour (ochre folders, moss images, plum videos, indigo documents, teal packages, stone for the
+  rest; a GIF shares the image icon), folder names are in a heavier weight, and an image or video keeps its thumbnail with the icon
+  under it while it loads or if it cannot be made. The drawer, the shortcut chips, the tablet pane (with a small folder icon on
+  each tree row), the overflow menu entries (Rules, Settings, Trash), the Settings page (a heading icon per section, an icon per
+  action and per excluded folder) and the empty states (a large outline icon: folder, search, star, the type) carry icons. The
+  selection bar shows each action as an icon over its label (Cut, Copy, Rename, Share, Favourite, Tags, Delete), the favourite icon
+  filled in the accent colour when everything selected is starred, Delete in the error colour. The Sober theme keeps its tiles
+  (its type icons, where used, are one neutral grey). Contrast, guarded by a test: text 4.5:1 or more, icons 3:1 or more (4.2 to 9.2
+  in practice), in light and dark, also on a selected row.
+- Checked on an API 36 emulator (release): the list in light and dark, the drawer, the selection bar (seven actions fit a 411 dp
+  phone, with a 200 % font it scrolls and Favourite and Tags are past the edge, as before), the Settings page. Not checked:
+  the tablet pane and the grid with the icons, the empty states, the trash selection bar (still text).
+- Known gaps: the "#" is gone (a tag icon replaces it); the grid shows neither tags nor the favourite star.
 
 ## F6 — Organisation (phase 2): search, favourites, tags, sort rules
 Status: `in progress` (search: done; favourites, tags, sort rules: planned, in that order of risk, the first stored data

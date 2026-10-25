@@ -1,0 +1,261 @@
+package com.sonson.zettaiexplorer.ui.viewer.media
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.ui.browser.BarAction
+import com.sonson.zettaiexplorer.ui.browser.RenameDialog
+import com.sonson.zettaiexplorer.ui.browser.TagDialog
+import com.sonson.zettaiexplorer.ui.browser.shareFiles
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
+import com.sonson.zettaiexplorer.ui.viewer.image.ZoomableImage
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.File
+
+private val OverlayShade = Color.Black.copy(alpha = 0.55f)
+
+/** A light red that reads on the dark overlay (the theme's error colour is meant for a paper or ink ground). */
+private val OverlayDelete = Color(0xFFFFB4A2)
+
+private const val SkipFlashMillis = 700L
+
+/**
+ * One full-screen viewer for the images, GIFs and videos of the folder or view it was opened from: swipe to go from one to the next,
+ * whatever their kind. A tap shows or hides the bars. Images zoom (pinch, double tap). A video plays when its page settles, with a seek
+ * bar, previous, play or pause and next, and a double tap on the right or left half skips ten seconds forward or back. The bottom bar
+ * edits the file on screen: favourite, tags, share, rename, delete (with undo).
+ */
+@Composable
+fun MediaViewerScreen(viewModel: MediaViewerViewModel, startPath: String, onBack: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val entries = state.entries
+    // Everything may be deleted from here, or reloaded under us: leave when nothing is left to show.
+    LaunchedEffect(state.opened, entries.isEmpty()) { if (state.opened && entries.isEmpty()) onBack() }
+    if (entries.isEmpty()) {
+        Box(Modifier.fillMaxSize().background(Color.Black))
+        return
+    }
+
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val player = rememberMediaPlayer()
+    val pagerState = rememberPagerState(initialPage = entries.indexOfFirst { it.path == startPath }.coerceAtLeast(0)) { entries.size }
+    var chromeVisible by remember { mutableStateOf(true) }
+    var skipFlash by remember { mutableStateOf<SkipFlash?>(null) }
+    var flashCount by remember { mutableLongStateOf(0L) }
+
+    // The video that was playing survives a rotation: where it was and whether it was playing.
+    var resumePath by rememberSaveable { mutableStateOf<String?>(null) }
+    var resumeMs by rememberSaveable { mutableLongStateOf(0L) }
+    var resumePlaying by rememberSaveable { mutableStateOf(true) }
+
+    val settled = pagerState.settledPage.coerceIn(0, entries.lastIndex)
+    val current = entries[settled]
+
+    // The shared player follows the page that has settled: it loads a video, and empties itself in front of an image.
+    LaunchedEffect(current.path) {
+        if (current.type == FileType.Video) {
+            val resuming = resumePath == current.path
+            player.play(current.path, if (resuming) resumeMs else 0L, autoplay = if (resuming) resumePlaying else true)
+        } else {
+            player.clear()
+        }
+    }
+    DisposableEffect(player) {
+        onDispose {
+            resumePath = current.path.takeIf { current.type == FileType.Video }
+            resumeMs = player.player.currentPosition
+            resumePlaying = player.player.playWhenReady
+        }
+    }
+    LaunchedEffect(skipFlash) {
+        if (skipFlash != null) {
+            delay(SkipFlashMillis)
+            skipFlash = null
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is MediaEvent.Deleted -> {
+                    val result = snackbar.showSnackbar(
+                        message = resources.getQuantityString(R.plurals.deleted_to_trash, 1, 1),
+                        actionLabel = resources.getString(R.string.action_undo),
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(event)
+                }
+                MediaEvent.DeleteFailed -> snackbar.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, 1, 1))
+                MediaEvent.RenameFailed -> snackbar.showSnackbar(resources.getString(R.string.rename_failed))
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            key = { entries[it].path },
+            beyondViewportPageCount = 1,
+        ) { page ->
+            val entry = entries[page]
+            if (entry.type == FileType.Video) {
+                VideoPage(
+                    file = File(entry.path),
+                    active = page == settled,
+                    player = player,
+                    onTap = { chromeVisible = !chromeVisible },
+                    onDoubleTap = { forward ->
+                        player.skip(if (forward) SkipMillis else -SkipMillis)
+                        flashCount += 1
+                        skipFlash = SkipFlash(forward, flashCount)
+                    },
+                )
+            } else {
+                ZoomableImage(file = File(entry.path), contentDescription = entry.name, onTap = { chromeVisible = !chromeVisible })
+            }
+        }
+        SkipFlashOverlay(skipFlash)
+        AnimatedVisibility(
+            visible = chromeVisible,
+            enter = fadeIn(tween(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenMillis)),
+            exit = fadeOut(tween(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenExitMillis)),
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            TopBar(current.name, settled + 1, entries.size, onBack)
+        }
+        AnimatedVisibility(
+            visible = chromeVisible,
+            enter = fadeIn(tween(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenMillis)),
+            exit = fadeOut(tween(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenExitMillis)),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            Column(Modifier.fillMaxWidth().background(OverlayShade).navigationBarsPadding()) {
+                if (current.type == FileType.Video) {
+                    VideoControls(
+                        player = player,
+                        hasPrevious = settled > 0,
+                        hasNext = settled < entries.lastIndex,
+                        onPrevious = { scope.launch { pagerState.animateScrollToPage(settled - 1) } },
+                        onNext = { scope.launch { pagerState.animateScrollToPage(settled + 1) } },
+                    )
+                }
+                ActionBar(
+                    starred = current.path in state.favourites,
+                    onFavourite = { viewModel.toggleFavourite(current.path) },
+                    onTags = { viewModel.openTags(current.path) },
+                    onShare = {
+                        if (!shareFiles(context, listOf(File(current.path)))) {
+                            scope.launch { snackbar.showSnackbar(resources.getString(R.string.share_failed)) }
+                        }
+                    },
+                    onRename = { viewModel.requestRename(current.path) },
+                    onDelete = { viewModel.delete(current.path) },
+                )
+            }
+        }
+        SnackbarHost(
+            snackbar,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (chromeVisible) 132.dp else 16.dp),
+        )
+    }
+
+    state.tagging?.let { path ->
+        TagDialog(
+            allTags = state.allTags,
+            checkOf = { name -> if (name in state.tags[path].orEmpty()) ToggleableState.On else ToggleableState.Off },
+            onToggle = viewModel::toggleTag,
+            onCreate = viewModel::createTag,
+            onDone = viewModel::closeTags,
+        )
+    }
+    state.rename?.let { RenameDialog(it, viewModel::setRenameText, viewModel::confirmRename, viewModel::dismissRename) }
+}
+
+@Composable
+private fun TopBar(name: String, position: Int, total: Int, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().background(OverlayShade).statusBarsPadding().padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up), tint = Color.White)
+        }
+        Text(name, color = Color.White, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.viewer_position, position, total), color = Color.White, modifier = Modifier.padding(end = 12.dp))
+    }
+}
+
+/** What can be done to the file on screen, in the selection bar's own look: an icon over a short label. */
+@Composable
+private fun ActionBar(
+    starred: Boolean,
+    onFavourite: () -> Unit,
+    onTags: () -> Unit,
+    onShare: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        BarAction(
+            icon = if (starred) Icons.Default.Star else Glyphs.StarOutline,
+            label = R.string.action_favourite,
+            tint = if (starred) Color(0xFF8FB0CC) else Color.White,
+            onClick = onFavourite,
+        )
+        BarAction(Glyphs.Tag, R.string.action_tags, Color.White, onClick = onTags)
+        BarAction(Glyphs.Share, R.string.action_share, Color.White, onClick = onShare)
+        BarAction(Glyphs.Pencil, R.string.action_rename, Color.White, onClick = onRename)
+        BarAction(Glyphs.Trash, R.string.action_delete, OverlayDelete, onClick = onDelete)
+    }
+}

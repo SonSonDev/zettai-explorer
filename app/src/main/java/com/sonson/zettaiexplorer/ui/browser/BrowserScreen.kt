@@ -107,8 +107,7 @@ data class BrowserActions(
 @Composable
 fun BrowserScreen(
     viewModel: BrowserViewModel,
-    onOpenImage: (String) -> Unit,
-    onOpenVideo: (String) -> Unit,
+    onOpenMedia: (String) -> Unit,
     onOpenPdf: (String) -> Unit,
     onOpenTrash: () -> Unit,
     onOpenRules: () -> Unit,
@@ -138,8 +137,7 @@ fun BrowserScreen(
                 when (if (entry.missing) null else entry.type) {
                     null -> viewModel.reportMissing(entry.path)
                     FileType.Folder -> viewModel.open(File(entry.path))
-                    FileType.Image, FileType.Gif -> onOpenImage(entry.path)
-                    FileType.Video -> onOpenVideo(entry.path)
+                    FileType.Image, FileType.Gif, FileType.Video -> onOpenMedia(entry.path)
                     FileType.Pdf -> onOpenPdf(entry.path)
                     FileType.Apk, FileType.Other ->
                         if (!openWithExternalApp(context, File(entry.path))) {
@@ -370,7 +368,7 @@ private fun BrowserScaffold(
         }
     }
     state.ruleDraft?.let { RuleDialog(it, actions.onRuleName, actions.onRuleDestination, actions.onConfirmRule, actions.onDismissRule) }
-    if (state.tagging) TagDialog(state, actions.onToggleTag, actions.onCreateTag, actions.onCloseTags)
+    if (state.tagging) TagDialog(state.allTags, state::tagCheck, actions.onToggleTag, actions.onCreateTag, actions.onCloseTags)
     state.conflict?.let { ConflictDialog(it.name, actions.onResolveConflict) }
     state.rename?.let { RenameDialog(it, actions.onRenameText, actions.onConfirmRename, actions.onDismissRename) }
     if (state.confirmDelete) {

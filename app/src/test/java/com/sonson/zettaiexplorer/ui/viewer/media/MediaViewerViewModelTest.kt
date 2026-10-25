@@ -1,0 +1,226 @@
+package com.sonson.zettaiexplorer.ui.viewer.media
+
+import com.sonson.zettaiexplorer.data.favourites.FakeFavouriteDao
+import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
+import com.sonson.zettaiexplorer.data.files.FileOperations
+import com.sonson.zettaiexplorer.data.files.VolumeTrash
+import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
+import com.sonson.zettaiexplorer.data.tags.TagStore
+import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.NameProblem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/** The media viewer's own list and its edits of the file on screen. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class MediaViewerViewModelTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private val favourites = FavouriteStore(FakeFavouriteDao())
+    private val tags = TagStore(FakeItemTagDao())
+
+    @Before
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel(): MediaViewerViewModel {
+        val operations = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(tmp.root) }), onMoved = { from, to ->
+            favourites.moved(from, to)
+            tags.moved(from, to)
+        })
+        return MediaViewerViewModel(operations, favourites, tags, CoroutineScope(Dispatchers.Unconfined))
+    }
+
+    private fun file(name: String) = File(tmp.root, name).apply { parentFile!!.mkdirs(); writeText("x") }
+
+    private fun entry(file: File, type: FileType = FileType.Image) = FileEntry(file.path, file.name, type, 1, 1)
+
+    private fun names(vm: MediaViewerViewModel) = vm.state.value.entries.map { it.name }
+
+    @Test
+    fun onlyImagesGifsAndVideosAreKeptInTheirOrder() {
+        val vm = viewModel()
+
+        vm.open(
+            listOf(
+                entry(file("a.jpg")), entry(file("doc.pdf"), FileType.Pdf), entry(file("b.mp4"), FileType.Video),
+                entry(file("folder"), FileType.Folder), entry(file("c.gif"), FileType.Gif), entry(file("gone.jpg")).copy(missing = true),
+            ),
+        )
+
+        assertEquals(listOf("a.jpg", "b.mp4", "c.gif"), names(vm))
+        assertTrue(vm.state.value.opened)
+    }
+
+    @Test
+    fun openingASecondTimeKeepsTheListWeHave() {
+        val vm = viewModel()
+        vm.open(listOf(entry(file("a.jpg"))))
+
+        vm.open(listOf(entry(file("b.jpg"))))
+
+        assertEquals(listOf("a.jpg"), names(vm))
+    }
+
+    @Test
+    fun theFavouriteFollowsTheStoreBothWays() {
+        val a = file("a.jpg")
+        val vm = viewModel()
+        vm.open(listOf(entry(a)))
+
+        vm.toggleFavourite(a.path)
+        assertEquals(setOf(a.path), vm.state.value.favourites)
+
+        vm.toggleFavourite(a.path)
+        assertEquals(emptySet<String>(), vm.state.value.favourites)
+    }
+
+    @Test
+    fun aTagIsAddedToTheFileOnScreenAndToggledOff() {
+        val a = file("a.jpg")
+        val vm = viewModel()
+        vm.open(listOf(entry(a)))
+        vm.openTags(a.path)
+
+        vm.createTag("voyage")
+        assertEquals(listOf("voyage"), vm.state.value.tags[a.path])
+        assertEquals(listOf("voyage"), vm.state.value.allTags)
+
+        vm.toggleTag("voyage")
+        assertEquals(null, vm.state.value.tags[a.path])
+        vm.closeTags()
+        assertEquals(null, vm.state.value.tagging)
+    }
+
+    @Test
+    fun deletingGoesToTheTrashLeavesTheListAndSaysSo() = runBlocking {
+        val a = file("a.jpg")
+        val b = file("b.jpg")
+        val vm = viewModel()
+        vm.open(listOf(entry(a), entry(b)))
+        val seen = mutableListOf<MediaEvent>()
+        val job = CoroutineScope(Dispatchers.Unconfined).launch { vm.events.collect { seen += it } }
+
+        vm.delete(a.path)
+
+        assertFalse(a.exists())
+        assertEquals(listOf("b.jpg"), names(vm))
+        assertTrue(vm.state.value.changed)
+        val deleted = seen.single() as MediaEvent.Deleted
+        assertEquals(0, deleted.index)
+        assertEquals("a.jpg", deleted.entry.name)
+        job.cancel()
+    }
+
+    @Test
+    fun undoingBringsTheFileAndItsPlaceBack() = runBlocking {
+        val a = file("a.jpg")
+        val b = file("b.jpg")
+        val c = file("c.jpg")
+        val vm = viewModel()
+        vm.open(listOf(entry(a), entry(b), entry(c)))
+        val seen = mutableListOf<MediaEvent>()
+        val job = CoroutineScope(Dispatchers.Unconfined).launch { vm.events.collect { seen += it } }
+        vm.delete(b.path)
+
+        vm.undoDelete(seen.single() as MediaEvent.Deleted)
+
+        assertTrue(b.exists())
+        assertEquals(listOf("a.jpg", "b.jpg", "c.jpg"), names(vm))
+        job.cancel()
+    }
+
+    @Test
+    fun deletingTheLastOneLeavesAnEmptyOpenedList() {
+        val a = file("a.jpg")
+        val vm = viewModel()
+        vm.open(listOf(entry(a)))
+
+        vm.delete(a.path)
+
+        assertTrue(vm.state.value.opened)
+        assertTrue(vm.state.value.entries.isEmpty())
+    }
+
+    @Test
+    fun aRenameChangesTheNameKeepsTheStarAndTheType() {
+        val a = file("a.jpg")
+        val vm = viewModel()
+        vm.open(listOf(entry(a)))
+        vm.toggleFavourite(a.path)
+        vm.requestRename(a.path)
+        vm.setRenameText("holiday.jpg")
+
+        vm.confirmRename()
+
+        val renamed = File(tmp.root, "holiday.jpg")
+        assertTrue(renamed.exists())
+        assertEquals(listOf("holiday.jpg"), names(vm))
+        assertEquals(setOf(renamed.path), vm.state.value.favourites)
+        assertEquals(null, vm.state.value.rename)
+        assertTrue(vm.state.value.changed)
+    }
+
+    @Test
+    fun aTakenNameIsRefusedAndTheDialogStaysOpen() {
+        val a = file("a.jpg")
+        file("b.jpg")
+        val vm = viewModel()
+        vm.open(listOf(entry(a)))
+        vm.requestRename(a.path)
+        vm.setRenameText("b.jpg")
+
+        vm.confirmRename()
+
+        assertTrue(a.exists())
+        assertEquals(NameProblem.Taken, vm.state.value.rename?.problem)
+        assertFalse(vm.state.value.changed)
+    }
+
+    @Test
+    fun renamingToANonMediaExtensionTakesTheFileOutOfTheViewer() {
+        val a = file("a.jpg")
+        val b = file("b.jpg")
+        val vm = viewModel()
+        vm.open(listOf(entry(a), entry(b)))
+        vm.requestRename(a.path)
+        vm.setRenameText("a.txt")
+
+        vm.confirmRename()
+
+        assertEquals(listOf("b.jpg"), names(vm))
+    }
+
+    @Test
+    fun anInvalidNameNeverReachesTheFileSystem() {
+        val a = file("a.jpg")
+        val vm = viewModel()
+        vm.open(listOf(entry(a)))
+        vm.requestRename(a.path)
+        vm.setRenameText("bad/name.jpg")
+
+        vm.confirmRename()
+
+        assertTrue(a.exists())
+        assertEquals(NameProblem.InvalidChars, vm.state.value.rename?.problem)
+    }
+}
