@@ -1,5 +1,7 @@
 # Checks and known gaps
 
+**Video crop (V4), 2026-10-25, API 36 emulator**: debug: the Crop tab with its frame (light and dark), 1:1 then the frame dragged to the left edge, an export of 720 x 720, 20.02 s, sound kept, the pictures being exactly the framed zone (red, green, yellow, blue bands); 4:3 on 1280 x 720 gave 960 x 720. Release (R8): a 1:1 crop export gave 720 x 720, 20.02 s with sound. Not checked: a portrait or turned video, a crop with the speed at 4 times, the 9:16 chip on screen (it sits past the right edge of the chip row), a long video, tablet.
+
 **Release build (R8), 2026-10-25, API 36 emulator**: details panel, image editor, video export and GIF creation checked (see the Checkpoint entry in DECISIONS.md). Not run in release: the Gallery, the explorer, the PDF viewer and the trash (checked in release earlier, before the editors).
 
 How each feature of `docs/SPEC.md` was checked (emulator, build, date) and what was not. Moved out of the SPEC on 2026-10-25

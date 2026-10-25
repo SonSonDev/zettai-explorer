@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -45,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -57,12 +60,15 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.domain.CropAspect
+import com.sonson.zettaiexplorer.domain.CropRect
 import com.sonson.zettaiexplorer.domain.GifFpsChoices
 import com.sonson.zettaiexplorer.domain.GifSideChoices
 import com.sonson.zettaiexplorer.domain.ResizeSpec
 import com.sonson.zettaiexplorer.domain.VideoSpeedChoices
 import com.sonson.zettaiexplorer.domain.gifMaxClipMillis
 import com.sonson.zettaiexplorer.domain.formatDuration
+import com.sonson.zettaiexplorer.ui.editor.CropOverlay
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaPlayerState
 import com.sonson.zettaiexplorer.ui.viewer.media.rememberMediaPlayer
@@ -136,6 +142,8 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
                         TrimControls(state, viewModel, player)
                         if (state.gifMode) {
                             GifOptions(state, viewModel)
+                        } else if (state.cropping) {
+                            CropOptions(state, viewModel)
                         } else {
                             SpeedChips(state, viewModel)
                             MuteRow(state, viewModel)
@@ -151,9 +159,20 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
             when {
                 state.loading -> CircularProgressIndicator(color = Color.White)
                 state.failed || player.failed -> Text(stringResource(R.string.video_editor_open_failed), color = Color.White, modifier = Modifier.padding(24.dp))
-                else -> {
+                // A margin all round: the crop frame's handles must not sit against the screen's edge, where the system's Back gesture would take the touch.
+                else -> BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+                    // Where the picture sits in the room there is, for the crop frame to be drawn over it.
+                    val room = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+                    val fitted = if (room.width / room.height > player.aspectRatio) Size(room.height * player.aspectRatio, room.height) else Size(room.width, room.width / player.aspectRatio)
+                    val drawn = Rect(
+                        (room.width - fitted.width) / 2f, (room.height - fitted.height) / 2f,
+                        (room.width + fitted.width) / 2f, (room.height + fitted.height) / 2f,
+                    )
                     Box(
-                        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { player.previewToggle(state.edit.startMs, state.edit.endOf(state.durationMs)) }) },
+                        Modifier.fillMaxSize().pointerInput(state.cropping) {
+                            // While the frame is being placed a touch belongs to it; otherwise a tap plays and pauses.
+                            if (!state.cropping) detectTapGestures(onTap = { player.previewToggle(state.edit.startMs, state.edit.endOf(state.durationMs)) })
+                        },
                         contentAlignment = Alignment.Center,
                     ) {
                         PlayerSurface(player = player.player, surfaceType = SURFACE_TYPE_TEXTURE_VIEW, modifier = Modifier.aspectRatio(player.aspectRatio))
@@ -165,6 +184,10 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
                                 modifier = Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(16.dp),
                             )
                         }
+                    }
+                    // The crop frame: dragged in the crop tool, only drawn once a crop is made and another tool is in use (a GIF is always the whole picture).
+                    if (!state.gifMode && (state.cropping || state.shownCrop != CropRect.Full)) {
+                        CropOverlay(state.shownCrop, drawn, viewModel::dragCrop, viewModel::endCrop, interactive = state.cropping)
                     }
                 }
             }
@@ -253,8 +276,50 @@ private fun MediaPlayerState.previewToggle(start: Long, end: Long) {
 @Composable
 private fun ModeChips(state: VideoEditorState, viewModel: VideoEditorViewModel) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(!state.gifMode, { viewModel.setGifMode(false) }, { Text(stringResource(R.string.video_editor_mode_video)) })
+        FilterChip(
+            !state.gifMode && !state.cropping,
+            {
+                viewModel.setGifMode(false)
+                viewModel.setCropping(false)
+            },
+            { Text(stringResource(R.string.video_editor_mode_video)) },
+        )
+        if (state.size != null) FilterChip(state.cropping, { viewModel.setCropping(true) }, { Text(stringResource(R.string.video_editor_mode_crop)) })
         FilterChip(state.gifMode, { viewModel.setGifMode(true) }, { Text(stringResource(R.string.video_editor_mode_gif)) })
+    }
+}
+
+/** The shape the frame is held to, and a way back to the whole picture; the result line under the chips already shows the cropped size. */
+@Composable
+private fun CropOptions(state: VideoEditorState, viewModel: VideoEditorViewModel) {
+    val aspects = listOf(
+        CropAspect.Free to stringResource(R.string.editor_aspect_free),
+        CropAspect.Original to stringResource(R.string.editor_aspect_original),
+        CropAspect.Ratio(1, 1) to "1:1",
+        CropAspect.Ratio(4, 3) to "4:3",
+        CropAspect.Ratio(3, 2) to "3:2",
+        CropAspect.Ratio(16, 9) to "16:9",
+        CropAspect.Ratio(9, 16) to "9:16",
+    )
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        aspects.forEach { (aspect, label) ->
+            FilterChip(selected = state.cropAspect == aspect, onClick = { viewModel.setCropAspect(aspect) }, label = { Text(label) })
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        state.output?.let { size ->
+            Text(
+                stringResource(R.string.video_editor_result, size.width, size.height, formatDuration(state.outputLengthMs)),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        TextButton(onClick = viewModel::resetCrop, enabled = state.edit.crop != CropRect.Full) { Text(stringResource(R.string.editor_reset)) }
     }
 }
 

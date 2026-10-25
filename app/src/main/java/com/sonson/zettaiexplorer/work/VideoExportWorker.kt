@@ -8,6 +8,7 @@ import com.sonson.zettaiexplorer.ZettaiExplorerApp
 import com.sonson.zettaiexplorer.data.video.ExportOutcome
 import com.sonson.zettaiexplorer.data.video.FinalizeOutcome
 import com.sonson.zettaiexplorer.data.video.VideoExportJob
+import com.sonson.zettaiexplorer.domain.CropRect
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -22,6 +23,11 @@ internal const val KeyReplace = "replace"
 internal const val KeyGifFps = "gifFps"
 internal const val KeyGifSide = "gifSide"
 internal const val KeySpeed = "speed"
+internal const val KeyWidth = "width"
+internal const val KeyCropLeft = "cropLeft"
+internal const val KeyCropTop = "cropTop"
+internal const val KeyCropRight = "cropRight"
+internal const val KeyCropBottom = "cropBottom"
 
 /**
  * Exports one edited video in a foreground service with a progress notification, then puts the result next to the original (or in its place).
@@ -45,6 +51,11 @@ class VideoExportWorker(context: Context, params: WorkerParameters) : CoroutineW
             gifFps = inputData.getInt(KeyGifFps, 0),
             gifSide = inputData.getInt(KeyGifSide, 0),
             speed = inputData.getFloat(KeySpeed, 1f),
+            width = inputData.getInt(KeyWidth, 0).takeIf { it > 0 },
+            crop = CropRect(
+                inputData.getFloat(KeyCropLeft, 0f), inputData.getFloat(KeyCropTop, 0f),
+                inputData.getFloat(KeyCropRight, 1f), inputData.getFloat(KeyCropBottom, 1f),
+            ),
         )
         val name = File(source).name
         val notifier = OperationNotifier(applicationContext)

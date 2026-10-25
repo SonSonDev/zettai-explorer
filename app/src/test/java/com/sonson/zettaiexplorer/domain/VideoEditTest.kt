@@ -62,6 +62,25 @@ class VideoEditTest {
     }
 
     @Test
+    fun `a crop alone is a change and it sets the output size`() {
+        val crop = CropRect(0.25f, 0.25f, 0.75f, 0.75f)
+        assertFalse(VideoEdit(crop = crop).isUntouched(duration))
+        assertEquals(PixelSize(960, 540), videoOutputSize(PixelSize(1920, 1080), ResizeSpec.Original, crop))
+        assertEquals(PixelSize(480, 270), videoOutputSize(PixelSize(1920, 1080), ResizeSpec.Percent(50), crop))
+        assertEquals(PixelSize(640, 360), videoOutputSize(PixelSize(1920, 1080), ResizeSpec.LongSide(640), crop))
+        // A crop that falls on odd pixels is rounded down to even sides.
+        assertEquals(PixelSize(332, 186), videoOutputSize(PixelSize(1000, 563), ResizeSpec.Original, CropRect(0f, 0f, 0.333f, 0.333f)))
+    }
+
+    @Test
+    fun `a crop is given to Media3 from minus one to one with the top up`() {
+        assertEquals(NdcCrop(-1f, 1f, -1f, 1f), cropToNdc(CropRect.Full))
+        assertEquals(NdcCrop(-0.5f, 0.5f, -0.5f, 0.5f), cropToNdc(CropRect(0.25f, 0.25f, 0.75f, 0.75f)))
+        // The top left quarter: left half of the width, upper half of the height.
+        assertEquals(NdcCrop(-1f, 0f, 0f, 1f), cropToNdc(CropRect(0f, 0f, 0.5f, 0.5f)))
+    }
+
+    @Test
     fun `the output size never grows and is always even`() {
         assertEquals(PixelSize(1920, 1080), videoOutputSize(PixelSize(1920, 1080), ResizeSpec.Original))
         assertEquals(PixelSize(960, 540), videoOutputSize(PixelSize(1920, 1080), ResizeSpec.Percent(50)))

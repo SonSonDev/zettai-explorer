@@ -67,6 +67,8 @@ internal fun CropOverlay(
     onDrag: (CropHandle, Float, Float) -> Unit,
     onEnd: () -> Unit,
     modifier: Modifier = Modifier,
+    /** False draws the frame only (a crop already made, shown while another tool is in use). */
+    interactive: Boolean = true,
 ) {
     val density = LocalDensity.current
     val reach = with(density) { 28.dp.toPx() }
@@ -79,7 +81,8 @@ internal fun CropOverlay(
             .fillMaxSize()
             // The frame is a visual aid; its handles have no meaning for a screen reader (the aspect chips and the turn buttons do).
             .clearAndSetSemantics { }
-            .pointerInput(Unit) {
+            .pointerInput(interactive) {
+                if (!interactive) return@pointerInput
                 detectDragGestures(
                     onDragStart = { at -> handle = handleAt(at, cropNow.inPixels(imageNow), reach) },
                     onDrag = { change, amount ->

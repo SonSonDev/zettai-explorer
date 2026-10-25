@@ -10,6 +10,7 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SpeedChangingAudioProcessor
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Crop
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.transformer.Composition
@@ -26,6 +27,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.sonson.zettaiexplorer.domain.CropRect
+import com.sonson.zettaiexplorer.domain.cropToNdc
 import java.io.File
 
 sealed interface ExportOutcome {
@@ -53,7 +56,15 @@ class VideoExporter(private val context: Context) {
             val faster = job.speed != 1f
             val videoEffects = buildList<Effect> {
                 if (faster) add(SpeedChangeEffect(job.speed))
-                job.height?.let { add(Presentation.createForHeight(it)) }
+                if (job.crop != CropRect.Full) {
+                    val bounds = cropToNdc(job.crop)
+                    add(Crop(bounds.left, bounds.right, bounds.bottom, bounds.top))
+                }
+                val width = job.width
+                val height = job.height
+                // The picture's exact size, so that a crop that falls on an odd number of pixels still gives sizes the encoder accepts.
+                if (width != null && height != null) add(Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT))
+                else if (height != null) add(Presentation.createForHeight(height))
             }
             val audioProcessors = if (faster && !job.muted) listOf<AudioProcessor>(SpeedChangingAudioProcessor(ConstantSpeed(job.speed))) else emptyList()
             val edited = EditedMediaItem.Builder(item).setRemoveAudio(job.muted).setEffects(Effects(audioProcessors, videoEffects)).build()

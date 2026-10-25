@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.data.video
 
+import com.sonson.zettaiexplorer.domain.CropRect
+
 /**
  * One video export, as plain values so it can travel through WorkManager's input data. [height] is the exported picture's height in pixels
  * (null keeps the source's); [endMs] null means "to the end". With [replace] the finished video takes the original's place and the
@@ -17,6 +19,9 @@ data class VideoExportJob(
     val gifSide: Int = 0,
     /** How fast the video plays: 1 as filmed, 2 twice as fast, 0.5 half as fast. */
     val speed: Float = 1f,
+    /** With [height], the exact size of the exported picture (both even); the crop is taken first. */
+    val width: Int? = null,
+    val crop: CropRect = CropRect.Full,
 ) {
     val isGif: Boolean get() = gifFps > 0
 }

@@ -70,6 +70,11 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - V3 (speed): Media3's `SpeedChangeEffect` for the picture and `SpeedChangingAudioProcessor` (a constant `SpeedProvider`) for the sound, no extra
   dependency; the preview uses `setPlaybackSpeed`, so the position the stop check reads stays in media time. Six fixed speeds (0.5 to 4 times), not a free
   slider: fewer choices to decide among and no odd values for the audio processor. The GIF mode ignores the speed for now.
+- V4 (video crop): Media3's `Crop` effect (sides from -1 to 1, the top up: `cropToNdc`, tested) then `Presentation.createForWidthAndHeight(w, h, SCALE_TO_FIT)`
+  with the even size computed in the view model, so an odd crop never reaches the encoder. The frame, its aspect chips and its rules are the image editor's
+  (`CropOverlay`, `draggedCrop`, `cropForAspect`), the overlay gaining an `interactive` flag to be drawn without taking touches. A GIF ignores the crop (frames
+  come from `MediaMetadataRetriever` at the GIF's size, and cropping them would need much bigger frames for a tight crop). The developer chose crop only: no
+  turn or flip for videos.
 - Not editing GIFs (animated); videos come with the video editor, which needs Media3 Transformer (to approve) and a GIF encoder written in the app.
 - Slices: E1 base (crop, rotate, flip, resize, save), E2 light, colour and filters, E3 hide a zone, E4 location switch and details panel.
 

@@ -4,12 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.video.VideoExportJob
 import com.sonson.zettaiexplorer.data.video.VideoExportStarter
+import com.sonson.zettaiexplorer.domain.CropAspect
+import com.sonson.zettaiexplorer.domain.CropHandle
+import com.sonson.zettaiexplorer.domain.CropRect
 import com.sonson.zettaiexplorer.domain.DefaultGifFps
 import com.sonson.zettaiexplorer.domain.DefaultGifSide
 import com.sonson.zettaiexplorer.domain.MediaDetails
 import com.sonson.zettaiexplorer.domain.PixelSize
 import com.sonson.zettaiexplorer.domain.ResizeSpec
 import com.sonson.zettaiexplorer.domain.VideoEdit
+import com.sonson.zettaiexplorer.domain.aspectValue
+import com.sonson.zettaiexplorer.domain.cropForAspect
+import com.sonson.zettaiexplorer.domain.draggedCrop
 import com.sonson.zettaiexplorer.domain.gifFits
 import com.sonson.zettaiexplorer.domain.gifFrameCount
 import com.sonson.zettaiexplorer.domain.gifOutputSize
@@ -36,9 +42,17 @@ data class VideoEditorState(
     val gifMode: Boolean = false,
     val gifFps: Int = DefaultGifFps,
     val gifSide: Int = DefaultGifSide,
+    /** The crop tool is shown: the frame can be dragged over the picture. */
+    val cropping: Boolean = false,
+    val cropAspect: CropAspect = CropAspect.Free,
+    /** The crop while a finger drags it; it becomes the edit's when the finger lifts. */
+    val cropDraft: CropRect? = null,
 ) {
+    /** The crop as drawn right now, with the frame being dragged. */
+    val shownCrop: CropRect get() = cropDraft ?: edit.crop
+
     /** The size the exported picture will have. */
-    val output: PixelSize? get() = size?.let { if (gifMode) gifOutputSize(it, gifSide) else videoOutputSize(it, edit.resize) }
+    val output: PixelSize? get() = size?.let { if (gifMode) gifOutputSize(it, gifSide) else videoOutputSize(it, edit.resize, shownCrop) }
 
     /** How many pictures the GIF would hold. */
     val gifFrames: Int get() = gifFrameCount(clipLengthMs, gifFps)
@@ -91,7 +105,32 @@ class VideoEditorViewModel(
     /** The two trim handles moved to [startMs] and [endMs] (they are held inside the video and apart). */
     fun setTrim(startMs: Long, endMs: Long) = _state.update { it.copy(edit = it.edit.trimmedTo(startMs, endMs, it.durationMs)) }
 
-    fun setGifMode(on: Boolean) = _state.update { it.copy(gifMode = on) }
+    fun setGifMode(on: Boolean) = _state.update { it.copy(gifMode = on, cropping = if (on) false else it.cropping) }
+
+    /** Shows or hides the crop tool (the crop made stays). */
+    fun setCropping(on: Boolean) = _state.update { it.copy(cropping = on, gifMode = if (on) false else it.gifMode) }
+
+    /** Holds the crop to [aspect]: the frame takes the biggest such shape around where it was. */
+    fun setCropAspect(aspect: CropAspect) {
+        val size = _state.value.size ?: return
+        _state.update { it.copy(cropAspect = aspect) }
+        val ratio = aspectValue(aspect, size) ?: return
+        _state.update { it.copy(edit = it.edit.copy(crop = cropForAspect(it.edit.crop, ratio, size)), cropDraft = null) }
+    }
+
+    fun dragCrop(handle: CropHandle, dx: Float, dy: Float) {
+        val current = _state.value
+        val size = current.size ?: return
+        val from = current.cropDraft ?: current.edit.crop
+        _state.update { it.copy(cropDraft = draggedCrop(from, handle, dx, dy, aspectValue(it.cropAspect, size), size)) }
+    }
+
+    fun endCrop() {
+        val draft = _state.value.cropDraft ?: return
+        _state.update { it.copy(cropDraft = null, edit = it.edit.copy(crop = draft)) }
+    }
+
+    fun resetCrop() = _state.update { it.copy(edit = it.edit.copy(crop = CropRect.Full), cropDraft = null, cropAspect = CropAspect.Free) }
 
     fun setGifFps(fps: Int) = _state.update { it.copy(gifFps = fps) }
 
@@ -119,8 +158,15 @@ class VideoEditorViewModel(
             _events.trySend(VideoEditorEvent.Started(replace = false))
             return
         }
-        val height = if (edit.resize == ResizeSpec.Original) null else current.output?.height
-        starter.start(VideoExportJob(path, edit.startMs, edit.endMs, edit.muted, height, replace, speed = edit.speed))
+        // A resize or a crop fixes the exported picture's size (even sides); without either, the encoder keeps the source's.
+        val sized = edit.resize != ResizeSpec.Original || edit.crop != CropRect.Full
+        val output = current.output
+        starter.start(
+            VideoExportJob(
+                path, edit.startMs, edit.endMs, edit.muted, if (sized) output?.height else null, replace,
+                speed = edit.speed, width = if (sized) output?.width else null, crop = edit.crop,
+            ),
+        )
         _events.trySend(VideoEditorEvent.Started(replace))
     }
 }

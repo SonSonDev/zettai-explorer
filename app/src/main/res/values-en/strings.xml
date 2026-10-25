@@ -286,6 +286,7 @@
     <string name="video_editor_speed">Speed</string>
     <string name="video_editor_speed_value">%s×</string>
     <string name="video_editor_result">Result: %1$d × %2$d px · %3$s</string>
+    <string name="video_editor_mode_crop">Crop</string>
     <string name="editor_aspect_free">Free</string>
     <string name="editor_aspect_original">Original</string>
     <string name="editor_rotate_left">Rotate left</string>

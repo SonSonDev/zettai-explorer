@@ -21,6 +21,8 @@ data class VideoEdit(
     val muted: Boolean = false,
     val resize: ResizeSpec = ResizeSpec.Original,
     val speed: Float = 1f,
+    /** The part of the picture kept, as fractions of its width and height. */
+    val crop: CropRect = CropRect.Full,
 ) {
     fun endOf(durationMs: Long): Long = min(endMs ?: durationMs, durationMs)
 
@@ -32,7 +34,7 @@ data class VideoEdit(
 
     /** Nothing changed: exporting would only copy the video. */
     fun isUntouched(durationMs: Long): Boolean =
-        startMs <= 0L && endOf(durationMs) >= durationMs && !muted && resize == ResizeSpec.Original && speed == 1f
+        startMs <= 0L && endOf(durationMs) >= durationMs && !muted && resize == ResizeSpec.Original && speed == 1f && crop == CropRect.Full
 
     /**
      * The trim moved to [start] and [end], held inside the video and at least [MinClipMillis] long (the handle that was not moved gives way
@@ -50,15 +52,21 @@ data class VideoEdit(
  * The size of the exported picture: the source scaled by [resize] (never enlarged), each side rounded down to an even number because
  * the usual video encoders refuse odd sizes.
  */
-fun videoOutputSize(source: PixelSize, resize: ResizeSpec): PixelSize {
+fun videoOutputSize(source: PixelSize, resize: ResizeSpec, crop: CropRect = CropRect.Full): PixelSize {
+    val kept = PixelSize(max(1, (source.width * crop.width).roundToInt()), max(1, (source.height * crop.height).roundToInt()))
     val scale = when (resize) {
         ResizeSpec.Original -> 1f
         is ResizeSpec.Percent -> (resize.percent / 100f).coerceIn(0f, 1f)
-        is ResizeSpec.LongSide -> min(1f, resize.pixels.toFloat() / max(source.width, source.height))
+        is ResizeSpec.LongSide -> min(1f, resize.pixels.toFloat() / max(kept.width, kept.height))
     }
     fun even(value: Float) = max(2, (value.roundToInt() / 2) * 2)
-    return if (scale >= 1f) PixelSize(even(source.width.toFloat()), even(source.height.toFloat())) else PixelSize(even(source.width * scale), even(source.height * scale))
+    return if (scale >= 1f) PixelSize(even(kept.width.toFloat()), even(kept.height.toFloat())) else PixelSize(even(kept.width * scale), even(kept.height * scale))
 }
+
+/** A crop as Media3's `Crop` effect wants it: each side from -1 to 1 across the picture, vertical going up (so the top is 1). */
+data class NdcCrop(val left: Float, val right: Float, val bottom: Float, val top: Float)
+
+fun cropToNdc(crop: CropRect): NdcCrop = NdcCrop(2f * crop.left - 1f, 2f * crop.right - 1f, 1f - 2f * crop.bottom, 1f - 2f * crop.top)
 
 /** The exported video is always MP4 (H.264 and AAC): the name keeps its base and takes ".mp4". */
 fun videoEditedFileName(original: String): String {

@@ -2,6 +2,9 @@ package com.sonson.zettaiexplorer.ui.videoeditor
 
 import com.sonson.zettaiexplorer.data.video.VideoExportJob
 import com.sonson.zettaiexplorer.data.video.VideoExportStarter
+import com.sonson.zettaiexplorer.domain.CropAspect
+import com.sonson.zettaiexplorer.domain.CropHandle
+import com.sonson.zettaiexplorer.domain.CropRect
 import com.sonson.zettaiexplorer.domain.MediaDetails
 import com.sonson.zettaiexplorer.domain.PixelSize
 import com.sonson.zettaiexplorer.domain.ResizeSpec
@@ -130,6 +133,63 @@ class VideoEditorViewModelTest {
         vm.saveCopy()
 
         assertEquals(VideoExportJob("/v/clip.mp4", 0L, null, false, null, replace = false, speed = 2f), starter.jobs.single())
+    }
+
+    @Test
+    fun `a crop travels in the job with the exact even size`() {
+        val vm = viewModel()
+        vm.setCropping(true)
+        vm.dragCrop(CropHandle.BottomRight, -0.5f, -0.5f)
+        vm.endCrop()
+
+        val crop = vm.state.value.edit.crop
+        assertEquals(CropRect(0f, 0f, 0.5f, 0.5f), crop)
+        assertEquals(PixelSize(960, 540), vm.state.value.output)
+        vm.saveCopy()
+
+        assertEquals(VideoExportJob("/v/clip.mp4", 0L, null, false, 540, replace = false, width = 960, crop = crop), starter.jobs.single())
+    }
+
+    @Test
+    fun `the size shows the crop while the frame is dragged`() {
+        val vm = viewModel()
+        vm.dragCrop(CropHandle.BottomRight, -0.5f, -0.5f)
+
+        assertEquals(PixelSize(960, 540), vm.state.value.output)
+        assertEquals(CropRect.Full, vm.state.value.edit.crop)
+        vm.endCrop()
+        assertEquals(CropRect(0f, 0f, 0.5f, 0.5f), vm.state.value.edit.crop)
+    }
+
+    @Test
+    fun `an aspect holds the frame to that shape and reset gives the whole picture back`() {
+        val vm = viewModel()
+        vm.setCropAspect(CropAspect.Ratio(1, 1))
+
+        val crop = vm.state.value.edit.crop
+        assertEquals(1f, (crop.width * 1920f) / (crop.height * 1080f), 0.01f)
+        vm.resetCrop()
+        assertEquals(CropRect.Full, vm.state.value.edit.crop)
+        assertEquals(CropAspect.Free, vm.state.value.cropAspect)
+    }
+
+    @Test
+    fun `the crop tool and the gif mode exclude each other and a gif ignores the crop`() {
+        val vm = viewModel()
+        vm.setCropping(true)
+        vm.setGifMode(true)
+        assertEquals(false, vm.state.value.cropping)
+        vm.setCropping(true)
+        assertEquals(false, vm.state.value.gifMode)
+
+        vm.dragCrop(CropHandle.BottomRight, -0.5f, -0.5f)
+        vm.endCrop()
+        vm.setGifMode(true)
+        vm.setTrim(0L, 20_000L)
+        vm.saveCopy()
+
+        assertEquals(CropRect.Full, starter.jobs.single().crop)
+        assertEquals(PixelSize(480, 270), vm.state.value.output)
     }
 
     @Test
