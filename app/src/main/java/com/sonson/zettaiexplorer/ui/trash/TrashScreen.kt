@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,7 +54,9 @@ import com.sonson.zettaiexplorer.data.files.TrashEntry
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.TrashRetentionDays
 import com.sonson.zettaiexplorer.domain.fileTypeOf
+import com.sonson.zettaiexplorer.ui.browser.BarAction
 import com.sonson.zettaiexplorer.ui.browser.TypeBadge
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
 import com.sonson.zettaiexplorer.ui.theme.styledRow
 import java.io.File
@@ -224,19 +225,14 @@ private fun TrashRow(entry: TrashEntry, selected: Boolean, onClick: () -> Unit) 
 @Composable
 private fun SelectionBar(onRestore: () -> Unit, onDeleteForever: () -> Unit) {
     Surface(tonalElevation = 3.dp) {
+        // The same icon-over-label actions as the explorer's selection bar.
         Row(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onRestore, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_restore))
-            }
+            BarAction(Glyphs.Restore, R.string.action_restore, MaterialTheme.colorScheme.onSurface, onClick = onRestore)
             Box(Modifier.weight(1f))
-            TextButton(
-                onClick = onDeleteForever,
-                modifier = Modifier.heightIn(min = 48.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(R.string.action_delete_forever)) }
+            BarAction(Glyphs.Trash, R.string.action_delete_forever, MaterialTheme.colorScheme.error, onClick = onDeleteForever)
         }
     }
 }

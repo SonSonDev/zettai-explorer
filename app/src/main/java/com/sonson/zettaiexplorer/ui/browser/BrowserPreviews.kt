@@ -23,6 +23,8 @@ private val previewState = BrowserState(
     dir = File("/storage/emulated/0/Download"),
     atRoot = false,
     listing = Listing.Content(previewEntries),
+    tags = mapOf("/storage/emulated/0/photo.jpg" to listOf("voyage", "plage")),
+    favourites = setOf("/storage/emulated/0/doc.pdf"),
 )
 
 @Preview(showBackground = true)

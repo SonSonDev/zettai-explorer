@@ -360,7 +360,7 @@ private fun BrowserScaffold(
                         )
                         is Listing.Content -> when (state.viewMode) {
                             ViewMode.List -> FileList(listing.entries, state.selection, actions, showFolder = state.inResults, tags = state.tags, favourites = state.favourites)
-                            ViewMode.Grid -> FileGrid(listing.entries, state.selection, actions)
+                            ViewMode.Grid -> FileGrid(listing.entries, state.selection, actions, tags = state.tags, favourites = state.favourites)
                         }
                     }
                 }

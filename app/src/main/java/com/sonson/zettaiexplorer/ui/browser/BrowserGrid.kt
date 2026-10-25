@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.theme.BadgeLook
@@ -42,7 +45,13 @@ import java.io.File
 
 /** Thumbnail grid: as many columns as fit [com.sonson.zettaiexplorer.ui.theme.UiStyle.gridCellMinSize]. */
 @Composable
-internal fun FileGrid(entries: List<FileEntry>, selection: Set<String>, actions: BrowserActions) {
+internal fun FileGrid(
+    entries: List<FileEntry>,
+    selection: Set<String>,
+    actions: BrowserActions,
+    tags: Map<String, List<String>> = emptyMap(),
+    favourites: Set<String> = emptySet(),
+) {
     val style = LocalUiStyle.current
     val selecting = selection.isNotEmpty()
     LazyVerticalGrid(
@@ -56,6 +65,8 @@ internal fun FileGrid(entries: List<FileEntry>, selection: Set<String>, actions:
             FileCell(
                 entry = entry,
                 selected = entry.path in selection,
+                tags = tags[entry.path].orEmpty(),
+                starred = entry.path in favourites,
                 onClick = { if (selecting) actions.onToggleSelect(entry.path) else actions.onOpen(entry) },
                 onLongClick = { actions.onToggleSelect(entry.path) },
             )
@@ -64,8 +75,16 @@ internal fun FileGrid(entries: List<FileEntry>, selection: Set<String>, actions:
 }
 
 @Composable
-private fun FileCell(entry: FileEntry, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun FileCell(
+    entry: FileEntry,
+    selected: Boolean,
+    tags: List<String>,
+    starred: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     val style = LocalUiStyle.current
+    val accent = MaterialTheme.colorScheme.primary
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -109,6 +128,24 @@ private fun FileCell(entry: FileEntry, selected: Boolean, onClick: () -> Unit, o
                     Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                 }
             }
+            // On a disc of the surface colour so the accent star reads over any photo.
+            if (starred) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .size(20.dp)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Default.Star,
+                        contentDescription = stringResource(R.string.action_favourite),
+                        tint = accent,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
         }
         Text(
             text = entry.name,
@@ -117,5 +154,15 @@ private fun FileCell(entry: FileEntry, selected: Boolean, onClick: () -> Unit, o
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
         )
+        if (tags.isNotEmpty()) {
+            Text(
+                text = tags.joinToString(" ") { "#$it" },
+                style = MaterialTheme.typography.labelSmall,
+                color = accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
+        }
     }
 }

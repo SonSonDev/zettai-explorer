@@ -183,7 +183,9 @@ Status: `done` for two themes (a third would reuse the same mechanism)
   the choices (first as a dialog, now in the Settings page), an instant switch to Sober and back, the choice kept after a force stop, Ma at a 200 % font scale.
   Checked afterwards in Ma light: the grid (a thin folder drawing like the list), the trash and the rules screens, the image and PDF
   viewers (black ground for images and videos, a white page on the paper tint for a PDF, whatever the theme), the tablet two panes.
-  Tags show in the accent colour in the details line, and a favourite shows a small accent star at the end of its row (list only).
+  Tags show in the accent colour in the details line, and a favourite shows a small accent star at the end of its row. In the grid, the tags are a line in the accent colour under
+  the name (cut with "..." when long) and a favourite has the star in the top right corner of its thumbnail, on a small disc of the
+  background colour so it reads over any photo.
   Rows of the explorer and of the trash share one look (`styledRow`).
   Not checked: the video player, the rules list with rules and the dialogs in Sober dark, a font scale between 1 and 2, the system font
   in Ma, the grid in dark.
@@ -199,8 +201,11 @@ Status: `done` for two themes (a third would reuse the same mechanism)
   in practice), in light and dark, also on a selected row.
 - Checked on an API 36 emulator (release): the list in light and dark, the drawer, the selection bar (seven actions fit a 411 dp
   phone, with a 200 % font it scrolls and Favourite and Tags are past the edge, as before), the Settings page. Not checked:
-  the tablet pane and the grid with the icons, the empty states, the trash selection bar (still text).
-- Known gaps: the "#" is gone (a tag icon replaces it); the grid shows neither tags nor the favourite star.
+  the tablet pane and the grid with the icons, the empty states.
+- The trash's selection bar uses the same icon-over-label actions: Restore (a turning-back arrow) on the left, Delete permanently
+  (the bin, in the error colour) on the right. Checked on an API 36 emulator (release): light, dark, a 200 % font (both fit), and a restore.
+  The grid's tags and star checked there too, in light and dark, and at a 200 % font (the tags line is cut).
+- Known gaps: the "#" is gone from the selection bar (a tag icon replaces it).
 
 ## F6 — Organisation (phase 2): search, favourites, tags, sort rules
 Status: `in progress` (search: done; favourites, tags, sort rules: planned, in that order of risk, the first stored data

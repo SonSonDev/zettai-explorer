@@ -147,6 +147,16 @@ object Glyphs {
         }
     }
 
+    /** An arrow turning back: restoring from the trash. */
+    val Restore: ImageVector by lazy {
+        glyph("Restore") {
+            moveTo(8.5f, 5.5f); lineTo(5f, 9f); lineTo(8.5f, 12.5f)
+            moveTo(5f, 9f); horizontalLineTo(14f)
+            arcTo(5f, 5f, 0f, false, true, 14f, 19f)
+            horizontalLineTo(8f)
+        }
+    }
+
     val Drive: ImageVector by lazy {
         glyph("Drive") {
             moveTo(4f, 13f); horizontalLineTo(20f); verticalLineTo(19f); horizontalLineTo(4f); close()
