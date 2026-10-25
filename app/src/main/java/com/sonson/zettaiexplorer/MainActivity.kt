@@ -10,6 +10,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sonson.zettaiexplorer.ui.AppRoot
+import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
@@ -106,6 +108,9 @@ class MainActivity : ComponentActivity() {
                                 path, container.imageEditor, container.fileOperations, container.mediaIndex, container.appScope,
                                 container.forgetPictures,
                             )
+                        },
+                        newVideoEditor = { path ->
+                            VideoEditorViewModel(path, { file -> container.mediaDetails.read(file, FileType.Video) }, container.videoStarter)
                         },
                         newMediaViewer = { entries ->
                             MediaViewerViewModel(

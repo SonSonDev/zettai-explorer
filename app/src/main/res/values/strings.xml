@@ -265,6 +265,16 @@
     <string name="details_location">Localisation</string>
     <string name="details_folder">Dossier</string>
     <string name="details_close">Fermer</string>
+    <string name="notif_video_title">Export de la vidéo</string>
+    <string name="notif_video_saved">Vidéo enregistrée : %1$s</string>
+    <string name="notif_video_replaced">Original remplacé : %1$s</string>
+    <string name="notif_video_failed">L’export de la vidéo a échoué.</string>
+    <string name="video_editor_open_failed">Impossible d’ouvrir cette vidéo.</string>
+    <string name="video_editor_trim">Partie conservée</string>
+    <string name="video_editor_kept">Conservé : %1$s</string>
+    <string name="video_editor_mute">Retirer le son</string>
+    <string name="video_editor_export_copy">Exporter une copie</string>
+    <string name="video_editor_started">Export lancé : une notification dira quand il est fini.</string>
     <string name="editor_aspect_free">Libre</string>
     <string name="editor_aspect_original">Original</string>
     <string name="editor_rotate_left">Pivoter à gauche</string>

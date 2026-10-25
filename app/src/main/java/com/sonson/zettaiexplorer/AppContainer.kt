@@ -18,6 +18,10 @@ import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.images.ImageEditor
 import com.sonson.zettaiexplorer.data.images.MediaDetailsReader
+import com.sonson.zettaiexplorer.data.video.VideoExportFinalizer
+import com.sonson.zettaiexplorer.data.video.VideoExportStarter
+import com.sonson.zettaiexplorer.data.video.VideoExporter
+import com.sonson.zettaiexplorer.work.WorkVideoExporter
 import com.sonson.zettaiexplorer.data.gallery.MediaStoreIndex
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
@@ -73,6 +77,8 @@ class AppContainer(context: Context) {
     val mediaIndex: MediaIndex = MediaStoreIndex(context, Dispatchers.IO)
     val imageEditor = ImageEditor(Dispatchers.IO)
     val mediaDetails = MediaDetailsReader(Dispatchers.IO)
+    val videoExporter = VideoExporter(appContext)
+    val videoStarter: VideoExportStarter = WorkVideoExporter(appContext)
 
     /**
      * Thumbnails and pictures are cached in memory under the file's path and the size drawn, not its date: once the app rewrites a picture
@@ -86,6 +92,8 @@ class AppContainer(context: Context) {
         exclusions.moved(from, to)
         collections.moved(from, to)
     })
+
+    val videoFinalizer = VideoExportFinalizer(fileOperations, mediaIndex, forgetPictures)
 
     // Background copy/move: the job is stored in the app's private files, run by WorkManager, reported through the tracker.
     val operationTracker = OperationTracker()

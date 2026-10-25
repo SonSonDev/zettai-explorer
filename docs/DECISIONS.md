@@ -25,6 +25,13 @@ Not logged: visual tweaks, tuning values, reverted trials.
   where it means something (a JPEG with a place); it is not a history step (a setting of the save, like the format). The details panel reads the
   metadata with the platform `ExifInterface` and `MediaMetadataRetriever` (no new dependency) on the IO dispatcher when opened, and shows the place as
   text only (no map button: the app has no network and hands nothing off for now).
+- V1 (video editor): added `androidx.media3:media3-transformer` 1.11.1 (2026-10-25; checked that day: latest stable on Google Maven, 1.12.0 exists only as
+  an alpha; same release train and repository as the player already used, Apache-2.0, Google; it brings `media3-effect` and `media3-muxer`). The developer
+  approved it. The export is a WorkManager foreground service like the paste (data sync type, progress and Cancel in the notification) because a video
+  export can take minutes and must outlive the screen; Transformer's calls run on the main thread (its looper), the encoding on the codec's threads. The
+  job travels as plain values in the work's input data, the video is written under a hidden ".part" name and `VideoExportFinalizer` (tested) puts it
+  in place, never overwriting. A replacement has no in-app Undo (the editor is closed by then): the original is in the trash. Output is always MP4
+  (H.264/AAC), whatever the source. Trim handles keep a 32 dp side margin (the Back gesture swallowed them at the edge, as with the image crop).
 - Not editing GIFs (animated); videos come with the video editor, which needs Media3 Transformer (to approve) and a GIF encoder written in the app.
 - Slices: E1 base (crop, rotate, flip, resize, save), E2 light, colour and filters, E3 hide a zone, E4 location switch and details panel.
 

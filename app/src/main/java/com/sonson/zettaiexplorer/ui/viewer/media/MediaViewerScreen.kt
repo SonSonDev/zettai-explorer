@@ -137,6 +137,7 @@ fun MediaViewerScreen(
         edits.collect { outcome ->
             when (outcome) {
                 is EditOutcome.Copy -> snackbar.showSnackbar(resources.getString(R.string.editor_saved_copy, outcome.name))
+                is EditOutcome.VideoStarted -> snackbar.showSnackbar(resources.getString(R.string.video_editor_started))
                 is EditOutcome.Replaced -> {
                     viewModel.replaced(outcome)
                     val result = snackbar.showSnackbar(
@@ -221,7 +222,7 @@ fun MediaViewerScreen(
                     )
                 }
                 ActionBar(
-                    canEdit = current.type == FileType.Image,
+                    canEdit = current.type == FileType.Image || current.type == FileType.Video,
                     onEdit = { onEdit(current.path) },
                     starred = current.path in state.favourites,
                     onFavourite = { viewModel.toggleFavourite(current.path) },

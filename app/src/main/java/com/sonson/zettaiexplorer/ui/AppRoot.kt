@@ -3,6 +3,11 @@ package com.sonson.zettaiexplorer.ui
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerViewModel
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerScreen
 import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.fileTypeOf
+import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorScreen
+import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
+import java.io.File
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -49,6 +54,9 @@ sealed interface Screen : NavKey {
      * editor with its steps), but opening the same picture again starts a fresh editor instead of finding the old one.
      */
     @Serializable data class ImageEditor(val path: String, val session: Long) : Screen
+
+    /** The video editor, the same way. */
+    @Serializable data class VideoEditor(val path: String, val session: Long) : Screen
     @Serializable data class PdfViewer(val path: String) : Screen
     @Serializable data object Trash : Screen
     @Serializable data object Rules : Screen
@@ -70,6 +78,7 @@ fun AppRoot(
     settings: SettingsViewModel,
     newMediaViewer: (List<FileEntry>) -> MediaViewerViewModel,
     newImageEditor: (String) -> ImageEditorViewModel,
+    newVideoEditor: (String) -> VideoEditorViewModel,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
     // What the editor did, for the viewer underneath it to say once the editor has closed.
@@ -137,8 +146,26 @@ fun AppRoot(
                     viewModel = viewer,
                     startPath = key.path,
                     onBack = ::pop,
-                    onEdit = { path -> backStack.add(Screen.ImageEditor(path, System.nanoTime())) },
+                    onEdit = { path ->
+                        val session = System.nanoTime()
+                        // A video has its own editor.
+                        backStack.add(if (fileTypeOf(File(path).name, false) == FileType.Video) Screen.VideoEditor(path, session) else Screen.ImageEditor(path, session))
+                    },
                     edits = remember(editOutcomes) { editOutcomes.receiveAsFlow() },
+                )
+            }
+            entry<Screen.VideoEditor> { key ->
+                val editor: VideoEditorViewModel = viewModel(
+                    key = "video-editor:${key.path}:${key.session}",
+                    factory = viewModelFactory { initializer { newVideoEditor(key.path) } },
+                )
+                VideoEditorScreen(
+                    viewModel = editor,
+                    onClose = ::pop,
+                    onStarted = { replace ->
+                        editOutcomes.trySend(EditOutcome.VideoStarted(replace))
+                        pop()
+                    },
                 )
             }
             entry<Screen.ImageEditor> { key ->

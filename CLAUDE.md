@@ -15,6 +15,7 @@
   `rememberNavBackStack` of `@Serializable` keys), Coil 3.6.3 (compose, gif, video), Media3 1.11.1 (`exoplayer`, `ui-compose`; `@UnstableApi` opt-in
   limited to the video screen).
 - WorkManager 2.12.0 (background copy/move, added 2026-10-24, version checked that day).
+- Media3 Transformer 1.11.1 (`media3-transformer`, video editor export; added 2026-10-25, version checked that day; Apache-2.0).
 - Room 3.0.3 (`androidx.room3`, KSP 2.3.12, sqlite-bundled 2.7.1; added 2026-10-25 with favourites; versions checked that day).
 - kotlinx.serialization 1.12.0 (JSON, with its compiler plugin at the Kotlin version; added 2026-10-25 for the data export and import; versions checked that day).
 - DataStore Preferences 1.3.0 (settings; added 2026-10-25, version checked that day). Bundled font: Zen Kaku Gothic New, Latin subset, OFL

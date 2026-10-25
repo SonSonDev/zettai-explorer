@@ -47,6 +47,9 @@ sealed interface EditOutcome {
     /** A copy [name] was written next to the original. */
     data class Copy(val name: String) : EditOutcome
 
+    /** A video export was handed to the background: its notification says when it is done. */
+    data class VideoStarted(val replace: Boolean) : EditOutcome
+
     /** [originalPath] now holds the edit as [name] at [path]; the old file is in the trash as [originalItems], to bring back with an undo. */
     data class Replaced(val originalPath: String, val path: String, val name: String, val originalItems: List<TrashedItem>) : EditOutcome
 }
