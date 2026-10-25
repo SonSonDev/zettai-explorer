@@ -34,6 +34,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -67,6 +70,7 @@ import com.sonson.zettaiexplorer.domain.DayGroup
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.GalleryFilter
+import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.sameTag
 import com.sonson.zettaiexplorer.ui.browser.SelectionBar
 import com.sonson.zettaiexplorer.ui.browser.TagDialog
@@ -82,6 +86,9 @@ import java.time.format.FormatStyle
 data class GalleryActions(
     val onBack: () -> Unit = {},
     val onFilter: (GalleryFilter) -> Unit = {},
+    val onView: (GalleryView) -> Unit = {},
+    val onOpenFolder: (String) -> Unit = {},
+    val onCloseFolder: () -> Unit = {},
     val onFavouritesOnly: () -> Unit = {},
     val onTagFilter: (String) -> Unit = {},
     val onOpen: (String) -> Unit = {},
@@ -111,7 +118,10 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
 
     // The media index and the disk change while the app is away: read again every time the screen opens.
     LaunchedEffect(viewModel) { viewModel.refresh() }
-    BackHandler(enabled = state.selecting) { viewModel.clearSelection() }
+    // Back leaves the selection first, then the folder that is open.
+    BackHandler(enabled = state.selecting || state.folder != null) {
+        if (state.selecting) viewModel.clearSelection() else viewModel.closeFolder()
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -136,6 +146,9 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
         actions = GalleryActions(
             onBack = onBack,
             onFilter = viewModel::setFilter,
+            onView = viewModel::setView,
+            onOpenFolder = viewModel::openFolder,
+            onCloseFolder = viewModel::closeFolder,
             onFavouritesOnly = viewModel::toggleFavouritesOnly,
             onTagFilter = viewModel::toggleTagFilter,
             onOpen = { path -> if (state.selecting) viewModel.toggleSelection(path) else onOpenMedia(path) },
@@ -175,9 +188,9 @@ internal fun GalleryContent(state: GalleryState, snackbar: SnackbarHostState, ac
                 )
             } else {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.gallery_title)) },
+                    title = { Text(state.folder?.substringAfterLast('/') ?: stringResource(R.string.gallery_title)) },
                     navigationIcon = {
-                        IconButton(onClick = actions.onBack) {
+                        IconButton(onClick = if (state.folder != null) actions.onCloseFolder else actions.onBack) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
                         }
                     },
@@ -204,14 +217,42 @@ internal fun GalleryContent(state: GalleryState, snackbar: SnackbarHostState, ac
         snackbarHost = { SnackbarHost(snackbar) },
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(top = inner.calculateTopPadding())) {
+            if (state.folder == null && !state.selecting) ViewSelector(state.view, actions.onView)
             FilterRow(state, actions)
+            val foldersShown = state.view == GalleryView.Folders && state.folder == null
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                     state.failed -> Message(R.string.gallery_error, Glyphs.FolderOff, R.string.action_retry, actions.onRetry)
+                    foldersShown && state.folders.isEmpty() -> Message(R.string.gallery_empty, Glyphs.Gallery, null, actions.onRetry)
+                    foldersShown -> FolderGrid(state.folders, inner.calculateBottomPadding(), actions.onOpenFolder)
                     state.groups.isEmpty() -> Message(R.string.gallery_empty, Glyphs.Gallery, null, actions.onRetry)
                     else -> Timeline(state, inner.calculateBottomPadding(), actions)
                 }
+            }
+        }
+    }
+}
+
+/** Timeline or Folders: the two ways to look at the same media. */
+@Composable
+private fun ViewSelector(selected: GalleryView, onSelect: (GalleryView) -> Unit) {
+    val views = GalleryView.entries
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        views.forEachIndexed { index, view ->
+            SegmentedButton(
+                selected = view == selected,
+                onClick = { onSelect(view) },
+                shape = SegmentedButtonDefaults.itemShape(index, views.size),
+            ) {
+                Text(
+                    stringResource(
+                        when (view) {
+                            GalleryView.Timeline -> R.string.gallery_view_timeline
+                            GalleryView.Folders -> R.string.gallery_view_folders
+                        },
+                    ),
+                )
             }
         }
     }

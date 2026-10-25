@@ -6,6 +6,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.GalleryView
+import com.sonson.zettaiexplorer.domain.galleryFolders
 import com.sonson.zettaiexplorer.domain.groupByDay
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 import java.time.ZoneOffset
@@ -53,3 +55,13 @@ private fun GallerySelectionDarkPreview() =
 @Preview(showBackground = true)
 @Composable
 private fun GalleryEmptyPreview() = Preview(GalleryState(loading = false), dark = false)
+
+private val foldersState = previewState.copy(view = GalleryView.Folders, folders = galleryFolders(previewEntries))
+
+@Preview(showBackground = true)
+@Composable
+private fun GalleryFoldersPreview() = Preview(foldersState, dark = false)
+
+@Preview(showBackground = true, backgroundColor = 0xFF121212)
+@Composable
+private fun GalleryFoldersDarkPreview() = Preview(foldersState, dark = true)

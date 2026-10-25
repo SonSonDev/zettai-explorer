@@ -182,4 +182,10 @@
     <string name="gallery_filter_videos">Videos</string>
     <string name="gallery_empty">No photos or videos.</string>
     <string name="gallery_error">The list of media could not be read.</string>
+    <string name="gallery_view_timeline">Timeline</string>
+    <string name="gallery_view_folders">Folders</string>
+    <plurals name="gallery_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
 </resources>

@@ -25,6 +25,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
   in the explorer and a Gallery cannot be pasted into; `SelectionBar` gained `clipboardActions` to hide them. A tag search field was replaced by
   tag chips (no typing, same `refineGallery` rule: ignoring case and accents). `MediaIndex.rescan` waits for the scanner (5 s at most) after a
   delete or an undo so the next read is right. Checked: an "Undo" tapped after the snackbar had gone does nothing, as in the explorer.
+- G3 (done): a folder is an album of the files directly inside it (a sub-folder is another album), found from the media paths, not by listing
+  the disk. The kind, favourites and tag filters apply to the folders view too, so the counts answer "how many of these are in that folder". The
+  selector has two segments until G4 adds Collections. Albums with the same name are told apart by their parent's name.
 - Slices: G1 Timeline, G2 favourites and tags, G3 Folders, G4 Collections (database version 5), G5 tablet and date scroller, G6 layouts.
 
 ## 2026-10-25 — A rotation no longer pauses the video

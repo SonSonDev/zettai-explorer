@@ -12,6 +12,7 @@ import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.GalleryFilter
+import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.IndexedMedia
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -274,5 +275,70 @@ class GalleryViewModelTest {
 
         assertTrue(a.exists())
         assertEquals(listOf(a.path), paths(vm))
+    }
+
+    // Folders -----------------------------------------------------------------------------------------------------------
+
+    private fun twoFolders() = loaded(
+        media("/s/DCIM/a.jpg", taken = 3),
+        media("/s/DCIM/b.jpg", taken = 2),
+        media("/s/DCIM/Sub/c.jpg", taken = 1),
+        media("/s/Pics/d.mp4", FileType.Video, taken = 5),
+    ).first
+
+    @Test
+    fun theFoldersViewListsTheFoldersNewestFirst() = runTest {
+        val vm = twoFolders()
+
+        vm.setView(GalleryView.Folders)
+
+        assertEquals(GalleryView.Folders, vm.state.value.view)
+        assertEquals(listOf("/s/Pics", "/s/DCIM", "/s/DCIM/Sub"), vm.state.value.folders.map { it.path })
+        assertEquals(listOf(1, 2, 1), vm.state.value.folders.map { it.count })
+    }
+
+    @Test
+    fun openingAFolderShowsOnlyItsOwnMediaAndClosingItShowsAllAgain() = runTest {
+        val vm = twoFolders()
+
+        vm.openFolder("/s/DCIM")
+        assertEquals(listOf("/s/DCIM/a.jpg", "/s/DCIM/b.jpg"), paths(vm))
+        assertEquals(4, vm.state.value.folders.sumOf { it.count })
+
+        vm.closeFolder()
+        assertEquals(4, paths(vm).size)
+    }
+
+    @Test
+    fun theFilterAppliesInsideAFolderAndToTheFoldersList() = runTest {
+        val vm = twoFolders()
+
+        vm.setFilter(GalleryFilter.Videos)
+
+        assertEquals(listOf("/s/Pics"), vm.state.value.folders.map { it.path })
+    }
+
+    @Test
+    fun aFolderThatNothingFillsAnymoreIsClosed() = runTest {
+        val vm = twoFolders()
+        vm.openFolder("/s/Pics")
+        assertEquals(listOf("/s/Pics/d.mp4"), paths(vm))
+
+        vm.setFilter(GalleryFilter.Photos)
+
+        assertEquals(null, vm.state.value.folder)
+        assertEquals(3, paths(vm).size)
+    }
+
+    @Test
+    fun switchingViewLeavesTheOpenFolderAndTheSelection() = runTest {
+        val vm = twoFolders()
+        vm.openFolder("/s/DCIM")
+        vm.toggleSelection("/s/DCIM/a.jpg")
+
+        vm.setView(GalleryView.Timeline)
+
+        assertEquals(null, vm.state.value.folder)
+        assertTrue(vm.state.value.selection.isEmpty())
     }
 }

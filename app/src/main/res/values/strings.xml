@@ -182,4 +182,10 @@
     <string name="gallery_filter_videos">Vidéos</string>
     <string name="gallery_empty">Aucune photo ni vidéo.</string>
     <string name="gallery_error">Impossible de lire la liste des médias.</string>
+    <string name="gallery_view_timeline">Chronologie</string>
+    <string name="gallery_view_folders">Dossiers</string>
+    <plurals name="gallery_items">
+        <item quantity="one">%d élément</item>
+        <item quantity="other">%d éléments</item>
+    </plurals>
 </resources>

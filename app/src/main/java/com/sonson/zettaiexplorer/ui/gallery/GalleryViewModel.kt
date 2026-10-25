@@ -12,8 +12,12 @@ import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.DayGroup
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.GalleryFilter
+import com.sonson.zettaiexplorer.domain.GalleryFolder
+import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.IndexedMedia
+import com.sonson.zettaiexplorer.domain.folderOf
 import com.sonson.zettaiexplorer.domain.galleryEntries
+import com.sonson.zettaiexplorer.domain.galleryFolders
 import com.sonson.zettaiexplorer.domain.groupByDay
 import com.sonson.zettaiexplorer.domain.refineGallery
 import com.sonson.zettaiexplorer.domain.sameTag
@@ -41,6 +45,13 @@ data class GalleryState(
     val favouritesOnly: Boolean = false,
     /** Only the items carrying this tag. */
     val tagFilter: String? = null,
+    /** The timeline, or the list of folders that hold media. */
+    val view: GalleryView = GalleryView.Timeline,
+    /** The folder whose media the timeline shows (opened from the folders view); null for all of them. */
+    val folder: String? = null,
+    /** The folders holding the media that pass the filters, whichever [folder] is open. */
+    val folders: List<GalleryFolder> = emptyList(),
+    /** The media shown (those of [folder] when one is open), newest first. */
     val entries: List<FileEntry> = emptyList(),
     val groups: List<DayGroup> = emptyList(),
     /** Paths selected; non-empty means "selection mode". */
@@ -69,6 +80,9 @@ data class GalleryState(
         }
     }
 }
+
+/** What one pass of filtering produces. */
+private class Shown(val folder: String?, val folders: List<GalleryFolder>, val entries: List<FileEntry>, val groups: List<DayGroup>)
 
 /** One-shot messages for the screen (snackbars). */
 sealed interface GalleryEvent {
@@ -151,6 +165,12 @@ class GalleryViewModel(
         viewModelScope.launch { publish() }
     }
 
+    fun setView(view: GalleryView) = change { it.copy(view = view, folder = null, selection = emptySet()) }
+
+    fun openFolder(path: String) = change { it.copy(folder = path, selection = emptySet()) }
+
+    fun closeFolder() = change { it.copy(folder = null, selection = emptySet()) }
+
     // Selection ---------------------------------------------------------------------------------------------------------
 
     fun toggleSelection(path: String) = _state.update {
@@ -215,13 +235,26 @@ class GalleryViewModel(
 
     private suspend fun publish() {
         val snapshot = _state.value
-        val (entries, groups) = withContext(dispatcher) {
+        val shown = withContext(dispatcher) {
             val all = galleryEntries(present, snapshot.filter, excluded) { true }
-            val list = refineGallery(all, snapshot.favourites, snapshot.tags, snapshot.favouritesOnly, snapshot.tagFilter)
-            list to groupByDay(list, zone())
+            val refined = refineGallery(all, snapshot.favourites, snapshot.tags, snapshot.favouritesOnly, snapshot.tagFilter)
+            val folders = galleryFolders(refined)
+            // A folder that no longer holds anything that passes the filters is closed: the list would only be empty.
+            val folder = snapshot.folder?.takeIf { open -> folders.any { it.path == open } }
+            val list = if (folder == null) refined else refined.filter { folderOf(it.path) == folder }
+            Shown(folder, folders, list, groupByDay(list, zone()))
         }
         // A selected item that left the list (deleted, filtered out) is no longer selected.
-        val visible = entries.mapTo(HashSet()) { it.path }
-        _state.update { it.copy(loading = !loaded, entries = entries, groups = groups, selection = it.selection.filterTo(HashSet()) { path -> path in visible }) }
+        val visible = shown.entries.mapTo(HashSet()) { it.path }
+        _state.update {
+            it.copy(
+                loading = !loaded,
+                folder = if (loaded) shown.folder else it.folder,
+                folders = shown.folders,
+                entries = shown.entries,
+                groups = shown.groups,
+                selection = it.selection.filterTo(HashSet()) { path -> path in visible },
+            )
+        }
     }
 }

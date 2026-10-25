@@ -149,3 +149,53 @@ class GalleryRefineTest {
         assertEquals(listOf("/s/b.jpg"), result.map { it.path })
     }
 }
+
+class GalleryFoldersTest {
+    private fun entry(path: String, taken: Long) = FileEntry(path, path.substringAfterLast('/'), FileType.Image, 1L, taken)
+
+    @Test
+    fun theFolderOfAPathIsItsParentWithSlashes() {
+        assertEquals("/s/DCIM/Camera", folderOf("/s/DCIM/Camera/a.jpg"))
+        assertEquals("", folderOf("a.jpg"))
+    }
+
+    @Test
+    fun mediaAreGroupedByTheFolderTheyAreDirectlyIn() {
+        val folders = galleryFolders(
+            listOf(entry("/s/DCIM/a.jpg", 1), entry("/s/DCIM/b.jpg", 2), entry("/s/DCIM/Camera/c.jpg", 3)),
+        )
+
+        assertEquals(mapOf("/s/DCIM" to 2, "/s/DCIM/Camera" to 1), folders.associate { it.path to it.count })
+    }
+
+    @Test
+    fun theCoverIsTheNewestItemAndTheFoldersAreNewestFirst() {
+        val folders = galleryFolders(
+            listOf(entry("/s/Old/a.jpg", 5), entry("/s/New/a.jpg", 10), entry("/s/New/b.jpg", 30), entry("/s/Old/b.jpg", 20)),
+        )
+
+        assertEquals(listOf("/s/New", "/s/Old"), folders.map { it.path })
+        assertEquals("/s/New/b.jpg", folders[0].cover.path)
+        assertEquals("/s/Old/b.jpg", folders[1].cover.path)
+    }
+
+    @Test
+    fun twoFoldersWithTheSameNameCanBeToldApartByTheirParent() {
+        val folders = galleryFolders(listOf(entry("/s/DCIM/Screenshots/a.jpg", 2), entry("/s/RetroArch/Screenshots/b.jpg", 1)))
+
+        assertEquals(listOf("Screenshots", "Screenshots"), folders.map { it.name })
+        assertEquals(listOf("DCIM", "RetroArch"), folders.map { it.parentName })
+    }
+
+    @Test
+    fun foldersOfTheSameAgeSortByNameIgnoringCase() {
+        val folders = galleryFolders(listOf(entry("/s/b/x.jpg", 1), entry("/s/A/x.jpg", 1)))
+
+        assertEquals(listOf("A", "b"), folders.map { it.name })
+    }
+
+    @Test
+    fun noMediaMakeNoFolders() {
+        assertEquals(emptyList<GalleryFolder>(), galleryFolders(emptyList()))
+    }
+}

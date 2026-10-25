@@ -62,6 +62,31 @@ fun refineGallery(
     (!favouritesOnly || entry.path in favourites) && (tag == null || tags[entry.path].orEmpty().any { sameTag(it, tag) })
 }
 
+/** How the Gallery lays its media out: one list by date, or the folders that hold them. */
+enum class GalleryView { Timeline, Folders }
+
+/** A folder that holds media, as an album: its newest item is the [cover]; [count] only counts the files directly inside it. */
+data class GalleryFolder(val path: String, val name: String, val parentName: String, val count: Int, val cover: FileEntry)
+
+/** The folder a media path lies in; MediaStore paths always use "/". */
+fun folderOf(path: String): String = path.substringBeforeLast('/', missingDelimiterValue = "")
+
+/** The folders holding [entries] (sub-folders are albums of their own), the one with the newest media first, then by name. */
+fun galleryFolders(entries: List<FileEntry>): List<GalleryFolder> = entries
+    .groupBy { folderOf(it.path) }
+    .map { (path, items) ->
+        val cover = items.maxWith(compareBy<FileEntry> { it.modifiedMillis }.thenByDescending { it.path })
+        val parent = folderOf(path)
+        GalleryFolder(
+            path = path,
+            name = path.substringAfterLast('/'),
+            parentName = parent.substringAfterLast('/'),
+            count = items.size,
+            cover = cover,
+        )
+    }
+    .sortedWith(compareByDescending<GalleryFolder> { it.cover.modifiedMillis }.thenBy { it.name.lowercase() }.thenBy { it.path })
+
 /** Groups [entries], already newest first, under the calendar day they fall on in [zone]; the order is kept. */
 fun groupByDay(entries: List<FileEntry>, zone: ZoneId): List<DayGroup> {
     val groups = ArrayList<DayGroup>()
