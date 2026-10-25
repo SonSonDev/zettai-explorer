@@ -152,9 +152,10 @@ tablet, dark mode, a card volume, the swipe at the end of the list)
   side. The picture is a texture view, so it fades and slides with the rest of the screen when the viewer opens (it used to appear without a
   transition). The position and the playing state survive a rotation; playback pauses when the app goes to the background.
 - Images keep the zoom (pinch, double tap) and pan only while zoomed, so the swipe between pages still works at 1x. The zoom is about the
-  fingers (a pinch) or the tapped point (a double tap, 2.5x; a second one goes back to the whole image), the pan follows the finger one to
+  fingers (a pinch) or the tapped point (a double tap, 2.5x; a second one goes back to the whole image; both glide in 200 ms, and a pinch stops the glide), the pan follows the finger one to
   one, and the image never leaves the screen. Checked on an API 36 emulator (release): the double tap in and out, the tapped point staying
-  in place, a 300 px drag moving the image 282 px (the rest is the touch slop). Not checked: a real pinch (the emulator cannot make one).
+  in place, a 300 px drag moving the image 282 px (the rest is the touch slop), the zoom-in glide (slowed down 10 times: half-way at 1.59x with the
+  tapped point in place). Not checked: the zoom-out glide on screen (same code). Not checked: a real pinch (the emulator cannot make one).
   Seen once, not reproduced: the zoomed image shifted between two captures with no input sent.
 - Actions on the file on screen, in an icon-over-label bar under the controls: Favourite (the icon filled when starred), Tags (the same dialog as
   in the explorer), Share, Rename (the explorer's dialog, same checks), Delete (to the trash, with an "Undo" in a snackbar; the viewer then shows

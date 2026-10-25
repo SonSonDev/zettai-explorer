@@ -6,7 +6,10 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - From the checkpoint: `rememberTransformableState` without a centroid is deprecated. The new form gives the point between the fingers, so
   the zoom now keeps that point in place, and a double tap zooms on the tapped point (it used to zoom on the centre).
 - Bug fixed on the way: the pan was multiplied by the scale, so at 5x the image moved five times faster than the finger.
-- The arithmetic is a pure function (`Zoom.transformed`, `ZoomMath.kt`) with unit tests. On the emulator a double tap needs the second
+- Then (developer): the double tap animates, `Motion.ZoomMillis` = 200 ms with the usual ease (a little longer than a screen's 150 ms,
+  the change of size is larger). Scale and offset are interpolated together, which keeps the tapped point in place all the way; a pinch
+  cancels the animation. The phone's animation scale applies (at 0 the zoom jumps, as before).
+- The arithmetic is a pure function (`Zoom.transformed`, `Zoom.lerp`, `ZoomMath.kt`) with unit tests. On the emulator a double tap needs the second
   tap 40 to 300 ms after the first: `input tap & sleep 0.15; input tap` in one device shell does it.
 
 ## 2026-10-25 — Checkpoint after the media viewer and the drawer (10 commits)

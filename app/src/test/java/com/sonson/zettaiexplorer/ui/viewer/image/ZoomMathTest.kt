@@ -42,6 +42,25 @@ class ZoomMathTest {
     }
 
     @Test
+    fun halfWayOfADoubleTapKeepsTheTappedPointInPlace() {
+        val tap = Offset(700f, 1000f)
+        val target = Zoom().transformed(tap, 2.5f, Offset.Zero, size, 5f)
+        val half = Zoom().lerp(target, 0.5f)
+        assertEquals(1.75f, half.scale)
+        // Where the tapped point of the image is drawn: its distance from the centre times the scale, plus the offset.
+        val drawnX = centre.x + (tap.x - centre.x) * half.scale + half.offset.x
+        assertEquals(tap.x, drawnX, 0.001f)
+    }
+
+    @Test
+    fun lerpEndsOnBothZooms() {
+        val from = Zoom(3f, Offset(10f, 20f))
+        val to = Zoom()
+        assertEquals(from, from.lerp(to, 0f))
+        assertEquals(to, from.lerp(to, 1f))
+    }
+
+    @Test
     fun doubleTapNearAnEdgeIsClamped() {
         // Tapping the top-left corner at 2.5x would shift the image past its edge: it stops at the limit.
         val zoom = Zoom().transformed(Offset.Zero, 2.5f, Offset.Zero, size, 5f)

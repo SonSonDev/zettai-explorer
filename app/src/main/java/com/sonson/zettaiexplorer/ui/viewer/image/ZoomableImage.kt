@@ -1,5 +1,8 @@
 package com.sonson.zettaiexplorer.ui.viewer.image
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -9,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +23,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import coil3.compose.AsyncImage
+import com.sonson.zettaiexplorer.ui.theme.Motion
 import java.io.File
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 private const val MaxScale = 5f
 private const val DoubleTapScale = 2.5f
@@ -32,9 +39,23 @@ private const val DoubleTapScale = 2.5f
 fun ZoomableImage(file: File, contentDescription: String?, onTap: () -> Unit, modifier: Modifier = Modifier) {
     var zoom by remember { mutableStateOf(Zoom()) }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    val scope = rememberCoroutineScope()
+    var doubleTapAnimation by remember { mutableStateOf<Job?>(null) }
 
     val transformState = rememberTransformableState { centroid, zoomChange, panChange, _ ->
+        // The fingers win over a double tap still animating.
+        doubleTapAnimation?.cancel()
         zoom = zoom.transformed(centroid, zoomChange, panChange, size, MaxScale)
+    }
+
+    fun animateTo(target: Zoom) {
+        doubleTapAnimation?.cancel()
+        val from = zoom
+        doubleTapAnimation = scope.launch {
+            animate(0f, 1f, animationSpec = tween(Motion.ZoomMillis, easing = FastOutSlowInEasing)) { fraction, _ ->
+                zoom = from.lerp(target, fraction)
+            }
+        }
     }
 
     Box(
@@ -46,7 +67,7 @@ fun ZoomableImage(file: File, contentDescription: String?, onTap: () -> Unit, mo
                     onTap = { onTap() },
                     // Zooms in on the tapped point, or back out to the whole image.
                     onDoubleTap = { tap ->
-                        zoom = if (zoom.scale > 1f) Zoom() else Zoom().transformed(tap, DoubleTapScale, Offset.Zero, size, MaxScale)
+                        animateTo(if (zoom.scale > 1f) Zoom() else Zoom().transformed(tap, DoubleTapScale, Offset.Zero, size, MaxScale))
                     },
                 )
             }

@@ -21,6 +21,9 @@ object Motion {
     /** The side drawer opening, closing and settling after a release. */
     const val DrawerMillis = 150
 
+    /** An image zooming in or out on a double tap: a little longer than a screen, the change of size is larger. */
+    const val ZoomMillis = 200
+
     /** The outgoing screen fades faster than the incoming one appears, so the two never sit half-visible together. */
     const val ScreenExitMillis = 90
 

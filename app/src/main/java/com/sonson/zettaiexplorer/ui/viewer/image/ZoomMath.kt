@@ -7,6 +7,15 @@ import androidx.compose.ui.unit.IntSize
 internal data class Zoom(val scale: Float = 1f, val offset: Offset = Offset.Zero)
 
 /**
+ * The zoom [fraction] of the way from this one to [target] (0 = this, 1 = [target]). From the whole image to a zoom about a point,
+ * the offset grows with the scale, so the point stays in place all the way.
+ */
+internal fun Zoom.lerp(target: Zoom, fraction: Float): Zoom = Zoom(
+    scale = scale + (target.scale - scale) * fraction,
+    offset = offset + (target.offset - offset) * fraction,
+)
+
+/**
  * Zooms by [zoomChange] about [centroid] (a point of the view, from its top-left corner), which stays under the fingers, then
  * moves by [pan]. The scale stays within 1 and [maxScale]; the image never leaves the view (at 1x it is centred).
  */
