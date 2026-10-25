@@ -57,6 +57,7 @@ import com.sonson.zettaiexplorer.domain.TrashRetentionDays
 import com.sonson.zettaiexplorer.domain.fileTypeOf
 import com.sonson.zettaiexplorer.ui.browser.TypeBadge
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
+import com.sonson.zettaiexplorer.ui.theme.styledRow
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -198,12 +199,10 @@ private fun TrashRow(entry: TrashEntry, selected: Boolean, onClick: () -> Unit) 
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.trashedAtMillis))
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .height(style.rowHeight)
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .styledRow(selected)
             .clickable(onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = style.rowHorizontalPadding),
+            .padding(horizontal = style.rowHorizontalPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

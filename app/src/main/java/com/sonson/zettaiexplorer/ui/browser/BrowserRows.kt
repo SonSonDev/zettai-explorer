@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +36,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.sonson.zettaiexplorer.R
@@ -43,6 +47,7 @@ import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.theme.BadgeLook
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
+import com.sonson.zettaiexplorer.ui.theme.styledRow
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -57,6 +62,7 @@ internal fun FileList(
     actions: BrowserActions,
     showFolder: Boolean = false,
     tags: Map<String, List<String>> = emptyMap(),
+    favourites: Set<String> = emptySet(),
 ) {
     val selecting = selection.isNotEmpty()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -66,6 +72,7 @@ internal fun FileList(
                 selected = entry.path in selection,
                 showFolder = showFolder,
                 tags = tags[entry.path].orEmpty(),
+                starred = entry.path in favourites,
                 // In selection mode a tap toggles; otherwise it opens. A long press always starts or extends a selection.
                 onClick = { if (selecting) actions.onToggleSelect(entry.path) else actions.onOpen(entry) },
                 onLongClick = { actions.onToggleSelect(entry.path) },
@@ -80,6 +87,7 @@ private fun FileRow(
     selected: Boolean,
     showFolder: Boolean,
     tags: List<String>,
+    starred: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -89,20 +97,18 @@ private fun FileRow(
     val details = if (entry.missing) stringResource(R.string.favourite_missing) else if (entry.isDirectory) date else Formatter.formatFileSize(context, entry.sizeBytes) + " · " + date
     // In a type view the files come from many folders: say which one.
     val withFolder = if (showFolder) details + " · " + File(entry.path).parentFile?.name.orEmpty() else details
-    val subtitle = if (tags.isEmpty()) withFolder else withFolder + " · " + tags.joinToString(" ") { "#$it" }
-    val hairline = MaterialTheme.colorScheme.outlineVariant
     val accent = MaterialTheme.colorScheme.primary
+    val subtitle = buildAnnotatedString {
+        append(withFolder)
+        if (tags.isNotEmpty()) {
+            append(" · ")
+            withStyle(SpanStyle(color = accent)) { append(tags.joinToString(" ") { "#$it" }) }
+        }
+    }
     Row(
         modifier = Modifier
-            .fillMaxWidth()
             .alpha(if (entry.missing) MissingAlpha else 1f)
-            .heightIn(min = style.rowHeight) // grows with the text (a large font), never clips the details line
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .drawBehind {
-                // The Ma style: a hairline under each row, and a thin accent bar on the left of a selected one.
-                if (style.hairlines) drawLine(hairline, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1.dp.toPx())
-                if (selected && style.selectionBar) drawRect(accent, size = Size(2.dp.toPx(), size.height))
-            }
+            .styledRow(selected)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .semantics { this.selected = selected }
             .padding(horizontal = style.rowHorizontalPadding, vertical = 8.dp),
@@ -118,6 +124,14 @@ private fun FileRow(
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (starred) {
+            Icon(
+                Icons.Default.Star,
+                contentDescription = stringResource(R.string.action_favourite),
+                tint = accent,
+                modifier = Modifier.size(16.dp),
             )
         }
     }

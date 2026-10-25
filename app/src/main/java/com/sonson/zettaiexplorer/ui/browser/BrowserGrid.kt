@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.ui.theme.BadgeLook
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
 import java.io.File
 
@@ -80,11 +82,15 @@ private fun FileCell(entry: FileEntry, selected: Boolean, onClick: () -> Unit, o
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = stringResource(entry.type.badgeLabel()),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
+            if (style.badgeLook == BadgeLook.Caps && entry.type == FileType.Folder) {
+                Icon(FolderGlyph, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(style.badgeSize))
+            } else {
+                Text(
+                    text = stringResource(entry.type.badgeLabel()),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
             if (entry.type == FileType.Image || entry.type == FileType.Gif || entry.type == FileType.Video) {
                 AsyncImage(
                     model = File(entry.path),
