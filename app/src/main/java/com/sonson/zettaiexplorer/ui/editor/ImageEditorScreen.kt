@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -29,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -46,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,17 +60,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.data.images.SaveFailure
+import com.sonson.zettaiexplorer.domain.ColorAdjust
 import com.sonson.zettaiexplorer.domain.CropAspect
 import com.sonson.zettaiexplorer.domain.CropHandle
+import com.sonson.zettaiexplorer.domain.PhotoFilter
 import com.sonson.zettaiexplorer.domain.ResizeSpec
+import com.sonson.zettaiexplorer.domain.colorMatrixOf
 import com.sonson.zettaiexplorer.ui.browser.BarAction
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** What the editor's screen can ask for; a bundle so the stateless content stays previewable. */
 data class EditorActions(
@@ -81,6 +90,10 @@ data class EditorActions(
     val onFlipHorizontal: () -> Unit = {},
     val onFlipVertical: () -> Unit = {},
     val onResize: (ResizeSpec) -> Unit = {},
+    val onFilter: (PhotoFilter) -> Unit = {},
+    val onDragAdjust: (ColorAdjust) -> Unit = {},
+    val onEndAdjust: () -> Unit = {},
+    val onResetAdjust: () -> Unit = {},
     val onDragCrop: (CropHandle, Float, Float) -> Unit = { _, _, _ -> },
     val onEndCrop: () -> Unit = {},
     val onSaveCopy: () -> Unit = {},
@@ -133,6 +146,10 @@ fun ImageEditorScreen(viewModel: ImageEditorViewModel, onClose: () -> Unit, onDo
             onFlipHorizontal = viewModel::flipHorizontally,
             onFlipVertical = viewModel::flipVertically,
             onResize = viewModel::setResize,
+            onFilter = viewModel::setFilter,
+            onDragAdjust = viewModel::dragAdjust,
+            onEndAdjust = viewModel::endAdjust,
+            onResetAdjust = viewModel::resetAdjust,
             onDragCrop = viewModel::dragCrop,
             onEndCrop = viewModel::endCrop,
             onSaveCopy = viewModel::saveCopy,
@@ -226,7 +243,15 @@ private fun EditCanvas(state: EditorState, actions: EditorActions) {
             (width + bitmap.width * scale) / 2f,
             (height + bitmap.height * scale) / 2f,
         )
-        Image(bitmap.asImageBitmap(), contentDescription = state.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        // The colour is a filter on the drawing, so the sliders show their effect at once; the original is shown as it was.
+        val matrix = if (state.comparing) null else colorMatrixOf(state.shownEdit.adjust, state.shownEdit.filter)
+        Image(
+            bitmap.asImageBitmap(),
+            contentDescription = state.name,
+            contentScale = ContentScale.Fit,
+            colorFilter = matrix?.let { ColorFilter.colorMatrix(ColorMatrix(it)) },
+            modifier = Modifier.fillMaxSize(),
+        )
         if (state.tool == EditorTool.Crop && !state.comparing) {
             CropOverlay(state.shownEdit.crop, drawn, actions.onDragCrop, actions.onEndCrop)
         }
@@ -241,10 +266,14 @@ private fun EditorBottom(state: EditorState, actions: EditorActions) {
             when (state.tool) {
                 EditorTool.Crop -> CropOptions(state, actions)
                 EditorTool.Resize -> ResizeOptions(state, actions)
+                EditorTool.Light -> LightOptions(state, actions)
+                EditorTool.Filters -> FilterOptions(state, actions)
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 ToolTab(Glyphs.Crop, R.string.editor_tool_crop, state.tool == EditorTool.Crop) { actions.onTool(EditorTool.Crop) }
                 ToolTab(Glyphs.Resize, R.string.editor_tool_resize, state.tool == EditorTool.Resize) { actions.onTool(EditorTool.Resize) }
+                ToolTab(Glyphs.Light, R.string.editor_tool_light, state.tool == EditorTool.Light) { actions.onTool(EditorTool.Light) }
+                ToolTab(Glyphs.Filters, R.string.editor_tool_filters, state.tool == EditorTool.Filters) { actions.onTool(EditorTool.Filters) }
             }
             SaveRow(state, actions)
         }
@@ -321,6 +350,70 @@ private fun ResizeOptions(state: EditorState, actions: EditorActions) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
     }
+}
+
+/** Three sliders, each from -100 to 100; a double reading of the value beside the name, and one reset for all three. */
+@Composable
+private fun LightOptions(state: EditorState, actions: EditorActions) {
+    val adjust = state.shownEdit.adjust
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        AdjustSlider(R.string.editor_brightness, adjust.brightness, { actions.onDragAdjust(adjust.copy(brightness = it)) }, actions.onEndAdjust)
+        AdjustSlider(R.string.editor_contrast, adjust.contrast, { actions.onDragAdjust(adjust.copy(contrast = it)) }, actions.onEndAdjust)
+        AdjustSlider(R.string.editor_saturation, adjust.saturation, { actions.onDragAdjust(adjust.copy(saturation = it)) }, actions.onEndAdjust)
+        TextButton(onClick = actions.onResetAdjust, enabled = !state.edit.adjust.isNeutral, modifier = Modifier.align(Alignment.End)) {
+            Text(stringResource(R.string.editor_reset))
+        }
+    }
+}
+
+@Composable
+private fun AdjustSlider(label: Int, value: Int, onChange: (Int) -> Unit, onFinished: () -> Unit) {
+    val name = stringResource(label)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(96.dp))
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onChange(it.roundToInt()) },
+            onValueChangeFinished = onFinished,
+            valueRange = -ColorAdjust.Range.toFloat()..ColorAdjust.Range.toFloat(),
+            modifier = Modifier.weight(1f).semantics { contentDescription = name },
+        )
+        Text(
+            value.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(40.dp),
+        )
+    }
+}
+
+/** One chip per look; the picture behind shows the choice at once. */
+@Composable
+private fun FilterOptions(state: EditorState, actions: EditorActions) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PhotoFilter.entries.forEach { filter ->
+            FilterChip(
+                selected = state.edit.filter == filter,
+                onClick = { actions.onFilter(filter) },
+                label = { Text(stringResource(filterName(filter))) },
+            )
+        }
+    }
+}
+
+private fun filterName(filter: PhotoFilter): Int = when (filter) {
+    PhotoFilter.None -> R.string.editor_filter_none
+    PhotoFilter.Mono -> R.string.editor_filter_mono
+    PhotoFilter.Sepia -> R.string.editor_filter_sepia
+    PhotoFilter.Vivid -> R.string.editor_filter_vivid
+    PhotoFilter.Warm -> R.string.editor_filter_warm
+    PhotoFilter.Cool -> R.string.editor_filter_cool
+    PhotoFilter.Fade -> R.string.editor_filter_fade
 }
 
 @Composable

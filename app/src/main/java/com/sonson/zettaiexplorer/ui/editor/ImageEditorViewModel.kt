@@ -9,11 +9,13 @@ import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.images.ImageEditor
 import com.sonson.zettaiexplorer.data.images.SaveFailure
 import com.sonson.zettaiexplorer.data.images.SaveOutcome
+import com.sonson.zettaiexplorer.domain.ColorAdjust
 import com.sonson.zettaiexplorer.domain.CropAspect
 import com.sonson.zettaiexplorer.domain.CropHandle
 import com.sonson.zettaiexplorer.domain.CropRect
 import com.sonson.zettaiexplorer.domain.EditHistory
 import com.sonson.zettaiexplorer.domain.ImageEdit
+import com.sonson.zettaiexplorer.domain.PhotoFilter
 import com.sonson.zettaiexplorer.domain.PixelSize
 import com.sonson.zettaiexplorer.domain.ResizeSpec
 import com.sonson.zettaiexplorer.domain.aspectValue
@@ -35,7 +37,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /** The tools the editor offers; more come with the next slices. */
-enum class EditorTool { Crop, Resize }
+enum class EditorTool { Crop, Resize, Light, Filters }
 
 /** How an edit ended, for the viewer to say so. */
 sealed interface EditOutcome {
@@ -63,6 +65,8 @@ data class EditorState(
     val history: EditHistory = EditHistory(),
     /** The crop while a finger drags it; it joins the history when the finger lifts. */
     val draft: CropRect? = null,
+    /** The sliders while a finger drags one; they join the history when it lifts. */
+    val draftAdjust: ColorAdjust? = null,
     val tool: EditorTool = EditorTool.Crop,
     val aspect: CropAspect = CropAspect.Free,
     val comparing: Boolean = false,
@@ -71,7 +75,7 @@ data class EditorState(
     val edit: ImageEdit get() = history.present
 
     /** The edit as drawn right now, with the crop being dragged. */
-    val shownEdit: ImageEdit get() = draft?.let { edit.copy(crop = it) } ?: edit
+    val shownEdit: ImageEdit get() = edit.copy(crop = draft ?: edit.crop, adjust = draftAdjust ?: edit.adjust)
 
     /** The size of the picture that saving would write. */
     val output: PixelSize? get() = size?.let { outputSize(it, shownEdit) }
@@ -131,6 +135,19 @@ class ImageEditorViewModel(
 
     fun setResize(resize: ResizeSpec) = step { it.copy(resize = resize) }
 
+    fun setFilter(filter: PhotoFilter) = step { it.copy(filter = filter) }
+
+    /** A slider moved: the picture follows at once, and one step is recorded when the finger lifts. */
+    fun dragAdjust(adjust: ColorAdjust) = _state.update { it.copy(draftAdjust = adjust) }
+
+    fun endAdjust() {
+        val draft = _state.value.draftAdjust ?: return
+        _state.update { it.copy(draftAdjust = null, history = it.history.push(it.edit.copy(adjust = draft))) }
+    }
+
+    /** Puts the three sliders back to zero, as one step. */
+    fun resetAdjust() = step { it.copy(adjust = ColorAdjust()) }
+
     /** Holds the crop to [aspect]: the frame takes the biggest such shape around where it was. */
     fun setAspect(aspect: CropAspect) {
         val current = _state.value
@@ -150,7 +167,7 @@ class ImageEditorViewModel(
         val before = _state.value
         val next = change(before.history)
         if (next == before.history) return
-        _state.update { it.copy(history = next, draft = null) }
+        _state.update { it.copy(history = next, draft = null, draftAdjust = null) }
         turnPreview(next.present)
     }
 
@@ -158,7 +175,7 @@ class ImageEditorViewModel(
     private fun turnPreview(edit: ImageEdit) {
         val base = _state.value.original ?: return
         viewModelScope.launch {
-            val turned = editor.turned(base, edit.copy(crop = CropRect.Full, resize = ResizeSpec.Original))
+            val turned = editor.turned(base, edit.copy(crop = CropRect.Full, resize = ResizeSpec.Original, adjust = ColorAdjust(), filter = PhotoFilter.None))
             _state.update { if (it.edit == edit) it.copy(turned = turned) else it }
         }
     }

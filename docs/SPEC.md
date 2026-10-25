@@ -328,7 +328,7 @@ of the tablet's left pane and of the shortcut chips.
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)
-Status: `in progress` (image editor E1 done, E2 to E4 planned; the video editor and the GIF conversion planned after it)
+Status: `in progress` (image editor E1 and E2 done, E3 and E4 planned; the video editor and the GIF conversion planned after it)
 Edits start from the media viewer (F4b): an "Edit" action in its action bar opens the editor for the picture on screen (not for GIFs, which
 are animated; videos get their own editor later). Nothing is ever lost: the result is saved as a **copy** next to the original, named like a
 name clash ("photo (1).jpg"); "Replace the original" is offered too, and it sends the old file to the trash with an "Undo".
@@ -341,7 +341,7 @@ name clash ("photo (1).jpg"); "Replace the original" is offered too, and it send
   with the orientation reset to 1, "Replace the original" (file replaced, old one in the trash, "Undo" brings it back and the viewer shows it
   again), the discard dialog, the editor in dark mode, a new empty editor each time it is opened. The frame sits inside a margin so its
   handles are out of the system's Back-gesture zone. Not checked: the hold-to-compare, a very large picture, a card volume, tablet, a real pinch-free drag on a phone.)
-- **E2 — Light and colour, filters**: brightness, contrast, saturation with a live preview; preset filters (black and white, sepia, and a few more).
+- **E2 — Light and colour, filters** (`done`, checked on an API 36 emulator, debug build: the Light tab with three sliders from -100 to 100 (value shown, "Reset"), saturation at -100 turning the picture grey live, brightness at 53 read back in the saved copy (207 against 208 on screen), Sepia and Vivid chips, light and dark. Not checked: the other filters by eye, a huge picture, tablet): two more tools in the tab bar. **Light**: Brightness, Contrast, Saturation; the picture follows the finger at once, one undo step per slider release, "Reset" puts the three back in one step. **Filters**: None, Black and white, Sepia, Vivid, Warm, Cool, Faded, applied before the sliders; the picture behind shows the choice at once. The same colour matrix draws the preview and the saved picture (applied last, after the crop and resize); holding "compare" shows the original uncoloured.
 - **E3 — Hide a zone**: blur or pixelate a rectangle (a face, a number plate, a text).
 - **E4 — Location and details**: a "Without location" switch at saving (the copy keeps the other metadata but no GPS), and a details panel
   (size, date, camera, place) in the viewer.

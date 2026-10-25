@@ -1,10 +1,15 @@
 package com.sonson.zettaiexplorer.data.images
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.media.ExifInterface
 import com.sonson.zettaiexplorer.domain.ImageEdit
+import com.sonson.zettaiexplorer.domain.colorMatrixOf
 import com.sonson.zettaiexplorer.domain.PixelSize
 import com.sonson.zettaiexplorer.domain.SaveFormat
 import com.sonson.zettaiexplorer.domain.outputSize
@@ -63,8 +68,19 @@ class ImageEditor(private val io: CoroutineDispatcher) {
         return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
     }
 
-    /** [source] with the whole of [edit] applied: the turn and flip, the crop, then the resize. */
+    /** [source] with the whole of [edit] applied: the turn and flip, the crop, the resize, then the colour. */
     fun apply(source: Bitmap, edit: ImageEdit): Bitmap {
+        val shaped = reshaped(source, edit)
+        val matrix = colorMatrixOf(edit.adjust, edit.filter) ?: return shaped
+        val tinted = Bitmap.createBitmap(shaped.width, shaped.height, Bitmap.Config.ARGB_8888)
+        val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(matrix)) }
+        Canvas(tinted).drawBitmap(shaped, 0f, 0f, paint)
+        if (shaped !== source) shaped.recycle()
+        return tinted
+    }
+
+    /** The turn and flip, the crop, then the resize: what changes the shape of the picture and not its colours. */
+    private fun reshaped(source: Bitmap, edit: ImageEdit): Bitmap {
         val turned = turned(source, edit)
         val crop = edit.crop
         val x = (crop.left * turned.width).roundToInt().coerceIn(0, turned.width - 1)

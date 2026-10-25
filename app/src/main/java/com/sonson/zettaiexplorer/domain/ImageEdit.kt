@@ -25,7 +25,8 @@ sealed interface ResizeSpec {
 }
 
 /**
- * Everything the editor changes, applied to the picture in this order: the turn and the mirror, then the crop, then the resize. The turn and the
+ * Everything the editor changes, applied to the picture in this order: the turn and the mirror, then the crop, then the resize, then the colour
+ * ([filter] and [adjust], see [colorMatrixOf]). The turn and the
  * mirror are kept as [quarterTurns] clockwise (0 to 3) applied after an optional [mirrored] (a flip left to right of the original): every
  * combination of turns and flips is one of these eight, which is what makes them easy to compose and to undo.
  */
@@ -34,6 +35,8 @@ data class ImageEdit(
     val mirrored: Boolean = false,
     val crop: CropRect = CropRect.Full,
     val resize: ResizeSpec = ResizeSpec.Original,
+    val adjust: ColorAdjust = ColorAdjust(),
+    val filter: PhotoFilter = PhotoFilter.None,
 ) {
     /** The picture is on its side: its width and height swap. */
     val sideways: Boolean get() = quarterTurns % 2 != 0

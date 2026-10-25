@@ -14,6 +14,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - Each opening of the editor gets its own session id in `Screen.ImageEditor`, so a second opening of the same picture starts fresh; the editor
   releases its bitmaps when it closes (not on a rotation). The picture sits in a 24 dp margin: handles at the screen edge were swallowed by
   the system's Back gesture (found by testing).
+- E2 (colour): sliders and filters are one 4 x 5 colour matrix (`domain/ColorAdjust`, pure and tested), filter first then the sliders. The preview
+  draws the bitmap through a Compose `ColorFilter` with that matrix (no bitmap is rebuilt while a slider moves) and saving applies the same matrix
+  with a `Canvas` and `ColorMatrixColorFilter`, so what is seen is what is saved. Filters are chips, not thumbnails (no cost per filter, the picture shows it).
 - Not editing GIFs (animated); videos come with the video editor, which needs Media3 Transformer (to approve) and a GIF encoder written in the app.
 - Slices: E1 base (crop, rotate, flip, resize, save), E2 light, colour and filters, E3 hide a zone, E4 location switch and details panel.
 

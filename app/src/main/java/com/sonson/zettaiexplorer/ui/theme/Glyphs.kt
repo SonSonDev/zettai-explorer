@@ -136,6 +136,27 @@ object Glyphs {
         }
     }
 
+    val Light: ImageVector by lazy {
+        glyph("Light") {
+            circle(this, 12f, 12f, 3.5f)
+            moveTo(12f, 3.5f); verticalLineTo(6f)
+            moveTo(12f, 18f); verticalLineTo(20.5f)
+            moveTo(3.5f, 12f); horizontalLineTo(6f)
+            moveTo(18f, 12f); horizontalLineTo(20.5f)
+            moveTo(6f, 6f); lineTo(7.8f, 7.8f)
+            moveTo(16.2f, 16.2f); lineTo(18f, 18f)
+            moveTo(18f, 6f); lineTo(16.2f, 7.8f)
+            moveTo(7.8f, 16.2f); lineTo(6f, 18f)
+        }
+    }
+
+    val Filters: ImageVector by lazy {
+        glyph("Filters") {
+            circle(this, 9.5f, 10f, 5.5f)
+            circle(this, 14.5f, 14f, 5.5f)
+        }
+    }
+
     val Video: ImageVector by lazy {
         glyph("Video") {
             moveTo(3.5f, 6f); horizontalLineTo(20.5f); verticalLineTo(18f); horizontalLineTo(3.5f); close()
