@@ -101,7 +101,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu:
             IconButton(onClick = actions.onOpenSearch) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
-            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenSettings)
+            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenSettings, actions.onRefresh)
         },
     )
 }
@@ -178,12 +178,22 @@ private fun OptionsMenu(
     onOpenRules: () -> Unit,
     onOpenExports: () -> Unit,
     onOpenSettings: () -> Unit,
+    onRefresh: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     IconButton(onClick = { expanded = true }) {
         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options))
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        // Reads the folder again, for what changed while the app was open (an export that has just finished, a download).
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.action_refresh)) },
+            leadingIcon = { MenuIcon(Glyphs.Refresh) },
+            onClick = {
+                onRefresh()
+                expanded = false
+            },
+        )
         SortKey.entries.forEach { key ->
             DropdownMenuItem(
                 text = { Text(stringResource(key.label())) },

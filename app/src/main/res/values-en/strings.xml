@@ -305,6 +305,7 @@
     <string name="notif_gif_title">Creating the GIF</string>
     <string name="notif_percent">%d%%</string>
     <string name="notif_show_folder">Show the folder</string>
+    <string name="action_refresh">Refresh</string>
     <string name="editor_aspect_free">Free</string>
     <string name="editor_aspect_original">Original</string>
     <string name="editor_rotate_left">Rotate left</string>

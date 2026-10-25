@@ -150,6 +150,14 @@ object Glyphs {
         }
     }
 
+    val Refresh: ImageVector by lazy {
+        glyph("Refresh") {
+            moveTo(19f, 12f)
+            arcTo(7f, 7f, 0f, true, true, 12f, 5f)
+            moveTo(9.5f, 2.5f); lineTo(12f, 5f); lineTo(9.5f, 7.5f)
+        }
+    }
+
     val Info: ImageVector by lazy {
         glyph("Info") {
             circle(this, 12f, 12f, 8.5f)

@@ -54,6 +54,7 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
   Skipped: the internal trash, hidden files and folders (unless shown), symbolic links to folders, unreadable folders.
   Selection, cut, copy, rename, share and delete work on the results; "Paste here" does not (a result list is not a
   folder). The viewers swipe through the results. Back leaves selection, then the view.
+- "Refresh" is the first entry of the overflow menu: it reads the folder (or the type view, the search, the favourites) and the volumes again, for what changed while the app was open (an export that has just finished, a file added by another app). The folder is also read again when the app comes back to the front.
 - Browse any folder of shared storage; list or grid; sort by name/date/size/type (choosing the active key again flips
   the direction; folders always first); hidden files (dot-prefixed) toggle, off by default.
 - Permission gate: explains all-files access and opens the system settings screen; re-checked on resume.
@@ -116,7 +117,7 @@ Status: `done` (checks and gaps: `docs/CHECKS.md`)
   completed install, the "no app" message.
 ### F4b — One media viewer (images, GIFs, videos), with actions
 Status: `done` (checks and gaps: `docs/CHECKS.md`)
-- Opening an image, a GIF or a video opens the same viewer on the images, GIFs and videos of the folder or view it came from, in list order
+- Opening an image, a GIF or a video opens the same viewer on the images, GIFs and videos of the folder or view it came from (the list as it is at that moment, read again at each opening), in list order
   (PDFs and other files are not in it). Swiping left or right goes to the next or previous one, whatever its kind: a photo, then a video, then a
   photo. "n / m" shows the position. A tap shows or hides the bars (they fade).
 - Video: it plays by itself when its page settles and pauses when another page comes. The bottom bar has the position, a seek bar and the
