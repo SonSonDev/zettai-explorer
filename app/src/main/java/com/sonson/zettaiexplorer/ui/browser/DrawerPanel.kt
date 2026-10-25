@@ -26,7 +26,10 @@ import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
+import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
+import com.sonson.zettaiexplorer.ui.theme.glyph
 import java.io.File
 
 /**
@@ -40,13 +43,18 @@ internal fun DrawerPanel(state: BrowserState, actions: BrowserActions, modifier:
         item(key = "header") { DrawerHeader() }
         item(key = "divider") { HorizontalDivider(Modifier.padding(bottom = 8.dp)) }
         item(key = "favourites") {
-            PaneRow(stringResource(R.string.shortcut_favourites), state.favouritesView, actions.onOpenFavourites)
+            PaneRow(stringResource(R.string.shortcut_favourites), state.favouritesView, Glyphs.StarOutline, onClick = actions.onOpenFavourites)
         }
         items(TypeFilter.entries, key = { "type-${it.name}" }) { filter ->
-            PaneRow(stringResource(filter.label()), state.typeFilter == filter) { actions.onOpenType(filter) }
+            PaneRow(
+                stringResource(filter.label()),
+                state.typeFilter == filter,
+                filter.fileType().glyph(),
+                LocalTypeTints.current.of(filter.fileType()),
+            ) { actions.onOpenType(filter) }
         }
         item(key = "downloads") {
-            PaneRow(stringResource(R.string.shortcut_downloads), false) {
+            PaneRow(stringResource(R.string.shortcut_downloads), false, Glyphs.TrayDown) {
                 actions.onNavigate(File(state.primaryDir, "Download"))
             }
         }
@@ -55,6 +63,7 @@ internal fun DrawerPanel(state: BrowserState, actions: BrowserActions, modifier:
             PaneRow(
                 label = volume.label ?: stringResource(R.string.storage_root),
                 selected = !state.inTypeView && !state.favouritesView && state.dir.path == volume.path,
+                icon = Glyphs.Drive,
                 onClick = { actions.onNavigate(volume.dir) },
             )
         }

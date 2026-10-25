@@ -3,6 +3,8 @@ package com.sonson.zettaiexplorer.ui.browser
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -22,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -32,6 +35,9 @@ import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import com.sonson.zettaiexplorer.domain.treeRows
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
+import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
+import com.sonson.zettaiexplorer.ui.theme.glyph
 import java.io.File
 
 /** Window width from which the explorer shows the folder tree next to the content (dp). */
@@ -54,6 +60,7 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
             PaneRow(
                 label = stringResource(R.string.shortcut_favourites),
                 selected = state.favouritesView,
+                icon = Glyphs.StarOutline,
                 onClick = actions.onOpenFavourites,
             )
         }
@@ -61,6 +68,8 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
             PaneRow(
                 label = stringResource(filter.label()),
                 selected = state.typeFilter == filter,
+                icon = filter.fileType().glyph(),
+                tint = LocalTypeTints.current.of(filter.fileType()),
                 onClick = { actions.onOpenType(filter) },
             )
         }
@@ -68,6 +77,7 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
             PaneRow(
                 label = stringResource(R.string.shortcut_downloads),
                 selected = false,
+                icon = Glyphs.TrayDown,
                 onClick = { actions.onNavigate(File(state.primaryDir, "Download")) },
             )
         }
@@ -88,7 +98,7 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
 }
 
 @Composable
-internal fun PaneRow(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun PaneRow(label: String, selected: Boolean, icon: ImageVector? = null, tint: Color? = null, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -99,6 +109,10 @@ internal fun PaneRow(label: String, selected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = tint ?: MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(16.dp))
+        }
         Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -135,6 +149,12 @@ private fun TreeRowItem(
                 )
             }
         }
+        Icon(
+            Glyphs.Folder,
+            contentDescription = null,
+            tint = LocalTypeTints.current.folder,
+            modifier = Modifier.size(18.dp),
+        )
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
@@ -142,6 +162,7 @@ private fun TreeRowItem(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
+                .padding(start = 8.dp)
                 .heightIn(min = RowHeight)
                 .clickable(role = Role.Button, onClick = onOpen)
                 .padding(end = 8.dp, top = 12.dp, bottom = 12.dp),

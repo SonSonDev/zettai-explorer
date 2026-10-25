@@ -1,5 +1,9 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import com.sonson.zettaiexplorer.ui.theme.glyph
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -337,16 +341,24 @@ private fun BrowserScaffold(
                             ),
                             null,
                             actions.onRetry,
+                            icon = when {
+                                state.searchActive -> Glyphs.Search
+                                state.favouritesView -> Glyphs.StarOutline
+                                state.typeFilter != null -> state.typeFilter.fileType().glyph()
+                                else -> Glyphs.Folder
+                            },
                         )
                         Listing.NotADirectory -> Message(
                             stringResource(R.string.error_not_folder),
                             stringResource(R.string.action_retry),
                             actions.onRetry,
+                            icon = Glyphs.FolderOff,
                         )
                         Listing.Unreadable -> Message(
                             stringResource(R.string.error_unreadable),
                             stringResource(R.string.action_retry),
                             actions.onRetry,
+                            icon = Glyphs.FolderOff,
                         )
                         is Listing.Content -> when (state.viewMode) {
                             ViewMode.List -> FileList(listing.entries, state.selection, actions, showFolder = state.inResults, tags = state.tags, favourites = state.favourites)
@@ -367,12 +379,15 @@ private fun BrowserScaffold(
 }
 
 @Composable
-private fun Message(text: String, actionLabel: String?, onAction: () -> Unit) {
+private fun Message(text: String, actionLabel: String?, onAction: () -> Unit, icon: ImageVector? = null) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(48.dp))
+        }
         Text(text, style = MaterialTheme.typography.bodyLarge)
         if (actionLabel != null) TextButton(onClick = onAction) { Text(actionLabel) }
     }

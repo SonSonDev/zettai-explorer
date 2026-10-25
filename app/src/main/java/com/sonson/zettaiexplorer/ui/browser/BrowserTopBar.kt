@@ -1,5 +1,8 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.SortKey
 import com.sonson.zettaiexplorer.domain.SortOrder
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -211,6 +215,7 @@ private fun OptionsMenu(
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.rules_title)) },
+            leadingIcon = { MenuIcon(Glyphs.Funnel) },
             onClick = {
                 onOpenRules()
                 expanded = false
@@ -218,6 +223,7 @@ private fun OptionsMenu(
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.settings_title)) },
+            leadingIcon = { MenuIcon(Glyphs.Sliders) },
             onClick = {
                 onOpenSettings()
                 expanded = false
@@ -225,6 +231,7 @@ private fun OptionsMenu(
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.trash_title)) },
+            leadingIcon = { MenuIcon(Glyphs.Trash) },
             onClick = {
                 onOpenTrash()
                 expanded = false
@@ -232,6 +239,10 @@ private fun OptionsMenu(
         )
     }
 }
+
+@Composable
+private fun MenuIcon(icon: ImageVector) =
+    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
 
 private fun SortKey.label(): Int = when (this) {
     SortKey.Name -> R.string.sort_name

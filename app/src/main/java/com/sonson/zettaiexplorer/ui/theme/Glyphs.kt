@@ -1,0 +1,214 @@
+package com.sonson.zettaiexplorer.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.dp
+
+/**
+ * The app's icons: one family of thin-line drawings on a 24 unit grid (stroke 1.25, square ends), written here so they match the Ma
+ * theme and need no icon library. Drawn in black; the `Icon` that shows one tints it. Decorative next to a label, described when alone.
+ */
+object Glyphs {
+    private fun circle(builder: PathBuilder, cx: Float, cy: Float, r: Float) = with(builder) {
+        moveTo(cx - r, cy)
+        arcTo(r, r, 0f, true, true, cx + r, cy)
+        arcTo(r, r, 0f, true, true, cx - r, cy)
+        close()
+    }
+
+    private fun glyph(name: String, block: PathBuilder.() -> Unit): ImageVector =
+        ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+            .path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.25f,
+                strokeLineCap = StrokeCap.Square,
+                strokeLineJoin = StrokeJoin.Miter,
+                pathBuilder = block,
+            )
+            .build()
+
+    val Folder: ImageVector by lazy {
+        glyph("Folder") { moveTo(3.5f, 7.5f); horizontalLineTo(9.5f); lineTo(11.5f, 9.5f); horizontalLineTo(20.5f); verticalLineTo(19f); horizontalLineTo(3.5f); close() }
+    }
+
+    val FolderOff: ImageVector by lazy {
+        glyph("FolderOff") {
+            moveTo(3.5f, 7.5f); horizontalLineTo(9.5f); lineTo(11.5f, 9.5f); horizontalLineTo(20.5f); verticalLineTo(19f); horizontalLineTo(3.5f); close()
+            moveTo(4f, 21f); lineTo(21f, 4f)
+        }
+    }
+
+    val Image: ImageVector by lazy {
+        glyph("Image") {
+            moveTo(4f, 5f); horizontalLineTo(20f); verticalLineTo(19f); horizontalLineTo(4f); close()
+            circle(this, 9f, 9.5f, 1.6f)
+            moveTo(4f, 16f); lineTo(9f, 12f); lineTo(13f, 15.5f); lineTo(16f, 13f); lineTo(20f, 16.5f)
+        }
+    }
+
+    val Video: ImageVector by lazy {
+        glyph("Video") {
+            moveTo(3.5f, 6f); horizontalLineTo(20.5f); verticalLineTo(18f); horizontalLineTo(3.5f); close()
+            moveTo(10f, 9f); lineTo(15f, 12f); lineTo(10f, 15f); close()
+        }
+    }
+
+    val Pdf: ImageVector by lazy {
+        glyph("Pdf") {
+            moveTo(6f, 3.5f); horizontalLineTo(14f); lineTo(18.5f, 8f); verticalLineTo(20.5f); horizontalLineTo(6f); close()
+            moveTo(14f, 3.5f); verticalLineTo(8f); horizontalLineTo(18.5f)
+            moveTo(9f, 12f); horizontalLineTo(15.5f); moveTo(9f, 15f); horizontalLineTo(15.5f); moveTo(9f, 18f); horizontalLineTo(12.5f)
+        }
+    }
+
+    val File: ImageVector by lazy {
+        glyph("File") {
+            moveTo(6f, 3.5f); horizontalLineTo(14f); lineTo(18.5f, 8f); verticalLineTo(20.5f); horizontalLineTo(6f); close()
+            moveTo(14f, 3.5f); verticalLineTo(8f); horizontalLineTo(18.5f)
+        }
+    }
+
+    val Apk: ImageVector by lazy {
+        glyph("Apk") {
+            moveTo(12f, 3.5f); lineTo(19.5f, 7.5f); verticalLineTo(16.5f); lineTo(12f, 20.5f); lineTo(4.5f, 16.5f); verticalLineTo(7.5f); close()
+            moveTo(4.5f, 7.5f); lineTo(12f, 11.5f); lineTo(19.5f, 7.5f); moveTo(12f, 11.5f); verticalLineTo(20.5f)
+        }
+    }
+
+    val StarOutline: ImageVector by lazy {
+        glyph("StarOutline") {
+            moveTo(12f, 3.8f); lineTo(14.5f, 9.1f); lineTo(20.3f, 9.8f); lineTo(16f, 13.8f); lineTo(17.1f, 19.5f)
+            lineTo(12f, 16.6f); lineTo(6.9f, 19.5f); lineTo(8f, 13.8f); lineTo(3.7f, 9.8f); lineTo(9.5f, 9.1f); close()
+        }
+    }
+
+    val Tag: ImageVector by lazy {
+        glyph("Tag") {
+            moveTo(4f, 12.5f); lineTo(12.5f, 4f); horizontalLineTo(20f); verticalLineTo(11.5f); lineTo(11.5f, 20f); close()
+            circle(this, 16f, 8f, 1.3f)
+        }
+    }
+
+    val Cut: ImageVector by lazy {
+        glyph("Cut") {
+            circle(this, 7f, 17.5f, 2.5f); circle(this, 17f, 17.5f, 2.5f)
+            moveTo(8.7f, 15.7f); lineTo(18f, 4f); moveTo(15.3f, 15.7f); lineTo(6f, 4f)
+        }
+    }
+
+    val Copy: ImageVector by lazy {
+        glyph("Copy") {
+            moveTo(9f, 8.5f); horizontalLineTo(20.5f); verticalLineTo(20.5f); horizontalLineTo(9f); close()
+            moveTo(5.5f, 15.5f); verticalLineTo(3.5f); horizontalLineTo(15f)
+        }
+    }
+
+    val Pencil: ImageVector by lazy {
+        glyph("Pencil") {
+            moveTo(4f, 20f); lineTo(5f, 15.5f); lineTo(16.5f, 4f); lineTo(20f, 7.5f); lineTo(8.5f, 19f); close()
+            moveTo(14.5f, 6f); lineTo(18f, 9.5f)
+        }
+    }
+
+    val Share: ImageVector by lazy {
+        glyph("Share") {
+            circle(this, 6f, 12f, 2.2f); circle(this, 17f, 6f, 2.2f); circle(this, 17f, 18f, 2.2f)
+            moveTo(8f, 11f); lineTo(15f, 7f); moveTo(8f, 13f); lineTo(15f, 17f)
+        }
+    }
+
+    val Trash: ImageVector by lazy {
+        glyph("Trash") {
+            moveTo(5f, 7f); horizontalLineTo(19f)
+            moveTo(9.5f, 7f); verticalLineTo(4.5f); horizontalLineTo(14.5f); verticalLineTo(7f)
+            moveTo(6.5f, 7f); lineTo(7.5f, 20.5f); horizontalLineTo(16.5f); lineTo(17.5f, 7f)
+            moveTo(10.5f, 11f); verticalLineTo(17f); moveTo(13.5f, 11f); verticalLineTo(17f)
+        }
+    }
+
+    /** An arrow into a tray: Downloads, and importing data. */
+    val TrayDown: ImageVector by lazy {
+        glyph("TrayDown") {
+            moveTo(12f, 4f); verticalLineTo(15f); moveTo(7.5f, 10.5f); lineTo(12f, 15f); lineTo(16.5f, 10.5f)
+            moveTo(4.5f, 19.5f); horizontalLineTo(19.5f)
+        }
+    }
+
+    /** An arrow out of a tray: exporting data. */
+    val TrayUp: ImageVector by lazy {
+        glyph("TrayUp") {
+            moveTo(12f, 15f); verticalLineTo(4f); moveTo(7.5f, 8.5f); lineTo(12f, 4f); lineTo(16.5f, 8.5f)
+            moveTo(4.5f, 19.5f); horizontalLineTo(19.5f)
+        }
+    }
+
+    val Drive: ImageVector by lazy {
+        glyph("Drive") {
+            moveTo(4f, 13f); horizontalLineTo(20f); verticalLineTo(19f); horizontalLineTo(4f); close()
+            moveTo(4f, 13f); lineTo(6.5f, 5.5f); horizontalLineTo(17.5f); lineTo(20f, 13f)
+            moveTo(15.5f, 16f); horizontalLineTo(17f)
+        }
+    }
+
+    val Sliders: ImageVector by lazy {
+        glyph("Sliders") {
+            moveTo(4f, 8f); horizontalLineTo(7f); moveTo(11f, 8f); horizontalLineTo(20f)
+            moveTo(4f, 16f); horizontalLineTo(13f); moveTo(17f, 16f); horizontalLineTo(20f)
+            circle(this, 9f, 8f, 2f); circle(this, 15f, 16f, 2f)
+        }
+    }
+
+    val Funnel: ImageVector by lazy {
+        glyph("Funnel") {
+            moveTo(4f, 5f); horizontalLineTo(20f); lineTo(14f, 12.5f); verticalLineTo(19f); lineTo(10f, 17f); verticalLineTo(12.5f); close()
+        }
+    }
+
+    val Search: ImageVector by lazy {
+        glyph("Search") {
+            circle(this, 10.5f, 10.5f, 6f)
+            moveTo(15f, 15f); lineTo(20.5f, 20.5f)
+        }
+    }
+
+    private fun solid(name: String, block: PathBuilder.() -> Unit): ImageVector =
+        ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+            .path(fill = SolidColor(Color.Black), pathBuilder = block)
+            .build()
+
+    /** The player's controls are solid shapes, which read better over a picture than thin lines. */
+    val Play: ImageVector by lazy { solid("Play") { moveTo(8f, 5f); lineTo(19f, 12f); lineTo(8f, 19f); close() } }
+
+    val Pause: ImageVector by lazy {
+        solid("Pause") {
+            moveTo(7f, 5f); horizontalLineTo(10.5f); verticalLineTo(19f); horizontalLineTo(7f); close()
+            moveTo(13.5f, 5f); horizontalLineTo(17f); verticalLineTo(19f); horizontalLineTo(13.5f); close()
+        }
+    }
+
+    val SkipPrevious: ImageVector by lazy {
+        solid("SkipPrevious") {
+            moveTo(6f, 5f); horizontalLineTo(8.5f); verticalLineTo(19f); horizontalLineTo(6f); close()
+            moveTo(18f, 5f); lineTo(18f, 19f); lineTo(9.5f, 12f); close()
+        }
+    }
+
+    val SkipNext: ImageVector by lazy {
+        solid("SkipNext") {
+            moveTo(15.5f, 5f); horizontalLineTo(18f); verticalLineTo(19f); horizontalLineTo(15.5f); close()
+            moveTo(6f, 5f); lineTo(14.5f, 12f); lineTo(6f, 19f); close()
+        }
+    }
+
+    val Contrast: ImageVector by lazy {
+        glyph("Contrast") {
+            circle(this, 12f, 12f, 8f)
+            moveTo(12f, 4f); verticalLineTo(20f)
+        }
+    }
+}

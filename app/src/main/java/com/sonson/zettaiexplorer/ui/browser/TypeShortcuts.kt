@@ -6,15 +6,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.TypeFilter
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
+import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
+import com.sonson.zettaiexplorer.ui.theme.glyph
 
 /** Shortcuts shown at the storage root: the favourites, four type scans and the Download folder. */
 @Composable
@@ -27,12 +36,28 @@ fun TypeShortcuts(onFavourites: () -> Unit, onType: (TypeFilter) -> Unit, onDown
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AssistChip(onClick = onFavourites, label = { Text(stringResource(R.string.shortcut_favourites)) })
+        val grey = MaterialTheme.colorScheme.onSurfaceVariant
+        AssistChip(onClick = onFavourites, label = { Text(stringResource(R.string.shortcut_favourites)) }, leadingIcon = { ChipIcon(Glyphs.StarOutline, grey) })
         TypeFilter.entries.forEach { filter ->
-            AssistChip(onClick = { onType(filter) }, label = { Text(stringResource(filter.label())) })
+            AssistChip(
+                onClick = { onType(filter) },
+                label = { Text(stringResource(filter.label())) },
+                leadingIcon = { ChipIcon(filter.fileType().glyph(), LocalTypeTints.current.of(filter.fileType())) },
+            )
         }
-        AssistChip(onClick = onDownloads, label = { Text(stringResource(R.string.shortcut_downloads)) })
+        AssistChip(onClick = onDownloads, label = { Text(stringResource(R.string.shortcut_downloads)) }, leadingIcon = { ChipIcon(Glyphs.TrayDown, grey) })
     }
+}
+
+@Composable
+private fun ChipIcon(icon: ImageVector, tint: Color) = Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+
+/** The kind of file a shortcut stands for, to borrow its icon and its tint. */
+internal fun TypeFilter.fileType(): FileType = when (this) {
+    TypeFilter.Images -> FileType.Image
+    TypeFilter.Videos -> FileType.Video
+    TypeFilter.Pdf -> FileType.Pdf
+    TypeFilter.Apk -> FileType.Apk
 }
 
 internal fun TypeFilter.label(): Int = when (this) {

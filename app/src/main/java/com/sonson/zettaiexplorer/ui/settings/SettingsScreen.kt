@@ -1,5 +1,9 @@
 package com.sonson.zettaiexplorer.ui.settings
 
+import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,12 +74,12 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(Modifier.padding(padding)) {
-            item { Heading(R.string.appearance_title) }
+            item { Heading(R.string.appearance_title, Glyphs.Contrast) }
             item {
                 appearance?.let { AppearanceSection(it, viewModel::setTheme, viewModel::setFont) }
             }
             item { Divider() }
-            item { Heading(R.string.settings_excluded_title) }
+            item { Heading(R.string.settings_excluded_title, Glyphs.FolderOff) }
             item {
                 Text(
                     stringResource(R.string.settings_excluded_hint),
@@ -84,7 +88,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            item { ActionRow(R.string.picker_choose, viewModel::openPicker) }
+            item { ActionRow(R.string.picker_choose, Glyphs.Folder, viewModel::openPicker) }
             item { ExclusionAdd(form, viewModel::typeExcluded, viewModel::addExcluded) }
             val folders = excluded
             if (folders != null && folders.isEmpty()) {
@@ -98,9 +102,9 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
             }
             folders?.let { list -> list.forEach { path -> item(key = path) { ExcludedRow(path) { viewModel.removeExcluded(path) } } } }
             item { Divider() }
-            item { Heading(R.string.settings_data_title) }
-            item { ActionRow(R.string.export_data, data.onExport) }
-            item { ActionRow(R.string.import_data, data.onImport) }
+            item { Heading(R.string.settings_data_title, Glyphs.Drive) }
+            item { ActionRow(R.string.export_data, Glyphs.TrayUp, data.onExport) }
+            item { ActionRow(R.string.import_data, Glyphs.TrayDown, data.onImport) }
         }
     }
     picker?.let { state ->
@@ -119,13 +123,19 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
 private fun Divider() = HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
 @Composable
-private fun Heading(text: Int) {
-    Text(
-        stringResource(text),
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+private fun Heading(text: Int, icon: ImageVector) {
+    Row(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Text(
+            stringResource(text),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
 }
 
 @Composable
@@ -199,7 +209,8 @@ private fun ExclusionProblem.message(): Int = when (this) {
 @Composable
 private fun ExcludedRow(path: String, onRemove: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(path, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Icon(Glyphs.Folder, contentDescription = null, tint = LocalTypeTints.current.folder, modifier = Modifier.size(20.dp))
+        Text(path, modifier = Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         IconButton(onClick = onRemove) {
             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.excluded_remove, path))
         }
@@ -207,11 +218,14 @@ private fun ExcludedRow(path: String, onRemove: () -> Unit) {
 }
 
 @Composable
-private fun ActionRow(label: Int, onClick: () -> Unit) {
-    Text(
-        stringResource(label),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
+private fun ActionRow(label: Int, icon: ImageVector, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        style = MaterialTheme.typography.bodyLarge,
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+    }
 }

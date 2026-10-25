@@ -1,5 +1,12 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,8 +63,8 @@ import com.sonson.zettaiexplorer.domain.checkName
 private val BarButtonHeight = 48.dp
 
 /**
- * Bottom bar while files are selected: frequent actions on the left, the destructive one alone on the far right.
- * Rename needs exactly one item; share needs files only (no folder).
+ * Bottom bar while files are selected: frequent actions on the left (each an icon over its label, so they are told apart at a
+ * glance), the destructive one alone on the far right. Rename needs exactly one item; share needs files only (no folder).
  */
 @Composable
 fun SelectionBar(
@@ -72,52 +79,49 @@ fun SelectionBar(
     onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val tagsLabel = stringResource(R.string.action_tags)
+    val grey = MaterialTheme.colorScheme.onSurface
     Surface(tonalElevation = 3.dp) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // The frequent actions scroll when the screen is narrow or the font large; Delete stays put, whole, on the right.
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onCut, modifier = Modifier.heightIn(min = BarButtonHeight)) {
-                    Text(stringResource(R.string.action_cut))
-                }
-                TextButton(onClick = onCopy, modifier = Modifier.heightIn(min = BarButtonHeight)) {
-                    Text(stringResource(R.string.action_copy))
-                }
-                TextButton(onClick = onRename, enabled = canRename, modifier = Modifier.heightIn(min = BarButtonHeight)) {
-                    Text(stringResource(R.string.action_rename))
-                }
-                TextButton(onClick = onShare, enabled = canShare, modifier = Modifier.heightIn(min = BarButtonHeight)) {
-                    Text(stringResource(R.string.action_share))
-                }
-                IconButton(onClick = onFavourite) {
-                    Icon(
-                        Icons.Default.Star,
-                        contentDescription = stringResource(R.string.action_favourite),
-                        tint = if (starred) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = onTags) {
-                    // No tag glyph in the core icon set: a "#" says it, like the search syntax.
-                    Text(
-                        "#",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { contentDescription = tagsLabel },
-                    )
-                }
+                BarAction(Glyphs.Cut, R.string.action_cut, grey, onClick = onCut)
+                BarAction(Glyphs.Copy, R.string.action_copy, grey, onClick = onCopy)
+                BarAction(Glyphs.Pencil, R.string.action_rename, grey, enabled = canRename, onClick = onRename)
+                BarAction(Glyphs.Share, R.string.action_share, grey, enabled = canShare, onClick = onShare)
+                BarAction(
+                    icon = if (starred) Icons.Default.Star else Glyphs.StarOutline,
+                    label = R.string.action_favourite,
+                    tint = if (starred) MaterialTheme.colorScheme.primary else grey,
+                    onClick = onFavourite,
+                )
+                BarAction(Glyphs.Tag, R.string.action_tags, grey, onClick = onTags)
             }
-            TextButton(
-                onClick = onDelete,
-                modifier = Modifier.heightIn(min = BarButtonHeight),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(R.string.action_delete), maxLines = 1) }
+            BarAction(Glyphs.Trash, R.string.action_delete, MaterialTheme.colorScheme.error, onClick = onDelete)
         }
+    }
+}
+
+/** One action of the bar: an icon over a short label, at least 56 by 56 dp. A disabled one is dimmed. */
+@Composable
+internal fun BarAction(icon: ImageVector, label: Int, tint: Color, enabled: Boolean = true, onClick: () -> Unit) {
+    val color = if (enabled) tint else tint.copy(alpha = 0.38f)
+    Column(
+        modifier = Modifier
+            .widthIn(min = 56.dp)
+            .heightIn(min = 56.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+        Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
     }
 }
 

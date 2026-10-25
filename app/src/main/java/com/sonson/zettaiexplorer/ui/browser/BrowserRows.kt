@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -46,7 +47,9 @@ import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.theme.BadgeLook
+import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
+import com.sonson.zettaiexplorer.ui.theme.glyph
 import com.sonson.zettaiexplorer.ui.theme.styledRow
 import java.io.File
 import java.text.DateFormat
@@ -117,7 +120,14 @@ private fun FileRow(
     ) {
         TypeBadge(entry, selected)
         Column(Modifier.weight(1f)) {
-            Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+            // Folders in a heavier weight: they are the first thing to tell apart from the files.
+            Text(
+                entry.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (entry.isDirectory) FontWeight.Medium else null,
+            )
             Text(
                 subtitle,
                 maxLines = 1,
@@ -177,7 +187,7 @@ internal fun TypeBadge(entry: FileEntry, selected: Boolean) {
 }
 
 /**
- * The Ma look of [TypeBadge]: no tile. A folder is a thin line drawing, other files their type in small spaced capitals; an image
+ * The Ma look of [TypeBadge]: no tile. Every kind of file is a thin line drawing in its own soft colour; an image
  * or a video keeps a small thumbnail (with the label under it while it loads). A selected row shows a check in the accent colour.
  */
 @Composable
@@ -190,11 +200,8 @@ private fun CapsBadge(entry: FileEntry, selected: Boolean) {
                 Modifier.fillMaxSize().clip(RoundedCornerShape(style.badgeCorner)).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = stringResource(entry.type.badgeLabel()),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                // The icon shows while the thumbnail loads, and stays if it cannot be made (a damaged or unsupported file).
+                Icon(entry.type.glyph(), contentDescription = null, tint = LocalTypeTints.current.of(entry.type))
                 AsyncImage(model = File(entry.path), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 if (selected) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
@@ -203,13 +210,7 @@ private fun CapsBadge(entry: FileEntry, selected: Boolean) {
                 }
             }
             selected -> Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            entry.type == FileType.Folder -> Icon(FolderGlyph, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> Text(
-                text = stringResource(entry.type.badgeLabel()),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
+            else -> Icon(entry.type.glyph(), contentDescription = null, tint = LocalTypeTints.current.of(entry.type))
         }
     }
 }

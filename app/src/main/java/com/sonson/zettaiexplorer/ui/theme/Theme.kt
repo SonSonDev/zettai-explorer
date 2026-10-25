@@ -51,6 +51,9 @@ data class UiStyle(
     val selectionBar: Boolean,
     val lightColors: ColorScheme,
     val darkColors: ColorScheme,
+    /** Icon colours per kind of file, for light and dark. */
+    val lightTints: TypeTints,
+    val darkTints: TypeTints,
     val shapes: Shapes,
     val typography: Typography,
 )
@@ -82,6 +85,9 @@ val SoberStyle = UiStyle(
         background = Color(0xFF121212),
         surface = Color(0xFF121212),
     ),
+    // The sober theme keeps its icons neutral: one grey, no colour code.
+    lightTints = TypeTints(Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F)),
+    darkTints = TypeTints(Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0)),
     shapes = Shapes(),
     typography = Typography(),
 )
@@ -126,7 +132,7 @@ fun ZettaiExplorerTheme(
     val style = appearance.theme.style()
     val family = appearance.font.family()
     val typography = remember(style, family) { family?.let { style.typography.withFamily(it) } ?: style.typography }
-    CompositionLocalProvider(LocalUiStyle provides style) {
+    CompositionLocalProvider(LocalUiStyle provides style, LocalTypeTints provides if (darkTheme) style.darkTints else style.lightTints) {
         MaterialTheme(
             colorScheme = if (darkTheme) style.darkColors else style.lightColors,
             shapes = style.shapes,

@@ -74,6 +74,18 @@ private val MaTypography = Typography(
     labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.12.em),
 )
 
+// Soft colours for the icons of the kinds of file: ochre folders, moss images, plum videos, indigo documents, teal packages, stone
+// for the rest. Contrast against the paper 4.2 to 8.4, against the ground 6.8 to 9.2.
+private val MaLightTints = TypeTints(
+    folder = Color(0xFF8C6A1F), image = Color(0xFF4F6B3F), video = Color(0xFF6B3F5E),
+    document = Color(0xFF2E4A62), apk = Color(0xFF2F6B66), other = Color(0xFF6B6760),
+)
+
+private val MaDarkTints = TypeTints(
+    folder = Color(0xFFD9B26A), image = Color(0xFF9DBF8A), video = Color(0xFFC79AB8),
+    document = Color(0xFF8FB0CC), apk = Color(0xFF7FC4BC), other = Color(0xFFA39E94),
+)
+
 val MaStyle = UiStyle(
     rowHeight = 64.dp, // more air than the sober 56 dp: the space comes from the row, never from hiding an action
     rowHorizontalPadding = 16.dp,
@@ -86,6 +98,8 @@ val MaStyle = UiStyle(
     selectionBar = true,
     lightColors = MaLight,
     darkColors = MaDark,
+    lightTints = MaLightTints,
+    darkTints = MaDarkTints,
     shapes = Shapes(
         extraSmall = RoundedCornerShape(2.dp),
         small = RoundedCornerShape(2.dp),

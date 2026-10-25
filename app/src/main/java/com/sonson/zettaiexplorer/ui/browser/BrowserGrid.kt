@@ -35,7 +35,9 @@ import coil3.compose.AsyncImage
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.theme.BadgeLook
+import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
+import com.sonson.zettaiexplorer.ui.theme.glyph
 import java.io.File
 
 /** Thumbnail grid: as many columns as fit [com.sonson.zettaiexplorer.ui.theme.UiStyle.gridCellMinSize]. */
@@ -82,8 +84,8 @@ private fun FileCell(entry: FileEntry, selected: Boolean, onClick: () -> Unit, o
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            if (style.badgeLook == BadgeLook.Caps && entry.type == FileType.Folder) {
-                Icon(FolderGlyph, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(style.badgeSize))
+            if (style.badgeLook == BadgeLook.Caps) {
+                Icon(entry.type.glyph(), contentDescription = null, tint = LocalTypeTints.current.of(entry.type), modifier = Modifier.size(style.badgeSize))
             } else {
                 Text(
                     text = stringResource(entry.type.badgeLabel()),
