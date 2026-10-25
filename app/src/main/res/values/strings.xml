@@ -274,7 +274,6 @@
     <string name="video_editor_kept">Conservé : %1$s</string>
     <string name="video_editor_mute">Retirer le son</string>
     <string name="video_editor_export_copy">Exporter une copie</string>
-    <string name="video_editor_started">Export lancé : une notification dira quand il est fini.</string>
     <string name="video_editor_mode_video">Vidéo</string>
     <string name="video_editor_mode_gif">GIF</string>
     <string name="video_editor_create_gif">Créer le GIF</string>

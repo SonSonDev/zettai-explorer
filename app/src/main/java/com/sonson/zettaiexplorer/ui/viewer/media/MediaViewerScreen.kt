@@ -138,7 +138,6 @@ fun MediaViewerScreen(
         edits.collect { outcome ->
             when (outcome) {
                 is EditOutcome.Copy -> snackbar.showSnackbar(resources.getString(R.string.editor_saved_copy, outcome.name))
-                is EditOutcome.VideoStarted -> snackbar.showSnackbar(resources.getString(R.string.video_editor_started))
                 is EditOutcome.Replaced -> {
                     viewModel.replaced(outcome)
                     val result = snackbar.showSnackbar(

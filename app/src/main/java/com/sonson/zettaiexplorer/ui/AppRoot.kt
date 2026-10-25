@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.ui
 
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerViewModel
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerScreen
+import com.sonson.zettaiexplorer.ui.viewer.media.viewerList
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.fileTypeOf
@@ -178,8 +179,7 @@ fun AppRoot(
                     key.fromGallery -> galleryState.entries
                     else -> (browserState.listing as? Listing.Content)?.entries.orEmpty()
                 }
-                // A file missing from that list (it came after the list was read) would show the first one instead: it is shown alone then.
-                val listing = if (shown.any { it.path == key.path }) shown else listOfNotNull(soloEntry(key.path))
+                val listing = viewerList(shown, key.path) { soloEntry(key.path) }
                 val viewer: MediaViewerViewModel = viewModel(
                     key = "media:${key.fromGallery}:${key.solo}:${key.session}:${key.path}",
                     factory = viewModelFactory { initializer { newMediaViewer(listing) } },
@@ -216,9 +216,10 @@ fun AppRoot(
                 VideoEditorScreen(
                     viewModel = editor,
                     onClose = ::pop,
-                    onStarted = { replace ->
-                        editOutcomes.trySend(EditOutcome.VideoStarted(replace))
+                    // The export is already in the list: the user lands on it (Back then returns to the viewer) instead of a banner.
+                    onStarted = {
                         pop()
+                        backStack.add(Screen.Exports)
                     },
                 )
             }

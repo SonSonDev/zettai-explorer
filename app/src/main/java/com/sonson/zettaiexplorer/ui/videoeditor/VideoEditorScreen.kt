@@ -84,7 +84,7 @@ private const val RestartMarginMillis = 100L
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onStarted: (replace: Boolean) -> Unit) {
+fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onStarted: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val player = rememberMediaPlayer()
     var askDiscard by remember { mutableStateOf(false) }
@@ -94,7 +94,7 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is VideoEditorEvent.Started -> onStarted(event.replace)
+                is VideoEditorEvent.Started -> onStarted()
             }
         }
     }

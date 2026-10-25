@@ -15,6 +15,13 @@ Not logged: visual tweaks, tuning values, reverted trials.
   path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
   turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
 
+## 2026-10-25 — An export that starts opens the list of exports
+- Asked by the developer: instead of a banner ("Export started"), take the user to the list of exports. The editor is closed and the list is pushed on the stack (Back returns to
+  the viewer); the line is already there because the starter records it before the work is queued. `EditOutcome.VideoStarted` and its string are gone.
+- Audit, same request: every `viewModel(key = ...)` of the app was read. The activity-wide ones without a key (settings, explorer, Gallery, trash, rules, exports) are meant to
+  live as long as the activity; the three keyed by a file (viewer, image editor, video editor) now all carry a `session`. The viewer's list is also chosen by `viewerList`
+  (tested): a file that is not in the list it is given opens alone instead of the first page.
+
 ## 2026-10-25 — Deleting asks first, with no undo banner
 - Asked by the developer: a confirmation before a deletion, and the banner with "Undo" removed. Every delete (explorer, viewer, Gallery) now shows the same dialog ("Delete n items?
   They will be moved to the trash and can be restored") and then moves the files to the trash; nothing is shown afterwards except a message when it failed. The trash and its

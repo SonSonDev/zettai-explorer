@@ -274,7 +274,6 @@
     <string name="video_editor_kept">Kept: %1$s</string>
     <string name="video_editor_mute">Remove the sound</string>
     <string name="video_editor_export_copy">Export a copy</string>
-    <string name="video_editor_started">Export started: a notification will say when it is done.</string>
     <string name="video_editor_mode_video">Video</string>
     <string name="video_editor_mode_gif">GIF</string>
     <string name="video_editor_create_gif">Create the GIF</string>
