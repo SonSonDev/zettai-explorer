@@ -88,6 +88,7 @@ class BrowserViewModel(
     private val ruleSaving = RuleSaveCoordinator(_state, _events, rules, operationScope)
     private val tree = FolderTreeLoader(_state, source, viewModelScope)
     private val renaming = RenameCoordinator(_state, _events, operations, operationScope) { load() }
+    private val deleting = DeleteCoordinator(_state, _events, operations, operationScope) { load() }
 
     private var loadJob: Job? = null
     private var searchJob: Job? = null
@@ -303,38 +304,13 @@ class BrowserViewModel(
 
     // --- delete (to the trash, with undo) ---
 
-    /** Folders are confirmed first (they may hold many files); plain files go straight to the trash with an undo. */
-    fun requestDelete() {
-        val current = _state.value
-        if (current.selection.isEmpty()) return
-        if (current.selection.any { File(it).isDirectory }) {
-            _state.update { it.copy(confirmDelete = true) }
-        } else {
-            deleteSelection()
-        }
-    }
+    fun requestDelete() = deleting.request()
 
-    fun dismissDelete() = _state.update { it.copy(confirmDelete = false) }
+    fun dismissDelete() = deleting.dismiss()
 
-    fun deleteSelection() {
-        val paths = _state.value.selection.toList()
-        if (paths.isEmpty()) return
-        _state.update { it.copy(confirmDelete = false, selection = emptySet()) }
-        operationScope.launch {
-            val items = operations.delete(paths)
-            _events.send(
-                if (items.isEmpty()) BrowserEvent.DeleteFailed(paths.size) else BrowserEvent.Deleted(paths.size, items),
-            )
-            load()
-        }
-    }
+    fun deleteSelection() = deleting.deleteSelection()
 
-    fun undoDelete(items: List<TrashedItem>) {
-        operationScope.launch {
-            operations.restore(items)
-            load()
-        }
-    }
+    fun undoDelete(items: List<TrashedItem>) = deleting.undo(items)
 
     // --- rename (one file at a time) ---
 
