@@ -7,6 +7,16 @@ Not logged: visual tweaks, tuning values, reverted trials.
   becomes 4 (it must go up at every install over an existing one). Not installed on a phone yet: the developer chose to check everything on an emulator.
   Before the first install over the phone's current version, ask for a data export (Settings, Export my data).
 
+## 2026-10-25 — Gallery mosaic: Aves's look-ahead rule (developer asked to look at how Aves lays it out)
+- Read `computeMosaicRows` in `deckerst/aves` (lib/widgets/common/grid/sections/mosaic/section_layout_builder.dart). Two ideas taken, rewritten in our own words and
+  tested (Aves is GPL-3.0, so no code was copied): (1) a row is closed *before* a picture joins it when the row would then be lower than the target or its narrowest
+  picture narrower than the target, so rows stay at the target height or higher and a thin picture is not squeezed into a sliver; a row that would be too tall
+  keeps growing instead of closing; (2) the last row is stretched to the width like the others, up to a maximum height.
+- Our own values: a 10 % tolerance on the target (so 3 squares of 118 dp still make a row of 120 dp; without it a hard threshold doubled the row height on a
+  360 dp screen) and Aves's own maximum of 2.4 times the target (1.6 was tried first so that a lone last picture would not get very large; the developer asked for 2.4). The aspect
+  clamp stays 0.4 to 3 (Aves: 9:32 to 32:9), because the Column and Masonry layouts share it. Not taken: Aves's pinch to change the tile size, still in the SPEC's "not doing (yet)".
+- Checked on an API 36 emulator (debug): 14 pictures of different shapes in the Dense size: justified rows, a last row of two pictures capped and short of the width, a thin picture sharing a row with a wide one.
+
 ## 2026-10-25 — Checkpoint after the editors (18 commits)
 - Found: every dependency is at its latest stable version (checked 2026-10-25 on Google Maven, Maven Central and services.gradle.org; Kotlin 2.5.0, AGP 9.6
   and Media3 1.12 exist only as betas or alphas). No TODO, no unused or untranslated string, no secret in git, no new permission. Stale docs: the BRIEF

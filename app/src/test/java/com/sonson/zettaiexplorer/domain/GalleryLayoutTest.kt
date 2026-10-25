@@ -61,20 +61,42 @@ class GalleryLayoutTest {
     }
 
     @Test
-    fun theLastRowKeepsTheTargetHeightAndStaysShortOfTheWidth() {
-        val aspects = listOf(1f, 1f, 1f, 1f, 1f, 1f, 1f)
+    fun theLastRowIsStretchedToTheWidthToo() {
+        val aspects = List(8) { 1f }
 
         val rows = mosaicRows(aspects, 360f, 120f, 2f)
 
-        assertEquals(120f, rows.last().heightDp, 0f)
+        assertEquals(listOf(3, 3, 2), rows.map { it.count })
+        assertNear(360f, widthOf(rows.last(), aspects, 2f))
+    }
+
+    @Test
+    fun aLastRowThatWouldBeTooTallStopsAtTheCapAndLeavesRoom() {
+        val aspects = List(7) { 1f }
+
+        val rows = mosaicRows(aspects, 360f, 120f, 2f)
+
+        assertEquals(listOf(3, 3, 1), rows.map { it.count })
+        assertEquals(288f, rows.last().heightDp, 0.001f)
         assertTrue(widthOf(rows.last(), aspects, 2f) < 360f)
     }
 
     @Test
-    fun aRowNeverGetsTallerThanItsTargetUnlessItHoldsOneWidePicture() {
+    fun rowsStayCloseToTheTargetOrHigher() {
         val rows = mosaicRows(List(12) { 1.2f }, 360f, 120f, 2f)
 
-        assertTrue(rows.dropLast(1).all { it.heightDp <= 120f })
+        assertTrue(rows.dropLast(1).all { it.heightDp >= 120f * 0.9f })
+    }
+
+    @Test
+    fun aTallThinPictureDoesNotJoinARowWhereItWouldBeASliver() {
+        // Two squares fill a row at 179 dp; the 0.4 picture would only be 59 dp wide beside them, so it starts the next row.
+        val aspects = listOf(1f, 1f, 0.4f, 1f, 1f, 1f)
+
+        val rows = mosaicRows(aspects, 360f, 120f, 2f)
+
+        assertEquals(2, rows.first().count)
+        assertEquals(2, rows[1].start)
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.domain
 
+import kotlin.math.min
+
 /** How the Gallery lays its pictures out: square cells, rows of equal height, columns of equal width, or one picture at a time. */
 enum class GalleryLayout { Grid, Mosaic, Masonry, Column }
 
@@ -57,27 +59,51 @@ fun groupIndexAt(index: Int, sizes: List<Int>): Int {
 /** One row of the mosaic: the [count] pictures starting at [start] share this [heightDp]. */
 data class MosaicRow(val start: Int, val count: Int, val heightDp: Float)
 
+/** A row may be this much under the target (in height, or in the width of its narrowest picture) before it is closed: a tolerance, so 3 squares of 118 dp still count as a row of 120. */
+private const val MinFit = 0.9f
+
+/** The last row is stretched to the width of the screen unless that would make it more than this many times the target high. */
+private const val MaxRowHeightFactor = 2.4f
+
 /**
- * Cuts pictures with these [aspects] into rows as wide as [widthDp] (cells [spacingDp] apart): a row takes pictures until it
- * would be at least [targetHeightDp] high, then every picture of it is scaled so the row is exactly as wide as the screen. The
- * last row keeps the target height instead of being stretched.
+ * Cuts pictures with these [aspects] into rows as wide as [widthDp] (cells [spacingDp] apart), every picture of a row at the same height and
+ * as wide as its shape says, so each row is exactly as wide as the screen. The idea is Aves's (looking ahead): before a picture joins a row, we
+ * ask what the row would be with it, and when the row would get lower than the target, or its narrowest picture would get narrower than the
+ * target, the row is closed first. So rows stay close to [targetHeightDp] or higher, and a tall thin picture is never squeezed into a sliver
+ * between others. A row that would then be too tall (few pictures, all tall) keeps growing instead. The last row is stretched like the others,
+ * unless it would be taller than [MaxRowHeightFactor] times the target: it then stops at that height and leaves room at its right.
  */
 fun mosaicRows(aspects: List<Float>, widthDp: Float, targetHeightDp: Float, spacingDp: Float): List<MosaicRow> {
     if (aspects.isEmpty() || widthDp <= 0f || targetHeightDp <= 0f) return emptyList()
+    val smallest = targetHeightDp * MinFit
+    val tallest = targetHeightDp * MaxRowHeightFactor
+    fun room(count: Int) = widthDp - spacingDp * (count - 1)
     val rows = ArrayList<MosaicRow>()
     var start = 0
     var sum = 0f
+    var narrowest = Float.MAX_VALUE
     for (index in aspects.indices) {
-        sum += aspects[index]
-        val count = index - start + 1
-        val room = widthDp - spacingDp * (count - 1)
-        // At the target height these pictures would fill the row or more: close it, scaled to fit.
-        if (sum * targetHeightDp >= room) {
-            rows += MosaicRow(start, count, room / sum)
-            start = index + 1
-            sum = 0f
+        val aspect = aspects[index]
+        val count = index - start
+        if (count > 0) {
+            val nextRoom = room(count + 1)
+            val nextSum = sum + aspect
+            val nextNarrowestWidth = nextRoom * min(aspect, narrowest) / nextSum
+            val nextHeight = nextRoom / nextSum
+            if (nextNarrowestWidth < smallest || nextHeight < smallest) {
+                val height = room(count) / sum
+                if (height <= tallest) {
+                    rows += MosaicRow(start, count, height)
+                    start = index
+                    sum = 0f
+                    narrowest = Float.MAX_VALUE
+                }
+            }
         }
+        sum += aspect
+        narrowest = min(narrowest, aspect)
     }
-    if (start < aspects.size) rows += MosaicRow(start, aspects.size - start, targetHeightDp)
+    val count = aspects.size - start
+    rows += MosaicRow(start, count, min(room(count) / sum, tallest))
     return rows
 }
