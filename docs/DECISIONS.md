@@ -15,6 +15,15 @@ Not logged: visual tweaks, tuning values, reverted trials.
   path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
   turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
 
+## 2026-10-26 — The private vault (phase 3) is set aside
+- The developer chose to leave it aside after the first question ("on va laisser cette fonctionnalité de côté"). Nothing was built. What was discussed, for when it comes back:
+  Android cannot lock an ordinary folder of shared storage (any app with file access, another file manager or a PC over USB can read it), so there are two real models. (1) A private
+  folder of the app, files encrypted (AES-GCM, key in the Android Keystore, opened with the fingerprint or the screen lock): "move to the vault" copies, encrypts, verifies and deletes
+  the original, so it leaves the Gallery; the app decrypts on the fly to show it; an encrypted export (password) saves it or moves it to another phone; uninstalling loses it unless
+  exported. (2) Encrypting a folder in place (the SD card works, survives an uninstall) but the files stay visible and deletable by other apps. Recommended: (1). Hiding only (a leading
+  dot, `.nomedia`) is not a protection. Open points then: unlocking (biometric or own password), the key's recovery, screenshot protection (`FLAG_SECURE`), encrypted thumbnails,
+  playing an encrypted video (a custom Media3 data source) and a PDF (a temporary decrypted file), and how long a big file takes to move.
+
 ## 2026-10-26 — Copies are named after what they changed
 - Asked by the developer ("renommer de manière plus intelligente les fichiers exportés"). Chosen among three: tags describing the edit (over a fixed "-edit" suffix or keeping
   "(1)"), for pictures as well as videos and GIFs. `domain/ExportName` (pure, tested): `taggedFileName` adds up to four tags before the extension ("clip-cut-2x.mp4"; "-edit" when

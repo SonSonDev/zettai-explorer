@@ -290,7 +290,7 @@ of the tablet's left pane and of the shortcut chips.
   read all of it without the media permissions: to check on a device in G1.
 
 ## F7 — Private vault (phase 3)
-Status: `planned`
+Status: `planned` (set aside by the developer on 2026-10-26; nothing is built. Two models were discussed, see DECISIONS.md)
 ## F8 — Editing (phase 4)
 Status: `in progress` (image editor E1 to E4 and video editor V1, video to GIF V2, speed V3, crop V4 and the exports list V5 done)
 Edits start from the media viewer (F4b): an "Edit" action in its action bar opens the editor for the picture on screen (not for GIFs, which
