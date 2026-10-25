@@ -90,6 +90,21 @@ class GalleryLayoutTest {
         assertTrue(mosaicRows(listOf(1f), 0f, 120f, 2f).isEmpty())
     }
 
+    // groupIndexAt ------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun anItemBelongsToTheDayWhoseItemsItIsAmong() {
+        val sizes = listOf(4, 3, 5) // a header and three pictures, a header and two, a header and four
+
+        assertEquals(listOf(0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2), (0..11).map { groupIndexAt(it, sizes) })
+    }
+
+    @Test
+    fun anIndexPastTheEndIsTheLastDayAndNoDayGivesZero() {
+        assertEquals(1, groupIndexAt(99, listOf(3, 3)))
+        assertEquals(0, groupIndexAt(5, emptyList()))
+    }
+
     // density -----------------------------------------------------------------------------------------------------------
 
     @Test

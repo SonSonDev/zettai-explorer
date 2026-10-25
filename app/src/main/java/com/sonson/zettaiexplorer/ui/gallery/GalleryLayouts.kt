@@ -17,12 +17,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -71,17 +74,23 @@ internal fun Timeline(state: GalleryState, bottomInset: Dp, actions: GalleryActi
 @Composable
 private fun GridTimeline(state: GalleryState, bottomInset: Dp, actions: GalleryActions) {
     val style = LocalUiStyle.current
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(state.density.cellMinDp(style.gridCellMinSize.value).dp),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = style.gridSpacing * 2, end = style.gridSpacing * 2, bottom = bottomInset + 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),
-        verticalArrangement = Arrangement.spacedBy(style.gridSpacing),
-    ) {
-        state.groups.forEach { group ->
-            item(key = "day-${group.day.toEpochDay()}", span = { GridItemSpan(maxLineSpan) }) { DayHeader(group.day) }
-            items(group.entries, key = { it.path }) { entry -> Cell(entry, state, actions, Modifier.fillMaxWidth().aspectRatio(1f)) }
+    val listState = rememberLazyGridState()
+    val sizes = remember(state.groups) { state.groups.map { 1 + it.entries.size } }
+    Box(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            state = listState,
+            columns = GridCells.Adaptive(state.density.cellMinDp(style.gridCellMinSize.value).dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = style.gridSpacing * 2, end = style.gridSpacing * 2, bottom = bottomInset + 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),
+            verticalArrangement = Arrangement.spacedBy(style.gridSpacing),
+        ) {
+            state.groups.forEach { group ->
+                item(key = "day-${group.day.toEpochDay()}", span = { GridItemSpan(maxLineSpan) }) { DayHeader(group.day) }
+                items(group.entries, key = { it.path }) { entry -> Cell(entry, state, actions, Modifier.fillMaxWidth().aspectRatio(1f)) }
+            }
         }
+        DateScroller(listState.bridge(), { monthLabelAt(state.groups, sizes, it) }, Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -91,6 +100,7 @@ private fun MosaicTimeline(state: GalleryState, bottomInset: Dp, actions: Galler
     val style = LocalUiStyle.current
     val padding = style.gridSpacing * 2
     val spacing = style.gridSpacing
+    val listState = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val contentWidth = maxWidth - padding * 2
         val rowsByDay = remember(state.groups, contentWidth, state.density, spacing) {
@@ -98,7 +108,9 @@ private fun MosaicTimeline(state: GalleryState, bottomInset: Dp, actions: Galler
                 group to mosaicRows(group.entries.map { it.aspectRatio }, contentWidth.value, state.density.rowHeightDp, spacing.value)
             }
         }
+        val sizes = remember(rowsByDay) { rowsByDay.map { (_, rows) -> 1 + rows.size } }
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = padding, end = padding, bottom = bottomInset + 16.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),
@@ -114,6 +126,7 @@ private fun MosaicTimeline(state: GalleryState, bottomInset: Dp, actions: Galler
                 }
             }
         }
+        DateScroller(listState.bridge(), { monthLabelAt(state.groups, sizes, it) }, Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -121,17 +134,23 @@ private fun MosaicTimeline(state: GalleryState, bottomInset: Dp, actions: Galler
 @Composable
 private fun MasonryTimeline(state: GalleryState, bottomInset: Dp, actions: GalleryActions) {
     val style = LocalUiStyle.current
-    LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Adaptive(state.density.cellMinDp(style.gridCellMinSize.value).dp),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = style.gridSpacing * 2, end = style.gridSpacing * 2, bottom = bottomInset + 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),
-        verticalItemSpacing = style.gridSpacing,
-    ) {
-        state.groups.forEach { group ->
-            item(key = "day-${group.day.toEpochDay()}", span = StaggeredGridItemSpan.FullLine) { DayHeader(group.day) }
-            items(group.entries, key = { it.path }) { entry -> Cell(entry, state, actions, Modifier.fillMaxWidth().aspectRatio(entry.aspectRatio)) }
+    val listState = rememberLazyStaggeredGridState()
+    val sizes = remember(state.groups) { state.groups.map { 1 + it.entries.size } }
+    Box(Modifier.fillMaxSize()) {
+        LazyVerticalStaggeredGrid(
+            state = listState,
+            columns = StaggeredGridCells.Adaptive(state.density.cellMinDp(style.gridCellMinSize.value).dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = style.gridSpacing * 2, end = style.gridSpacing * 2, bottom = bottomInset + 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),
+            verticalItemSpacing = style.gridSpacing,
+        ) {
+            state.groups.forEach { group ->
+                item(key = "day-${group.day.toEpochDay()}", span = StaggeredGridItemSpan.FullLine) { DayHeader(group.day) }
+                items(group.entries, key = { it.path }) { entry -> Cell(entry, state, actions, Modifier.fillMaxWidth().aspectRatio(entry.aspectRatio)) }
+            }
         }
+        DateScroller(listState.bridge(), { monthLabelAt(state.groups, sizes, it) }, Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -139,17 +158,23 @@ private fun MasonryTimeline(state: GalleryState, bottomInset: Dp, actions: Galle
 @Composable
 private fun ColumnTimeline(state: GalleryState, bottomInset: Dp, actions: GalleryActions) {
     val style = LocalUiStyle.current
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = style.gridSpacing * 2, end = style.gridSpacing * 2, bottom = bottomInset + 16.dp),
-        verticalArrangement = Arrangement.spacedBy(style.gridSpacing * 2),
-    ) {
-        state.groups.forEach { group ->
-            item(key = "day-${group.day.toEpochDay()}") { DayHeader(group.day) }
-            items(group.entries, key = { it.path }) { entry ->
-                Cell(entry, state, actions, Modifier.fillMaxWidth().aspectRatio(entry.aspectRatio.coerceAtLeast(MinColumnAspect)))
+    val listState = rememberLazyListState()
+    val sizes = remember(state.groups) { state.groups.map { 1 + it.entries.size } }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = style.gridSpacing * 2, end = style.gridSpacing * 2, bottom = bottomInset + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(style.gridSpacing * 2),
+        ) {
+            state.groups.forEach { group ->
+                item(key = "day-${group.day.toEpochDay()}") { DayHeader(group.day) }
+                items(group.entries, key = { it.path }) { entry ->
+                    Cell(entry, state, actions, Modifier.fillMaxWidth().aspectRatio(entry.aspectRatio.coerceAtLeast(MinColumnAspect)))
+                }
             }
         }
+        DateScroller(listState.bridge(), { monthLabelAt(state.groups, sizes, it) }, Modifier.align(Alignment.TopEnd))
     }
 }
 

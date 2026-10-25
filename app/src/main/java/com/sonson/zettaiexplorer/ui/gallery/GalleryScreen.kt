@@ -62,7 +62,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -83,6 +85,7 @@ import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.sameTag
 import com.sonson.zettaiexplorer.ui.browser.BarAction
 import com.sonson.zettaiexplorer.ui.browser.SelectionBar
+import com.sonson.zettaiexplorer.ui.browser.TwoPaneMinWidthDp
 import com.sonson.zettaiexplorer.ui.browser.TagDialog
 import com.sonson.zettaiexplorer.ui.browser.shareFiles
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
@@ -130,8 +133,10 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
 
     // The media index and the disk change while the app is away: read again every time the screen opens.
     LaunchedEffect(viewModel) { viewModel.refresh() }
-    // Back leaves the selection first, then the folder or the collection that is open.
-    BackHandler(enabled = state.selecting || state.selectingFolders || state.folder != null || state.collection != null) {
+    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
+    val sideBySide = wide && state.view != GalleryView.Timeline
+    // Back leaves the selection first, then the folder or the collection that is open (side by side, choosing in the list is not "opening").
+    BackHandler(enabled = state.selecting || state.selectingFolders || (!sideBySide && (state.folder != null || state.collection != null))) {
         when {
             state.selecting -> viewModel.clearSelection()
             state.selectingFolders -> viewModel.collections.clearFolders()
@@ -185,6 +190,7 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
         state = state,
         snackbar = snackbar,
         collectionActions = collectionActions,
+        wide = wide,
         actions = GalleryActions(
             onBack = onBack,
             onFilter = viewModel::setFilter,
@@ -223,7 +229,10 @@ internal fun GalleryContent(
     snackbar: SnackbarHostState,
     actions: GalleryActions,
     collectionActions: CollectionActions = CollectionActions(),
+    /** The window is wide enough for two panes in the Folders and Collections views. */
+    wide: Boolean = false,
 ) {
+    val sideBySide = wide && state.view != GalleryView.Timeline
     Scaffold(
         topBar = {
             if (state.selectingFolders) {
@@ -248,9 +257,13 @@ internal fun GalleryContent(
             } else {
                 val openCollection = state.openCollection
                 TopAppBar(
-                    title = { Text(state.folder?.substringAfterLast('/') ?: openCollection?.name ?: stringResource(R.string.gallery_title)) },
+                    title = {
+                        val inside = if (sideBySide) null else state.folder?.substringAfterLast('/') ?: openCollection?.name
+                        Text(inside ?: stringResource(R.string.gallery_title))
+                    },
                     navigationIcon = {
                         val back = when {
+                            sideBySide -> actions.onBack
                             state.folder != null -> actions.onCloseFolder
                             openCollection != null -> collectionActions.onCloseCollection
                             else -> actions.onBack
@@ -296,7 +309,7 @@ internal fun GalleryContent(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(top = inner.calculateTopPadding())) {
-            if (state.folder == null && state.collection == null && !state.selecting && !state.selectingFolders) {
+            if ((sideBySide || (state.folder == null && state.collection == null)) && !state.selecting && !state.selectingFolders) {
                 ViewSelector(state.view, actions.onView)
             }
             FilterRow(state, actions)
@@ -306,6 +319,7 @@ internal fun GalleryContent(
                 when {
                     state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                     state.failed -> Message(R.string.gallery_error, Glyphs.FolderOff, R.string.action_retry, actions.onRetry)
+                    sideBySide -> SideBySide(state, inner.calculateBottomPadding(), actions, collectionActions)
                     collectionsShown -> CollectionGrid(state.summaries, inner.calculateBottomPadding(), collectionActions)
                     foldersShown && state.folders.isEmpty() -> Message(R.string.gallery_empty, Glyphs.Gallery, null, actions.onRetry)
                     foldersShown -> FolderGrid(
@@ -446,7 +460,7 @@ private fun GalleryFilter.label(): Int = when (this) {
 }
 
 @Composable
-private fun Message(text: Int, icon: ImageVector, actionLabel: Int?, onAction: () -> Unit) {
+internal fun Message(text: Int, icon: ImageVector, actionLabel: Int?, onAction: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),

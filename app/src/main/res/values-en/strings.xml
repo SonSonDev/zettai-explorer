@@ -226,4 +226,6 @@
     <string name="gallery_density_dense">Small</string>
     <string name="gallery_density_normal">Medium</string>
     <string name="gallery_density_roomy">Large</string>
+    <string name="gallery_choose_folder">Choose a folder in the list.</string>
+    <string name="gallery_choose_collection">Choose a collection in the list.</string>
 </resources>

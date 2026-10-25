@@ -41,6 +41,19 @@ fun displayAspect(width: Int, height: Int, orientation: Int): Float {
     return ratio.coerceIn(MinAspect, MaxAspect)
 }
 
+/**
+ * Which day an item of the timeline belongs to, when the days take [sizes] items one after the other (each its header, then its
+ * pictures or rows): the date scroller names the day under the thumb with it. An index past the end is the last day; no day gives 0.
+ */
+fun groupIndexAt(index: Int, sizes: List<Int>): Int {
+    var start = 0
+    for ((group, size) in sizes.withIndex()) {
+        start += size
+        if (index < start) return group
+    }
+    return (sizes.size - 1).coerceAtLeast(0)
+}
+
 /** One row of the mosaic: the [count] pictures starting at [start] share this [heightDp]. */
 data class MosaicRow(val start: Int, val count: Int, val heightDp: Float)
 

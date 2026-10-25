@@ -103,3 +103,17 @@ private fun GalleryMasonryDarkPreview() = Preview(shapedState.copy(layout = Gall
 @Preview(showBackground = true)
 @Composable
 private fun GalleryColumnPreview() = Preview(shapedState.copy(layout = GalleryLayout.Column), dark = false)
+
+@Composable
+private fun WidePreview(state: GalleryState, dark: Boolean) {
+    val snackbar = remember { SnackbarHostState() }
+    ZettaiExplorerTheme(darkTheme = dark) { GalleryContent(state, snackbar, GalleryActions(), wide = true) }
+}
+
+@Preview(showBackground = true, widthDp = 900, heightDp = 560)
+@Composable
+private fun GalleryFoldersWidePreview() = WidePreview(foldersState.copy(folder = foldersState.folders.first().path), dark = false)
+
+@Preview(showBackground = true, widthDp = 900, heightDp = 560, backgroundColor = 0xFF121212)
+@Composable
+private fun GalleryCollectionsWideDarkPreview() = WidePreview(collectionsState.copy(collection = 1L), dark = true)

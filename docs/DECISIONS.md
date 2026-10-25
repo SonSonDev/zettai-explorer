@@ -42,6 +42,13 @@ Not logged: visual tweaks, tuning values, reverted trials.
   stretched); the masonry uses the platform's `LazyVerticalStaggeredGrid`, the grid `LazyVerticalGrid`, the mosaic and the column a
   `LazyColumn`. A picture's shape (`displayAspect`) comes from MediaStore's width, height and orientation and is held between 0.4 and 3.
   Rejected: a justified layout built from the real image files (slow, and the index already knows the size).
+- G5 (done): two panes only for Folders and Collections, where a list of places has a natural "detail"; the Timeline view stays one pane because
+  more columns already use the width. The window width test is the explorer's (`TwoPaneMinWidthDp`, 720). In two panes "folder" and "collection"
+  in the state mean "the one chosen", not "opened", so Back, the title and the arrow differ (`sideBySide` in `GalleryContent` and the Back handler).
+  The date scroller is a handle (not a full-height strip) so it does not cover the pictures' right edge; it hides 2.5 s after the list stops and is
+  not drawn under 30 items. Month names come from `java.time.Month` in the phone's locale (`DateTimeFormatter.ofLocalizedPattern` does not exist on
+  Android). One `ScrollBridge` adapts a `LazyListState`, a `LazyGridState` and a `LazyStaggeredGridState`; the day under the thumb comes from
+  `groupIndexAt` (tested). A pinch for the size and a zoom by month and year are still not done.
 - Slices: G1 Timeline, G2 favourites and tags, G3 Folders, G4 Collections (database version 5), G5 tablet and date scroller, G6 layouts.
 
 ## 2026-10-25 — A rotation no longer pauses the video
