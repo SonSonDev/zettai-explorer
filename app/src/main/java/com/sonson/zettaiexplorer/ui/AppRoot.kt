@@ -5,6 +5,8 @@ import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerScreen
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.fileTypeOf
+import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
+import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorScreen
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
 import java.io.File
@@ -13,6 +15,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.Flow
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -45,8 +49,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface Screen : NavKey {
     @Serializable data object Browser : Screen
-    /** [fromGallery]: the viewer swipes through the Gallery's media instead of the explorer's listing. */
-    @Serializable data class Media(val path: String, val fromGallery: Boolean = false) : Screen
+    /** [fromGallery]: the viewer swipes through the Gallery's media instead of the explorer's listing; [solo]: it shows this one file only (from a notification or the list of exports). */
+    @Serializable data class Media(val path: String, val fromGallery: Boolean = false, val solo: Boolean = false) : Screen
     @Serializable data object Gallery : Screen
 
     /**
@@ -58,9 +62,17 @@ sealed interface Screen : NavKey {
     /** The video editor, the same way. */
     @Serializable data class VideoEditor(val path: String, val session: Long) : Screen
     @Serializable data class PdfViewer(val path: String) : Screen
+    @Serializable data object Exports : Screen
     @Serializable data object Trash : Screen
     @Serializable data object Rules : Screen
     @Serializable data object Settings : Screen
+}
+
+/** The file at [path] as a one-item list for the viewer, or null when it is gone. */
+private fun soloEntry(path: String): FileEntry? {
+    val file = File(path)
+    if (!file.isFile) return null
+    return FileEntry(path, file.name, fileTypeOf(file.name, false), file.length(), file.lastModified())
 }
 
 /**
@@ -77,6 +89,9 @@ fun AppRoot(
     transfer: DataTransfer,
     settings: SettingsViewModel,
     newMediaViewer: (List<FileEntry>) -> MediaViewerViewModel,
+    exports: ExportsViewModel,
+    /** Where a notification sends the app; read as soon as the screens are up. */
+    links: Flow<AppLink>,
     newImageEditor: (String) -> ImageEditorViewModel,
     newVideoEditor: (String) -> VideoEditorViewModel,
 ) {
@@ -89,6 +104,22 @@ fun AppRoot(
     fun pop() {
         if (backStack.removeLastOrNull() == Screen.Trash) browser.refresh()
     }
+
+    // A notification or the list of exports sends the app to a file, a folder, or the list.
+    fun follow(link: AppLink) {
+        when (link) {
+            AppLink.Exports -> if (backStack.lastOrNull() != Screen.Exports) backStack.add(Screen.Exports)
+            is AppLink.OpenFile -> if (File(link.path).isFile) backStack.add(Screen.Media(link.path, solo = true))
+            is AppLink.OpenFolder -> {
+                val folder = File(link.path)
+                if (folder.isDirectory) {
+                    browser.open(folder)
+                    while (backStack.size > 1) backStack.removeLastOrNull()
+                }
+            }
+        }
+    }
+    LaunchedEffect(links) { links.collect(::follow) }
 
     NavDisplay(
         backStack = backStack,
@@ -104,6 +135,7 @@ fun AppRoot(
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
+                    onOpenExports = { backStack.add(Screen.Exports) },
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onOpenGallery = { backStack.add(Screen.Gallery) },
                 )
@@ -124,13 +156,25 @@ fun AppRoot(
                 )
             }
             entry<Screen.Settings> { SettingsScreen(viewModel = settings, transfer = transfer, onBack = ::pop) }
+            entry<Screen.Exports> {
+                ExportsScreen(
+                    viewModel = exports,
+                    onBack = ::pop,
+                    onOpenFile = { path -> follow(AppLink.OpenFile(path)) },
+                    onOpenFolder = { path -> follow(AppLink.OpenFolder(path)) },
+                )
+            }
             entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = ::pop) }
             entry<Screen.Media> { key ->
                 // The viewer takes a snapshot of the list it was opened from: the explorer's listing or the Gallery's, in list order.
                 val galleryState by gallery.state.collectAsStateWithLifecycle()
-                val listing = if (key.fromGallery) galleryState.entries else (browserState.listing as? Listing.Content)?.entries.orEmpty()
+                val listing = when {
+                    key.solo -> listOfNotNull(soloEntry(key.path))
+                    key.fromGallery -> galleryState.entries
+                    else -> (browserState.listing as? Listing.Content)?.entries.orEmpty()
+                }
                 val viewer: MediaViewerViewModel = viewModel(
-                    key = "media:${key.fromGallery}:${key.path}",
+                    key = "media:${key.fromGallery}:${key.solo}:${key.path}",
                     factory = viewModelFactory { initializer { newMediaViewer(listing) } },
                 )
                 // A delete or a rename made in the viewer leaves the lists out of date: reload them once the viewer has closed.

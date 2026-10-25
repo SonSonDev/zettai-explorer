@@ -3,22 +3,27 @@ package com.sonson.zettaiexplorer.work
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ServiceInfo
 import androidx.core.app.NotificationCompat
 import androidx.work.ForegroundInfo
 import androidx.work.WorkManager
+import com.sonson.zettaiexplorer.MainActivity
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.data.video.ExportKind
+import com.sonson.zettaiexplorer.ui.AppLink
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.data.files.PasteOutcome
 import com.sonson.zettaiexplorer.data.files.Progress
+import java.io.File
 import java.util.UUID
 
 private const val ChannelId = "operations"
 private const val ProgressNotificationId = 1001
 private const val DoneNotificationId = 1002
-private const val VideoProgressNotificationId = 1003
-private const val VideoDoneNotificationId = 1004
+private const val VideoNotificationBase = 20_000
 
 /** Progress and completion notifications of a background paste. Posting is silently dropped without the permission. */
 class OperationNotifier(private val context: Context) {
@@ -49,39 +54,67 @@ class OperationNotifier(private val context: Context) {
         return ForegroundInfo(ProgressNotificationId, builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
 
-    /** The ongoing notification of a video export, with a Cancel action. [percent] null = not started yet. */
-    fun videoForeground(workId: UUID, name: String, percent: Int?): ForegroundInfo {
+    /**
+     * The ongoing notification of a video export or a GIF, with a gauge (a moving bar until a percentage is known, then the bar and "37 %"), a Cancel
+     * action, and a tap that opens the list of exports. [percent] null = no percentage yet.
+     */
+    fun videoForeground(workId: UUID, name: String, percent: Int?, kind: ExportKind): ForegroundInfo {
         val cancel = WorkManager.getInstance(context).createCancelPendingIntent(workId)
         val builder = NotificationCompat.Builder(context, ChannelId)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(context.getString(R.string.notif_video_title))
+            .setContentTitle(context.getString(if (kind == ExportKind.Gif) R.string.notif_gif_title else R.string.notif_video_title))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setContentIntent(open(AppLink.Exports, workId, 0))
             .addAction(0, context.getString(R.string.action_cancel), cancel)
         if (name.isNotEmpty()) builder.setContentText(name)
-        if (percent != null) builder.setProgress(100, percent.coerceIn(0, 100), false) else builder.setProgress(0, 0, true)
-        return ForegroundInfo(VideoProgressNotificationId, builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-    }
-
-    fun updateVideoProgress(workId: UUID, name: String, percent: Int) {
-        manager.notify(VideoProgressNotificationId, videoForeground(workId, name, percent).notification)
-    }
-
-    /** The result of a video export, left in the shade; [name] null means it failed. */
-    fun videoFinished(name: String?, replaced: Boolean) {
-        val text = when {
-            name == null -> context.getString(R.string.notif_video_failed)
-            replaced -> context.getString(R.string.notif_video_replaced, name)
-            else -> context.getString(R.string.notif_video_saved, name)
+        if (percent != null) {
+            builder.setProgress(100, percent.coerceIn(0, 100), false)
+            builder.setSubText(context.getString(R.string.notif_percent, percent.coerceIn(0, 100)))
+        } else {
+            builder.setProgress(0, 0, true)
         }
-        val notification: Notification = NotificationCompat.Builder(context, ChannelId)
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(context.getString(R.string.notif_video_title))
-            .setContentText(text)
-            .setAutoCancel(true)
-            .build()
-        manager.notify(VideoDoneNotificationId, notification)
+        return ForegroundInfo(progressId(workId), builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
+
+    fun updateVideoProgress(workId: UUID, name: String, percent: Int, kind: ExportKind) {
+        manager.notify(progressId(workId), videoForeground(workId, name, percent, kind).notification)
+    }
+
+    /**
+     * The result of a export, left in the shade: a tap opens the file in the viewer, "Show the folder" opens its folder. [output] null
+     * means it failed, and a tap then opens the list. Each export has its own notification, so several results can wait there.
+     */
+    fun videoFinished(workId: UUID, kind: ExportKind, output: String?, replaced: Boolean) {
+        val title = context.getString(if (kind == ExportKind.Gif) R.string.notif_gif_title else R.string.notif_video_title)
+        val builder = NotificationCompat.Builder(context, ChannelId)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle(title)
+            .setAutoCancel(true)
+        if (output == null) {
+            builder.setContentText(context.getString(R.string.notif_video_failed))
+            builder.setContentIntent(open(AppLink.Exports, workId, 1))
+        } else {
+            val name = File(output).name
+            builder.setContentText(context.getString(if (replaced) R.string.notif_video_replaced else R.string.notif_video_saved, name))
+            builder.setContentIntent(open(AppLink.OpenFile(output), workId, 2))
+            builder.addAction(0, context.getString(R.string.notif_show_folder), open(AppLink.OpenFolder(File(output).parent.orEmpty()), workId, 3))
+        }
+        manager.notify(doneId(workId), builder.build())
+    }
+
+    /** A tap that brings the app to the front and sends it to [link]. */
+    private fun open(link: AppLink, workId: UUID, slot: Int): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .putExtra(AppLink.ExtraTarget, link.target)
+            .putExtra(AppLink.ExtraPath, link.argument)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(context, workId.hashCode() * 4 + slot, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun progressId(workId: UUID) = VideoNotificationBase + (workId.hashCode() and 0xFFFF)
+
+    private fun doneId(workId: UUID) = VideoNotificationBase + 0x10000 + (workId.hashCode() and 0xFFFF)
 
     /** Refreshes the ongoing notification in place (same id as the foreground one). */
     fun updateProgress(workId: UUID, mode: ClipboardMode, progress: Progress) {

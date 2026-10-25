@@ -13,6 +13,17 @@ Not logged: visual tweaks, tuning values, reverted trials.
   restore remain, so nothing is lost. This reverses the earlier rule "always undoable" (CLAUDE.md and DESIGN.md updated). "Replace the original" in the editors keeps its "Undo".
   Before this, plain files went straight to the trash and only folders asked.
 
+## 2026-10-25 — Exports list and per-export notifications
+- Asked by the developer: a gauge in the export notification, a list of the exports in progress and finished, and a click (notification or list) that goes to the file
+  or the folder. Chosen: a click opens the file in the viewer, the folder is the second action. Named "Exports" (the developer found "Transformations" poor; "Conversions"
+  and "Tasks" were the other candidates). The list is a JSON file (`exports.json`) rather than a Room table: a history of 50 lines that is worthless if lost needs no
+  schema or migration. Only the percentage of a running one stays in memory. One export at a time through a process-wide lock (two encoders at once are too much for a
+  phone); waiting works have no notification (the foreground one starts when the lock is taken).
+- Notifications: one per export (the old fixed ids made two exports overwrite each other), determinate gauge and "37 %" once Media3 reports progress, a tap opening the list;
+  the end notification opens the file, with a "Show the folder" action. Where a tap goes travels as two intent extras (`AppLink`), through a channel read by the navigation,
+  so it works with the app closed (it waits for the permission screen) and open (`singleTop` and `onNewIntent`).
+- Not done here: the real notification tap was not tried (links were simulated), and no export history migration from the first test names.
+
 ## 2026-10-25 — Gallery mosaic: Aves's look-ahead rule (developer asked to look at how Aves lays it out)
 - Read `computeMosaicRows` in `deckerst/aves` (lib/widgets/common/grid/sections/mosaic/section_layout_builder.dart). Two ideas taken, rewritten in our own words and
   tested (Aves is GPL-3.0, so no code was copied): (1) a row is closed *before* a picture joins it when the row would then be lower than the target or its narrowest

@@ -29,4 +29,7 @@ data class VideoExportJob(
 /** Starts an export that outlives the screen. Production uses WorkManager (`work/WorkVideoExporter`). */
 interface VideoExportStarter {
     fun start(job: VideoExportJob)
+
+    /** Stops the export whose work has this [id] (waiting or running). */
+    fun cancel(id: String)
 }

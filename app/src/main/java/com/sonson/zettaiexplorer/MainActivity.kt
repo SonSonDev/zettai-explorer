@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,7 +10,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.sonson.zettaiexplorer.ui.AppLink
 import com.sonson.zettaiexplorer.ui.AppRoot
+import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
@@ -22,13 +25,28 @@ import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.receiveAsFlow
 
 /** Single Activity: only hosts the theme and the screens (think of it as the `index.html` of the app). */
 class MainActivity : ComponentActivity() {
+    /** The app was already open when a notification was tapped (the activity is `singleTop`, so the same one is reused). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        deliver(intent)
+    }
+
+    private fun deliver(intent: Intent?) {
+        val link = AppLink.from(intent?.getStringExtra(AppLink.ExtraTarget), intent?.getStringExtra(AppLink.ExtraPath)) ?: return
+        (application as ZettaiExplorerApp).container.links.trySend(link)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as ZettaiExplorerApp).container
+        // A launch from a notification carries where to go; a rotation does not deliver it twice.
+        if (savedInstanceState == null) deliver(intent)
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel(
                 factory = viewModelFactory { initializer { SettingsViewModel(container.settings, container.exclusions, container.volumes, container.fileSource, container.appScope, Dispatchers.IO) } },
@@ -96,6 +114,9 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
+                    val exportsViewModel: ExportsViewModel = viewModel(
+                        factory = viewModelFactory { initializer { ExportsViewModel(container.exportStore, container.videoStarter) } },
+                    )
                     AppRoot(
                         browser = viewModel,
                         gallery = galleryViewModel,
@@ -103,6 +124,8 @@ class MainActivity : ComponentActivity() {
                         rules = rulesViewModel,
                         transfer = container.dataTransfer,
                         settings = settingsViewModel,
+                        exports = exportsViewModel,
+                        links = container.links.receiveAsFlow(),
                         newImageEditor = { path ->
                             ImageEditorViewModel(
                                 path, container.imageEditor, container.fileOperations, container.mediaIndex, container.appScope,

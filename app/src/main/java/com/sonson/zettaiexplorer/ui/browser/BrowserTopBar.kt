@@ -101,7 +101,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu:
             IconButton(onClick = actions.onOpenSearch) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
-            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenSettings)
+            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenSettings)
         },
     )
 }
@@ -176,6 +176,7 @@ private fun OptionsMenu(
     onToggleViewMode: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenRules: () -> Unit,
+    onOpenExports: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -218,6 +219,14 @@ private fun OptionsMenu(
             leadingIcon = { MenuIcon(Glyphs.Funnel) },
             onClick = {
                 onOpenRules()
+                expanded = false
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.exports_title)) },
+            leadingIcon = { MenuIcon(Glyphs.Video) },
+            onClick = {
+                onOpenExports()
                 expanded = false
             },
         )

@@ -19,7 +19,11 @@ import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.images.ImageEditor
 import com.sonson.zettaiexplorer.data.images.MediaDetailsReader
 import com.sonson.zettaiexplorer.data.video.GifExporter
+import com.sonson.zettaiexplorer.data.video.ExportStore
 import com.sonson.zettaiexplorer.data.video.VideoExportFinalizer
+import com.sonson.zettaiexplorer.ui.AppLink
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.sync.Mutex
 import com.sonson.zettaiexplorer.data.video.VideoExportStarter
 import com.sonson.zettaiexplorer.data.video.VideoExporter
 import com.sonson.zettaiexplorer.work.WorkVideoExporter
@@ -80,7 +84,14 @@ class AppContainer(context: Context) {
     val mediaDetails = MediaDetailsReader(Dispatchers.IO)
     val videoExporter = VideoExporter(appContext)
     val gifExporter = GifExporter(Dispatchers.IO)
-    val videoStarter: VideoExportStarter = WorkVideoExporter(appContext)
+    val exportStore = ExportStore(File(appContext.filesDir, "exports.json"))
+    val videoStarter: VideoExportStarter = WorkVideoExporter(appContext, exportStore)
+
+    /** One export is made at a time: the works wait for each other on this lock. */
+    val exportLock = Mutex()
+
+    /** Where notifications and the list of exports send the app; read by the navigation once the screens are up. */
+    val links = Channel<AppLink>(Channel.BUFFERED)
 
     /**
      * Thumbnails and pictures are cached in memory under the file's path and the size drawn, not its date: once the app rewrites a picture

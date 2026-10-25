@@ -30,6 +30,8 @@ class VideoEditorViewModelTest {
         override fun start(job: VideoExportJob) {
             jobs += job
         }
+
+        override fun cancel(id: String) = Unit
     }
 
     private val starter = RecordingStarter()

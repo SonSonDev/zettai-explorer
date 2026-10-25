@@ -5,11 +5,17 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.sonson.zettaiexplorer.data.video.ExportKind
+import com.sonson.zettaiexplorer.data.video.ExportStore
 import com.sonson.zettaiexplorer.data.video.VideoExportJob
 import com.sonson.zettaiexplorer.data.video.VideoExportStarter
+import java.util.UUID
 
-/** Hands a [VideoExportJob] to WorkManager: it goes on when the editor is closed, with a notification to follow and to cancel it. */
-class WorkVideoExporter(context: Context) : VideoExportStarter {
+/**
+ * Hands a [VideoExportJob] to WorkManager: it goes on when the editor is closed, with a notification to follow and to cancel it, and a line in
+ * the list of exports from the moment it is asked for.
+ */
+class WorkVideoExporter(context: Context, private val store: ExportStore) : VideoExportStarter {
     private val workManager = WorkManager.getInstance(context)
 
     override fun start(job: VideoExportJob) {
@@ -34,7 +40,14 @@ class WorkVideoExporter(context: Context) : VideoExportStarter {
             )
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .build()
-        // Appended, never merged: two exports of two videos both run, one after the other.
+        store.queued(request.id.toString(), if (job.isGif) ExportKind.Gif else ExportKind.Video, job.source)
+        // Each work runs on its own; the worker waits its turn on a lock, so only one video is made at a time.
         workManager.enqueue(request)
+    }
+
+    override fun cancel(id: String) {
+        workManager.cancelWorkById(UUID.fromString(id))
+        // A work that never started cannot report that it was stopped.
+        store.cancelled(id)
     }
 }

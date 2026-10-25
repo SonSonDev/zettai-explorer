@@ -97,6 +97,7 @@ data class BrowserActions(
     val onResolveConflict: (ConflictDecision) -> Unit = {},
     val onOpenTrash: () -> Unit = {},
     val onOpenRules: () -> Unit = {},
+    val onOpenExports: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onSaveRule: () -> Unit = {},
     val onRuleName: (String) -> Unit = {},
@@ -112,6 +113,7 @@ fun BrowserScreen(
     onOpenPdf: (String) -> Unit,
     onOpenTrash: () -> Unit,
     onOpenRules: () -> Unit,
+    onOpenExports: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGallery: () -> Unit,
 ) {
@@ -161,6 +163,7 @@ fun BrowserScreen(
             onCreateTag = viewModel::createTag,
             onCloseTags = viewModel::closeTagDialog,
             onOpenRules = onOpenRules,
+            onOpenExports = onOpenExports,
             onOpenSettings = onOpenSettings,
             onSaveRule = viewModel::openRuleDialog,
             onRuleName = viewModel::setRuleName,
