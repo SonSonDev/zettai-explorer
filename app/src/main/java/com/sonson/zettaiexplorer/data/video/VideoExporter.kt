@@ -54,8 +54,9 @@ class VideoExporter(private val context: Context) {
             val item = MediaItem.Builder().setUri(File(job.source).toUri()).setClippingConfiguration(clip).build()
             // The speed is applied to the picture and, unless the sound is removed, to the sound too (its pitch is kept).
             val faster = job.speed != 1f
+            val speedProvider = ConstantSpeed(job.speed)
             val videoEffects = buildList<Effect> {
-                if (faster) add(SpeedChangeEffect(job.speed))
+                if (faster) add(SpeedChangeEffect(speedProvider))
                 if (job.crop != CropRect.Full) {
                     val bounds = cropToNdc(job.crop)
                     add(Crop(bounds.left, bounds.right, bounds.bottom, bounds.top))
@@ -66,7 +67,7 @@ class VideoExporter(private val context: Context) {
                 if (width != null && height != null) add(Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT))
                 else if (height != null) add(Presentation.createForHeight(height))
             }
-            val audioProcessors = if (faster && !job.muted) listOf<AudioProcessor>(SpeedChangingAudioProcessor(ConstantSpeed(job.speed))) else emptyList()
+            val audioProcessors = if (faster && !job.muted) listOf<AudioProcessor>(SpeedChangingAudioProcessor(speedProvider)) else emptyList()
             val edited = EditedMediaItem.Builder(item).setRemoveAudio(job.muted).setEffects(Effects(audioProcessors, videoEffects)).build()
             val transformer = Transformer.Builder(context)
                 .addListener(object : Transformer.Listener {
