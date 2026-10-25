@@ -9,10 +9,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.ui.browser.BrowserScreen
@@ -26,19 +26,22 @@ import com.sonson.zettaiexplorer.ui.theme.Motion
 import com.sonson.zettaiexplorer.ui.trash.TrashScreen
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
 import com.sonson.zettaiexplorer.ui.viewer.pdf.PdfViewerScreen
+import kotlinx.serialization.Serializable
 
-/** Destinations. Keys carry ids (a path), never objects. */
-sealed interface Screen {
-    data object Browser : Screen
-    data class Media(val path: String) : Screen
-    data class PdfViewer(val path: String) : Screen
-    data object Trash : Screen
-    data object Rules : Screen
-    data object Settings : Screen
+/** Destinations. Keys carry ids (a path), never objects; serializable so the back stack is saved with the activity. */
+@Serializable
+sealed interface Screen : NavKey {
+    @Serializable data object Browser : Screen
+    @Serializable data class Media(val path: String) : Screen
+    @Serializable data class PdfViewer(val path: String) : Screen
+    @Serializable data object Trash : Screen
+    @Serializable data object Rules : Screen
+    @Serializable data object Settings : Screen
 }
 
 /**
- * Navigation 3 back stack: a plain list we push to and pop from. The browser and trash ViewModels live above the
+ * Navigation 3 back stack: a list we push to and pop from, saved like `rememberSaveable` state, so a theme switch, a rotation or
+ * a font change (which recreate the activity) keep the screen being shown instead of falling back to the explorer. The browser and trash ViewModels live above the
  * stack so the folder, sort and scroll position survive opening and closing a screen.
  */
 @Composable
@@ -50,7 +53,7 @@ fun AppRoot(
     settings: SettingsViewModel,
     newMediaViewer: (List<FileEntry>) -> MediaViewerViewModel,
 ) {
-    val backStack = remember { mutableStateListOf<Screen>(Screen.Browser) }
+    val backStack = rememberNavBackStack(Screen.Browser)
     val browserState by browser.state.collectAsStateWithLifecycle()
 
     // Leaving the trash may have restored files into the folder being browsed: reload it.

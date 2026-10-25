@@ -2,6 +2,16 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Saved navigation back stack
+- Bug (found while checking the trash in dark mode): the back stack was a `remember { mutableStateListOf() }`, lost whenever the activity is
+  recreated (light/dark switch, rotation, font size, language), so the app fell back to the explorer from the trash, the settings or a viewer.
+- Fix: `Screen` keys are `@Serializable` `NavKey`s and the stack is Navigation 3's `rememberNavBackStack`, saved like `rememberSaveable`
+  state. No new dependency (kotlinx.serialization was already there).
+- After a process death the viewer entry comes back with an empty list (the explorer's listing is not saved) and closes itself, as it already
+  did when nothing was left to show; the explorer itself restarts at the storage root (unchanged, not part of this fix).
+- Checked on an API 36 emulator (release): the trash through a dark switch, the settings through a rotation and a 150 % font, the media viewer
+  (same item, "2 / 4") through a dark switch and a rotation, a process kill. No unit test: the behaviour is the platform's state saving.
+
 ## 2026-10-25 — Default text colour set at the theme root
 - Bug (developer): in dark mode the file name in the PDF viewer was dark text on a dark bar. Cause: the app has no `Surface` at its root, so
   any `Text` or `Icon` outside a Material container kept the default content colour, black. The PDF screen was the one that showed it.

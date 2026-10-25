@@ -11,8 +11,8 @@
 ## Stack (checked 2026-10-24 — re-check online before upgrading or adding anything)
 - Kotlin 2.4.21, AGP 9.4.1 (Gradle 9.8.2, JDK 21 installed), Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`.
 - Jetpack Compose (BOM 2026.09.00 = Compose UI 1.12.1; material3 version resolved by the BOM), Material 3 as theme base,
-  `material-icons-core`, single `Activity`, Lifecycle 2.11.0, `ViewModel` + `StateFlow`, Navigation 3 (1.2.0, plain
-  list back stack), Coil 3.6.3 (compose, gif, video), Media3 1.11.1 (`exoplayer`, `ui-compose`; `@UnstableApi` opt-in
+  `material-icons-core`, single `Activity`, Lifecycle 2.11.0, `ViewModel` + `StateFlow`, Navigation 3 (1.2.0, saved
+  `rememberNavBackStack` of `@Serializable` keys), Coil 3.6.3 (compose, gif, video), Media3 1.11.1 (`exoplayer`, `ui-compose`; `@UnstableApi` opt-in
   limited to the video screen).
 - WorkManager 2.12.0 (background copy/move, added 2026-10-24, version checked that day).
 - Room 3.0.3 (`androidx.room3`, KSP 2.3.12, sqlite-bundled 2.7.1; added 2026-10-25 with favourites; versions checked that day).

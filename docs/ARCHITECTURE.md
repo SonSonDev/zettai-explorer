@@ -7,8 +7,8 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   hosts `AppRoot`.
 - `AppContainer` / `ZettaiExplorerApp` — manual dependency container (no DI framework) held by the `Application`; `ZettaiExplorerApp`
   also provides the shared Coil `ImageLoader` (animated GIF/WebP decoder, video-frame decoder).
-- `ui/AppRoot` — Navigation 3: `Screen` keys (`Browser`, `Media(path)`, `PdfViewer(path)`, `Trash`, `Rules`, `Settings`) on a plain `mutableStateListOf` back
-  stack (not saved across process death), `NavDisplay` + `entryProvider`.
+- `ui/AppRoot` — Navigation 3: `Screen` keys (`Browser`, `Media(path)`, `PdfViewer(path)`, `Trash`, `Rules`, `Settings`) on a `rememberNavBackStack` (serializable keys, saved with the activity) back
+  stack, `NavDisplay` + `entryProvider`.
 - `data/pdf/PdfDocument` — wraps the platform `PdfRenderer`: one lock around every access (the renderer allows one
   open page and is not thread-safe), `render(index, widthPx)` returns a white-backed bitmap, `close()` is idempotent.
   `domain/PdfLayout` holds the pure sizing rules (render width clamp, scaled page height).
