@@ -216,4 +216,14 @@
     <string name="collections_picker_mark">dans la collection</string>
     <string name="collections_picker_add">Ajouter ce dossier</string>
     <string name="collections_picker_remove">Retirer ce dossier</string>
+    <string name="gallery_layout_menu">Disposition des images</string>
+    <string name="gallery_layout_heading">Disposition</string>
+    <string name="gallery_layout_grid">Grille</string>
+    <string name="gallery_layout_mosaic">Mosaïque</string>
+    <string name="gallery_layout_masonry">Cascade</string>
+    <string name="gallery_layout_column">Colonne</string>
+    <string name="gallery_density_heading">Taille des images</string>
+    <string name="gallery_density_dense">Petites</string>
+    <string name="gallery_density_normal">Normales</string>
+    <string name="gallery_density_roomy">Grandes</string>
 </resources>

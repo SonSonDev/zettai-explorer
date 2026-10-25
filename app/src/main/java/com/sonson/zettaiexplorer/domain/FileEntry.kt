@@ -11,6 +11,8 @@ data class FileEntry(
     val modifiedMillis: Long,
     /** A favourite whose file is gone (deleted elsewhere, card removed): shown greyed, never opened. */
     val missing: Boolean = false,
+    /** Width over height as shown (the Gallery's mosaic and masonry use it); 1 when unknown. */
+    val aspectRatio: Float = 1f,
 ) {
     val isDirectory: Boolean get() = type == FileType.Folder
 }

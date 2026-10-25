@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
                                     container.collections,
                                     container.volumes,
                                     container.fileSource,
+                                    container.settings,
                                     container.appScope,
                                     Dispatchers.IO,
                                 )

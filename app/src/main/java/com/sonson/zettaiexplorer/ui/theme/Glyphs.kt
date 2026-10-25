@@ -60,6 +60,15 @@ object Glyphs {
         }
     }
 
+    val Layout: ImageVector by lazy {
+        glyph("Layout") {
+            moveTo(4f, 5f); horizontalLineTo(11f); verticalLineTo(11f); horizontalLineTo(4f); close()
+            moveTo(13f, 5f); horizontalLineTo(20f); verticalLineTo(11f); horizontalLineTo(13f); close()
+            moveTo(4f, 13f); horizontalLineTo(9f); verticalLineTo(19f); horizontalLineTo(4f); close()
+            moveTo(11f, 13f); horizontalLineTo(20f); verticalLineTo(19f); horizontalLineTo(11f); close()
+        }
+    }
+
     val Video: ImageVector by lazy {
         glyph("Video") {
             moveTo(3.5f, 6f); horizontalLineTo(20.5f); verticalLineTo(18f); horizontalLineTo(3.5f); close()

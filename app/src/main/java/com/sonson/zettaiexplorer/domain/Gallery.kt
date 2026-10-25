@@ -12,6 +12,8 @@ data class IndexedMedia(
     val type: FileType,
     val sizeBytes: Long,
     val takenMillis: Long,
+    /** Width over height as shown, from [displayAspect]. */
+    val aspectRatio: Float = 1f,
 )
 
 /** Which media the Gallery shows. */
@@ -48,7 +50,12 @@ fun galleryEntries(
     .filter { filter.matches(it.type) && !inHiddenPath(it.path) && !isExcluded(File(it.path), exclusions) && exists(it.path) }
     .distinctBy { it.path }
     .sortedWith(compareByDescending<IndexedMedia> { it.takenMillis }.thenBy { it.name.lowercase() }.thenBy { it.path })
-    .map { FileEntry(path = it.path, name = it.name, type = it.type, sizeBytes = it.sizeBytes, modifiedMillis = it.takenMillis) }
+    .map {
+        FileEntry(
+            path = it.path, name = it.name, type = it.type, sizeBytes = it.sizeBytes, modifiedMillis = it.takenMillis,
+            aspectRatio = it.aspectRatio,
+        )
+    }
     .toList()
 
 /** Narrows the Gallery to the starred items and/or to those carrying [tag] (same spelling rules as everywhere); the order is kept. */

@@ -7,6 +7,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.GalleryCollection
+import com.sonson.zettaiexplorer.domain.GalleryLayout
 import com.sonson.zettaiexplorer.domain.collectionSummaries
 import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.galleryFolders
@@ -86,3 +87,19 @@ private fun GalleryCollectionsPreview() = Preview(collectionsState, dark = false
 @Preview(showBackground = true, backgroundColor = 0xFF121212)
 @Composable
 private fun GalleryCollectionsDarkPreview() = Preview(collectionsState, dark = true)
+
+private val shapedEntries = previewEntries.mapIndexed { index, entry -> entry.copy(aspectRatio = listOf(1.5f, 0.7f, 1.8f)[index % 3]) }
+
+private val shapedState = previewState.copy(entries = shapedEntries, groups = groupByDay(shapedEntries, ZoneOffset.UTC))
+
+@Preview(showBackground = true)
+@Composable
+private fun GalleryMosaicPreview() = Preview(shapedState.copy(layout = GalleryLayout.Mosaic), dark = false)
+
+@Preview(showBackground = true, backgroundColor = 0xFF121212)
+@Composable
+private fun GalleryMasonryDarkPreview() = Preview(shapedState.copy(layout = GalleryLayout.Masonry), dark = true)
+
+@Preview(showBackground = true)
+@Composable
+private fun GalleryColumnPreview() = Preview(shapedState.copy(layout = GalleryLayout.Column), dark = false)

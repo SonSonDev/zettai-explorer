@@ -36,6 +36,12 @@ Not logged: visual tweaks, tuning values, reverted trials.
   settings page became `FolderPickerModel` + a dialog with its words as a parameter, shared with the collections (excluding folders
   behaves as before). Found by tests, fixed: the controller publishes as soon as it is built, so it must be declared after the fields
   `publish()` reads; and a new collection must be waited for before opening it.
+- G6 (done): the layout (Grid, Mosaic, Masonry, Column) and the picture size (Small, Medium, Large) are two settings in the DataStore, read
+  into `GalleryState` and written in the background, so they hold for every timeline. The size is a menu, not a pinch: it can be tested and
+  a gesture can come later. The mosaic is computed by a pure function (`mosaicRows`, tested: rows fill the width exactly, the last row is not
+  stretched); the masonry uses the platform's `LazyVerticalStaggeredGrid`, the grid `LazyVerticalGrid`, the mosaic and the column a
+  `LazyColumn`. A picture's shape (`displayAspect`) comes from MediaStore's width, height and orientation and is held between 0.4 and 3.
+  Rejected: a justified layout built from the real image files (slow, and the index already knows the size).
 - Slices: G1 Timeline, G2 favourites and tags, G3 Folders, G4 Collections (database version 5), G5 tablet and date scroller, G6 layouts.
 
 ## 2026-10-25 — A rotation no longer pauses the video

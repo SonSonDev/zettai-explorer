@@ -11,6 +11,8 @@ import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.VolumeTrash
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.data.settings.InMemoryPreferences
+import com.sonson.zettaiexplorer.data.settings.SettingsStore
 import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileType
@@ -60,7 +62,8 @@ class GalleryCollectionsViewModelTest {
         val operations = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(tmp.root) }), onMoved = favourites::moved)
         val vm = GalleryViewModel(
             FakeIndex(items.toList()), ExclusionStore(FakeExcludedFolderDao()), favourites, TagStore(FakeItemTagDao()), operations,
-            store, FakeVolumes(tmp.root), FileSource(Dispatchers.Unconfined), CoroutineScope(Dispatchers.Unconfined), dispatcher,
+            store, FakeVolumes(tmp.root), FileSource(Dispatchers.Unconfined), SettingsStore(InMemoryPreferences()),
+            CoroutineScope(Dispatchers.Unconfined), dispatcher,
             zone = { ZoneOffset.UTC }, exists = { true },
         )
         vm.refresh()

@@ -12,10 +12,14 @@ import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.VolumeTrash
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.data.settings.InMemoryPreferences
+import com.sonson.zettaiexplorer.data.settings.SettingsStore
 import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.GalleryDensity
 import com.sonson.zettaiexplorer.domain.GalleryFilter
+import com.sonson.zettaiexplorer.domain.GalleryLayout
 import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.IndexedMedia
 import kotlinx.coroutines.CoroutineScope
@@ -63,7 +67,7 @@ class GalleryViewModelTest {
         val operations = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(tmp.root) }), onMoved = favourites::moved)
         return GalleryViewModel(
             index, exclusions, favourites, tags, operations, CollectionStore(FakeCollectionDao()), FakeVolumes(tmp.root),
-            FileSource(Dispatchers.Unconfined), CoroutineScope(Dispatchers.Unconfined), dispatcher,
+            FileSource(Dispatchers.Unconfined), SettingsStore(InMemoryPreferences()), CoroutineScope(Dispatchers.Unconfined), dispatcher,
             zone = { ZoneOffset.UTC }, exists = exists,
         )
     }
@@ -345,5 +349,31 @@ class GalleryViewModelTest {
 
         assertEquals(null, vm.state.value.folder)
         assertTrue(vm.state.value.selection.isEmpty())
+    }
+
+    // Layout ------------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun theLayoutAndTheDensityStartAtTheGridAndNormalAndFollowTheSettings() = runTest {
+        val (vm, _) = loaded(media("/s/a.jpg"))
+        assertEquals(GalleryLayout.Grid, vm.state.value.layout)
+        assertEquals(GalleryDensity.Normal, vm.state.value.density)
+
+        vm.setLayout(GalleryLayout.Masonry)
+        vm.setDensity(GalleryDensity.Dense)
+
+        assertEquals(GalleryLayout.Masonry, vm.state.value.layout)
+        assertEquals(GalleryDensity.Dense, vm.state.value.density)
+    }
+
+    @Test
+    fun changingTheLayoutKeepsTheListTheFiltersAndTheSelection() = runTest {
+        val (vm, _) = loaded(media("/s/a.jpg", taken = 2), media("/s/b.jpg", taken = 1))
+        vm.toggleSelection("/s/a.jpg")
+
+        vm.setLayout(GalleryLayout.Mosaic)
+
+        assertEquals(listOf("/s/a.jpg", "/s/b.jpg"), paths(vm))
+        assertEquals(setOf("/s/a.jpg"), vm.state.value.selection)
     }
 }

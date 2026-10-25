@@ -216,4 +216,14 @@
     <string name="collections_picker_mark">in the collection</string>
     <string name="collections_picker_add">Add this folder</string>
     <string name="collections_picker_remove">Remove this folder</string>
+    <string name="gallery_layout_menu">Picture layout</string>
+    <string name="gallery_layout_heading">Layout</string>
+    <string name="gallery_layout_grid">Grid</string>
+    <string name="gallery_layout_mosaic">Mosaic</string>
+    <string name="gallery_layout_masonry">Masonry</string>
+    <string name="gallery_layout_column">Column</string>
+    <string name="gallery_density_heading">Picture size</string>
+    <string name="gallery_density_dense">Small</string>
+    <string name="gallery_density_normal">Medium</string>
+    <string name="gallery_density_roomy">Large</string>
 </resources>

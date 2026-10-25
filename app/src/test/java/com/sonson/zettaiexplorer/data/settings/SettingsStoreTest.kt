@@ -4,6 +4,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.FontChoice
+import com.sonson.zettaiexplorer.domain.GalleryDensity
+import com.sonson.zettaiexplorer.domain.GalleryLayout
 import com.sonson.zettaiexplorer.domain.ThemeChoice
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -30,6 +32,40 @@ class SettingsStoreTest {
 
         store.setFont(FontChoice.System)
         assertEquals(Appearance(ThemeChoice.Sober, FontChoice.System), store.appearance.first())
+    }
+
+    @Test
+    fun theGalleryLayoutAndDensityDefaultToTheGridAtNormalSize() = runBlocking {
+        val store = SettingsStore(InMemoryPreferences())
+
+        assertEquals(GalleryLayout.Grid, store.galleryLayout.first())
+        assertEquals(GalleryDensity.Normal, store.galleryDensity.first())
+    }
+
+    @Test
+    fun theGalleryChoicesAreKeptIndependentlyOfTheAppearance() = runBlocking {
+        val data = InMemoryPreferences()
+        val store = SettingsStore(data)
+
+        store.setGalleryLayout(GalleryLayout.Mosaic)
+        store.setGalleryDensity(GalleryDensity.Roomy)
+        store.setTheme(ThemeChoice.Sober)
+
+        assertEquals(GalleryLayout.Mosaic, SettingsStore(data).galleryLayout.first())
+        assertEquals(GalleryDensity.Roomy, SettingsStore(data).galleryDensity.first())
+        assertEquals(Appearance(ThemeChoice.Sober, FontChoice.ZenKaku), SettingsStore(data).appearance.first())
+    }
+
+    @Test
+    fun anUnknownStoredGalleryNameFallsBackToTheDefault() = runBlocking {
+        val data = InMemoryPreferences()
+        data.edit {
+            it[stringPreferencesKey("gallery_layout")] = "Hologram"
+            it[stringPreferencesKey("gallery_density")] = "Huge"
+        }
+
+        assertEquals(GalleryLayout.Grid, SettingsStore(data).galleryLayout.first())
+        assertEquals(GalleryDensity.Normal, SettingsStore(data).galleryDensity.first())
     }
 
     @Test

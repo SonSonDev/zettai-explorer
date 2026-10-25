@@ -6,6 +6,7 @@ import android.media.MediaScannerConnection
 import android.provider.MediaStore
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.IndexedMedia
+import com.sonson.zettaiexplorer.domain.displayAspect
 import com.sonson.zettaiexplorer.domain.fileTypeOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -48,6 +49,9 @@ class MediaStoreIndex(private val context: Context, private val dispatcher: Coro
             MediaStore.MediaColumns.SIZE,
             MediaStore.MediaColumns.DATE_TAKEN,
             MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.MediaColumns.WIDTH,
+            MediaStore.MediaColumns.HEIGHT,
+            MediaStore.MediaColumns.ORIENTATION,
             MediaStore.Files.FileColumns.MEDIA_TYPE,
         )
         val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (?, ?)"
@@ -62,6 +66,9 @@ class MediaStoreIndex(private val context: Context, private val dispatcher: Coro
             val size = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
             val taken = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_TAKEN)
             val modified = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+            val width = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
+            val height = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
+            val orientation = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.ORIENTATION)
             val mediaType = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
             while (cursor.moveToNext()) {
                 val path = cursor.getString(data) ?: continue
@@ -75,7 +82,9 @@ class MediaStoreIndex(private val context: Context, private val dispatcher: Coro
                 }
                 // Date taken is in milliseconds, date modified in seconds, and either can be missing (0 or null).
                 val takenMillis = cursor.getLong(taken).takeIf { it > 0 } ?: (cursor.getLong(modified) * 1000)
-                result += IndexedMedia(path, displayName, type, cursor.getLong(size), takenMillis)
+                // The stored size is the picture's own; the orientation says how far it is turned when shown.
+                val aspect = displayAspect(cursor.getInt(width), cursor.getInt(height), cursor.getInt(orientation))
+                result += IndexedMedia(path, displayName, type, cursor.getLong(size), takenMillis, aspect)
             }
         }
         result

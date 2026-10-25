@@ -11,13 +11,16 @@ import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.data.settings.SettingsStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.CollectionSummary
 import com.sonson.zettaiexplorer.domain.DayGroup
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.GalleryCollection
+import com.sonson.zettaiexplorer.domain.GalleryDensity
 import com.sonson.zettaiexplorer.domain.GalleryFilter
 import com.sonson.zettaiexplorer.domain.GalleryFolder
+import com.sonson.zettaiexplorer.domain.GalleryLayout
 import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.IndexedMedia
 import com.sonson.zettaiexplorer.domain.collectionEntries
@@ -54,6 +57,9 @@ data class GalleryState(
     val favouritesOnly: Boolean = false,
     /** Only the items carrying this tag. */
     val tagFilter: String? = null,
+    /** How the timeline lays its pictures out, and how big they are; both are kept across launches. */
+    val layout: GalleryLayout = GalleryLayout.Grid,
+    val density: GalleryDensity = GalleryDensity.Normal,
     /** The timeline, or the list of folders that hold media. */
     val view: GalleryView = GalleryView.Timeline,
     /** The folder whose media the timeline shows (opened from the folders view); null for all of them. */
@@ -85,6 +91,9 @@ data class GalleryState(
     val selecting: Boolean get() = selection.isNotEmpty()
 
     val selectingFolders: Boolean get() = folderSelection.isNotEmpty()
+
+    /** A timeline of media is on screen (all of them, or the ones of a folder or a collection), not a list of folders or collections. */
+    val showsTimeline: Boolean get() = (view == GalleryView.Timeline || folder != null || collection != null)
 
     /** The collection open in the timeline, when it still exists. */
     val openCollection: GalleryCollection? get() = collection?.let { id -> collections.firstOrNull { it.id == id } }
@@ -139,6 +148,7 @@ class GalleryViewModel(
     collectionStore: CollectionStore,
     volumes: VolumeSource,
     fileSource: FileSource,
+    private val settings: SettingsStore,
     private val operationScope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
@@ -172,6 +182,8 @@ class GalleryViewModel(
                 publish()
             }
         }
+        viewModelScope.launch { settings.galleryLayout.collect { layout -> _state.update { it.copy(layout = layout) } } }
+        viewModelScope.launch { settings.galleryDensity.collect { density -> _state.update { it.copy(density = density) } } }
         viewModelScope.launch {
             favourites.paths.collect { paths ->
                 _state.update { it.copy(favourites = paths.toSet()) }
@@ -203,6 +215,15 @@ class GalleryViewModel(
     }
 
     fun setFilter(filter: GalleryFilter) = change { it.copy(filter = filter) }
+
+    /** The layout and the density are settings: written in the background, read back into the state. */
+    fun setLayout(layout: GalleryLayout) {
+        operationScope.launch { settings.setGalleryLayout(layout) }
+    }
+
+    fun setDensity(density: GalleryDensity) {
+        operationScope.launch { settings.setGalleryDensity(density) }
+    }
 
     fun toggleFavouritesOnly() = change { it.copy(favouritesOnly = !it.favouritesOnly) }
 

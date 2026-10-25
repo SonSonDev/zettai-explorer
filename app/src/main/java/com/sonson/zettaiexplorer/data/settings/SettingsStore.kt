@@ -6,15 +6,19 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.FontChoice
+import com.sonson.zettaiexplorer.domain.GalleryDensity
+import com.sonson.zettaiexplorer.domain.GalleryLayout
 import com.sonson.zettaiexplorer.domain.ThemeChoice
 import com.sonson.zettaiexplorer.domain.enumOrDefault
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** The user's settings, kept in a small preferences file. Only the appearance for now. */
+/** The user's settings, kept in a small preferences file: the appearance and how the Gallery lays its pictures out. */
 class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val themeKey = stringPreferencesKey("theme")
     private val fontKey = stringPreferencesKey("font")
+    private val galleryLayoutKey = stringPreferencesKey("gallery_layout")
+    private val galleryDensityKey = stringPreferencesKey("gallery_density")
 
     val appearance: Flow<Appearance> = dataStore.data.map { prefs ->
         val defaults = Appearance()
@@ -30,5 +34,17 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setFont(choice: FontChoice) {
         dataStore.edit { it[fontKey] = choice.name }
+    }
+
+    val galleryLayout: Flow<GalleryLayout> = dataStore.data.map { enumOrDefault(it[galleryLayoutKey], GalleryLayout.Grid) }
+
+    val galleryDensity: Flow<GalleryDensity> = dataStore.data.map { enumOrDefault(it[galleryDensityKey], GalleryDensity.Normal) }
+
+    suspend fun setGalleryLayout(choice: GalleryLayout) {
+        dataStore.edit { it[galleryLayoutKey] = choice.name }
+    }
+
+    suspend fun setGalleryDensity(choice: GalleryDensity) {
+        dataStore.edit { it[galleryDensityKey] = choice.name }
     }
 }

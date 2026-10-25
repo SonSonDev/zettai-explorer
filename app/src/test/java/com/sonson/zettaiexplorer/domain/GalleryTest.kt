@@ -72,6 +72,17 @@ class GalleryTest {
     }
 
     @Test
+    fun theAspectRatioOfAPictureTravelsToTheEntry() {
+        val result = galleryEntries(
+            listOf(IndexedMedia("/s/a.jpg", "a.jpg", FileType.Image, 1L, 0L, aspectRatio = 1.5f), media("/s/b.jpg", taken = -1)),
+            GalleryFilter.All,
+            emptySet(),
+        ) { true }
+
+        assertEquals(listOf(1.5f, 1f), result.map { it.aspectRatio })
+    }
+
+    @Test
     fun aPathListedTwiceAppearsOnce() {
         assertEquals(1, entries(media("/s/a.jpg"), media("/s/a.jpg")).size)
     }

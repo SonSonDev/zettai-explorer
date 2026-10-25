@@ -29,6 +29,9 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -49,8 +52,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,7 +76,9 @@ import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.DayGroup
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.GalleryDensity
 import com.sonson.zettaiexplorer.domain.GalleryFilter
+import com.sonson.zettaiexplorer.domain.GalleryLayout
 import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.sameTag
 import com.sonson.zettaiexplorer.ui.browser.BarAction
@@ -89,6 +96,8 @@ import java.time.format.FormatStyle
 data class GalleryActions(
     val onBack: () -> Unit = {},
     val onFilter: (GalleryFilter) -> Unit = {},
+    val onLayout: (GalleryLayout) -> Unit = {},
+    val onDensity: (GalleryDensity) -> Unit = {},
     val onView: (GalleryView) -> Unit = {},
     val onOpenFolder: (String) -> Unit = {},
     val onCloseFolder: () -> Unit = {},
@@ -179,6 +188,8 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
         actions = GalleryActions(
             onBack = onBack,
             onFilter = viewModel::setFilter,
+            onLayout = viewModel::setLayout,
+            onDensity = viewModel::setDensity,
             onView = viewModel::setView,
             onOpenFolder = viewModel::openFolder,
             onCloseFolder = viewModel::closeFolder,
@@ -249,6 +260,7 @@ internal fun GalleryContent(
                         }
                     },
                     actions = {
+                        if (state.showsTimeline) LayoutMenu(state, actions)
                         if (openCollection != null && state.folder == null) {
                             IconButton(onClick = { collectionActions.onManage(openCollection.id) }) {
                                 Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.collections_manage))
@@ -316,6 +328,65 @@ internal fun GalleryContent(
     }
 }
 
+/** The layout and the size of the pictures, in a menu: the choices apply to every timeline (all media, a folder, a collection). */
+@Composable
+private fun LayoutMenu(state: GalleryState, actions: GalleryActions) {
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = { open = true }) {
+        Icon(Glyphs.Layout, contentDescription = stringResource(R.string.gallery_layout_menu))
+    }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        MenuHeading(R.string.gallery_layout_heading)
+        GalleryLayout.entries.forEach { layout ->
+            ChoiceItem(stringResource(layout.label()), layout == state.layout) {
+                actions.onLayout(layout)
+                open = false
+            }
+        }
+        HorizontalDivider()
+        MenuHeading(R.string.gallery_density_heading)
+        GalleryDensity.entries.forEach { density ->
+            ChoiceItem(stringResource(density.label()), density == state.density, enabled = state.layout != GalleryLayout.Column) {
+                actions.onDensity(density)
+                open = false
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuHeading(text: Int) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun ChoiceItem(label: String, chosen: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(label) },
+        onClick = onClick,
+        enabled = enabled,
+        trailingIcon = { if (chosen) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) },
+    )
+}
+
+private fun GalleryLayout.label(): Int = when (this) {
+    GalleryLayout.Grid -> R.string.gallery_layout_grid
+    GalleryLayout.Mosaic -> R.string.gallery_layout_mosaic
+    GalleryLayout.Masonry -> R.string.gallery_layout_masonry
+    GalleryLayout.Column -> R.string.gallery_layout_column
+}
+
+private fun GalleryDensity.label(): Int = when (this) {
+    GalleryDensity.Dense -> R.string.gallery_density_dense
+    GalleryDensity.Normal -> R.string.gallery_density_normal
+    GalleryDensity.Roomy -> R.string.gallery_density_roomy
+}
+
 /** Timeline, Folders or Collections: the ways to look at the same media. */
 @Composable
 private fun ViewSelector(selected: GalleryView, onSelect: (GalleryView) -> Unit) {
@@ -372,98 +443,6 @@ private fun GalleryFilter.label(): Int = when (this) {
     GalleryFilter.All -> R.string.gallery_filter_all
     GalleryFilter.Photos -> R.string.gallery_filter_photos
     GalleryFilter.Videos -> R.string.gallery_filter_videos
-}
-
-@Composable
-private fun Timeline(state: GalleryState, bottomInset: Dp, actions: GalleryActions) {
-    val style = LocalUiStyle.current
-    val dayFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(style.gridCellMinSize),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = style.gridSpacing * 2, end = style.gridSpacing * 2, bottom = bottomInset + 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),
-        verticalArrangement = Arrangement.spacedBy(style.gridSpacing),
-    ) {
-        state.groups.forEach { group -> dayItems(group, state, dayFormat, actions) }
-    }
-}
-
-private fun androidx.compose.foundation.lazy.grid.LazyGridScope.dayItems(
-    group: DayGroup,
-    state: GalleryState,
-    dayFormat: DateTimeFormatter,
-    actions: GalleryActions,
-) {
-    item(key = "day-${group.day.toEpochDay()}", span = { GridItemSpan(maxLineSpan) }) {
-        Text(
-            text = group.day.format(dayFormat),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp, start = 2.dp).semantics { heading() },
-        )
-    }
-    items(group.entries, key = { it.path }) { entry ->
-        GalleryCell(
-            entry = entry,
-            selected = entry.path in state.selection,
-            starred = entry.path in state.favourites,
-            onClick = { actions.onOpen(entry.path) },
-            onLongClick = { actions.onToggleSelect(entry.path) },
-        )
-    }
-}
-
-/** A square thumbnail; a video carries a small play mark, a favourite a star, a selected one a check. The file name is read aloud. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun GalleryCell(entry: FileEntry, selected: Boolean, starred: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val style = LocalUiStyle.current
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(style.badgeCorner))
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .semantics { this.selected = selected },
-    ) {
-        AsyncImage(
-            model = File(entry.path),
-            contentDescription = entry.name,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        if (entry.type == FileType.Video) {
-            // On a disc of the surface colour so the mark reads over any picture.
-            Box(
-                Modifier.align(Alignment.BottomStart).padding(4.dp).size(22.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Glyphs.Video, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(14.dp))
-            }
-        }
-        if (selected) {
-            Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
-            }
-        }
-        if (starred) {
-            Box(
-                Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Default.Star,
-                    contentDescription = stringResource(R.string.action_favourite),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
-    }
 }
 
 @Composable
