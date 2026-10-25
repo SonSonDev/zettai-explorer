@@ -2,6 +2,34 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Export and import of the organisation data: framed and built
+- Decision (developer): "Export data" and "Import data" in the overflow menu. The export is a JSON file handed to the system
+  share sheet (the developer picks where it goes, so it can leave the phone); the import opens the system file picker and
+  merges: it adds what is missing and deletes nothing, so importing twice is harmless (identical rules are not duplicated).
+- Decided by me: the file holds a format version, the date, and the favourites (path, date added), tags (path, name) and sort
+  rules (name, query, type, folder, destination) exactly as stored. Paths are kept absolute: the internal storage path is the same
+  on every phone, an SD card's is not, so those entries import but show as missing (documented). The import checks the version
+  and the whole file first and writes in a single transaction: a damaged or too-new file changes nothing and says so. No secret
+  is involved. The file is written under the app's cache and shared through the existing FileProvider.
+- Dependency added with the developer's agreement: kotlinx.serialization (`kotlinx-serialization-json` 1.12.0, released 2026-10-19, and
+  the Kotlin serialization compiler plugin at the Kotlin version, 2.4.21; versions read on Maven Central 2026-10-25). Chosen over the
+  platform's `org.json`, whose host tests would need a third-party copy. Official JetBrains library; nothing else changes.
+- Built: `BackupFile` (version 1, favourites, tags, rules), `BackupDao` (reads, one merging transaction that counts what was new and does
+  not repeat an identical rule), `BackupStore` (export; import that checks the whole file first and refuses a blank path or a rule type this
+  app does not know, so a rule never loses its type silently), `DataTransfer` (file side: writes `zettai-data-<day>.json` under the cache,
+  replacing earlier exports; refuses an import over 8 MB), the menu entries and `DataTransferUi`. The message after an import lists what was added.
+- Rejected: a fixed folder (stays on the phone), Android auto-backup (restore without control, nothing to keep), replacing on
+  import (loses what was done since the export).
+
+## 2026-10-25 — Checkpoint after phase 2
+- Found: every dependency is at its latest stable version (checked 2026-10-25 on Google Maven, Maven Central and
+  services.gradle.org). No TODO; docs match the code; `BrowserViewModel.kt` is at 388 lines; `BrowserViewModelTest.kt` is at 744.
+  `AndroidVolumeSource` and `PdfDocument` have no unit test (thin platform wrappers, checked on an emulator).
+- Risk found: favourites, tags and sort rules live only in the app database, which Android does not back up (`allowBackup` is off
+  and the extraction rules exclude everything), so losing or resetting the phone, or uninstalling, loses them while the files stay.
+- Decided: frame a manual export/import of that data (a JSON file) before the vault adds more data. Deferred as before: splitting
+  the big test, the Gradle 10 notice, the zoom deprecation, a physical SD card or USB drive, the large-font findings.
+
 ## 2026-10-25 — Emulator checks of the phase 2 features
 - Done (API 36 emulator, release build): the upgrade of a real version 1 install (built from the favourites commit, stars
   created, new build installed over it without uninstalling): the stars survived the 1 to 3 migrations and tags worked at once;

@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.browser.BrowserScreen
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
@@ -34,7 +35,7 @@ sealed interface Screen {
  * stack so the folder, sort and scroll position survive opening and closing a screen.
  */
 @Composable
-fun AppRoot(browser: BrowserViewModel, trash: TrashViewModel, rules: RulesViewModel) {
+fun AppRoot(browser: BrowserViewModel, trash: TrashViewModel, rules: RulesViewModel, transfer: DataTransfer) {
     val backStack = remember { mutableStateListOf<Screen>(Screen.Browser) }
     val browserState by browser.state.collectAsStateWithLifecycle()
 
@@ -55,6 +56,7 @@ fun AppRoot(browser: BrowserViewModel, trash: TrashViewModel, rules: RulesViewMo
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
+                    transfer = transfer,
                 )
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }

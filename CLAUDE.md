@@ -16,6 +16,7 @@
   limited to the video screen).
 - WorkManager 2.12.0 (background copy/move, added 2026-10-24, version checked that day).
 - Room 3.0.3 (`androidx.room3`, KSP 2.3.12, sqlite-bundled 2.7.1; added 2026-10-25 with favourites; versions checked that day).
+- kotlinx.serialization 1.12.0 (JSON, with its compiler plugin at the Kotlin version; added 2026-10-25 for the data export and import; versions checked that day).
 - Not added yet (planned): DataStore 1.3.0 (settings, checked 2026-10-24); `PdfRenderer` is a platform API.
 - No network, no analytics, no DI framework (manual `AppContainer`).
 - **Library policy**: anything not listed needs approval. Before adding: latest stable version, maintenance, publisher,

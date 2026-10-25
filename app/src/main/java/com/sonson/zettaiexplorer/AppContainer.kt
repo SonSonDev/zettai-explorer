@@ -10,6 +10,8 @@ import coil3.gif.AnimatedImageDecoder
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import coil3.video.VideoFrameDecoder
+import com.sonson.zettaiexplorer.data.backup.BackupStore
+import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.rules.RuleRunner
@@ -54,6 +56,7 @@ class AppContainer(context: Context) {
     val tags = TagStore(database.tags())
     val rules = RuleStore(database.sortRules())
     val ruleRunner = RuleRunner(fileSource, tags)
+    val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
 
     val fileOperations = FileOperations(Dispatchers.IO, trash, onMoved = { from, to ->
         favourites.moved(from, to)

@@ -146,7 +146,7 @@ private fun PreviewDialog(preview: RulePreview, busy: Boolean, onConfirm: () -> 
                     preview.entries.take(PreviewNames).forEach {
                         Text("• " + it.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                     }
-                    if (count > PreviewNames) Text(stringResource(R.string.rule_preview_more, count - PreviewNames))
+                    if (count > PreviewNames) Text(pluralStringResource(R.plurals.rule_preview_more, count - PreviewNames, count - PreviewNames))
                     if (!preview.destinationExists) Text(stringResource(R.string.rule_destination_new), Modifier.padding(top = 8.dp))
                     if (busy) Text(stringResource(R.string.rule_busy), Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.error)
                 }

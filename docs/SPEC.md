@@ -201,6 +201,21 @@ Status: `done` (favourites, tags and sort rules)
   destination (the usual question, "Keep both" gave "holiday (1).txt", the old file untouched). Not checked: a rule with a
   type, a rule on a card volume, cancelling a rule run, tablet, dark mode, the upgrade of a real version 2 install, many
   matches (thousands).
+### F6c — Export and import of the organisation data
+Status: `done` (the favourites, tags and sort rules live only in the app database, which Android does not back up: losing or
+resetting the phone, or uninstalling, would lose them while the files stay)
+- "Export my data" in the overflow menu writes one JSON file (`zettai-data-<day>.json`: format version, date, favourites, tags,
+  rules, as stored) and opens the system share sheet, so it can be sent off the phone. "Import data" opens the system file
+  picker and merges: it adds what is missing and deletes nothing; importing twice adds nothing the second time; an identical rule
+  is not duplicated. The message lists what was added (favourites, tags, rules).
+- A file that is not a backup, is damaged, is bigger than 8 MB, holds a blank path or a rule with an unknown type, or comes from a
+  newer version of the app is refused with a message and changes nothing (the whole file is checked before anything is written, and
+  the write is one transaction). Paths stay absolute: the internal storage path is the same on every phone, an SD card's is not, so
+  those entries import but show as missing.
+- Checked on an API 36 emulator: the export reaches the share sheet from the release build (R8) and its content was read from the
+  debug build; the import through the system picker of a valid file (1 favourite, 1 tag, 1 rule added), the same file again (nothing
+  added), an invalid file and a file from a newer version (both refused). Not checked: a restore after a real reinstall, a file
+  sent through a real share target and imported on another phone, an SD card path, very large data.
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)

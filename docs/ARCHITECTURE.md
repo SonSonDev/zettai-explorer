@@ -54,6 +54,9 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   `RuleRunner` (the preview of a run: saved search again, then `domain/SortRule.movable`). `domain/SortRule` (the rule, `movable`,
   `checkDestination`). `ui/rules/RulesViewModel` + `RulesScreen` (list, preview, delete; the move is `BrowserViewModel.moveInto`,
   called from `AppRoot`). `RuleSaveCoordinator` + `RuleDialog` (save the search as a rule), `FolderTreeLoader` (the tablet tree).
+- `data/backup/` — export and import of the organisation data: `BackupFile` (+ `ImportResult`), `BackupDao` (reads, `merge` in one
+  transaction), `BackupStore` (JSON with kotlinx.serialization, checks the whole file first), `DataTransfer` (Android-free file side:
+  `writeExport`, `import`). `ui/browser/DataTransferUi` wires the menu to the share sheet and the system file picker.
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
   (`Success`, `NotADirectory`, `Unreadable`). Hidden = dot-prefixed.
 - `ui/browser/` — `BrowserViewModel` (`BrowserState`: folder, sort, `Listing` sealed, selection, clipboard, progress,

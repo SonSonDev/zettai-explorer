@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
+import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.SortOrder
@@ -92,6 +93,8 @@ data class BrowserActions(
     val onResolveConflict: (ConflictDecision) -> Unit = {},
     val onOpenTrash: () -> Unit = {},
     val onOpenRules: () -> Unit = {},
+    val onExportData: () -> Unit = {},
+    val onImportData: () -> Unit = {},
     val onSaveRule: () -> Unit = {},
     val onRuleName: (String) -> Unit = {},
     val onRuleDestination: (String) -> Unit = {},
@@ -107,6 +110,7 @@ fun BrowserScreen(
     onOpenPdf: (String) -> Unit,
     onOpenTrash: () -> Unit,
     onOpenRules: () -> Unit,
+    transfer: DataTransfer,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
@@ -120,6 +124,7 @@ fun BrowserScreen(
     // Back leaves selection mode, then goes to the parent folder; at the root the system handles it.
     BackHandler(enabled = state.selecting || state.searchOpen || state.inTypeView || state.favouritesView || !state.atRoot) { viewModel.up() }
     BrowserMessages(viewModel, snackbarHost)
+    val dataTransfer = rememberDataTransferActions(transfer, snackbarHost)
     // A card or a USB drive may have been plugged in or removed while the app was away.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshVolumes() }
     BrowserContent(
@@ -154,6 +159,8 @@ fun BrowserScreen(
             onCreateTag = viewModel::createTag,
             onCloseTags = viewModel::closeTagDialog,
             onOpenRules = onOpenRules,
+            onExportData = dataTransfer.onExport,
+            onImportData = dataTransfer.onImport,
             onSaveRule = viewModel::openRuleDialog,
             onRuleName = viewModel::setRuleName,
             onRuleDestination = viewModel::setRuleDestination,

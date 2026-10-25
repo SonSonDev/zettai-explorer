@@ -119,10 +119,19 @@
         <item quantity="other">%1$d items will be moved to %2$s:</item>
     </plurals>
     <string name="rule_preview_none">Nothing to move right now.</string>
-    <string name="rule_preview_more">… and %1$d more</string>
+    <plurals name="rule_preview_more">
+        <item quantity="one">… and %1$d more</item>
+        <item quantity="other">… and %1$d more</item>
+    </plurals>
     <string name="rule_destination_new">The folder will be created.</string>
     <string name="rule_busy">Another copy or move is running.</string>
     <string name="rule_move">Move</string>
+    <string name="export_data">Export my data</string>
+    <string name="import_data">Import data</string>
+    <string name="export_failed">The export failed.</string>
+    <string name="import_done">Import finished. Added — favourites: %1$d, tags: %2$d, rules: %3$d.</string>
+    <string name="import_invalid">This file is not a valid backup. Nothing was changed.</string>
+    <string name="import_too_new">This file comes from a newer version of the app. Nothing was changed.</string>
     <string name="empty_type">No file of this type.</string>
 
     <string name="tree_expand">Expand %1$s</string>

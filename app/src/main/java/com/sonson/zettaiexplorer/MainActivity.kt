@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
-                    AppRoot(viewModel, trashViewModel, rulesViewModel)
+                    AppRoot(viewModel, trashViewModel, rulesViewModel, container.dataTransfer)
                 }
             }
         }

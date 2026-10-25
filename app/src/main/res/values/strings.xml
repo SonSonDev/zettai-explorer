@@ -119,10 +119,19 @@
         <item quantity="other">%1$d éléments seront déplacés vers %2$s :</item>
     </plurals>
     <string name="rule_preview_none">Rien à déplacer pour l’instant.</string>
-    <string name="rule_preview_more">… et %1$d autres</string>
+    <plurals name="rule_preview_more">
+        <item quantity="one">… et %1$d autre</item>
+        <item quantity="other">… et %1$d autres</item>
+    </plurals>
     <string name="rule_destination_new">Le dossier sera créé.</string>
     <string name="rule_busy">Une autre copie ou un autre déplacement est en cours.</string>
     <string name="rule_move">Déplacer</string>
+    <string name="export_data">Exporter mes données</string>
+    <string name="import_data">Importer des données</string>
+    <string name="export_failed">L’export a échoué.</string>
+    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d.</string>
+    <string name="import_invalid">Ce fichier n’est pas une sauvegarde valide. Rien n’a été modifié.</string>
+    <string name="import_too_new">Ce fichier vient d’une version plus récente de l’app. Rien n’a été modifié.</string>
     <string name="empty_type">Aucun fichier de ce type.</string>
 
     <string name="tree_expand">Déplier %1$s</string>

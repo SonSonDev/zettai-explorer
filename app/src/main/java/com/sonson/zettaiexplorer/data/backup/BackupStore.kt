@@ -1,0 +1,57 @@
+package com.sonson.zettaiexplorer.data.backup
+
+import com.sonson.zettaiexplorer.data.favourites.FavouriteEntity
+import com.sonson.zettaiexplorer.data.rules.SortRuleEntity
+import com.sonson.zettaiexplorer.data.tags.ItemTagEntity
+import com.sonson.zettaiexplorer.domain.TypeFilter
+import kotlinx.serialization.json.Json
+
+/**
+ * Export and import of the organisation data (favourites, tags, sort rules) as one JSON text. The import checks the whole
+ * file before it writes anything, then merges in a single transaction: a damaged or too-new file changes nothing.
+ */
+class BackupStore(private val dao: BackupDao, private val clock: () -> Long = System::currentTimeMillis) {
+    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
+
+    suspend fun export(): String = json.encodeToString(
+        BackupFile.serializer(),
+        BackupFile(
+            version = BackupVersion,
+            exportedAt = clock(),
+            favourites = dao.favourites().map { BackupFavourite(it.path, it.addedAt) },
+            tags = dao.tags().map { BackupTag(it.path, it.name) },
+            rules = dao.rules().map { BackupRule(it.name, it.query, it.type, it.scope, it.destination) },
+        ),
+    )
+
+    suspend fun import(text: String): ImportResult {
+        val file = try {
+            json.decodeFromString(BackupFile.serializer(), text)
+        } catch (_: Exception) {
+            return ImportResult.Invalid // not JSON, wrong shape, missing fields
+        }
+        if (file.version > BackupVersion) return ImportResult.TooNew
+        if (file.version < 1 || !file.isSound()) return ImportResult.Invalid
+        return dao.merge(
+            favourites = file.favourites.map { FavouriteEntity(it.path, it.addedAt) },
+            tags = file.tags.map { ItemTagEntity(it.path, it.name) },
+            rules = file.rules.map {
+                SortRuleEntity(name = it.name, query = it.query, type = it.type, scope = it.scope, destination = it.destination)
+            },
+        )
+    }
+
+    /**
+     * Nothing blank where a path, a tag or a rule field is needed, and no rule type this app does not know (a rule that lost
+     * its type would match more than the user meant, so the whole file is refused instead).
+     */
+    private fun BackupFile.isSound(): Boolean {
+        val types = TypeFilter.entries.map { it.name }.toSet()
+        return favourites.all { it.path.isNotBlank() } &&
+            tags.all { it.path.isNotBlank() && it.name.isNotBlank() } &&
+            rules.all {
+                it.name.isNotBlank() && it.query.isNotBlank() && it.destination.isNotBlank() &&
+                    (it.type == null || it.type in types) && (it.scope == null || it.scope.isNotBlank())
+            }
+    }
+}
