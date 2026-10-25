@@ -48,6 +48,9 @@ data class VideoEditorState(
 
     val clipLengthMs: Long get() = edit.clipLength(durationMs)
 
+    /** How long the exported video lasts, the speed counted. */
+    val outputLengthMs: Long get() = edit.outputLength(durationMs)
+
     /** Something would change, so there is something to export. */
     val savable: Boolean get() = !loading && !failed && durationMs > 0L && if (gifMode) !gifTooLong else !edit.isUntouched(durationMs)
 }
@@ -96,6 +99,8 @@ class VideoEditorViewModel(
 
     fun setMuted(muted: Boolean) = _state.update { it.copy(edit = it.edit.copy(muted = muted)) }
 
+    fun setSpeed(speed: Float) = _state.update { it.copy(edit = it.edit.copy(speed = speed)) }
+
     fun setResize(resize: ResizeSpec) = _state.update { it.copy(edit = it.edit.copy(resize = resize)) }
 
     /** Starts the export next to the original under a free name. */
@@ -115,7 +120,7 @@ class VideoEditorViewModel(
             return
         }
         val height = if (edit.resize == ResizeSpec.Original) null else current.output?.height
-        starter.start(VideoExportJob(path, edit.startMs, edit.endMs, edit.muted, height, replace))
+        starter.start(VideoExportJob(path, edit.startMs, edit.endMs, edit.muted, height, replace, speed = edit.speed))
         _events.trySend(VideoEditorEvent.Started(replace))
     }
 }

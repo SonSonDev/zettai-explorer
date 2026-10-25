@@ -15,6 +15,8 @@ data class VideoExportJob(
     val replace: Boolean,
     val gifFps: Int = 0,
     val gifSide: Int = 0,
+    /** How fast the video plays: 1 as filmed, 2 twice as fast, 0.5 half as fast. */
+    val speed: Float = 1f,
 ) {
     val isGif: Boolean get() = gifFps > 0
 }

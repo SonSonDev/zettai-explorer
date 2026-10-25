@@ -52,6 +52,16 @@ class VideoEditTest {
     }
 
     @Test
+    fun `a speed alone is a change and it shortens or stretches the result`() {
+        assertFalse(VideoEdit(speed = 2f).isUntouched(duration))
+        assertTrue(VideoEdit(speed = 1f).isUntouched(duration))
+        assertEquals(30_000L, VideoEdit(speed = 2f).outputLength(duration))
+        assertEquals(120_000L, VideoEdit(speed = 0.5f).outputLength(duration))
+        assertEquals(15_000L, VideoEdit().trimmedTo(0L, 30_000L, duration).copy(speed = 2f).outputLength(duration))
+        assertEquals(duration, VideoEdit().outputLength(duration))
+    }
+
+    @Test
     fun `the output size never grows and is always even`() {
         assertEquals(PixelSize(1920, 1080), videoOutputSize(PixelSize(1920, 1080), ResizeSpec.Original))
         assertEquals(PixelSize(960, 540), videoOutputSize(PixelSize(1920, 1080), ResizeSpec.Percent(50)))

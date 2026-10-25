@@ -60,6 +60,7 @@ import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.GifFpsChoices
 import com.sonson.zettaiexplorer.domain.GifSideChoices
 import com.sonson.zettaiexplorer.domain.ResizeSpec
+import com.sonson.zettaiexplorer.domain.VideoSpeedChoices
 import com.sonson.zettaiexplorer.domain.gifMaxClipMillis
 import com.sonson.zettaiexplorer.domain.formatDuration
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
@@ -95,6 +96,7 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
     LaunchedEffect(state.durationMs > 0L) {
         if (state.durationMs > 0L) player.play(viewModel.path, 0L, autoplay = false)
     }
+    LaunchedEffect(state.edit.speed, state.gifMode) { player.player.setPlaybackSpeed(if (state.gifMode) 1f else state.edit.speed) }
     // Playing the part kept: it stops exactly at its end (the last picture stays, so the cut can be judged) and the position is followed closely.
     LaunchedEffect(player.isPlaying, state.edit.startMs, state.edit.endMs, state.durationMs) {
         val end = state.edit.endOf(state.durationMs)
@@ -130,6 +132,7 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
                         if (state.gifMode) {
                             GifOptions(state, viewModel)
                         } else {
+                            SpeedChips(state, viewModel)
                             MuteRow(state, viewModel)
                             SizeChips(state, viewModel)
                         }
@@ -315,6 +318,21 @@ private fun MuteRow(state: VideoEditorState, viewModel: VideoEditorViewModel) {
     }
 }
 
+/** How fast the video plays; the preview above already plays at the chosen speed. */
+@Composable
+private fun SpeedChips(state: VideoEditorState, viewModel: VideoEditorViewModel) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.video_editor_speed), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 4.dp))
+        VideoSpeedChoices.forEach { speed ->
+            FilterChip(state.edit.speed == speed, { viewModel.setSpeed(speed) }, { Text(stringResource(R.string.video_editor_speed_value, speed.toString().removeSuffix(".0"))) })
+        }
+    }
+}
+
 @Composable
 private fun SizeChips(state: VideoEditorState, viewModel: VideoEditorViewModel) {
     val resize = state.edit.resize
@@ -330,7 +348,7 @@ private fun SizeChips(state: VideoEditorState, viewModel: VideoEditorViewModel) 
     }
     state.output?.let { size ->
         Text(
-            stringResource(R.string.editor_output_size, size.width, size.height),
+            stringResource(R.string.video_editor_result, size.width, size.height, formatDuration(state.outputLengthMs)),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

@@ -24,6 +24,7 @@ class WorkVideoExporter(context: Context) : VideoExportStarter {
                     KeyReplace to job.replace,
                     KeyGifFps to job.gifFps,
                     KeyGifSide to job.gifSide,
+                    KeySpeed to job.speed,
                 ),
             )
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)

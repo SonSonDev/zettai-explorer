@@ -283,6 +283,9 @@
     <string name="gif_too_long">Trop long pour un GIF à cette cadence : gardez %d s au plus.</string>
     <string name="video_editor_preview">Lire la partie conservée</string>
     <string name="video_editor_preview_time">%1$s / %2$s</string>
+    <string name="video_editor_speed">Vitesse</string>
+    <string name="video_editor_speed_value">%s×</string>
+    <string name="video_editor_result">Résultat : %1$d × %2$d px · %3$s</string>
     <string name="editor_aspect_free">Libre</string>
     <string name="editor_aspect_original">Original</string>
     <string name="editor_rotate_left">Pivoter à gauche</string>

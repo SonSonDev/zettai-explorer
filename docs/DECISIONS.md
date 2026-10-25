@@ -41,6 +41,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - Preview of the part kept (asked by the developer: "play the video before saving to confirm it starts and stops where I want"): the editor checks the
   player's position every 25 ms and pauses at the end handle's position, then seeks to it so the last picture of the cut stays on screen (a 250 ms
   check overshot, and jumping back to the start hid the very picture the user wants to judge). One press always starts from the start of the part.
+- V3 (speed): Media3's `SpeedChangeEffect` for the picture and `SpeedChangingAudioProcessor` (a constant `SpeedProvider`) for the sound, no extra
+  dependency; the preview uses `setPlaybackSpeed`, so the position the stop check reads stays in media time. Six fixed speeds (0.5 to 4 times), not a free
+  slider: fewer choices to decide among and no odd values for the audio processor. The GIF mode ignores the speed for now.
 - Not editing GIFs (animated); videos come with the video editor, which needs Media3 Transformer (to approve) and a GIF encoder written in the app.
 - Slices: E1 base (crop, rotate, flip, resize, save), E2 light, colour and filters, E3 hide a zone, E4 location switch and details panel.
 

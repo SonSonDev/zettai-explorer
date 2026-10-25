@@ -122,6 +122,17 @@ class VideoEditorViewModelTest {
     }
 
     @Test
+    fun `a speed alone is enough to export and travels in the job`() {
+        val vm = viewModel()
+        vm.setSpeed(2f)
+
+        assertEquals(30_000L, vm.state.value.outputLengthMs)
+        vm.saveCopy()
+
+        assertEquals(VideoExportJob("/v/clip.mp4", 0L, null, false, null, replace = false, speed = 2f), starter.jobs.single())
+    }
+
+    @Test
     fun `a whole minute is too long for a gif until it is trimmed`() {
         val vm = viewModel()
         vm.setGifMode(true)

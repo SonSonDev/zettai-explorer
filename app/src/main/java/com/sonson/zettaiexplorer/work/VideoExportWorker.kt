@@ -21,6 +21,7 @@ internal const val KeyHeight = "height"
 internal const val KeyReplace = "replace"
 internal const val KeyGifFps = "gifFps"
 internal const val KeyGifSide = "gifSide"
+internal const val KeySpeed = "speed"
 
 /**
  * Exports one edited video in a foreground service with a progress notification, then puts the result next to the original (or in its place).
@@ -43,6 +44,7 @@ class VideoExportWorker(context: Context, params: WorkerParameters) : CoroutineW
             replace = inputData.getBoolean(KeyReplace, false),
             gifFps = inputData.getInt(KeyGifFps, 0),
             gifSide = inputData.getInt(KeyGifSide, 0),
+            speed = inputData.getFloat(KeySpeed, 1f),
         )
         val name = File(source).name
         val notifier = OperationNotifier(applicationContext)

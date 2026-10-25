@@ -3,9 +3,15 @@ package com.sonson.zettaiexplorer.data.video
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
+import androidx.media3.common.C
+import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.SpeedChangingAudioProcessor
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.Effects
@@ -43,8 +49,14 @@ class VideoExporter(private val context: Context) {
                 job.endMs?.let { setEndPositionMs(it) }
             }.build()
             val item = MediaItem.Builder().setUri(File(job.source).toUri()).setClippingConfiguration(clip).build()
-            val videoEffects = job.height?.let { listOf(Presentation.createForHeight(it)) }.orEmpty()
-            val edited = EditedMediaItem.Builder(item).setRemoveAudio(job.muted).setEffects(Effects(emptyList(), videoEffects)).build()
+            // The speed is applied to the picture and, unless the sound is removed, to the sound too (its pitch is kept).
+            val faster = job.speed != 1f
+            val videoEffects = buildList<Effect> {
+                if (faster) add(SpeedChangeEffect(job.speed))
+                job.height?.let { add(Presentation.createForHeight(it)) }
+            }
+            val audioProcessors = if (faster && !job.muted) listOf<AudioProcessor>(SpeedChangingAudioProcessor(ConstantSpeed(job.speed))) else emptyList()
+            val edited = EditedMediaItem.Builder(item).setRemoveAudio(job.muted).setEffects(Effects(audioProcessors, videoEffects)).build()
             val transformer = Transformer.Builder(context)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
@@ -71,6 +83,13 @@ class VideoExporter(private val context: Context) {
                 if (!done.isCompleted) transformer.cancel()
             }
         }
+    }
+
+    /** The same speed from start to end. */
+    private class ConstantSpeed(private val speed: Float) : SpeedProvider {
+        override fun getSpeed(timeUs: Long): Float = speed
+
+        override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
     }
 
     private companion object {
