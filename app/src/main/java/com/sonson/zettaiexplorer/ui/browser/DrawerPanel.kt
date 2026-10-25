@@ -4,7 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,14 +21,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
+import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
 import java.io.File
 
 /**
- * The phone drawer: the app's icon and name in large letters, then the entries (Favourites, the type shortcuts, Downloads and
+ * The phone drawer: the app's icon and name on one line, then the entries (Favourites, the type shortcuts, Downloads and
  * one entry per mounted volume, the internal storage first). No folder tree: browsing deeper is done in the explorer itself.
  */
 @Composable
@@ -35,7 +38,7 @@ internal fun DrawerPanel(state: BrowserState, actions: BrowserActions, modifier:
     val volumes = state.roots.ifEmpty { listOf(StorageRoot(state.root.path, null, true)) }
     LazyColumn(modifier) {
         item(key = "header") { DrawerHeader() }
-        item(key = "divider") { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+        item(key = "divider") { HorizontalDivider(Modifier.padding(bottom = 8.dp)) }
         item(key = "favourites") {
             PaneRow(stringResource(R.string.shortcut_favourites), state.favouritesView, actions.onOpenFavourites)
         }
@@ -58,19 +61,29 @@ internal fun DrawerPanel(state: BrowserState, actions: BrowserActions, modifier:
     }
 }
 
-/** The launcher icon (the same folder on its blue square) and the app's name, large. */
+/**
+ * The launcher icon (the same folder on its blue square) and the app's name on one line. The icon has the size and corners of a
+ * list thumbnail (the style's `badgeSize` and `badgeCorner`), so the header sits in the same scale as the rows below it.
+ */
 @Composable
 private fun DrawerHeader() {
-    Column(
-        Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val style = LocalUiStyle.current
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(colorResource(R.color.ic_launcher_background)),
+            Modifier.size(style.badgeSize).clip(RoundedCornerShape(style.badgeCorner)).background(colorResource(R.color.ic_launcher_background)),
             contentAlignment = Alignment.Center,
         ) {
-            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(72.dp))
+            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(style.badgeSize))
         }
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

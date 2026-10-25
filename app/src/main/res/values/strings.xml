@@ -133,6 +133,14 @@
     <string name="import_invalid">Ce fichier n’est pas une sauvegarde valide. Rien n’a été modifié.</string>
     <string name="import_too_new">Ce fichier vient d’une version plus récente de l’app. Rien n’a été modifié.</string>
     <string name="action_menu">Panneau de navigation</string>
+    <string name="appearance_title">Apparence</string>
+    <string name="appearance_theme">Thème</string>
+    <string name="appearance_font">Police</string>
+    <string name="theme_ma">Ma — papier et encre</string>
+    <string name="theme_sober">Sobre</string>
+    <string name="font_zen">Zen Kaku Gothic New</string>
+    <string name="font_system">Police du système</string>
+    <string name="appearance_note">Le mode clair ou sombre suit le réglage du téléphone.</string>
     <string name="empty_type">Aucun fichier de ce type.</string>
 
     <string name="tree_expand">Déplier %1$s</string>

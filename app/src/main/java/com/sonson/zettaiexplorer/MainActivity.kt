@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -12,6 +14,7 @@ import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.permission.PermissionGate
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
+import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
 import kotlinx.coroutines.Dispatchers
 
@@ -22,7 +25,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as ZettaiExplorerApp).container
         setContent {
-            ZettaiExplorerTheme {
+            val settingsViewModel: SettingsViewModel = viewModel(
+                factory = viewModelFactory { initializer { SettingsViewModel(container.settings, container.appScope) } },
+            )
+            // Nothing is drawn until the stored choice is known, so the first frame is never in the wrong theme.
+            val appearance by settingsViewModel.appearance.collectAsStateWithLifecycle()
+            val chosen = appearance ?: return@setContent
+            ZettaiExplorerTheme(chosen) {
                 PermissionGate {
                     val viewModel: BrowserViewModel = viewModel(
                         factory = viewModelFactory {
@@ -62,7 +71,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
-                    AppRoot(viewModel, trashViewModel, rulesViewModel, container.dataTransfer)
+                    AppRoot(viewModel, trashViewModel, rulesViewModel, container.dataTransfer, settingsViewModel)
                 }
             }
         }

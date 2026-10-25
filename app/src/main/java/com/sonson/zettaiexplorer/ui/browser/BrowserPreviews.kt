@@ -4,8 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.sonson.zettaiexplorer.data.files.Clipboard
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
+import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.FontChoice
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.ThemeChoice
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 import java.io.File
 
@@ -32,6 +35,14 @@ private fun BrowserContentPreview() {
 @Composable
 private fun BrowserContentDarkPreview() {
     ZettaiExplorerTheme(darkTheme = true) { BrowserContent(previewState, BrowserActions()) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BrowserContentSoberPreview() {
+    ZettaiExplorerTheme(Appearance(ThemeChoice.Sober, FontChoice.System), darkTheme = false) {
+        BrowserContent(previewState, BrowserActions())
+    }
 }
 
 @Preview(showBackground = true)

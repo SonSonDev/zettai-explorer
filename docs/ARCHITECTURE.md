@@ -57,6 +57,12 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
 - `data/backup/` — export and import of the organisation data: `BackupFile` (+ `ImportResult`), `BackupDao` (reads, `merge` in one
   transaction), `BackupStore` (JSON with kotlinx.serialization, checks the whole file first), `DataTransfer` (Android-free file side:
   `writeExport`, `import`). `ui/browser/DataTransferUi` wires the menu to the share sheet and the system file picker.
+- `data/settings/SettingsStore` — the user's settings in a DataStore preferences file (`filesDir/datastore/settings.preferences_pb`); only the
+  appearance for now (`domain/Appearance`: `ThemeChoice`, `FontChoice`, unknown stored names fall back to the defaults). `ui/settings/`:
+  `SettingsViewModel` (null until read, so no first frame in the wrong theme) and `AppearanceDialog`.
+- `ui/theme/` — `UiStyle` (sizes, row flags `badgeLook` / `hairlines` / `selectionBar`, colours light and dark, shapes, type scale),
+  `SoberStyle` and `MaStyle` (own file), `ZettaiExplorerTheme(appearance)` (picks the style, sets the bundled typeface). Fonts are in
+  `res/font` (Latin subsets, licence in `docs/licenses`). `ui/browser/BrowserRows` draws rows and badges from the style.
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
   (`Success`, `NotADirectory`, `Unreadable`). Hidden = dot-prefixed.
 - `ui/browser/` — `BrowserViewModel` (`BrowserState`: folder, sort, `Listing` sealed, selection, clipboard, progress,

@@ -16,7 +16,20 @@
   corner radii 4/8/12 dp, motion 150–250 ms ease-out, reduced motion respected.
 - Aesthetic risk assumed: very compact list density with large thumbnails only in media folders; guard-rail: row
   height ≥ 48 dp and font scale 200 % tested.
-- Direction change log: (none)
+- Direction change log:
+  - 2026-10-25 · mode: init again (developer asked for a minimalist, elegant interface inspired by Japanese design, with
+    switchable themes) · direction: catalogue style `minimal-ma-japon`, method `impeccable`. The sober style stays as the second
+    theme. Style 2 "media-centred" and style 3 "colourful" are no longer planned for now.
+  - Chosen on mock-ups (2026-10-25): theme **Ma** = light "paper" variant A (gothic sans, indigo accent) + dark "sumi" variant C
+    (same shapes, lightened indigo). The mincho/vermilion variant B was not retained.
+  - Ma tokens (to contrast-check at build): paper `#F7F4EE`, ink `#1C1B19`, stone `#6B6760`, line `#DDD8CE`, accent indigo `#2E4A62`
+    (selection tint `#EFEBE2`); dark: ground `#161513`, ink `#ECE7DD`, stone `#A39E94`, line `#2A2825`, accent `#8FB0CC`. Gothic sans
+    (Zen Kaku Gothic New in the mock-up), 3 or 4 type sizes, corners 2 dp, hairline rules instead of fills, one accent only
+    (selection, tags, the one primary action), thin-stroke icons, 150-250 ms fades.
+  - Layout: names aligned on a column 72 dp from the left edge, file types as small spaced capitals (PDF, JPG) instead of filled
+    tiles, rows 64 dp (to test against the 56 dp of the sober style), Delete alone on the right in a muted red.
+  - Guard-rails: space comes from margins, never from pushing a frequent action out of view; secondary grey >= 4.5:1; font scale
+    200 % tested.
 
 ## Directions rejected
 - Media-centred minimal and colourful playful: kept as later styles, not v1.
@@ -27,6 +40,7 @@ No dedicated UX research pass was run (T1). Based on Material 3 / Android adapti
 (Fitts, Hick, 48 dp targets). To enrich if a style is made more ambitious.
 
 ## Patterns
+- Rows are a minimum height that grows with the text (never a fixed height): a 200 % font must not cut a line.
 - Explorer: breadcrumb + list/grid toggle; multi-select by long press; bottom action bar (move, copy, delete, rename,
   share); destructive actions undoable via snackbar; tablet two panes.
 - States for every screen: loading, empty, error, content.

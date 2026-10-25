@@ -12,7 +12,7 @@ Cloud/network storage, image editing, OCR, PDF text search/forms, Play release, 
 - **Explorer** (home): the internal storage, with a switch to every mounted SD card or USB drive, type shortcuts (Images, Videos, PDF, APK, Downloads),
   breadcrumb, list/grid toggle, sort. Tablet: two panes (tree/folder + content).
 - **Viewer**: image (zoom, swipe between siblings), GIF (animated), video (Media3), PDF (page by page).
-- **Settings**: theme (light/dark/auto), style, language, trash retention.
+- **Settings**: for now only "Appearance" (theme and typeface, a dialog in the explorer's overflow menu); language, trash retention and a forced light or dark mode are not settings yet.
 - **Permission gate**: explains and requests all-files access; clear blocked state if refused.
 
 ## F1 — Folder explorer
@@ -34,13 +34,13 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
   switch; the title, Back, the path bar and the tree follow the volume being browsed; Back stops at its root. The
   volumes are re-read when the app comes back to the front and on refresh: if the volume being browsed is gone, the
   explorer returns to the internal storage; a card that was plugged in appears.
-- Phone navigation drawer (window under 720 dp): a panel slides in from the left with the app's icon and name in large letters at
-  the top, then the entries Favourites, Images, Videos, PDF, APK, Downloads and one entry per mounted volume (the internal storage
+- Phone navigation drawer (window under 720 dp): a panel slides in from the left with the app's icon and name on one line at
+  the top (the icon at the size of a list thumbnail), then the entries Favourites, Images, Videos, PDF, APK, Downloads and one entry per mounted volume (the internal storage
   first; a card or drive by its name). There is no folder tree in it (the tablet's fixed pane keeps its tree). A menu button opens it: it takes the empty slot left of the title at the root, and sits next to the search
   where the back arrow is shown (sub-folders, shortcut views, Favourites); a swipe from inside the screen also opens it (one from
   the very edge is the system's Back gesture). Choosing an entry closes it; Back closes it first. The swipe is off while selecting or searching. Checked on an API 36 emulator (release):
-  the button at the root and in a view, the swipe, Back, the header, and the internal storage and SD card entries. Not checked: dark
-  mode, a large font, rotation.
+  the button at the root and in a view, the swipe, Back, the header, and the internal storage and SD card entries. Checked at a 200 % font scale too (the name stays on one line, rows stay
+  readable). Not checked: dark mode, rotation.
 - Path bar under the top bar: the steps from the root of the current volume to the current folder; a tap on a step opens that
   folder (the last step is the current folder). Scrolls to the deepest step on a narrow screen.
 - List or grid is chosen in the overflow menu ("Grid view"), kept while navigating but not across app launches
@@ -144,8 +144,26 @@ differ in size)
   build the system shows its "Permission required" prompt (unknown apps) with a Settings button. Not checked: a
   completed install, the "no app" message.
 ## F5 — Swappable UI styles
-Status: `planned`
-- Style 1 "sober and efficient" ships first; "media-centred" and "colourful" later without rewriting screens.
+Status: `done` for two themes (a third would reuse the same mechanism)
+
+- Two themes, chosen in "Appearance" (overflow menu), applied at once and kept across launches (DataStore): **Ma** (default), the
+  minimalist one, and **Sober**, the earlier plainer one. Light or dark follows the phone. A theme sets the colours (light and dark),
+  the type scale, the corner radii and a few layout choices; the typeface is a separate choice: **Zen Kaku Gothic New** (default;
+  a Latin subset of the open-licence font, about 57 KB, accented letters for French included) or the phone's own font.
+- Ma: paper and ink (`#F7F4EE` / `#1C1B19`), one indigo accent (selection, tags, the one primary action), a dark "sumi" variant
+  (`#161513` / `#ECE7DD`), corners of 2 dp, a hairline under each row, file types as small spaced capitals instead of filled tiles
+  (a thin line drawing for folders; images and videos keep their thumbnail), a thin accent bar on the left of a selected row,
+  rows 64 dp (Sober: 56 dp), names aligned on a column 72 dp from the left edge. Contrast: text on the background 15.7:1 (14.8
+  in dark), secondary grey 5.1:1 (6.8 in dark), accent 8.4:1 (8.0 in dark), error 6.3:1 (7.9 in dark); the hairline (1.3:1) is
+  decoration and never the only sign of a state.
+- A row is at least as tall as its theme says and grows with the text: at a 200 % font the details line is no longer cut.
+- Checked on an API 36 emulator (release build): Ma light and dark (list, selection bar with the accent bar and check, drawer),
+  the Appearance dialog, an instant switch to Sober and back, the choice kept after a force stop, Ma at a 200 % font scale.
+  Not checked: the grid in Ma, the tablet panes, the trash screen, the viewers and the rules screen in both themes, dialogs in Sober
+  dark, a font scale between 1 and 2, the system font in Ma (selected, not looked at).
+- Known gaps: tags show in the stone grey of the details line (not yet in the accent); the star of a favourite is not drawn on its
+  row; the "#" of the tag button is drawn with the typeface and looks like a sharp sign in Zen Kaku.
+
 ## F6 — Organisation (phase 2): search, favourites, tags, sort rules
 Status: `in progress` (search: done; favourites, tags, sort rules: planned, in that order of risk, the first stored data
 bringing Room)

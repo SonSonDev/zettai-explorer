@@ -2,6 +2,18 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Design direction: a minimalist "Ma" theme, switchable (built)
+- Decision (developer): add a minimalist, elegant interface inspired by Japanese design, and keep the ability to change theme. The
+  sober style stays as another theme. Mock-ups (five artboards, phone width) were compared before any code; the developer kept the
+  light paper variant with a gothic sans and indigo accent, and the sumi dark variant, as one theme "Ma" with a light and a dark mode.
+- What "Japanese" means here: the principles of *ma* (a deliberate space that weighs as much as the content), restraint, one accent,
+  hairline rules, asymmetry. Not the look of mainstream Japanese commercial sites, which are often dense (a point several sources
+  agree on: see `docs/DESIGN.md`). References looked at (second-hand, the sites were not opened): Utrecht, Monolith, Muji and Uniqlo
+  web design-system summaries.
+- Consequence: a theme becomes a full package (palette light and dark, type scale, shapes, spacing, motion) instead of the six size
+  tokens of `UiStyle` plus one hard-coded colour scheme; a setting chooses it. The setting needs a stored preference (DataStore 1.3.0,
+  planned) — approved by the developer and added, see below.
+
 ## 2026-10-25 — Side drawer on the phone
 - Decision (developer): on a phone, the same panel as the tablet's left pane (shortcuts, Favourites, folder tree) slides in from the
   left edge as a modal drawer, opened by a menu button (replacing the empty space left of the title at the root; an extra icon next
@@ -11,10 +23,23 @@ Not logged: visual tweaks, tuning values, reverted trials.
   (gesture navigation): a swipe starting at the very edge is taken by the system as Back; one starting a little inside the screen
   opens the drawer. The drawer closes when an entry is chosen.
 - Reshaped the same day at the developer's request: no folder tree in the drawer; the app's icon (the launcher's folder on its blue
-  square) and name in large letters at the top; the entries are Favourites, the four type shortcuts, Downloads, then one entry per
+  square) and name at the top, on one line; the entries are Favourites, the four type shortcuts, Downloads, then one entry per
   mounted volume (the internal storage first, then each card or drive). The tablet's fixed pane keeps its tree.
+- Corrected after a first version that ignored the design doc (a 72 dp icon with 20 dp corners above a large title, off the scale of
+  the rest): the header is one row, the icon has the list thumbnail's size and corners (the style's `badgeSize` 40 dp and
+  `badgeCorner` 8 dp, so a future style changes it with the rest), the name is `titleLarge`, on at most two lines.
 - Built: `PhoneDrawer` (`ModalNavigationDrawer` around the explorer, hosting `DrawerPanel`), `BrowserContent` choosing between
   the fixed pane (two panes) and the drawer, a menu button in `BrowserTopBar`, the swipe off while selecting or searching.
+- Built the same day: `UiStyle` extended into a full theme; `MaStyle`; Sober kept as the second theme; "Appearance" dialog; DataStore
+  Preferences 1.3.0 (AndroidX, version read on Google Maven that day) added with the developer's agreement. Defaults: theme Ma, typeface
+  Zen Kaku (the developer chose "both, switchable" for the typeface). The stored choice is read before the first frame.
+- Typeface: Zen Kaku Gothic New (SIL Open Font Licence 1.1, no reserved font name in its copyright line), Regular and Medium cut to
+  Latin and the accented letters with fontTools (2.3 MB each down to about 28 KB each, APK +0.3 MB); the licence text is kept in
+  `docs/licenses/ZenKakuGothicNew-OFL.txt`. Kana and kanji are not included (the interface has none; the phone's font would show them).
+- Found and fixed while checking at a 200 % font: rows had a fixed height and cut the details line; they now use a minimum height and
+  grow (this also fixes the sober theme).
+- Tested: the settings store on an in-memory data store (the file-backed one replaces its file by a rename that fails on a Windows
+  host); the real file on an emulator (the choice survived a force stop).
 
 ## 2026-10-25 — First install on the developer's phone: version 0.2.0 (versionCode 2)
 - Decision: the release APK is built here and the developer installs it by hand (the phone is never touched from this session).

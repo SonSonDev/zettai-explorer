@@ -3,6 +3,7 @@ package com.sonson.zettaiexplorer
 import android.app.Application
 import android.content.Context
 import android.os.Environment
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -16,6 +17,7 @@ import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.rules.RuleRunner
 import com.sonson.zettaiexplorer.data.rules.RuleStore
+import com.sonson.zettaiexplorer.data.settings.SettingsStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
@@ -56,6 +58,7 @@ class AppContainer(context: Context) {
     val tags = TagStore(database.tags())
     val rules = RuleStore(database.sortRules())
     val ruleRunner = RuleRunner(fileSource, tags)
+    val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "datastore/settings.preferences_pb") })
     val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
 
     val fileOperations = FileOperations(Dispatchers.IO, trash, onMoved = { from, to ->

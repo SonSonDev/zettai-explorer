@@ -94,6 +94,7 @@ data class BrowserActions(
     val onOpenTrash: () -> Unit = {},
     val onOpenRules: () -> Unit = {},
     val onExportData: () -> Unit = {},
+    val onOpenAppearance: () -> Unit = {},
     val onImportData: () -> Unit = {},
     val onSaveRule: () -> Unit = {},
     val onRuleName: (String) -> Unit = {},
@@ -111,6 +112,7 @@ fun BrowserScreen(
     onOpenTrash: () -> Unit,
     onOpenRules: () -> Unit,
     transfer: DataTransfer,
+    onOpenAppearance: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
@@ -160,6 +162,7 @@ fun BrowserScreen(
             onCloseTags = viewModel::closeTagDialog,
             onOpenRules = onOpenRules,
             onExportData = dataTransfer.onExport,
+            onOpenAppearance = onOpenAppearance,
             onImportData = dataTransfer.onImport,
             onSaveRule = viewModel::openRuleDialog,
             onRuleName = viewModel::setRuleName,

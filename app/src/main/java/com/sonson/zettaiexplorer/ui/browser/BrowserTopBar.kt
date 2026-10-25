@@ -97,7 +97,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu:
             IconButton(onClick = actions.onOpenSearch) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
-            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onExportData, actions.onImportData)
+            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onExportData, actions.onImportData, actions.onOpenAppearance)
         },
     )
 }
@@ -174,6 +174,7 @@ private fun OptionsMenu(
     onOpenRules: () -> Unit,
     onExportData: () -> Unit,
     onImportData: () -> Unit,
+    onOpenAppearance: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     IconButton(onClick = { expanded = true }) {
@@ -207,6 +208,13 @@ private fun OptionsMenu(
             trailingIcon = { Switch(checked = state.viewMode == ViewMode.Grid, onCheckedChange = null) },
             onClick = {
                 onToggleViewMode()
+                expanded = false
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.appearance_title)) },
+            onClick = {
+                onOpenAppearance()
                 expanded = false
             },
         )
