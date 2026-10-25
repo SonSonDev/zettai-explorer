@@ -1,6 +1,6 @@
 # Brief
 - **Goal / what it does**: a file manager that is also a gallery — browse, move, organise all kinds of files (images, GIF,
-  video, PDF, APK, documents) and view media/PDF in-app. Started as "local photo gallery", widened by the developer to
+  video, PDF, APK, documents) and view media/PDF in-app, and edit pictures and videos. Started as "local photo gallery", widened by the developer to
   "a kind of file browser that also does gallery".
 - **Audience & what a good day looks like**: the developer only. Opens the app, browses folders, selects several files,
   moves/sorts them in a few taps, previews media and PDFs without leaving the app.
@@ -9,9 +9,9 @@
   personal tool.
 - **Constraints**: all-files access (`MANAGE_EXTERNAL_STORAGE`) accepted, so no Play distribution; no network; no
   analytics; fr + en; light/dark/auto; UI must be restylable (several interface styles over time).
-- **Non-goals (v1)**: cloud sync, network protocols (FTP/SMB), image editing, OCR, PDF text search/forms, Play release,
+- **Non-goals**: cloud sync, network protocols (FTP/SMB), OCR, PDF text search/forms, Play release,
   Shizuku / `Android/data` access, foldable postures.
-- **Phases**: 1 explorer + viewers (image/GIF/video/PDF) + trash + file operations · 2 organisation (search first, then favourites, tags, sort rules; the first stored data brings the Room database) · 3 private vault · 4 editing. Status (2026-10-25): phases 1 and 2 done, with the Ma theme, the settings page and the media viewer; phase 3 not started.
+- **Phases**: 1 explorer + viewers (image/GIF/video/PDF) + trash + file operations · 2 organisation (search first, then favourites, tags, sort rules; the first stored data brings the Room database) · 3 private vault · 4 editing. Status (2026-10-25): phases 1 and 2 done, with the Ma theme, the settings page and the media viewer; a Gallery (timeline, folders, collections) was added; phase 4 is done for pictures (crop, rotate, resize, light and colour, filters, hiding a zone, removing the location, a details panel) and for videos (trim, sound, size, speed, GIF); phase 3 (private vault) not started.
 
 ## Risks & assumptions to validate
 | Assumption / risk | Impact if wrong | How to validate | Status |

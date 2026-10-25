@@ -1,0 +1,89 @@
+# Checks and known gaps
+
+How each feature of `docs/SPEC.md` was checked (emulator, build, date) and what was not. Moved out of the SPEC on 2026-10-25
+to keep the file that is read at every session short. Not imported with `@`: read it when a feature is touched.
+
+## F1 — Folder explorer
+
+- list view, grid view, thumbnails for images/GIF/video, sort, hidden toggle, back to parent,
+tappable path bar, type shortcuts, tablet two panes: done. Checked by hand on an API 36 emulator: permission gate, root
+listing, open folder, back, hidden file filtered, image thumbnails (light and dark); grid with image thumbnails,
+two-line names, selection in the grid, path bar taps up to a parent and to the root; shortcuts Images, PDF, Videos
+(empty state) and Downloads on a small tree, opening an image from the Images view and swiping across folders,
+Back leaving the view (light only). Not checked: video and GIF thumbnails, grid in dark and with a large font,
+a scan on a real device or with a cold file cache, shortcuts APK and with hidden files shown through the UI
+
+## F2 — Selection and file operations
+
+- select, cut, copy, paste, delete with undo, rename, share, background paste with
+notification, cancel and resume: done. Background paste checked on an API 36 emulator (debug build): a foreground
+service of type data sync with a "Copying n / total · name" notification, the in-app banner with Cancel, a cancel
+of 3000 small files (62 done, none partial, source intact, snackbar "Cancelled: 62 of 3000 done"), and a resume
+after `kill -9` of the process (new process, 3000 files at the end, no duplicate, no ".part", contents equal).
+The release build (R8) was also checked on an emulator: a full copy of 1503 files, a cancel ("Cancelled: 347 of 1503
+done", no ".part"), rename, share, open with, image viewer, damaged PDF message, the Images shortcut, no crash.
+Not checked: the Cancel button of the notification itself, a cut across volumes, huge files, the permission prompt
+(the permission was granted by adb), tablet. A resumed run does not copy twice an item that the killed run had
+copied but not recorded (an identical copy counts as done; unit-tested, not reproduced on a device). Known limit:
+after a process kill the final message counts only the items handled after the restart. Rename and share checked on an API 36 emulator (debug build):
+base name pre-selected, taken name refused with the dialog kept open and both files untouched, valid rename
+updates the list and leaves selection mode, Share greyed out when a folder is selected, share sheet opens with
+2 files of mixed types. Not checked: a receiving app actually reading the shared files, renaming a folder through
+the UI, an SD/USB volume, long names, tablet
+
+## F4 — Viewers (image, GIF, video, PDF)
+
+- images, GIFs and videos are one viewer, see F4b. PDF reader: checked on an emulator (release build) with a generated
+5-page PDF incl. one landscape page: pages in a vertical list rendered on demand at screen width, "Page n / N" in the top bar, a damaged
+file shows an error message and back returns to the folder. Large PDF checked on a real phone (see DECISIONS.md, 2026-10-25): 600 pages open and render, memory stays bounded, scrolling is jerky. Not checked: password-protected PDFs,
+rotation, tablet; the pinch with a real finger. GIF animation checked on a real phone (Xperia XZ2 Compact, Android 14+, debug build, 2026-10-25): a generated 12-frame GIF loops, and keeps playing while zoomed by double tap, then returns to the whole image. Known limits: no PDF zoom, no text search or
+selection, no links, placeholders use the first page's shape so the list can jump when pages differ in size
+
+## F4b — One media viewer (images, GIFs, videos), with actions
+
+- checked on an API 36 emulator, release build, with two videos recorded on the device: a photo then a video then a photo,
+swipe from page to page, the player starting by itself on a video page, the controls, the double tap on both halves, previous and next,
+favourite, tags, rename dialog, delete and undo, the explorer list afterwards; also a slowed-down transition frame showing the video
+picture sliding and fading with the screen. Checked on an API 36 emulator (debug build 0.2.1, 2026-10-25): H.264 and H.265 (both with sound tracks) play, and a rotation keeps the position, but it paused a video that was playing (bug, fixed the same day, see DECISIONS.md; with the fix a second emulator, API 36, keeps a playing video playing through a rotation: 0:09 then 0:13 after it). Not checked: a long video, audio heard by ear, a large or damaged file, the
+tablet, dark mode, a card volume, the swipe at the end of the list
+
+## F6a — Search
+
+- release build checked on an API 36 emulator: results with their folder, nested files, the accent and case match,
+the clear and back controls, Back closing the keyboard, then the search, then going up, a search inside a sub-folder staying
+in it, a search inside the Images view keeping only images. Measured on 50,000 files in 500 folders, about 6 s from the last
+keystroke to the end of a walk with no match, first results after about 2 s when there are many; about 7 MB of Java heap.
+Checked later on an emulator: a tag search in dark mode on the tablet two panes. Not checked: a large font in the search bar,
+a card as the searched volume, results with real thumbnails
+
+## F6d — Settings page and excluded folders
+
+- checked on an API 36 emulator, release build: the page and its three sections, a mistyped folder refused, a real one
+excluded, the Images shortcut and the name search skipping it, the search still working from inside it, the list kept after a force
+stop, an exclusion removed, the export from the page, the folder picker (storages, going into a folder, excluding it, the "excluded"
+mark, going up). Not checked: an exclusion on a card, a tag or rule run with an exclusion through
+the UI (unit-tested), a very long exclusion list, the upgrade of a real version 3 install
+
+## F9 — Gallery
+
+- **G1 — Timeline**: `done`, checked on an API 36 emulator, debug build: 24 generated photos over 4 days and 2 videos, plus a hidden folder; the days and their counts, the All, Photos and Videos filters, the end of the list, light and dark, a tap opening the viewer at "1 / 26" and a swipe following the Gallery's order. Not checked: a real phone, a card volume, tens of thousands of files, the excluded folders through the UI (unit-tested), a delete or rename made in the viewer then reflected here, tablet
+
+- **G2 — Favourites and tags**: `done`, checked on an API 36 emulator, debug build: a long press selecting with the check and the count, a second item added by a tap, the star on two items, the Favourites filter, the tag dialog (a tag created, shown checked, its chip appearing and filtering to the one tagged item), delete to the trash with its Undo and the file back on disk. Not checked: Share through a receiving app, dark mode of the selection bar, the tablet, a card volume, a delete made in the viewer reflected in the Gallery
+
+- **G3 — Folders**: `done`, checked on an API 36 emulator, debug build: the selector, cards with cover, name, parent folder and count, two folders both named "Screenshots" told apart by their parent, a folder opened as a timeline with its name as title, Back and the arrow returning to the list, light and dark. Not checked: a real phone, a card volume, many folders, the viewer opened from a folder
+
+- **G4 — Collections**: `done`, checked on an API 36 emulator, debug build: two folders selected in the Folders view and put in a new collection through the dialog, the Collections view with its card (cover, "3 folders · 8 items"), the collection opened as a timeline of only those folders' media grouped by day, the manage dialog (folders with a cross, "Add a folder…", delete), a folder added through the folder picker (the button turning into "Remove this folder") and its media appearing, a new empty collection opening at once on its "no media" message, the delete with its confirmation, the collection kept after a restart, light and dark. Not checked: renaming through the dialog by hand (unit-tested), the collections in the export and import through the UI (unit-tested), a card volume, a folder renamed by the app while in a collection through the UI (unit-tested on the store), a real phone, the tablet
+
+- **G5 — Tablet and date scroller**: `done`, checked on an API 36 emulator resized to 1600 x 1000 px at 213 dpi (about 1200 dp wide) and on the phone-size screen, debug build: the two panes for Folders and Collections, the current folder highlighted, "Choose a collection in the list.", Back leaving the Gallery, and 60 pictures over eight months for the scroller: the handle appearing while the list moves, dragged to June with its bubble "June 2026" and the list on June. Not checked: a real tablet, rotation, a foldable, the scroller with a very long list, dark mode of the two panes
+
+## F8 — Editing (phase 4)
+
+- **E2 — Light and colour, filters**: `done`, checked on an API 36 emulator, debug build: the Light tab with three sliders from -100 to 100 (value shown, "Reset"), saturation at -100 turning the picture grey live, brightness at 53 read back in the saved copy (207 against 208 on screen), Sepia and Vivid chips, light and dark. Not checked: the other filters by eye, a huge picture, tablet
+
+- **E4 — Location and details**: `done`, checked on an API 36 emulator, debug build: the details of a picture with a camera, a date and a GPS point (size, dimensions, taken, modified, camera, place, folder), light and dark; the "Remove the location" switch on a plain copy (saving is allowed with no other step), the copy keeping camera and date but with an empty GPS block. Not checked: the shutter and ISO line on a real camera picture, a video's details, a HEIC picture, a picture without metadata through the UI, tablet
+
+- **V1 — Video editor**: `done`, checked on an API 36 emulator, debug build, with a 20 s 1280 x 720 H.264 video with sound: the editor opening from the viewer's "Edit" on a video, both trim handles dragged (0:04 to 0:15, the picture following the handle), 50 % and "Remove the sound", the export running in the background, the copy `clip (1).mp4` with the original's date and 640 x 360, 10.9 s, no audio track, the original untouched; "Replace the original" (muted only): the file replaced, the old one in the trash; light and dark. Not checked: a release (R8) build, a long or large video, H.265 or a turned (portrait) video, cancelling from the notification, a card volume, the notification permission prompt, tablet
+
+- **V2 — Video to GIF**: `done`, checked on an API 36 emulator, debug build, with the 20 s test video: the Video | GIF chips, the rate and size chips, the result line, "Create the GIF" on a 7 s part at 15 images a second and 320 px: `clip.gif` of 320 x 180, 109 frames, 70 ms each, looping forever, 889 KB, the video untouched; light and dark. The encoder is also tested by decoding its output with the JDK's GIF reader. Not checked: a release (R8) build, a long clip near the frame limit, a portrait or H.265 video, cancelling, a real phone (the emulator took about a minute for 109 frames, one `MediaMetadataRetriever` seek per picture; a phone is expected to be faster, not measured)
+
+- **V3 — Speed**: `done`, checked on an API 36 emulator, debug build, with the 20 s test video: the speed chips 0.5, 0.75, 1, 1.5, 2 and 4 times, the result line showing the new length (0:10 at 2 times, 0:40 at half speed), the preview playing at the chosen speed (3.5 s of video in about 2 s at 2 times), an export at 2 times: 10.04 s with the sound kept, 1280 x 720; light and dark. Not checked: 4 times or 0.5 times exports, a long video, the sound's quality by ear, a release build

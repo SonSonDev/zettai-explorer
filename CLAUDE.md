@@ -33,6 +33,7 @@
 - `docs/ARCHITECTURE.md` — code map and data flows (read when touching structure)
 - `docs/DESIGN.md` — visual direction, tokens, UX rules (read for any UI work; use the `design-ui` skill in apply mode)
 - `docs/DECISIONS.md` — decision log, newest first
+- `docs/CHECKS.md` — how each feature was checked and what was not (moved out of the SPEC; not imported, read it when a feature is touched)
 - `docs/QUESTIONS.md` — doubtful behaviours awaiting the developer's answer
 - **Docs are always in sync with the code, without being asked, in the same change:**
   behaviour → SPEC · structure → ARCHITECTURE · any technical/product choice (even in discussion) → DECISIONS.
