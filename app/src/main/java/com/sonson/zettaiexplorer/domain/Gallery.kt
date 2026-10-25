@@ -51,6 +51,17 @@ fun galleryEntries(
     .map { FileEntry(path = it.path, name = it.name, type = it.type, sizeBytes = it.sizeBytes, modifiedMillis = it.takenMillis) }
     .toList()
 
+/** Narrows the Gallery to the starred items and/or to those carrying [tag] (same spelling rules as everywhere); the order is kept. */
+fun refineGallery(
+    entries: List<FileEntry>,
+    favourites: Set<String>,
+    tags: Map<String, List<String>>,
+    favouritesOnly: Boolean,
+    tag: String?,
+): List<FileEntry> = entries.filter { entry ->
+    (!favouritesOnly || entry.path in favourites) && (tag == null || tags[entry.path].orEmpty().any { sameTag(it, tag) })
+}
+
 /** Groups [entries], already newest first, under the calendar day they fall on in [zone]; the order is kept. */
 fun groupByDay(entries: List<FileEntry>, zone: ZoneId): List<DayGroup> {
     val groups = ArrayList<DayGroup>()

@@ -21,6 +21,10 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - Layouts (developer's request, to do after G1): square grid (default), justified-row mosaic, masonry, large single column, with pinch density and
   a month and year zoom as candidates; the layout is a setting and a pure function of the entries and the width, so each one is unit-tested.
   Slice G6.
+- G2 (done): the Gallery selection offers Share, Favourite, Tags and Delete only. Cut, Copy and Rename are left out because the clipboard and the paste live
+  in the explorer and a Gallery cannot be pasted into; `SelectionBar` gained `clipboardActions` to hide them. A tag search field was replaced by
+  tag chips (no typing, same `refineGallery` rule: ignoring case and accents). `MediaIndex.rescan` waits for the scanner (5 s at most) after a
+  delete or an undo so the next read is right. Checked: an "Undo" tapped after the snackbar had gone does nothing, as in the explorer.
 - Slices: G1 Timeline, G2 favourites and tags, G3 Folders, G4 Collections (database version 5), G5 tablet and date scroller, G6 layouts.
 
 ## 2026-10-25 — A rotation no longer pauses the video

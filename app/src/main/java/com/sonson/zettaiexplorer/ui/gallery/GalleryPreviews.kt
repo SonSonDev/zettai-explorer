@@ -1,6 +1,8 @@
 package com.sonson.zettaiexplorer.ui.gallery
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
@@ -16,22 +18,38 @@ private val previewEntries = listOf(
     FileEntry("/storage/emulated/0/DCIM/c.gif", "c.gif", FileType.Gif, 400_000, 1_761_400_000_000 - Day),
 )
 
-private val previewState = GalleryState(loading = false, entries = previewEntries, groups = groupByDay(previewEntries, ZoneOffset.UTC))
+private val previewState = GalleryState(
+    loading = false,
+    entries = previewEntries,
+    groups = groupByDay(previewEntries, ZoneOffset.UTC),
+    favourites = setOf("/storage/emulated/0/DCIM/a.jpg"),
+    tags = mapOf("/storage/emulated/0/DCIM/c.gif" to listOf("voyage")),
+)
+
+@Composable
+private fun Preview(state: GalleryState, dark: Boolean) {
+    val snackbar = remember { SnackbarHostState() }
+    ZettaiExplorerTheme(darkTheme = dark) { GalleryContent(state, snackbar, GalleryActions()) }
+}
 
 @Preview(showBackground = true)
 @Composable
-private fun GalleryPreview() {
-    ZettaiExplorerTheme(darkTheme = false) { GalleryContent(previewState, {}, {}, {}, {}) }
-}
+private fun GalleryPreview() = Preview(previewState, dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF121212)
 @Composable
-private fun GalleryDarkPreview() {
-    ZettaiExplorerTheme(darkTheme = true) { GalleryContent(previewState, {}, {}, {}, {}) }
-}
+private fun GalleryDarkPreview() = Preview(previewState, dark = true)
 
 @Preview(showBackground = true)
 @Composable
-private fun GalleryEmptyPreview() {
-    ZettaiExplorerTheme(darkTheme = false) { GalleryContent(GalleryState(loading = false), {}, {}, {}, {}) }
-}
+private fun GallerySelectionPreview() =
+    Preview(previewState.copy(selection = setOf("/storage/emulated/0/DCIM/b.mp4")), dark = false)
+
+@Preview(showBackground = true, backgroundColor = 0xFF121212)
+@Composable
+private fun GallerySelectionDarkPreview() =
+    Preview(previewState.copy(selection = setOf("/storage/emulated/0/DCIM/b.mp4")), dark = true)
+
+@Preview(showBackground = true)
+@Composable
+private fun GalleryEmptyPreview() = Preview(GalleryState(loading = false), dark = false)

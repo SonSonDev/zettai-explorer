@@ -1,19 +1,30 @@
 package com.sonson.zettaiexplorer.ui.gallery
 
+import androidx.compose.ui.state.ToggleableState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
+import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
+import com.sonson.zettaiexplorer.data.files.FileOperations
+import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.DayGroup
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.GalleryFilter
 import com.sonson.zettaiexplorer.domain.IndexedMedia
 import com.sonson.zettaiexplorer.domain.galleryEntries
 import com.sonson.zettaiexplorer.domain.groupByDay
+import com.sonson.zettaiexplorer.domain.refineGallery
+import com.sonson.zettaiexplorer.domain.sameTag
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,23 +37,66 @@ data class GalleryState(
     val loading: Boolean = true,
     val failed: Boolean = false,
     val filter: GalleryFilter = GalleryFilter.All,
+    /** Only the starred items. */
+    val favouritesOnly: Boolean = false,
+    /** Only the items carrying this tag. */
+    val tagFilter: String? = null,
     val entries: List<FileEntry> = emptyList(),
     val groups: List<DayGroup> = emptyList(),
-)
+    /** Paths selected; non-empty means "selection mode". */
+    val selection: Set<String> = emptySet(),
+    /** Every starred path and every tagged path, kept up to date from the database. */
+    val favourites: Set<String> = emptySet(),
+    val tags: Map<String, List<String>> = emptyMap(),
+    /** The tag dialog is open for the selection. */
+    val tagging: Boolean = false,
+) {
+    val selecting: Boolean get() = selection.isNotEmpty()
+
+    /** Every tag in use, sorted ignoring case. */
+    val allTags: List<String> get() = tags.values.flatten().distinct().sortedBy { it.lowercase() }
+
+    /** The selection is entirely starred: the star button then removes the stars instead of adding them. */
+    val selectionStarred: Boolean get() = selection.isNotEmpty() && selection.all { it in favourites }
+
+    /** The check state of [name] in the tag dialog: on when every selected item carries it, a dash when only some do. */
+    fun tagCheck(name: String): ToggleableState {
+        val carrying = selection.count { path -> tags[path].orEmpty().any { sameTag(it, name) } }
+        return when (carrying) {
+            0 -> ToggleableState.Off
+            selection.size -> ToggleableState.On
+            else -> ToggleableState.Indeterminate
+        }
+    }
+}
+
+/** One-shot messages for the screen (snackbars). */
+sealed interface GalleryEvent {
+    data class Deleted(val count: Int, val items: List<TrashedItem>) : GalleryEvent
+    data class DeleteFailed(val count: Int) : GalleryEvent
+}
 
 /**
  * The Gallery's timeline: reads the media index, drops what is gone from the disk, then filters, sorts and groups by day. The
- * excluded folders are followed live. The disk check is made once per read, not on every filter change.
+ * excluded folders, the stars and the tags are followed live. The disk check is made once per read, not on every filter change.
+ * Writes (stars, tags, the trash) run on [operationScope] so they finish if the screen is closed.
  */
 class GalleryViewModel(
     private val index: MediaIndex,
     private val exclusions: ExclusionStore,
+    private val favourites: FavouriteStore,
+    private val tagStore: TagStore,
+    private val operations: FileOperations,
+    private val operationScope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val exists: (String) -> Boolean = { File(it).exists() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(GalleryState())
     val state: StateFlow<GalleryState> = _state.asStateFlow()
+
+    private val _events = Channel<GalleryEvent>(Channel.BUFFERED)
+    val events: Flow<GalleryEvent> = _events.receiveAsFlow()
 
     private var present: List<IndexedMedia> = emptyList()
     private var excluded: Set<String> = emptySet()
@@ -52,6 +106,18 @@ class GalleryViewModel(
         viewModelScope.launch {
             exclusions.paths.collect { paths ->
                 excluded = paths.toSet()
+                publish()
+            }
+        }
+        viewModelScope.launch {
+            favourites.paths.collect { paths ->
+                _state.update { it.copy(favourites = paths.toSet()) }
+                publish()
+            }
+        }
+        viewModelScope.launch {
+            tagStore.tagsByPath.collect { tags ->
+                _state.update { it.copy(tags = tags) }
                 publish()
             }
         }
@@ -73,17 +139,89 @@ class GalleryViewModel(
         }
     }
 
-    fun setFilter(filter: GalleryFilter) {
-        _state.update { it.copy(filter = filter) }
+    fun setFilter(filter: GalleryFilter) = change { it.copy(filter = filter) }
+
+    fun toggleFavouritesOnly() = change { it.copy(favouritesOnly = !it.favouritesOnly) }
+
+    /** Shows only [tag], or everything again when it is the tag already shown. */
+    fun toggleTagFilter(tag: String) = change { it.copy(tagFilter = if (it.tagFilter?.let { shown -> sameTag(shown, tag) } == true) null else tag) }
+
+    private fun change(edit: (GalleryState) -> GalleryState) {
+        _state.update(edit)
         viewModelScope.launch { publish() }
     }
 
+    // Selection ---------------------------------------------------------------------------------------------------------
+
+    fun toggleSelection(path: String) = _state.update {
+        it.copy(selection = if (path in it.selection) it.selection - path else it.selection + path)
+    }
+
+    fun clearSelection() = _state.update { it.copy(selection = emptySet(), tagging = false) }
+
+    fun selectAll() = _state.update { it.copy(selection = it.entries.mapTo(HashSet()) { entry -> entry.path }) }
+
+    /** Stars the selection, or removes the stars when everything selected is starred. Leaves selection mode. */
+    fun toggleFavourite() {
+        val current = _state.value
+        val paths = current.selection.toList()
+        if (paths.isEmpty()) return
+        val remove = current.selectionStarred
+        _state.update { it.copy(selection = emptySet()) }
+        operationScope.launch { if (remove) favourites.remove(paths) else favourites.add(paths) }
+    }
+
+    fun openTagDialog() = _state.update { if (it.selecting) it.copy(tagging = true) else it }
+
+    /** Closing the dialog leaves selection mode, like the star button. */
+    fun closeTagDialog() = _state.update { it.copy(tagging = false, selection = emptySet()) }
+
+    /** Adds [name] to the whole selection, or removes it when every selected item already carries it. */
+    fun toggleTag(name: String) {
+        val current = _state.value
+        val paths = current.selection.toList()
+        if (paths.isEmpty()) return
+        val all = paths.all { path -> current.tags[path].orEmpty().any { sameTag(it, name) } }
+        operationScope.launch { if (all) tagStore.remove(paths, name) else tagStore.add(paths, name) }
+    }
+
+    /** A tag typed in the dialog's field goes on the whole selection. */
+    fun createTag(typed: String) {
+        val paths = _state.value.selection.toList()
+        if (paths.isEmpty()) return
+        operationScope.launch { tagStore.add(paths, typed) }
+    }
+
+    /** The selected items go to the trash, with an undo; the index is told so they leave the Gallery. */
+    fun deleteSelection() {
+        val paths = _state.value.selection.toList()
+        if (paths.isEmpty()) return
+        _state.update { it.copy(selection = emptySet()) }
+        operationScope.launch {
+            val items = operations.delete(paths)
+            _events.send(if (items.isEmpty()) GalleryEvent.DeleteFailed(paths.size) else GalleryEvent.Deleted(paths.size, items))
+            index.rescan(paths)
+            refresh()
+        }
+    }
+
+    fun undoDelete(items: List<TrashedItem>) {
+        operationScope.launch {
+            val restored = operations.restore(items)
+            index.rescan(restored.map { it.originalPath })
+            refresh()
+        }
+    }
+
     private suspend fun publish() {
-        val filter = _state.value.filter
+        val snapshot = _state.value
         val (entries, groups) = withContext(dispatcher) {
-            val list = galleryEntries(present, filter, excluded) { true }
+            val all = galleryEntries(present, snapshot.filter, excluded) { true }
+            val list = refineGallery(all, snapshot.favourites, snapshot.tags, snapshot.favouritesOnly, snapshot.tagFilter)
             list to groupByDay(list, zone())
         }
-        _state.update { it.copy(loading = !loaded, entries = entries, groups = groups) }
+        // A selected item that left the list (deleted, filtered out) is no longer selected.
+        val visible = entries.mapTo(HashSet()) { it.path }
+        _state.update { it.copy(loading = !loaded, entries = entries, groups = groups, selection = it.selection.filterTo(HashSet()) { path -> path in visible }) }
     }
 }

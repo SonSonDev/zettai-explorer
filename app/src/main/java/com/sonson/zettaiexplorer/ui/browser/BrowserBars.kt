@@ -78,6 +78,8 @@ fun SelectionBar(
     onRename: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
+    /** Cut, Copy and Rename belong to a folder being browsed; a list that cannot paste (the Gallery) leaves them out. */
+    clipboardActions: Boolean = true,
 ) {
     val grey = MaterialTheme.colorScheme.onSurface
     Surface(tonalElevation = 3.dp) {
@@ -90,9 +92,11 @@ fun SelectionBar(
         ) {
             // The frequent actions scroll when the screen is narrow or the font large; Delete stays put, whole, on the right.
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                BarAction(Glyphs.Cut, R.string.action_cut, grey, onClick = onCut)
-                BarAction(Glyphs.Copy, R.string.action_copy, grey, onClick = onCopy)
-                BarAction(Glyphs.Pencil, R.string.action_rename, grey, enabled = canRename, onClick = onRename)
+                if (clipboardActions) {
+                    BarAction(Glyphs.Cut, R.string.action_cut, grey, onClick = onCut)
+                    BarAction(Glyphs.Copy, R.string.action_copy, grey, onClick = onCopy)
+                    BarAction(Glyphs.Pencil, R.string.action_rename, grey, enabled = canRename, onClick = onRename)
+                }
                 BarAction(Glyphs.Share, R.string.action_share, grey, enabled = canShare, onClick = onShare)
                 BarAction(
                     icon = if (starred) Icons.Default.Star else Glyphs.StarOutline,

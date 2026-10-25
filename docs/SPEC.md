@@ -308,7 +308,7 @@ the UI (unit-tested), a very long exclusion list, the upgrade of a real version 
   missing. The list is stored in the database and is part of the export and the import (an older file has none).
 - Not doing: an "exclude" action in the explorer's selection bar, honouring `.nomedia` files.
 ## F9 — Gallery
-Status: `in progress` (G1 done; G2 to G5 planned)
+Status: `in progress` (G1 and G2 done; G3 to G6 planned)
 A Gallery view of every photo, GIF and video on the device, read from the system media index (MediaStore), newest first, with three ways to
 see it chosen by a selector at the top: **Timeline** | **Folders** | **Collections**. Opened from a "Gallery" entry at the head of the drawer,
 of the tablet's left pane and of the shortcut chips.
@@ -316,9 +316,7 @@ of the tablet's left pane and of the shortcut chips.
   and videos mixed, a filter All | Photos | Videos. Date = the date taken, else the date modified. Mounted volumes are all read. The excluded
   folders (F6d) are left out, hidden files and folders (any dot-prefixed step) never, and the internal trash never
   shows. A file that no longer exists is not listed. A tap opens the media viewer (F4b) on the Gallery's items, in the Gallery's order.
-- **G2 — Favourites and tags**: the selection bar and its actions as in any result list (cut, copy, rename, share, delete to the trash,
-  favourite, tags; "Paste here" is not offered), the star on favourite thumbnails, a "favourites only" filter, `#tag` in a search field.
-  After an operation made by the app, the media index is asked to rescan the touched paths so the Gallery does not show moved files.
+- **G2 — Favourites and tags** (`done`, checked on an API 36 emulator, debug build: a long press selecting with the check and the count, a second item added by a tap, the star on two items, the Favourites filter, the tag dialog (a tag created, shown checked, its chip appearing and filtering to the one tagged item), delete to the trash with its Undo and the file back on disk. Not checked: Share through a receiving app, dark mode of the selection bar, the tablet, a card volume, a delete made in the viewer reflected in the Gallery): a long press starts a selection, a tap then toggles, "All" selects what is shown, Back or the cross leaves it. The bottom bar offers Share (files only), Favourite (filled when everything selected is starred), Tags (the explorer's dialog) and Delete (to the trash, with an "Undo" snackbar, no confirmation: media only). Cut, Copy and Rename are not offered here (no folder to paste into; rename stays in the viewer). Thumbnails show the star of a favourite. Under the date filter, a "Favourites" chip shows only the starred items and one `#tag` chip per tag in use shows only that tag (a second tap clears it); both follow the database live. After a delete or an undo the media index is asked to rescan the touched paths and the list is read again.
 - **G3 — Folders**: the folders that hold media as albums (cover, name, count), a tap opens that folder's grid by date.
 - **G4 — Collections**: a named group of folders (sub-folders included, exclusions applied) shown as one grid by date. A collection copies and
   moves nothing. Made from the Folders view by selecting folders then "Add to a collection" (existing or new), or from the Collections view

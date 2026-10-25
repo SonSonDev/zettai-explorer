@@ -1,7 +1,9 @@
 package com.sonson.zettaiexplorer.ui.gallery
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -29,6 +34,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -36,13 +45,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,65 +67,179 @@ import com.sonson.zettaiexplorer.domain.DayGroup
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.GalleryFilter
+import com.sonson.zettaiexplorer.domain.sameTag
+import com.sonson.zettaiexplorer.ui.browser.SelectionBar
+import com.sonson.zettaiexplorer.ui.browser.TagDialog
+import com.sonson.zettaiexplorer.ui.browser.shareFiles
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
+import kotlinx.coroutines.launch
 import java.io.File
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+
+/** What the Gallery's screen can ask for; a bundle so the stateless content stays previewable. */
+data class GalleryActions(
+    val onBack: () -> Unit = {},
+    val onFilter: (GalleryFilter) -> Unit = {},
+    val onFavouritesOnly: () -> Unit = {},
+    val onTagFilter: (String) -> Unit = {},
+    val onOpen: (String) -> Unit = {},
+    val onToggleSelect: (String) -> Unit = {},
+    val onClearSelection: () -> Unit = {},
+    val onSelectAll: () -> Unit = {},
+    val onShare: () -> Unit = {},
+    val onFavourite: () -> Unit = {},
+    val onTags: () -> Unit = {},
+    val onToggleTag: (String) -> Unit = {},
+    val onCreateTag: (String) -> Unit = {},
+    val onCloseTags: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+)
 
 /** The Gallery's timeline: every photo, GIF and video, newest first, under one header per day. */
 @Composable
 fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val shareFailed = stringResource(R.string.share_failed)
+    val undo = stringResource(R.string.action_undo)
+
     // The media index and the disk change while the app is away: read again every time the screen opens.
     LaunchedEffect(viewModel) { viewModel.refresh() }
-    GalleryContent(state, onBack = onBack, onFilter = viewModel::setFilter, onOpen = onOpenMedia, onRetry = viewModel::refresh)
+    BackHandler(enabled = state.selecting) { viewModel.clearSelection() }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is GalleryEvent.Deleted -> {
+                    val result = snackbar.showSnackbar(
+                        message = resources.getQuantityString(R.plurals.deleted_to_trash, event.count, event.count),
+                        actionLabel = undo,
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(event.items)
+                }
+                is GalleryEvent.DeleteFailed ->
+                    snackbar.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, event.count, event.count))
+            }
+        }
+    }
+
+    GalleryContent(
+        state = state,
+        snackbar = snackbar,
+        actions = GalleryActions(
+            onBack = onBack,
+            onFilter = viewModel::setFilter,
+            onFavouritesOnly = viewModel::toggleFavouritesOnly,
+            onTagFilter = viewModel::toggleTagFilter,
+            onOpen = { path -> if (state.selecting) viewModel.toggleSelection(path) else onOpenMedia(path) },
+            onToggleSelect = viewModel::toggleSelection,
+            onClearSelection = viewModel::clearSelection,
+            onSelectAll = viewModel::selectAll,
+            onShare = {
+                val files = state.entries.filter { it.path in state.selection }.map { File(it.path) }
+                if (!shareFiles(context, files)) scope.launch { snackbar.showSnackbar(shareFailed) }
+            },
+            onFavourite = viewModel::toggleFavourite,
+            onTags = viewModel::openTagDialog,
+            onToggleTag = viewModel::toggleTag,
+            onCreateTag = viewModel::createTag,
+            onCloseTags = viewModel::closeTagDialog,
+            onDelete = viewModel::deleteSelection,
+            onRetry = viewModel::refresh,
+        ),
+    )
+    if (state.tagging) TagDialog(state.allTags, state::tagCheck, viewModel::toggleTag, viewModel::createTag, viewModel::closeTagDialog)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun GalleryContent(
-    state: GalleryState,
-    onBack: () -> Unit,
-    onFilter: (GalleryFilter) -> Unit,
-    onOpen: (String) -> Unit,
-    onRetry: () -> Unit,
-) {
+internal fun GalleryContent(state: GalleryState, snackbar: SnackbarHostState, actions: GalleryActions) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.gallery_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
-                    }
-                },
-            )
+            if (state.selecting) {
+                TopAppBar(
+                    title = { Text(pluralStringResource(R.plurals.selected_count, state.selection.size, state.selection.size)) },
+                    navigationIcon = {
+                        IconButton(onClick = actions.onClearSelection) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_selection))
+                        }
+                    },
+                    actions = { TextButton(onClick = actions.onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
+                )
+            } else {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.gallery_title)) },
+                    navigationIcon = {
+                        IconButton(onClick = actions.onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
+                        }
+                    },
+                )
+            }
         },
+        bottomBar = {
+            if (state.selecting) {
+                SelectionBar(
+                    canRename = false,
+                    canShare = true,
+                    starred = state.selectionStarred,
+                    onFavourite = actions.onFavourite,
+                    onTags = actions.onTags,
+                    onCut = {},
+                    onCopy = {},
+                    onRename = {},
+                    onShare = actions.onShare,
+                    onDelete = actions.onDelete,
+                    clipboardActions = false,
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(top = inner.calculateTopPadding())) {
-            FilterRow(state.filter, onFilter)
+            FilterRow(state, actions)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                    state.failed -> Message(R.string.gallery_error, Glyphs.FolderOff, R.string.action_retry, onRetry)
-                    state.groups.isEmpty() -> Message(R.string.gallery_empty, Glyphs.Gallery, null, onRetry)
-                    else -> Timeline(state.groups, inner.calculateBottomPadding(), onOpen)
+                    state.failed -> Message(R.string.gallery_error, Glyphs.FolderOff, R.string.action_retry, actions.onRetry)
+                    state.groups.isEmpty() -> Message(R.string.gallery_empty, Glyphs.Gallery, null, actions.onRetry)
+                    else -> Timeline(state, inner.calculateBottomPadding(), actions)
                 }
             }
         }
     }
 }
 
+/** The kind of media, then "favourites only", then one chip per tag in use; all scroll sideways when they do not fit. */
 @Composable
-private fun FilterRow(selected: GalleryFilter, onSelect: (GalleryFilter) -> Unit) {
+private fun FilterRow(state: GalleryState, actions: GalleryActions) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GalleryFilter.entries.forEach { filter ->
-            FilterChip(selected = filter == selected, onClick = { onSelect(filter) }, label = { Text(stringResource(filter.label())) })
+            FilterChip(selected = filter == state.filter, onClick = { actions.onFilter(filter) }, label = { Text(stringResource(filter.label())) })
+        }
+        FilterChip(
+            selected = state.favouritesOnly,
+            onClick = actions.onFavouritesOnly,
+            label = { Text(stringResource(R.string.shortcut_favourites)) },
+            leadingIcon = { Icon(Glyphs.StarOutline, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        )
+        state.allTags.forEach { tag ->
+            FilterChip(
+                selected = state.tagFilter?.let { sameTag(it, tag) } == true,
+                onClick = { actions.onTagFilter(tag) },
+                label = { Text("#$tag") },
+            )
         }
     }
 }
@@ -123,7 +251,7 @@ private fun GalleryFilter.label(): Int = when (this) {
 }
 
 @Composable
-private fun Timeline(groups: List<DayGroup>, bottomInset: Dp, onOpen: (String) -> Unit) {
+private fun Timeline(state: GalleryState, bottomInset: Dp, actions: GalleryActions) {
     val style = LocalUiStyle.current
     val dayFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     LazyVerticalGrid(
@@ -133,22 +261,38 @@ private fun Timeline(groups: List<DayGroup>, bottomInset: Dp, onOpen: (String) -
         horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),
         verticalArrangement = Arrangement.spacedBy(style.gridSpacing),
     ) {
-        groups.forEach { group ->
-            item(key = "day-${group.day.toEpochDay()}", span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = group.day.format(dayFormat),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp, start = 2.dp).semantics { heading() },
-                )
-            }
-            items(group.entries, key = { it.path }) { entry -> GalleryCell(entry, onClick = { onOpen(entry.path) }) }
-        }
+        state.groups.forEach { group -> dayItems(group, state, dayFormat, actions) }
     }
 }
 
-/** A square thumbnail; a video carries a small play mark. The file name is the description read aloud. */
+private fun androidx.compose.foundation.lazy.grid.LazyGridScope.dayItems(
+    group: DayGroup,
+    state: GalleryState,
+    dayFormat: DateTimeFormatter,
+    actions: GalleryActions,
+) {
+    item(key = "day-${group.day.toEpochDay()}", span = { GridItemSpan(maxLineSpan) }) {
+        Text(
+            text = group.day.format(dayFormat),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp, start = 2.dp).semantics { heading() },
+        )
+    }
+    items(group.entries, key = { it.path }) { entry ->
+        GalleryCell(
+            entry = entry,
+            selected = entry.path in state.selection,
+            starred = entry.path in state.favourites,
+            onClick = { actions.onOpen(entry.path) },
+            onLongClick = { actions.onToggleSelect(entry.path) },
+        )
+    }
+}
+
+/** A square thumbnail; a video carries a small play mark, a favourite a star, a selected one a check. The file name is read aloud. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GalleryCell(entry: FileEntry, onClick: () -> Unit) {
+private fun GalleryCell(entry: FileEntry, selected: Boolean, starred: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val style = LocalUiStyle.current
     Box(
         Modifier
@@ -156,7 +300,8 @@ private fun GalleryCell(entry: FileEntry, onClick: () -> Unit) {
             .aspectRatio(1f)
             .clip(RoundedCornerShape(style.badgeCorner))
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .clickable(onClick = onClick),
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .semantics { this.selected = selected },
     ) {
         AsyncImage(
             model = File(entry.path),
@@ -171,6 +316,27 @@ private fun GalleryCell(entry: FileEntry, onClick: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Glyphs.Video, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(14.dp))
+            }
+        }
+        if (selected) {
+            Box(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+            }
+        }
+        if (starred) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Default.Star,
+                    contentDescription = stringResource(R.string.action_favourite),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp),
+                )
             }
         }
     }

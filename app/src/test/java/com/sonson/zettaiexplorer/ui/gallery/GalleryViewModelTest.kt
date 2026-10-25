@@ -1,13 +1,22 @@
 package com.sonson.zettaiexplorer.ui.gallery
 
+import androidx.compose.ui.state.ToggleableState
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.exclusions.FakeExcludedFolderDao
+import com.sonson.zettaiexplorer.data.favourites.FakeFavouriteDao
+import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
+import com.sonson.zettaiexplorer.data.files.FileOperations
+import com.sonson.zettaiexplorer.data.files.VolumeTrash
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
+import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.GalleryFilter
 import com.sonson.zettaiexplorer.domain.IndexedMedia
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -17,24 +26,43 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GalleryViewModelTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
     private val dispatcher = UnconfinedTestDispatcher()
     private val exclusions = ExclusionStore(FakeExcludedFolderDao())
+    private val favourites = FavouriteStore(FakeFavouriteDao())
+    private val tags = TagStore(FakeItemTagDao())
 
     private class FakeIndex(var media: List<IndexedMedia>) : MediaIndex {
         var failing = false
+        val rescanned = mutableListOf<String>()
         override suspend fun all(): List<IndexedMedia> = if (failing) throw SecurityException("no access") else media
+        override suspend fun rescan(paths: List<String>) {
+            rescanned += paths
+        }
     }
 
     private fun media(path: String, type: FileType = FileType.Image, taken: Long = 0L) =
         IndexedMedia(path, path.substringAfterLast('/'), type, 1L, taken)
 
-    private fun viewModel(index: MediaIndex, exists: (String) -> Boolean = { true }) =
-        GalleryViewModel(index, exclusions, dispatcher, zone = { ZoneOffset.UTC }, exists = exists)
+    private fun viewModel(index: MediaIndex, exists: (String) -> Boolean = { true }): GalleryViewModel {
+        val operations = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(tmp.root) }), onMoved = favourites::moved)
+        return GalleryViewModel(
+            index, exclusions, favourites, tags, operations, CoroutineScope(Dispatchers.Unconfined), dispatcher,
+            zone = { ZoneOffset.UTC }, exists = exists,
+        )
+    }
+
+    private fun paths(vm: GalleryViewModel) = vm.state.value.entries.map { it.path }
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -60,7 +88,7 @@ class GalleryViewModelTest {
 
         vm.refresh()
 
-        assertEquals(listOf("/s/b.jpg", "/s/a.jpg"), vm.state.value.entries.map { it.path })
+        assertEquals(listOf("/s/b.jpg", "/s/a.jpg"), paths(vm))
     }
 
     @Test
@@ -72,7 +100,7 @@ class GalleryViewModelTest {
 
         vm.setFilter(GalleryFilter.Videos)
 
-        assertEquals(listOf("/s/b.mp4"), vm.state.value.entries.map { it.path })
+        assertEquals(listOf("/s/b.mp4"), paths(vm))
     }
 
     @Test
@@ -81,7 +109,7 @@ class GalleryViewModelTest {
         vm.refresh()
 
         exclusions.add("/s/Cache")
-        assertEquals(listOf("/s/b.jpg"), vm.state.value.entries.map { it.path })
+        assertEquals(listOf("/s/b.jpg"), paths(vm))
 
         exclusions.remove("/s/Cache")
         assertEquals(2, vm.state.value.entries.size)
@@ -108,7 +136,143 @@ class GalleryViewModelTest {
 
         vm.refresh()
 
-        assertEquals(listOf("/s/new.jpg", "/s/a.jpg"), vm.state.value.entries.map { it.path })
+        assertEquals(listOf("/s/new.jpg", "/s/a.jpg"), paths(vm))
         assertFalse(vm.state.value.loading)
+    }
+
+    // Selection, stars and tags -----------------------------------------------------------------------------------------
+
+    private fun loaded(vararg items: IndexedMedia, exists: (String) -> Boolean = { true }): Pair<GalleryViewModel, FakeIndex> {
+        val index = FakeIndex(items.toList())
+        return viewModel(index, exists).also { it.refresh() } to index
+    }
+
+    @Test
+    fun aTapOnSelectionTogglesAndSelectAllTakesWhatIsShown() = runTest {
+        val (vm, _) = loaded(media("/s/a.jpg"), media("/s/b.jpg"))
+
+        vm.toggleSelection("/s/a.jpg")
+        assertTrue(vm.state.value.selecting)
+        vm.toggleSelection("/s/a.jpg")
+        assertFalse(vm.state.value.selecting)
+
+        vm.selectAll()
+        assertEquals(setOf("/s/a.jpg", "/s/b.jpg"), vm.state.value.selection)
+        vm.clearSelection()
+        assertTrue(vm.state.value.selection.isEmpty())
+    }
+
+    @Test
+    fun theStarButtonStarsTheSelectionThenRemovesTheStarsAndLeavesSelectionMode() = runTest {
+        val (vm, _) = loaded(media("/s/a.jpg"), media("/s/b.jpg"))
+        vm.toggleSelection("/s/a.jpg")
+
+        vm.toggleFavourite()
+
+        assertEquals(setOf("/s/a.jpg"), vm.state.value.favourites)
+        assertFalse(vm.state.value.selecting)
+
+        vm.toggleSelection("/s/a.jpg")
+        assertTrue(vm.state.value.selectionStarred)
+        vm.toggleFavourite()
+        assertTrue(vm.state.value.favourites.isEmpty())
+    }
+
+    @Test
+    fun favouritesOnlyShowsTheStarsAndFollowsThemLive() = runTest {
+        val (vm, _) = loaded(media("/s/a.jpg", taken = 2), media("/s/b.jpg", taken = 1))
+        vm.toggleFavouritesOnly()
+        assertTrue(paths(vm).isEmpty())
+
+        favourites.add(listOf("/s/b.jpg"))
+
+        assertEquals(listOf("/s/b.jpg"), paths(vm))
+        vm.toggleFavouritesOnly()
+        assertEquals(2, paths(vm).size)
+    }
+
+    @Test
+    fun aTagIsAddedToTheWholeSelectionAndRemovedWhenEveryoneHasIt() = runTest {
+        val (vm, _) = loaded(media("/s/a.jpg"), media("/s/b.jpg"))
+        vm.toggleSelection("/s/a.jpg")
+        vm.toggleSelection("/s/b.jpg")
+
+        vm.toggleTag("voyage")
+        assertEquals(ToggleableState.On, vm.state.value.tagCheck("voyage"))
+        assertEquals(listOf("voyage"), vm.state.value.tags["/s/b.jpg"])
+
+        vm.toggleTag("voyage")
+        assertEquals(ToggleableState.Off, vm.state.value.tagCheck("voyage"))
+    }
+
+    @Test
+    fun aTagCheckIsADashWhenOnlySomeCarryIt() = runTest {
+        val (vm, _) = loaded(media("/s/a.jpg"), media("/s/b.jpg"))
+        tags.add(listOf("/s/a.jpg"), "plage")
+        vm.toggleSelection("/s/a.jpg")
+        vm.toggleSelection("/s/b.jpg")
+
+        assertEquals(ToggleableState.Indeterminate, vm.state.value.tagCheck("plage"))
+    }
+
+    @Test
+    fun theTagFilterKeepsTheTaggedItemsAndAnotherTapClearsIt() = runTest {
+        val (vm, _) = loaded(media("/s/a.jpg", taken = 2), media("/s/b.jpg", taken = 1))
+        tags.add(listOf("/s/b.jpg"), "Été")
+
+        vm.toggleTagFilter("ete")
+        assertEquals(listOf("/s/b.jpg"), paths(vm))
+
+        vm.toggleTagFilter("Été")
+        assertEquals(2, paths(vm).size)
+    }
+
+    @Test
+    fun anItemThatLeavesTheListIsNoLongerSelected() = runTest {
+        val (vm, _) = loaded(media("/s/a.jpg"), media("/s/b.mp4", FileType.Video))
+        vm.toggleSelection("/s/b.mp4")
+
+        vm.setFilter(GalleryFilter.Photos)
+
+        assertTrue(vm.state.value.selection.isEmpty())
+    }
+
+    // Delete ------------------------------------------------------------------------------------------------------------
+
+    private fun realFile(name: String) = File(tmp.root, name).apply { writeText("x") }
+
+    @Test
+    fun deletingGoesToTheTrashTellsTheIndexAndLeavesTheGallery() = runTest {
+        val a = realFile("a.jpg")
+        val b = realFile("b.jpg")
+        val index = FakeIndex(listOf(media(a.path, taken = 2), media(b.path, taken = 1)))
+        val vm = viewModel(index, exists = { File(it).exists() })
+        vm.refresh()
+        vm.toggleSelection(a.path)
+
+        vm.deleteSelection()
+
+        assertFalse(a.exists())
+        assertEquals(listOf(b.path), paths(vm))
+        assertEquals(listOf(a.path), index.rescanned)
+        assertTrue(vm.state.value.selection.isEmpty())
+        val event = vm.events.first() as GalleryEvent.Deleted
+        assertEquals(1, event.count)
+    }
+
+    @Test
+    fun anUndoBringsTheFileBackIntoTheGallery() = runTest {
+        val a = realFile("a.jpg")
+        val index = FakeIndex(listOf(media(a.path)))
+        val vm = viewModel(index, exists = { File(it).exists() })
+        vm.refresh()
+        vm.toggleSelection(a.path)
+        vm.deleteSelection()
+        val event = vm.events.first() as GalleryEvent.Deleted
+
+        vm.undoDelete(event.items)
+
+        assertTrue(a.exists())
+        assertEquals(listOf(a.path), paths(vm))
     }
 }

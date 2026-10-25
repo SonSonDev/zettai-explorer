@@ -76,7 +76,17 @@ class MainActivity : ComponentActivity() {
                     )
                     val galleryViewModel: GalleryViewModel = viewModel(
                         factory = viewModelFactory {
-                            initializer { GalleryViewModel(container.mediaIndex, container.exclusions, Dispatchers.IO) }
+                            initializer {
+                                GalleryViewModel(
+                                    container.mediaIndex,
+                                    container.exclusions,
+                                    container.favourites,
+                                    container.tags,
+                                    container.fileOperations,
+                                    container.appScope,
+                                    Dispatchers.IO,
+                                )
+                            }
                         },
                     )
                     AppRoot(

@@ -116,3 +116,36 @@ class GalleryTest {
         assertTrue(groupByDay(emptyList(), ZoneOffset.UTC).isEmpty())
     }
 }
+
+class GalleryRefineTest {
+    private fun entry(path: String) = FileEntry(path, path.substringAfterLast('/'), FileType.Image, 1L, 0L)
+
+    private val all = listOf(entry("/s/a.jpg"), entry("/s/b.jpg"), entry("/s/c.jpg"))
+    private val tags = mapOf("/s/a.jpg" to listOf("Été"), "/s/b.jpg" to listOf("plage", "ete"))
+
+    @Test
+    fun withoutAnyFilterNothingIsRemoved() {
+        assertEquals(all, refineGallery(all, emptySet(), tags, favouritesOnly = false, tag = null))
+    }
+
+    @Test
+    fun favouritesOnlyKeepsTheStarsInOrder() {
+        val result = refineGallery(all, setOf("/s/c.jpg", "/s/a.jpg"), tags, favouritesOnly = true, tag = null)
+
+        assertEquals(listOf("/s/a.jpg", "/s/c.jpg"), result.map { it.path })
+    }
+
+    @Test
+    fun aTagMatchesIgnoringCaseAndAccents() {
+        val result = refineGallery(all, emptySet(), tags, favouritesOnly = false, tag = "ETE")
+
+        assertEquals(listOf("/s/a.jpg", "/s/b.jpg"), result.map { it.path })
+    }
+
+    @Test
+    fun aTagAndTheStarsMustBothHold() {
+        val result = refineGallery(all, setOf("/s/b.jpg"), tags, favouritesOnly = true, tag = "ete")
+
+        assertEquals(listOf("/s/b.jpg"), result.map { it.path })
+    }
+}

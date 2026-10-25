@@ -1,20 +1,46 @@
 package com.sonson.zettaiexplorer.data.gallery
 
 import android.content.ContentResolver
+import android.content.Context
+import android.media.MediaScannerConnection
 import android.provider.MediaStore
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.IndexedMedia
 import com.sonson.zettaiexplorer.domain.fileTypeOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.resume
 
 /** The system's list of photos, GIFs and videos, on every mounted volume. It can lag behind the disk. */
 interface MediaIndex {
     suspend fun all(): List<IndexedMedia>
+
+    /** Asks the index to look at [paths] again, after the app moved, deleted or restored them: a path that is gone leaves the index. */
+    suspend fun rescan(paths: List<String>)
 }
 
+private const val RescanTimeoutMillis = 5_000L
+
 /** [MediaIndex] read from `MediaStore.Files`: one query for images and videos of all external volumes. */
-class MediaStoreIndex(private val resolver: ContentResolver, private val dispatcher: CoroutineDispatcher) : MediaIndex {
+class MediaStoreIndex(private val context: Context, private val dispatcher: CoroutineDispatcher) : MediaIndex {
+    private val resolver: ContentResolver get() = context.contentResolver
+
+    override suspend fun rescan(paths: List<String>) {
+        if (paths.isEmpty()) return
+        // Waits for the scanner to answer for every path (a gone path is removed from the index), but never for long.
+        withTimeoutOrNull(RescanTimeoutMillis) {
+            suspendCancellableCoroutine { done ->
+                val remaining = AtomicInteger(paths.size)
+                MediaScannerConnection.scanFile(context, paths.toTypedArray(), null) { _, _ ->
+                    if (remaining.decrementAndGet() == 0 && done.isActive) done.resume(Unit)
+                }
+            }
+        }
+    }
+
     override suspend fun all(): List<IndexedMedia> = withContext(dispatcher) {
         val columns = arrayOf(
             MediaStore.MediaColumns.DATA,
