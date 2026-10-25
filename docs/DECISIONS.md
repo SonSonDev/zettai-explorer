@@ -15,6 +15,12 @@ Not logged: visual tweaks, tuning values, reverted trials.
   path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
   turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
 
+## 2026-10-26 — Tidying from the checkpoint: the editor's saving is tested
+- From the checkpoint's deferred list. `ImageEditing` (an interface: `open`, `turned`, `hidden`, `save`) now sits in front of `ImageEditor`, so `ImageEditorViewModelTest` can drive the
+  saving with a fake: the name of a copy (tags, taken name, PNG), a replacement (original to the trash, same name, picture caches told), a failed save and a second try, a replacement whose
+  original cannot be trashed. What it cannot cover is the picture work itself and the "remove the location" switch (both need a decoded `Bitmap`, which a JVM test cannot make); those stay
+  checked by hand on an emulator.
+
 ## 2026-10-26 — The private vault (phase 3) is set aside
 - The developer chose to leave it aside after the first question ("on va laisser cette fonctionnalité de côté"). Nothing was built. What was discussed, for when it comes back:
   Android cannot lock an ordinary folder of shared storage (any app with file access, another file manager or a PC over USB can read it), so there are two real models. (1) A private

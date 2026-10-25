@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
-import com.sonson.zettaiexplorer.data.images.ImageEditor
+import com.sonson.zettaiexplorer.data.images.ImageEditing
 import com.sonson.zettaiexplorer.data.images.SaveFailure
 import com.sonson.zettaiexplorer.data.images.SaveOutcome
 import com.sonson.zettaiexplorer.domain.ColorAdjust
@@ -104,7 +104,7 @@ data class EditorState(
  */
 class ImageEditorViewModel(
     private val path: String,
-    private val editor: ImageEditor,
+    private val editor: ImageEditing,
     private val operations: FileOperations,
     private val index: MediaIndex,
     private val operationScope: CoroutineScope,

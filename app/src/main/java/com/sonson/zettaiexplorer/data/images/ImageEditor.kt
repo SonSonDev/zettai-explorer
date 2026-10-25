@@ -36,13 +36,28 @@ sealed interface SaveOutcome {
     data class Failed(val reason: SaveFailure) : SaveOutcome
 }
 
+/** What the editor's screen asks of the image work; the platform one is [ImageEditor], a test puts a fake in its place. */
+interface ImageEditing {
+    /** Reads [file] for the screen, at most [maxSide] on its longer side. Null when it cannot be read. */
+    suspend fun open(file: File, maxSide: Int): OpenedImage?
+
+    /** [source] turned and flipped as [edit] says, nothing cut. */
+    fun turned(source: Bitmap, edit: ImageEdit): Bitmap
+
+    /** A copy of [source] with each of [zones] pixelated or blurred, or [source] itself when there is none. */
+    fun hidden(source: Bitmap, zones: List<HiddenZone>): Bitmap
+
+    /** Writes [source] with [edit] applied to [target] in [format]; see [ImageEditor.save]. */
+    suspend fun save(source: File, edit: ImageEdit, format: SaveFormat, target: File, keepDate: Boolean = true, withLocation: Boolean = true): SaveOutcome
+}
+
 /**
  * The editor's image work, on the platform's own decoder and encoder: nothing here touches the picture it reads. A saved picture is written
  * under a hidden ".part" name next to its destination and renamed when complete, so no one ever sees half of one.
  */
-class ImageEditor(private val io: CoroutineDispatcher) {
+class ImageEditor(private val io: CoroutineDispatcher) : ImageEditing {
     /** Reads [file] for the screen, at most [maxSide] on its longer side. Null when it cannot be read. */
-    suspend fun open(file: File, maxSide: Int): OpenedImage? = withContext(io) {
+    override suspend fun open(file: File, maxSide: Int): OpenedImage? = withContext(io) {
         try {
             var stored = PixelSize(1, 1)
             val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
@@ -73,7 +88,7 @@ class ImageEditor(private val io: CoroutineDispatcher) {
     }
 
     /** [source] turned and flipped as [edit] says, nothing cut: the picture the crop frame is drawn over. Returns [source] itself when unchanged. */
-    fun turned(source: Bitmap, edit: ImageEdit): Bitmap {
+    override fun turned(source: Bitmap, edit: ImageEdit): Bitmap {
         if (edit.quarterTurns == 0 && !edit.mirrored) return source
         val matrix = Matrix()
         if (edit.mirrored) matrix.postScale(-1f, 1f)
@@ -93,7 +108,7 @@ class ImageEditor(private val io: CoroutineDispatcher) {
     }
 
     /** A copy of [source] with each of [zones] pixelated or blurred, or [source] itself when there is none. */
-    fun hidden(source: Bitmap, zones: List<HiddenZone>): Bitmap {
+    override fun hidden(source: Bitmap, zones: List<HiddenZone>): Bitmap {
         if (zones.isEmpty()) return source
         val copy = source.copy(Bitmap.Config.ARGB_8888, true)
         for (zone in zones) {
@@ -135,13 +150,13 @@ class ImageEditor(private val io: CoroutineDispatcher) {
      * modification date, so a copy lies next to the original in the Gallery. A picture that replaces its original takes the date of the
      * edit instead: its thumbnails are cached by path and date and must not stay out of date.
      */
-    suspend fun save(
+    override suspend fun save(
         source: File,
         edit: ImageEdit,
         format: SaveFormat,
         target: File,
-        keepDate: Boolean = true,
-        withLocation: Boolean = true,
+        keepDate: Boolean,
+        withLocation: Boolean,
     ): SaveOutcome = withContext(io) {
         val part = File(target.parentFile, ".${target.name}.part")
         try {
