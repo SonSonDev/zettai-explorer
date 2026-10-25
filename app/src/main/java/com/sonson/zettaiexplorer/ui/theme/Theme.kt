@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -137,7 +138,9 @@ fun ZettaiExplorerTheme(
             colorScheme = if (darkTheme) style.darkColors else style.lightColors,
             shapes = style.shapes,
             typography = typography,
-            content = content,
-        )
+        ) {
+            // The app has no Surface at its root, so text and icons outside one would stay black: unreadable on a dark background.
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground, content = content)
+        }
     }
 }

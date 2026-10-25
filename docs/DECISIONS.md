@@ -2,6 +2,13 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Default text colour set at the theme root
+- Bug (developer): in dark mode the file name in the PDF viewer was dark text on a dark bar. Cause: the app has no `Surface` at its root, so
+  any `Text` or `Icon` outside a Material container kept the default content colour, black. The PDF screen was the one that showed it.
+- Fix: `ZettaiExplorerTheme` provides `LocalContentColor = onBackground` around the whole app, so every screen reads in both modes.
+- Checked on an emulator (release, dark mode): the PDF viewer's bar and the page count. Rule going forward: check each new screen in dark
+  mode, not only the explorer.
+
 ## 2026-10-25 — Own side drawer, 150 ms
 - Decision (developer): the drawer took too long to open and close once the finger was released.
 - Why: Material's `ModalNavigationDrawer` settles with a spring (about half a second) that this version of the library does not let us change
