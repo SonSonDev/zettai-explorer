@@ -6,15 +6,18 @@ import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.data.files.TrashedItem
+import com.sonson.zettaiexplorer.data.images.MediaDetailsReader
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.MediaDetails
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.checkName
 import com.sonson.zettaiexplorer.domain.fileTypeOf
 import com.sonson.zettaiexplorer.ui.browser.RenamePrompt
 import com.sonson.zettaiexplorer.ui.editor.EditOutcome
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +38,8 @@ data class MediaViewerState(
     /** The path whose tags are being edited in the tag dialog. */
     val tagging: String? = null,
     val rename: RenamePrompt? = null,
+    /** What the details panel shows; null while it is closed. */
+    val details: MediaDetails? = null,
     /** Something was deleted or renamed: the explorer's listing is out of date and must be reloaded when the viewer closes. */
     val changed: Boolean = false,
 ) {
@@ -61,6 +66,7 @@ class MediaViewerViewModel(
     private val operationScope: CoroutineScope,
     /** Told when a picture was rewritten in place (an edit undone), so cached copies of it are dropped. */
     private val onPictureRewritten: () -> Unit = {},
+    private val detailsReader: MediaDetailsReader = MediaDetailsReader(Dispatchers.IO),
 ) : ViewModel() {
     private val _state = MutableStateFlow(MediaViewerState())
     val state: StateFlow<MediaViewerState> = _state.asStateFlow()
@@ -78,6 +84,15 @@ class MediaViewerViewModel(
         if (_state.value.opened) return
         _state.update { it.copy(opened = true, entries = entries.filter { entry -> !entry.missing && entry.type.isMedia() }) }
     }
+
+    // --- details
+
+    /** Reads [entry]'s details off the main thread and opens the panel when they are ready. */
+    fun openDetails(entry: FileEntry) {
+        viewModelScope.launch { _state.update { it.copy(details = detailsReader.read(File(entry.path), entry.type)) } }
+    }
+
+    fun closeDetails() = _state.update { it.copy(details = null) }
 
     // --- favourite and tags
 

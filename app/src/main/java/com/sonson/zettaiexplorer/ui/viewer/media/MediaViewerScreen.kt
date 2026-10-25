@@ -202,7 +202,7 @@ fun MediaViewerScreen(
             exit = fadeOut(tween(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenExitMillis)),
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
-            TopBar(current.name, settled + 1, entries.size, onBack)
+            TopBar(current.name, settled + 1, entries.size, onBack, onDetails = { viewModel.openDetails(current) })
         }
         AnimatedVisibility(
             visible = chromeVisible,
@@ -251,11 +251,12 @@ fun MediaViewerScreen(
             onDone = viewModel::closeTags,
         )
     }
+    state.details?.let { DetailsDialog(it, viewModel::closeDetails) }
     state.rename?.let { RenameDialog(it, viewModel::setRenameText, viewModel::confirmRename, viewModel::dismissRename) }
 }
 
 @Composable
-private fun TopBar(name: String, position: Int, total: Int, onBack: () -> Unit) {
+private fun TopBar(name: String, position: Int, total: Int, onBack: () -> Unit, onDetails: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().background(OverlayShade).statusBarsPadding().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -265,7 +266,10 @@ private fun TopBar(name: String, position: Int, total: Int, onBack: () -> Unit) 
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up), tint = Color.White)
         }
         Text(name, color = Color.White, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.viewer_position, position, total), color = Color.White, modifier = Modifier.padding(end = 12.dp))
+        Text(stringResource(R.string.viewer_position, position, total), color = Color.White)
+        IconButton(onClick = onDetails) {
+            Icon(Glyphs.Info, contentDescription = stringResource(R.string.viewer_details), tint = Color.White)
+        }
     }
 }
 

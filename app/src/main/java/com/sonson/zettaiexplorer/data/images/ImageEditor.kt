@@ -27,7 +27,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** A picture decoded for the editor's screen: [preview] is at most as big as asked, [size] is the real size as it is shown. */
-class OpenedImage(val preview: Bitmap, val size: PixelSize)
+class OpenedImage(val preview: Bitmap, val size: PixelSize, val hasLocation: Boolean = false)
 
 enum class SaveFailure { Unreadable, TooBig, CouldNotWrite }
 
@@ -57,12 +57,19 @@ class ImageEditor(private val io: CoroutineDispatcher) {
             }
             // The stored size can be the sensor's, before the orientation: what is shown is what the decoder returned.
             val sideways = (stored.width > stored.height) != (bitmap.width > bitmap.height) && stored.width != stored.height
-            OpenedImage(bitmap, if (sideways) PixelSize(stored.height, stored.width) else stored)
+            OpenedImage(bitmap, if (sideways) PixelSize(stored.height, stored.width) else stored, hasLocation(file))
         } catch (_: IOException) {
             null
         } catch (_: OutOfMemoryError) {
             null
         }
+    }
+
+    /** Whether the picture carries the place it was taken, which a copy can leave out. */
+    private fun hasLocation(file: File): Boolean = try {
+        ExifInterface(file.path).getLatLong(FloatArray(2))
+    } catch (_: IOException) {
+        false
     }
 
     /** [source] turned and flipped as [edit] says, nothing cut: the picture the crop frame is drawn over. Returns [source] itself when unchanged. */

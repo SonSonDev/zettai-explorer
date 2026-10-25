@@ -19,6 +19,7 @@ import com.sonson.zettaiexplorer.domain.HiddenZone
 import com.sonson.zettaiexplorer.domain.ImageEdit
 import com.sonson.zettaiexplorer.domain.PhotoFilter
 import com.sonson.zettaiexplorer.domain.PixelSize
+import com.sonson.zettaiexplorer.domain.SaveFormat
 import com.sonson.zettaiexplorer.domain.ResizeSpec
 import com.sonson.zettaiexplorer.domain.aspectValue
 import com.sonson.zettaiexplorer.domain.cropForAspect
@@ -75,7 +76,13 @@ data class EditorState(
     val aspect: CropAspect = CropAspect.Free,
     val comparing: Boolean = false,
     val saving: Boolean = false,
+    /** The picture carries a place and the saved format can leave it out: the switch is offered. */
+    val canDropLocation: Boolean = false,
+    val withoutLocation: Boolean = false,
 ) {
+    /** Something would be written: a step was taken, or the place is to be left out of a plain copy. */
+    val savable: Boolean get() = !edit.isUntouched || (canDropLocation && withoutLocation)
+
     val edit: ImageEdit get() = history.present
 
     /** The edit as drawn right now, with the crop being dragged. */
@@ -115,12 +122,17 @@ class ImageEditorViewModel(
             if (opened == null) {
                 _state.update { it.copy(loading = false, failed = true) }
             } else {
-                _state.update { it.copy(loading = false, size = opened.size, original = opened.preview, turned = opened.preview) }
+                val jpeg = saveFormatFor(File(path).name) == SaveFormat.Jpeg
+                _state.update {
+                    it.copy(loading = false, size = opened.size, original = opened.preview, turned = opened.preview, canDropLocation = opened.hasLocation && jpeg)
+                }
             }
         }
     }
 
     fun setTool(tool: EditorTool) = _state.update { it.copy(tool = tool) }
+
+    fun setWithoutLocation(without: Boolean) = _state.update { it.copy(withoutLocation = without) }
 
     fun setComparing(comparing: Boolean) = _state.update { it.copy(comparing = comparing) }
 
@@ -218,7 +230,7 @@ class ImageEditorViewModel(
 
     private fun save(replace: Boolean) {
         val current = _state.value
-        if (current.saving || current.edit.isUntouched) return
+        if (current.saving || !current.savable) return
         _state.update { it.copy(saving = true) }
         val edit = current.edit
         operationScope.launch {
@@ -230,7 +242,8 @@ class ImageEditorViewModel(
             val finalName = if (replace && fitting == source.name) source.name else uniqueName(fitting) { File(folder, it).exists() }
             val finalFile = File(folder, finalName)
             val written = if (replace) File(folder, ".$finalName.edit") else finalFile
-            when (val outcome = editor.save(source, edit, format, written, keepDate = !replace)) {
+            val withLocation = !(current.canDropLocation && current.withoutLocation)
+            when (val outcome = editor.save(source, edit, format, written, keepDate = !replace, withLocation = withLocation)) {
                 is SaveOutcome.Failed -> fail(outcome.reason)
                 SaveOutcome.Saved -> if (replace) finishReplace(source, written, finalFile) else finishCopy(finalFile)
             }

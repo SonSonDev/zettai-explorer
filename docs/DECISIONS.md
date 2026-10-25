@@ -21,6 +21,10 @@ Not logged: visual tweaks, tuning values, reverted trials.
   resolution when saving; the preview applies them to the 1600 px preview only when the zones or the turn change. Pixelate and box blur are pure
   functions in `domain/Redact` (three-pass blur, no `RenderEffect`/RenderScript, which are not for software bitmaps). Strength is a sixth of the zone's
   shorter side so hiding does not depend on the picture's size. No move or resize of an existing zone yet (undo and redraw).
+- E4: "Remove the location" reuses `ImageEditor.save(withLocation = false)` (the JPEG metadata copy already skipped the GPS tags then) and is offered only
+  where it means something (a JPEG with a place); it is not a history step (a setting of the save, like the format). The details panel reads the
+  metadata with the platform `ExifInterface` and `MediaMetadataRetriever` (no new dependency) on the IO dispatcher when opened, and shows the place as
+  text only (no map button: the app has no network and hands nothing off for now).
 - Not editing GIFs (animated); videos come with the video editor, which needs Media3 Transformer (to approve) and a GIF encoder written in the app.
 - Slices: E1 base (crop, rotate, flip, resize, save), E2 light, colour and filters, E3 hide a zone, E4 location switch and details panel.
 

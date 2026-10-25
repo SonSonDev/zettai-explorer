@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +59,7 @@ import androidx.compose.ui.layout.ContentScale
 
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -97,6 +100,7 @@ data class EditorActions(
     val onEndAdjust: () -> Unit = {},
     val onResetAdjust: () -> Unit = {},
     val onHideStyle: (HideStyle) -> Unit = {},
+    val onWithoutLocation: (Boolean) -> Unit = {},
     val onHideZone: (CropRect) -> Unit = {},
     val onDragCrop: (CropHandle, Float, Float) -> Unit = { _, _, _ -> },
     val onEndCrop: () -> Unit = {},
@@ -155,6 +159,7 @@ fun ImageEditorScreen(viewModel: ImageEditorViewModel, onClose: () -> Unit, onDo
             onEndAdjust = viewModel::endAdjust,
             onResetAdjust = viewModel::resetAdjust,
             onHideStyle = viewModel::setHideStyle,
+            onWithoutLocation = viewModel::setWithoutLocation,
             onHideZone = viewModel::hideZone,
             onDragCrop = viewModel::dragCrop,
             onEndCrop = viewModel::endCrop,
@@ -455,7 +460,21 @@ private fun ToolTab(icon: ImageVector, label: Int, selected: Boolean, onClick: (
 /** The copy is the main action, big and at the thumb; replacing the original is smaller, apart, and undoable. */
 @Composable
 private fun SaveRow(state: EditorState, actions: EditorActions) {
-    val canSave = !state.edit.isUntouched && !state.saving && !state.loading && !state.failed
+    val canSave = state.savable && !state.saving && !state.loading && !state.failed
+    if (state.canDropLocation) {
+        // The whole row is the switch, so the label is as easy to hit as the thumb.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(value = state.withoutLocation, role = Role.Switch, onValueChange = actions.onWithoutLocation)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.editor_without_location), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Switch(checked = state.withoutLocation, onCheckedChange = null)
+        }
+    }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = actions.onReplace, enabled = canSave) { Text(stringResource(R.string.editor_replace)) }
         Box(Modifier.weight(1f))
