@@ -223,7 +223,11 @@ fun MediaViewerScreen(
                 }
                 ActionBar(
                     canEdit = current.type == FileType.Image || current.type == FileType.Video,
-                    onEdit = { onEdit(current.path) },
+                    // The player is stopped first: it would keep playing behind the editor, and hold the video decoder the editor's own player needs.
+                    onEdit = {
+                        player.clear()
+                        onEdit(current.path)
+                    },
                     starred = current.path in state.favourites,
                     onFavourite = { viewModel.toggleFavourite(current.path) },
                     onTags = { viewModel.openTags(current.path) },

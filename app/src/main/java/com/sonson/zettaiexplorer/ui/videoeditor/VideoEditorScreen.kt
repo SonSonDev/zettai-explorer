@@ -97,6 +97,11 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
         if (state.durationMs > 0L) player.play(viewModel.path, 0L, autoplay = false)
     }
     LaunchedEffect(state.edit.speed, state.gifMode) { player.player.setPlaybackSpeed(if (state.gifMode) 1f else state.edit.speed) }
+    // Once the video is ready its first picture is asked for again: if the decoder was still held by another player when it was loaded, the picture
+    // of a paused video is never drawn.
+    LaunchedEffect(player.durationMs) {
+        if (player.durationMs > 0L && !player.isPlaying) player.seekTo(state.edit.startMs)
+    }
     // Playing the part kept: it stops exactly at its end (the last picture stays, so the cut can be judged) and the position is followed closely.
     LaunchedEffect(player.isPlaying, state.edit.startMs, state.edit.endMs, state.durationMs) {
         val end = state.edit.endOf(state.durationMs)

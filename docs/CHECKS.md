@@ -1,5 +1,7 @@
 # Checks and known gaps
 
+**Release build (R8), 2026-10-25, API 36 emulator**: details panel, image editor, video export and GIF creation checked (see the Checkpoint entry in DECISIONS.md). Not run in release: the Gallery, the explorer, the PDF viewer and the trash (checked in release earlier, before the editors).
+
 How each feature of `docs/SPEC.md` was checked (emulator, build, date) and what was not. Moved out of the SPEC on 2026-10-25
 to keep the file that is read at every session short. Not imported with `@`: read it when a feature is touched.
 

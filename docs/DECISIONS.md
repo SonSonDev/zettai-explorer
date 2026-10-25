@@ -12,7 +12,13 @@ Not logged: visual tweaks, tuning values, reverted trials.
   platform `ExifInterface`, KTX helpers), harmless.
 - Done now (docs only): BRIEF and SPEC brought in line with the code; 17 older entries moved to `docs/archive/DECISIONS-2026.md`; the long "checked on
   an emulator" passages of the SPEC moved to `docs/CHECKS.md` (not imported), SPEC 55 KB to 45 KB.
-- Deferred, not scheduled: run the release build on an emulator and try both editors (R8 and the new libraries); bump to 0.3.0 / versionCode 4 before the
+- Release build smoke test, done the same day on an API 36 emulator (R8, no keep rule needed): the details panel, the image editor (contrast, hide, remove
+  the location, save a copy: 640 x 480, camera kept, GPS empty), a video export (trim kept as is, 2 times, 50 %: 10.04 s, 640 x 360, sound kept) and a GIF
+  (68 frames, 100 ms, looping) all work. One defect found and fixed: opened from a playing video, the video editor showed a black picture until play was
+  pressed, because the viewer's player still held the decoder while the editor's player loaded (the log shows the codec resource error), and the video also
+  kept playing behind the editor. The viewer now stops its player before opening an editor, and the editor asks for its first picture again once the video
+  is ready; three openings in a row then showed the first picture each time.
+- Deferred, not scheduled: bump to 0.3.0 / versionCode 4 before the
   next install on a phone; put an interface in front of `ImageEditor` so its view model can be tested; split `ImageEditorScreen` by tool and
   `GalleryScreen`; keep the lint warnings (the AndroidX `ExifInterface` would be a new dependency); the rest of the SPEC's verification sentences inside
   bullets could move to `CHECKS.md` too.
