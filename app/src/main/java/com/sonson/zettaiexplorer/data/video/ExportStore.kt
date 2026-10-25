@@ -42,6 +42,9 @@ data class ExportEntry(
     val error: String? = null,
 )
 
+/** The ids of the exports that are done: when a new one appears in it, a file has just been written. */
+fun List<ExportEntry>.doneIds(): Set<String> = filter { it.status == ExportStatus.Done }.mapTo(mutableSetOf()) { it.id }
+
 /**
  * The exports of the video and GIF editors, newest first, kept in a JSON file of the app's private files so the list survives the app
  * being closed. A change of status is written at once; the percentage of a running one only lives in memory (it is worthless after a restart,

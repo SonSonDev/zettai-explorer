@@ -1,5 +1,7 @@
 # Checks and known gaps
 
+**Lists refreshed when an export ends, 2026-10-25, API 36 emulator (debug)**: a 2x export started, the explorer's folder list left on screen showing one file, and 25 seconds later "clip (1).mp4" had appeared with no touch. Not checked: the Gallery (same call), a GIF export, a folder other than the one on screen.
+
 **Export opens the exports list, 2026-10-25, API 36 emulator (debug)**: starting a 2x export from the video editor landed on the list with the new line at 28 %, and Back returned to the viewer. Not checked: a GIF export (same code), the release build, dark mode of the list.
 
 **Refresh and the viewer's fresh list, 2026-10-25, API 36 emulator (debug)**: the menu with "Refresh" first (light only); a file added with `adb` shown after Refresh; the viewer reopened on the same video showing "2 / 3" with the new file (it showed the old count before the fix, "1 / 1" in the case reproduced). Not checked: the exact sequence reported (export, delete the copy, export again under the same name) on a phone, dark mode of the menu, Refresh inside a search or a type view, the tablet.

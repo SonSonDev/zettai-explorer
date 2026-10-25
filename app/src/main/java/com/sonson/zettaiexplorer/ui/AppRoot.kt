@@ -29,6 +29,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.sonson.zettaiexplorer.data.backup.DataTransfer
+import com.sonson.zettaiexplorer.data.video.doneIds
 import com.sonson.zettaiexplorer.ui.browser.BrowserScreen
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.browser.Listing
@@ -126,6 +127,18 @@ fun AppRoot(
         }
     }
     LaunchedEffect(links) { links.collect(::follow) }
+    // A file that an export has just written is not in the lists the explorer and the Gallery read before: they are read again when one ends.
+    LaunchedEffect(exports) {
+        var known = exports.items.value.doneIds()
+        exports.items.collect { list ->
+            val done = list.doneIds()
+            if ((done - known).isNotEmpty()) {
+                browser.refresh()
+                gallery.refresh()
+            }
+            known = done
+        }
+    }
 
     NavDisplay(
         backStack = backStack,

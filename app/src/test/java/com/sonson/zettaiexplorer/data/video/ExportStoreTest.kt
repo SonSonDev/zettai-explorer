@@ -141,6 +141,20 @@ class ExportStoreTest {
     }
 
     @Test
+    fun `only the finished ones are in the set of done ids`() {
+        val store = store()
+        store.running("a", ExportKind.Video, "/v/a.mp4")
+        store.done("a", "/v/a (1).mp4", replaced = false)
+        store.running("b", ExportKind.Video, "/v/b.mp4")
+        store.failed("b")
+        store.queued("c", ExportKind.Video, "/v/c.mp4")
+        store.running("d", ExportKind.Gif, "/v/d.mp4")
+
+        assertEquals(setOf("a"), store.items.value.doneIds())
+        assertTrue(emptyList<ExportEntry>().doneIds().isEmpty())
+    }
+
+    @Test
     fun `a damaged file gives an empty list and a later change repairs it`() {
         file().writeText("{ this is not json")
 

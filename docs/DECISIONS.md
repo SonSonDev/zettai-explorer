@@ -15,6 +15,11 @@ Not logged: visual tweaks, tuning values, reverted trials.
   path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
   turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
 
+## 2026-10-25 — The explorer and the Gallery read again when an export ends
+- The developer suspected that a GIF "missing from the Gallery" was just not finished (it takes a minute and exists only as a hidden ".part" file until the end). Likely, and nothing else
+  explained it on the emulator. So that the end of an export is visible wherever the user is, `AppRoot` watches the exports list: when a new line becomes "done" (`doneIds`, tested), it
+  calls `refresh()` on the explorer and the Gallery. Lines already done when the app starts do not trigger it.
+
 ## 2026-10-25 — An export that starts opens the list of exports
 - Asked by the developer: instead of a banner ("Export started"), take the user to the list of exports. The editor is closed and the list is pushed on the stack (Back returns to
   the viewer); the line is already there because the starter records it before the work is queued. `EditOutcome.VideoStarted` and its string are gone.
