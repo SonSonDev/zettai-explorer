@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as ZettaiExplorerApp).container
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel(
-                factory = viewModelFactory { initializer { SettingsViewModel(container.settings, container.exclusions, container.volumes, container.appScope, Dispatchers.IO) } },
+                factory = viewModelFactory { initializer { SettingsViewModel(container.settings, container.exclusions, container.volumes, container.fileSource, container.appScope, Dispatchers.IO) } },
             )
             // Nothing is drawn until the stored choice is known, so the first frame is never in the wrong theme.
             val appearance by settingsViewModel.appearance.collectAsStateWithLifecycle()

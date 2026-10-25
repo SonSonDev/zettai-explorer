@@ -153,6 +153,15 @@
     <string name="excluded_err_outside">This folder is not in any mounted storage.</string>
     <string name="excluded_err_volume">A whole storage cannot be excluded.</string>
     <string name="excluded_err_missing">Folder not found.</string>
+    <string name="picker_choose">Choose a folder…</string>
+    <string name="picker_title">Choose a folder</string>
+    <string name="picker_storages">Storages</string>
+    <string name="picker_up">Parent folder</string>
+    <string name="picker_empty">No sub-folder.</string>
+    <string name="picker_exclude">Exclude this folder</string>
+    <string name="picker_include">Stop excluding this folder</string>
+    <string name="picker_close">Close</string>
+    <string name="picker_excluded_mark">excluded</string>
     <string name="empty_type">No file of this type.</string>
 
     <string name="tree_expand">Expand %1$s</string>

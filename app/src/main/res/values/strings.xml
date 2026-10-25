@@ -153,6 +153,15 @@
     <string name="excluded_err_outside">Ce dossier n’est dans aucun stockage monté.</string>
     <string name="excluded_err_volume">Un stockage entier ne peut pas être exclu.</string>
     <string name="excluded_err_missing">Dossier introuvable.</string>
+    <string name="picker_choose">Choisir un dossier…</string>
+    <string name="picker_title">Choisir un dossier</string>
+    <string name="picker_storages">Stockages</string>
+    <string name="picker_up">Dossier parent</string>
+    <string name="picker_empty">Aucun sous-dossier.</string>
+    <string name="picker_exclude">Exclure ce dossier</string>
+    <string name="picker_include">Ne plus exclure ce dossier</string>
+    <string name="picker_close">Fermer</string>
+    <string name="picker_excluded_mark">exclu</string>
     <string name="empty_type">Aucun fichier de ce type.</string>
 
     <string name="tree_expand">Déplier %1$s</string>

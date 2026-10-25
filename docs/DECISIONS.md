@@ -2,6 +2,22 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Checkpoint after the settings page
+- Found: every dependency is at its latest stable version (checked 2026-10-25 on Google Maven, Maven Central and services.gradle.org).
+  No TODO; 381 tests green before this change; `BrowserViewModel.kt` at 399 lines (extract before the next addition);
+  `BrowserViewModelTest.kt` at 747; `BRIEF.md` does not yet say phase 2 is done nor list the loss of the organisation data (now
+  covered by the export) among the risks; `DESIGN.md` still describes the first style's tokens. Nothing has run on a real phone yet.
+- Decided: the developer asked for a folder picker in Settings in place of choosing among the proposed corrections, so only that was
+  done. Still proposed, not done: the BRIEF and DESIGN doc fixes, extracting code from `BrowserViewModel`, splitting its test, the
+  Gradle 10 notice, the zoom deprecation.
+
+## 2026-10-25 — Folder picker for the excluded folders
+- Decision (developer): choose the folders to exclude by selecting them, not only by typing a path. A picker in the Settings page.
+- Built: `FolderPickerDialog`, `PickerState`, and in `SettingsViewModel` `openPicker`, `pickerOpen`, `pickerUp`,
+  `pickerToggleCurrent`, `closePicker`; `parentInPicker`. The dialog shows the mounted storages, then sub-folders; it excludes or
+  stops excluding the folder shown and marks the excluded ones. The typed path stays as a second way.
+- Rejected for now: an "exclude" action in the explorer's selection bar (the developer chose the Settings picker).
+
 ## 2026-10-25 — Settings page and excluded folders
 - Decision (developer): a Settings page. "Appearance", "Export my data" and "Import data" move into it (the explorer's overflow menu
   keeps Sort, Hidden files, Grid view, Rules and Trash, which are used often, and gains "Settings"). New feature: excluded folders.

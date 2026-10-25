@@ -3,6 +3,7 @@ package com.sonson.zettaiexplorer.ui.settings
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.exclusions.FakeExcludedFolderDao
 import com.sonson.zettaiexplorer.data.files.FakeVolumes
+import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.settings.InMemoryPreferences
 import com.sonson.zettaiexplorer.data.settings.SettingsStore
 import com.sonson.zettaiexplorer.domain.Appearance
@@ -39,6 +40,7 @@ class SettingsViewModelTest {
         store = SettingsStore(InMemoryPreferences()),
         exclusions = ExclusionStore(FakeExcludedFolderDao()),
         volumes = volumes,
+        source = FileSource(Dispatchers.Unconfined),
         operationScope = CoroutineScope(Dispatchers.Unconfined),
         io = Dispatchers.Unconfined,
     )

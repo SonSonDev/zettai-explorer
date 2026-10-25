@@ -60,7 +60,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
 - `data/settings/SettingsStore` — the user's settings in a DataStore preferences file (`filesDir/datastore/settings.preferences_pb`); only the
   appearance for now (`domain/Appearance`: `ThemeChoice`, `FontChoice`, unknown stored names fall back to the defaults). `ui/settings/`:
   `SettingsViewModel` (appearance, null until read so no first frame in the wrong theme; the excluded folders and the add field) and
-  `SettingsScreen` (Appearance, Excluded folders, Data). Navigation: `Screen.Settings` in `AppRoot`.
+  `SettingsScreen` (Appearance, Excluded folders, Data) and `FolderPickerDialog` (the folder browser: `PickerState`, `domain/FolderPicker.parentInPicker`). Navigation: `Screen.Settings` in `AppRoot`.
 - `data/exclusions/` — `ExcludedFolderEntity(path)`, `ExcludedFolderDao`, `ExclusionStore` (`paths`, `add`, `remove`, `moved`), in the same
   `AppDatabase` (version 4). `domain/ExcludedFolders` (`exclusionsFor`: the exclusions that apply to a scan's starting folders,
   `isExcluded`), `domain/ExcludedFolderPath` (`resolveExcludedFolder`: validates a typed path). Used by `FileSource.scan(excluded)`,

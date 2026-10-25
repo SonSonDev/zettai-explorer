@@ -53,6 +53,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val excluded by viewModel.excluded.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
+    val picker by viewModel.picker.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val data = rememberDataTransferActions(transfer, snackbar)
     Scaffold(
@@ -83,6 +84,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            item { ActionRow(R.string.picker_choose, viewModel::openPicker) }
             item { ExclusionAdd(form, viewModel::typeExcluded, viewModel::addExcluded) }
             val folders = excluded
             if (folders != null && folders.isEmpty()) {
@@ -100,6 +102,16 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
             item { ActionRow(R.string.export_data, data.onExport) }
             item { ActionRow(R.string.import_data, data.onImport) }
         }
+    }
+    picker?.let { state ->
+        FolderPickerDialog(
+            state = state,
+            excluded = excluded.orEmpty().toSet(),
+            onOpen = viewModel::pickerOpen,
+            onUp = viewModel::pickerUp,
+            onToggle = viewModel::pickerToggleCurrent,
+            onClose = viewModel::closePicker,
+        )
     }
 }
 

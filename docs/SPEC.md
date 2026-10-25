@@ -248,7 +248,8 @@ resetting the phone, or uninstalling, would lose them while the files stay)
 ### F6d — Settings page and excluded folders
 Status: `done` (checked on an API 36 emulator, release build: the page and its three sections, a mistyped folder refused, a real one
 excluded, the Images shortcut and the name search skipping it, the search still working from inside it, the list kept after a force
-stop, an exclusion removed, the export from the page. Not checked: an exclusion on a card, a tag or rule run with an exclusion through
+stop, an exclusion removed, the export from the page, the folder picker (storages, going into a folder, excluding it, the "excluded"
+mark, going up). Not checked: an exclusion on a card, a tag or rule run with an exclusion through
 the UI (unit-tested), a very long exclusion list, the upgrade of a real version 3 install)
 - The explorer's overflow menu keeps Sort, Hidden files, Grid view, Rules, Trash and gains "Settings". "Appearance", "Export my data"
   and "Import data" moved into the page, which has three sections: Appearance (theme and typeface radios, applied at once), Excluded
@@ -257,14 +258,18 @@ the UI (unit-tested), a very long exclusion list, the upgrade of a real version 
   a sort rule (so a rule never moves what lies in one). Never by browsing: an excluded folder can always be opened. An exclusion only
   prunes what lies strictly below the folder a scan starts from, so a search started inside an excluded folder (or from it) is not
   cut short. A folder that is itself a result of a name search is left out too when excluded.
-- To exclude a folder, type its path in the field of the section: relative to the internal storage ("DCIM/Cache"), or absolute for a
+- To choose a folder without typing, "Choose a folder..." opens a small picker: the mounted storages first, then the sub-folders of the
+  folder shown (hidden ones left out, sorted by name), "Parent folder" to go up (back to the storages from a storage root); the
+  action under the list excludes the folder being shown, or stops excluding it when it already is, and folders already excluded are
+  marked "excluded". Nothing can be excluded from the list of storages. The picker stays open so several folders can be chosen.
+- To exclude a folder by typing, enter its path in the field of the section: relative to the internal storage ("DCIM/Cache"), or absolute for a
   card ("/storage/1234-ABCD/Photos"). It must be an existing folder in a mounted storage, not a whole storage and without "." or ".."
   steps; otherwise a message under the field says why and nothing changes ("Folder not found.", "This folder is not in any mounted
   storage.", "A whole storage cannot be excluded.", "Invalid path"). Each exclusion is listed with its full path and a cross to stop
   excluding it. The listings that are showing refresh at once when the list changes.
 - An exclusion follows a rename or a move of its folder made by the app, like favourites and tags, and stays when its folder is
   missing. The list is stored in the database and is part of the export and the import (an older file has none).
-- Not doing: an "exclude" action in the explorer's selection bar, honouring `.nomedia` files, a folder picker (typing is the way).
+- Not doing: an "exclude" action in the explorer's selection bar, honouring `.nomedia` files.
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)
