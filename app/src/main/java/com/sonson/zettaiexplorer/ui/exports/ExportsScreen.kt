@@ -122,7 +122,7 @@ private fun ExportRow(item: ExportEntry, onCancel: () -> Unit, onOpenFile: (Stri
                 IconButton(onClick = onCancel) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.exports_cancel))
                 }
-            openable -> IconButton(onClick = { output?.let { onOpenFolder(File(it).parent.orEmpty()) } }) {
+            openable -> IconButton(onClick = { onOpenFolder(File(output).parent.orEmpty()) }) {
                 Icon(Glyphs.Folder, contentDescription = stringResource(R.string.exports_show_folder))
             }
             else -> Box(Modifier.size(48.dp))
