@@ -6,6 +6,8 @@ import com.sonson.zettaiexplorer.ui.viewer.media.viewerList
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.fileTypeOf
+import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesScreen
+import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorScreen
@@ -70,6 +72,9 @@ sealed interface Screen : NavKey {
     @Serializable data class VideoEditor(val path: String, val session: Long) : Screen
     @Serializable data class PdfViewer(val path: String) : Screen
     @Serializable data object Exports : Screen
+
+    /** The search for identical files under [path]; [session] is new at each opening so a second search starts afresh. */
+    @Serializable data class Duplicates(val path: String, val session: Long) : Screen
     @Serializable data object Trash : Screen
     @Serializable data object Rules : Screen
     @Serializable data object Settings : Screen
@@ -101,6 +106,7 @@ fun AppRoot(
     links: Flow<AppLink>,
     newImageEditor: (String) -> ImageEditorViewModel,
     newVideoEditor: (String) -> VideoEditorViewModel,
+    newDuplicates: (String) -> DuplicatesViewModel,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
     // What the editor did, for the viewer underneath it to say once the editor has closed.
@@ -155,6 +161,7 @@ fun AppRoot(
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
                     onOpenExports = { backStack.add(Screen.Exports) },
+                    onOpenDuplicates = { path -> backStack.add(Screen.Duplicates(path, System.nanoTime())) },
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onOpenGallery = { backStack.add(Screen.Gallery) },
                 )
@@ -182,6 +189,22 @@ fun AppRoot(
                     onOpenFile = { path -> follow(AppLink.OpenFile(path)) },
                     onOpenFolder = { path -> follow(AppLink.OpenFolder(path)) },
                 )
+            }
+            entry<Screen.Duplicates> { key ->
+                val duplicates: DuplicatesViewModel = viewModel(
+                    key = "duplicates:${key.path}:${key.session}",
+                    factory = viewModelFactory { initializer { newDuplicates(key.path) } },
+                )
+                // What went to the trash leaves the explorer's folder and the Gallery out of date: they are read again once the screen has closed.
+                DisposableEffect(duplicates) {
+                    onDispose {
+                        if (duplicates.state.value.changed) {
+                            browser.refresh()
+                            gallery.refresh()
+                        }
+                    }
+                }
+                DuplicatesScreen(viewModel = duplicates, onBack = ::pop)
             }
             entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = ::pop) }
             entry<Screen.Media> { key ->

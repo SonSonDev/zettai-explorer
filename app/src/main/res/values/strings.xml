@@ -107,6 +107,12 @@
     <string name="tags_done">Terminé</string>
     <string name="tags_none">Aucune étiquette pour l’instant. Tape un nom ci-dessous.</string>
     <string name="rules_title">Règles</string>
+    <string name="duplicates_title">Doublons</string>
+    <string name="duplicates_keep_oldest">Garder le plus ancien</string>
+    <string name="duplicates_none">Aucun doublon dans ce dossier.</string>
+    <string name="duplicates_group">%1$d fichiers identiques · %2$s chacun</string>
+    <string name="duplicates_row_details">%1$s · %2$s</string>
+    <string name="duplicates_clear">Désélectionner</string>
     <string name="rules_empty">Aucune règle. Fais une recherche, puis touche + pour l’enregistrer comme règle.</string>
     <string name="rule_save">Enregistrer comme règle</string>
     <string name="rule_save_confirm">Enregistrer</string>

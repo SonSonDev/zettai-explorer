@@ -99,6 +99,7 @@ data class BrowserActions(
     val onOpenRules: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onOpenExports: () -> Unit = {},
+    val onOpenDuplicates: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onSaveRule: () -> Unit = {},
     val onRuleName: (String) -> Unit = {},
@@ -115,6 +116,7 @@ fun BrowserScreen(
     onOpenTrash: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenExports: () -> Unit,
+    onOpenDuplicates: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGallery: () -> Unit,
 ) {
@@ -166,6 +168,7 @@ fun BrowserScreen(
             onOpenRules = onOpenRules,
             onRefresh = viewModel::refresh,
             onOpenExports = onOpenExports,
+            onOpenDuplicates = { onOpenDuplicates(state.dir.path) },
             onOpenSettings = onOpenSettings,
             onSaveRule = viewModel::openRuleDialog,
             onRuleName = viewModel::setRuleName,

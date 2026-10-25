@@ -101,7 +101,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu:
             IconButton(onClick = actions.onOpenSearch) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
-            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenSettings, actions.onRefresh)
+            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh)
         },
     )
 }
@@ -177,6 +177,7 @@ private fun OptionsMenu(
     onOpenTrash: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenExports: () -> Unit,
+    onOpenDuplicates: () -> Unit,
     onOpenSettings: () -> Unit,
     onRefresh: () -> Unit,
 ) {
@@ -237,6 +238,16 @@ private fun OptionsMenu(
             leadingIcon = { MenuIcon(Glyphs.Video) },
             onClick = {
                 onOpenExports()
+                expanded = false
+            },
+        )
+        // A result list (a type view, a search, the favourites) is not a folder: duplicates are searched where the user is.
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.duplicates_title)) },
+            leadingIcon = { MenuIcon(Glyphs.Copy) },
+            enabled = !state.inResults,
+            onClick = {
+                onOpenDuplicates()
                 expanded = false
             },
         )

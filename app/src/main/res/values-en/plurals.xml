@@ -12,6 +12,18 @@
         <item quantity="one">Copy %d item</item>
         <item quantity="other">Copy %d items</item>
     </plurals>
+    <plurals name="duplicates_scanning">
+        <item quantity="one">%d file looked at…</item>
+        <item quantity="other">%d files looked at…</item>
+    </plurals>
+    <plurals name="duplicates_selected">
+        <item quantity="one">%1$d copy picked · %2$s freed</item>
+        <item quantity="other">%1$d copies picked · %2$s freed</item>
+    </plurals>
+    <plurals name="duplicates_deleted">
+        <item quantity="one">%d copy moved to the trash</item>
+        <item quantity="other">%d copies moved to the trash</item>
+    </plurals>
     <plurals name="delete_failed">
         <item quantity="one">Could not delete %d item</item>
         <item quantity="other">Could not delete %d items</item>

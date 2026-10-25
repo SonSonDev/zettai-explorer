@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sonson.zettaiexplorer.ui.AppLink
 import com.sonson.zettaiexplorer.ui.AppRoot
+import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
@@ -26,6 +27,7 @@ import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.receiveAsFlow
+import java.io.File
 
 /** Single Activity: only hosts the theme and the screens (think of it as the `index.html` of the app). */
 class MainActivity : ComponentActivity() {
@@ -131,6 +133,9 @@ class MainActivity : ComponentActivity() {
                                 path, container.imageEditor, container.fileOperations, container.mediaIndex, container.appScope,
                                 container.forgetPictures,
                             )
+                        },
+                        newDuplicates = { path ->
+                            DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)
                         },
                         newVideoEditor = { path ->
                             VideoEditorViewModel(path, { file -> container.mediaDetails.read(file, FileType.Video) }, container.videoStarter)

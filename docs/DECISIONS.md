@@ -15,6 +15,17 @@ Not logged: visual tweaks, tuning values, reverted trials.
   path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
   turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
 
+## 2026-10-26 — Duplicate finder
+- Chosen by the developer from the idea list ("optimise for sharing" was explained, then set aside). Scope: the folder being browsed and below, from the overflow menu. A duplicate is a file with
+  exactly the same bytes, whatever its name or folder; nothing else (no "looks alike", no same-name rule). Method: group by size, then SHA-256 of the first 64 KiB, then of the whole file only
+  for what still matches, so most files are never read whole. The files read are never changed.
+- Cleaning up: nothing picked for the user (the developer's choice); "Keep the oldest" is one tap away; the last copy of a group cannot be picked, so no pick can delete every copy. Delete asks
+  first and goes to the trash (same rule as everywhere). Alternatives rejected: pre-picking all but the oldest (the automatic choice can surprise), a "same name and size" shortcut (can be wrong).
+- No dependency, no database: a scan like the others, results only in memory. Not doing: scanning every volume at once, near-duplicate pictures, hard links, a result kept between visits.
+- Checked on an API 36 emulator (debug build): three identical 8 MB videos and two identical text files in different folders, a different file left alone, "Keep the oldest", light and dark, the
+  confirmation, the three copies in the trash and the originals in place. A first deletion started from a "/sdcard/..." path failed cleanly (message, nothing lost) because that path is in no
+  volume; the app itself always uses "/storage/emulated/0/...". Not checked: a large tree (tens of thousands of files), a card volume, the cancel when leaving during a scan, a real phone.
+
 ## 2026-10-26 — "Frame": a picture taken from a video
 - Chosen by the developer from the idea list. A "Frame" action in the viewer's bar (videos only) saves the picture at the current position as a JPEG (quality 95) next to the video, named
   "clip-frame-1m05s.jpg", with the video's date. Done with the platform's `MediaMetadataRetriever` (no new dependency), which gives the full-size picture already turned as the video is shown.

@@ -15,6 +15,21 @@
         <item quantity="many">Copier %d éléments</item>
         <item quantity="other">Copier %d éléments</item>
     </plurals>
+    <plurals name="duplicates_scanning">
+        <item quantity="one">%d fichier examiné…</item>
+        <item quantity="many">%d fichiers examinés…</item>
+        <item quantity="other">%d fichiers examinés…</item>
+    </plurals>
+    <plurals name="duplicates_selected">
+        <item quantity="one">%1$d copie choisie · %2$s libérés</item>
+        <item quantity="many">%1$d copies choisies · %2$s libérés</item>
+        <item quantity="other">%1$d copies choisies · %2$s libérés</item>
+    </plurals>
+    <plurals name="duplicates_deleted">
+        <item quantity="one">%d copie placée dans la corbeille</item>
+        <item quantity="many">%d copies placées dans la corbeille</item>
+        <item quantity="other">%d copies placées dans la corbeille</item>
+    </plurals>
     <plurals name="delete_failed">
         <item quantity="one">Impossible de supprimer %d élément</item>
         <item quantity="many">Impossible de supprimer %d éléments</item>

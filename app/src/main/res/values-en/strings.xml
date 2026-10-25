@@ -107,6 +107,12 @@
     <string name="tags_done">Done</string>
     <string name="tags_none">No tags yet. Type a name below.</string>
     <string name="rules_title">Rules</string>
+    <string name="duplicates_title">Duplicates</string>
+    <string name="duplicates_keep_oldest">Keep the oldest</string>
+    <string name="duplicates_none">No duplicates in this folder.</string>
+    <string name="duplicates_group">%1$d identical files · %2$s each</string>
+    <string name="duplicates_row_details">%1$s · %2$s</string>
+    <string name="duplicates_clear">Clear</string>
     <string name="rules_empty">No rules yet. Run a search, then tap + to save it as a rule.</string>
     <string name="rule_save">Save as rule</string>
     <string name="rule_save_confirm">Save</string>
