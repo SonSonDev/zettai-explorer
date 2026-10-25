@@ -2,6 +2,13 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — First install on the developer's phone: version 0.2.0 (versionCode 2)
+- Decision: the release APK is built here and the developer installs it by hand (the phone is never touched from this session).
+  `versionCode` goes from 1 to 2 and `versionName` to 0.2.0, as the safety rule asks before an install over an existing one. The
+  release is signed with the debug key of this machine: an install over a copy signed with another key would be refused (Android
+  keeps the data only for the same key). Before installing over a copy that holds data, use "Export my data" first.
+- Why: the emulator cannot validate a real SD card, big folders, real thumbnails or the zoom gestures.
+
 ## 2026-10-25 — Export and import of the organisation data: framed and built
 - Decision (developer): "Export data" and "Import data" in the overflow menu. The export is a JSON file handed to the system
   share sheet (the developer picks where it goes, so it can leave the phone); the import opens the system file picker and

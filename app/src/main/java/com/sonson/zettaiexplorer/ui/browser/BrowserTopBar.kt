@@ -68,9 +68,12 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
     TopAppBar(
         title = {
             Text(
-                text = state.typeFilter?.let { stringResource(it.label()) }
-                    ?: if (state.favouritesView) stringResource(R.string.shortcut_favourites) else null
-                    ?: if (state.atRoot) state.rootLabel ?: stringResource(R.string.storage_root) else state.dir.name,
+                text = when {
+                    state.typeFilter != null -> stringResource(state.typeFilter.label())
+                    state.favouritesView -> stringResource(R.string.shortcut_favourites)
+                    state.atRoot -> state.rootLabel ?: stringResource(R.string.storage_root)
+                    else -> state.dir.name
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
