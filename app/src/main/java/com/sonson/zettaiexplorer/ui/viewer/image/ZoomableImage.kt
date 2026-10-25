@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,20 +30,11 @@ private const val DoubleTapScale = 2.5f
  */
 @Composable
 fun ZoomableImage(file: File, contentDescription: String?, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
+    var zoom by remember { mutableStateOf(Zoom()) }
     var size by remember { mutableStateOf(IntSize.Zero) }
 
-    fun clamp(candidate: Offset, forScale: Float): Offset {
-        val maxX = size.width * (forScale - 1f) / 2f
-        val maxY = size.height * (forScale - 1f) / 2f
-        return Offset(candidate.x.coerceIn(-maxX, maxX), candidate.y.coerceIn(-maxY, maxY))
-    }
-
-    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
-        val newScale = (scale * zoomChange).coerceIn(1f, MaxScale)
-        scale = newScale
-        offset = clamp(offset + panChange * newScale, newScale)
+    val transformState = rememberTransformableState { centroid, zoomChange, panChange, _ ->
+        zoom = zoom.transformed(centroid, zoomChange, panChange, size, MaxScale)
     }
 
     Box(
@@ -54,17 +44,13 @@ fun ZoomableImage(file: File, contentDescription: String?, onTap: () -> Unit, mo
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { onTap() },
-                    onDoubleTap = {
-                        if (scale > 1f) {
-                            scale = 1f
-                            offset = Offset.Zero
-                        } else {
-                            scale = DoubleTapScale
-                        }
+                    // Zooms in on the tapped point, or back out to the whole image.
+                    onDoubleTap = { tap ->
+                        zoom = if (zoom.scale > 1f) Zoom() else Zoom().transformed(tap, DoubleTapScale, Offset.Zero, size, MaxScale)
                     },
                 )
             }
-            .transformable(state = transformState, canPan = { scale > 1f }),
+            .transformable(state = transformState, canPan = { zoom.scale > 1f }),
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
@@ -74,10 +60,10 @@ fun ZoomableImage(file: File, contentDescription: String?, onTap: () -> Unit, mo
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
+                    scaleX = zoom.scale
+                    scaleY = zoom.scale
+                    translationX = zoom.offset.x
+                    translationY = zoom.offset.y
                 },
         )
     }

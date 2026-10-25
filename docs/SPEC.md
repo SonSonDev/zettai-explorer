@@ -127,7 +127,7 @@ folders in the trash through the UI (unit-tested), a very large trash)
 Status: `done` (images, GIFs and videos are one viewer, see F4b. PDF reader: checked on an emulator (release build) with a generated
 5-page PDF incl. one landscape page: pages in a vertical list rendered on demand at screen width, "Page n / N" in the top bar, a damaged
 file shows an error message and back returns to the folder. Not checked: password-protected PDFs, large PDFs (hundreds of pages),
-rotation, tablet; the image zoom (pinch, double tap) with a real finger; GIF animation. Known limits: no PDF zoom, no text search or
+rotation, tablet; the pinch with a real finger; GIF animation. Known limits: no PDF zoom, no text search or
 selection, no links, placeholders use the first page's shape so the list can jump when pages differ in size)
 - Image/GIF/video: see F4b. PDF via `PdfRenderer`: paged rendering, no search/forms.
 - APK and other types: shown with type icon. A tap hands the file to another app (ACTION_VIEW through the
@@ -151,7 +151,11 @@ tablet, dark mode, a card volume, the swipe at the end of the list)
   A double tap on the right half of the picture goes forward 10 seconds, on the left half back 10 seconds, with "+10 s" or "-10 s" shown on that
   side. The picture is a texture view, so it fades and slides with the rest of the screen when the viewer opens (it used to appear without a
   transition). The position and the playing state survive a rotation; playback pauses when the app goes to the background.
-- Images keep the zoom (pinch, double tap) and pan only while zoomed, so the swipe between pages still works at 1x.
+- Images keep the zoom (pinch, double tap) and pan only while zoomed, so the swipe between pages still works at 1x. The zoom is about the
+  fingers (a pinch) or the tapped point (a double tap, 2.5x; a second one goes back to the whole image), the pan follows the finger one to
+  one, and the image never leaves the screen. Checked on an API 36 emulator (release): the double tap in and out, the tapped point staying
+  in place, a 300 px drag moving the image 282 px (the rest is the touch slop). Not checked: a real pinch (the emulator cannot make one).
+  Seen once, not reproduced: the zoomed image shifted between two captures with no input sent.
 - Actions on the file on screen, in an icon-over-label bar under the controls: Favourite (the icon filled when starred), Tags (the same dialog as
   in the explorer), Share, Rename (the explorer's dialog, same checks), Delete (to the trash, with an "Undo" in a snackbar; the viewer then shows
   the next item, or closes when none is left). Renaming a file to a name that is no longer an image or a video takes it out of the viewer. When the

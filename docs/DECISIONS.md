@@ -2,6 +2,13 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Image zoom about the fingers
+- From the checkpoint: `rememberTransformableState` without a centroid is deprecated. The new form gives the point between the fingers, so
+  the zoom now keeps that point in place, and a double tap zooms on the tapped point (it used to zoom on the centre).
+- Bug fixed on the way: the pan was multiplied by the scale, so at 5x the image moved five times faster than the finger.
+- The arithmetic is a pure function (`Zoom.transformed`, `ZoomMath.kt`) with unit tests. On the emulator a double tap needs the second
+  tap 40 to 300 ms after the first: `input tap & sleep 0.15; input tap` in one device shell does it.
+
 ## 2026-10-25 — Checkpoint after the media viewer and the drawer (10 commits)
 - Found: every dependency at its latest stable version (checked 2026-10-25 on Google Maven, Maven Central, services.gradle.org); the
   Gradle 10 notice is gone. 404 unit tests green; lint: one expected `ScopedStorage` warning; no TODO; no secret in git.

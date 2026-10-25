@@ -20,7 +20,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   closes), `MediaPlayerState` / `rememberMediaPlayer` (one ExoPlayer for the whole screen, loaded when a video page settles, emptied in front
   of an image, paused on `ON_STOP`, position and play state kept across rotation), `VideoPage` (first frame under a `PlayerSurface` on a
   texture view so it fades and slides with the screen; double tap skips 10 s), `VideoControls`, `SkipFlashOverlay`. `ui/viewer/image/ZoomableImage`
-  (pinch and double-tap zoom, pan only while zoomed) draws the images. `domain/formatDuration` formats the times.
+  (pinch and double-tap zoom, pan only while zoomed; the arithmetic in `ZoomMath`) draws the images. `domain/formatDuration` formats the times.
 - `domain/` — pure Kotlin: `FileEntry`, `FileType`, `fileTypeOf` (by extension), `SortKey`/`SortOrder`/`sortedWith`
   (folders first, name tie-break).
 - `data/files/FileOperations` — the only code that mutates user files: `paste(Clipboard, destination, askConflict)`,
