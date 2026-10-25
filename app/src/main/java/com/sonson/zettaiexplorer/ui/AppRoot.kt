@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.Flow
 import androidx.compose.runtime.remember
@@ -49,8 +50,12 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface Screen : NavKey {
     @Serializable data object Browser : Screen
-    /** [fromGallery]: the viewer swipes through the Gallery's media instead of the explorer's listing; [solo]: it shows this one file only (from a notification or the list of exports). */
-    @Serializable data class Media(val path: String, val fromGallery: Boolean = false, val solo: Boolean = false) : Screen
+    /**
+     * [fromGallery]: the viewer swipes through the Gallery's media instead of the explorer's listing; [solo]: it shows this one file only (from a
+     * notification or the list of exports). [session] is new at each opening, so a viewer never reuses the list a former opening of the same file
+     * took (files may have been added, deleted or exported since).
+     */
+    @Serializable data class Media(val path: String, val fromGallery: Boolean = false, val solo: Boolean = false, val session: Long = 0L) : Screen
     @Serializable data object Gallery : Screen
 
     /**
@@ -109,7 +114,7 @@ fun AppRoot(
     fun follow(link: AppLink) {
         when (link) {
             AppLink.Exports -> if (backStack.lastOrNull() != Screen.Exports) backStack.add(Screen.Exports)
-            is AppLink.OpenFile -> if (File(link.path).isFile) backStack.add(Screen.Media(link.path, solo = true))
+            is AppLink.OpenFile -> if (File(link.path).isFile) backStack.add(Screen.Media(link.path, solo = true, session = System.nanoTime()))
             is AppLink.OpenFolder -> {
                 val folder = File(link.path)
                 if (folder.isDirectory) {
@@ -131,7 +136,7 @@ fun AppRoot(
             entry<Screen.Browser> {
                 BrowserScreen(
                     viewModel = browser,
-                    onOpenMedia = { path -> backStack.add(Screen.Media(path)) },
+                    onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
@@ -141,7 +146,7 @@ fun AppRoot(
                 )
             }
             entry<Screen.Gallery> {
-                GalleryScreen(viewModel = gallery, onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true)) }, onBack = ::pop)
+                GalleryScreen(viewModel = gallery, onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) }, onBack = ::pop)
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
             entry<Screen.Rules> {
@@ -168,15 +173,18 @@ fun AppRoot(
             entry<Screen.Media> { key ->
                 // The viewer takes a snapshot of the list it was opened from: the explorer's listing or the Gallery's, in list order.
                 val galleryState by gallery.state.collectAsStateWithLifecycle()
-                val listing = when {
-                    key.solo -> listOfNotNull(soloEntry(key.path))
+                val shown = when {
+                    key.solo -> emptyList()
                     key.fromGallery -> galleryState.entries
                     else -> (browserState.listing as? Listing.Content)?.entries.orEmpty()
                 }
+                // A file missing from that list (it came after the list was read) would show the first one instead: it is shown alone then.
+                val listing = if (shown.any { it.path == key.path }) shown else listOfNotNull(soloEntry(key.path))
                 val viewer: MediaViewerViewModel = viewModel(
-                    key = "media:${key.fromGallery}:${key.solo}:${key.path}",
+                    key = "media:${key.fromGallery}:${key.solo}:${key.session}:${key.path}",
                     factory = viewModelFactory { initializer { newMediaViewer(listing) } },
                 )
+                val activity = LocalActivity.current
                 // A delete or a rename made in the viewer leaves the lists out of date: reload them once the viewer has closed.
                 DisposableEffect(viewer) {
                     onDispose {
@@ -184,6 +192,8 @@ fun AppRoot(
                             browser.refresh()
                             gallery.refresh()
                         }
+                        // Closed for good, not turned: nothing will look at this viewer again.
+                        if (activity?.isChangingConfigurations != true) viewer.release()
                     }
                 }
                 MediaViewerScreen(

@@ -147,6 +147,20 @@ class MediaViewerViewModelTest {
     }
 
     @Test
+    fun aReleasedViewerStopsFollowingTheStars() = runBlocking {
+        val a = file("a.jpg")
+        val vm = viewModel()
+        vm.open(listOf(entry(a)))
+        favourites.add(listOf(a.path))
+        assertEquals(setOf(a.path), vm.state.value.favourites)
+
+        vm.release()
+        favourites.remove(listOf(a.path))
+
+        assertEquals(setOf(a.path), vm.state.value.favourites)
+    }
+
+    @Test
     fun deletingTheLastOneLeavesAnEmptyOpenedList() {
         val a = file("a.jpg")
         val vm = viewModel()

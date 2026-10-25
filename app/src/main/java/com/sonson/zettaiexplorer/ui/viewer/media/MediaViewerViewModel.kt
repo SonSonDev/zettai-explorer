@@ -75,10 +75,13 @@ class MediaViewerViewModel(
     private val _events = Channel<MediaEvent>(Channel.BUFFERED)
     val events: Flow<MediaEvent> = _events.receiveAsFlow()
 
-    init {
-        viewModelScope.launch { favourites.paths.collect { paths -> _state.update { it.copy(favourites = paths.toSet()) } } }
-        viewModelScope.launch { tags.tagsByPath.collect { map -> _state.update { it.copy(tags = map) } } }
-    }
+    private val watching = listOf(
+        viewModelScope.launch { favourites.paths.collect { paths -> _state.update { it.copy(favourites = paths.toSet()) } } },
+        viewModelScope.launch { tags.tagsByPath.collect { map -> _state.update { it.copy(tags = map) } } },
+    )
+
+    /** The viewer is closed for good (not turned): stops following the stars and the tags, since nothing will read them again. */
+    fun release() = watching.forEach { it.cancel() }
 
     /** Takes the media among [entries] (the explorer's listing in its order). Does nothing the second time: the list is then ours. */
     fun open(entries: List<FileEntry>) {

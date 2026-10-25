@@ -7,6 +7,14 @@ Not logged: visual tweaks, tuning values, reverted trials.
   becomes 4 (it must go up at every install over an existing one). Not installed on a phone yet: the developer chose to check everything on an emulator.
   Before the first install over the phone's current version, ask for a data export (Settings, Export my data).
 
+## 2026-10-25 — The viewer reads its list again at every opening (a copy opened as the original)
+- Reported by the developer: after exporting a video with the Video tab, opening the copy from its folder showed the original. Cause, found by reproducing it: the media viewer's
+  `ViewModel` is kept for the whole activity under a key made of the file's path, and takes the folder's list once (`open` does nothing the second time). Opening the same path
+  again reused the old list: a viewer opened on "clip.mp4" showed "1 / 1" after "clip (1).mp4" had appeared, and when a file of the same name had been deleted and made again, its
+  path was no longer in the old list, so the pager fell back to its first page, the original. Fix: `Screen.Media` carries a `session` (new at each opening, like the editors') in the key, a
+  path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
+  turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
+
 ## 2026-10-25 — Deleting asks first, with no undo banner
 - Asked by the developer: a confirmation before a deletion, and the banner with "Undo" removed. Every delete (explorer, viewer, Gallery) now shows the same dialog ("Delete n items?
   They will be moved to the trash and can be restored") and then moves the files to the trash; nothing is shown afterwards except a message when it failed. The trash and its
