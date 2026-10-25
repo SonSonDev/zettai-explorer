@@ -141,7 +141,7 @@ selection, no links, placeholders use the first page's shape so the list can jum
 Status: `done` (checked on an API 36 emulator, release build, with two videos recorded on the device: a photo then a video then a photo,
 swipe from page to page, the player starting by itself on a video page, the controls, the double tap on both halves, previous and next,
 favourite, tags, rename dialog, delete and undo, the explorer list afterwards; also a slowed-down transition frame showing the video
-picture sliding and fading with the screen. Checked on an API 36 emulator (debug build 0.2.1, 2026-10-25): H.264 and H.265 (both with sound tracks) play, and a rotation keeps the position, but it paused a video that was playing (bug, fixed in the code the same day, see DECISIONS.md; the fix is not yet checked on a device). Not checked: the fixed rotation, a long video, audio heard by ear, a large or damaged file, the
+picture sliding and fading with the screen. Checked on an API 36 emulator (debug build 0.2.1, 2026-10-25): H.264 and H.265 (both with sound tracks) play, and a rotation keeps the position, but it paused a video that was playing (bug, fixed the same day, see DECISIONS.md; with the fix a second emulator, API 36, keeps a playing video playing through a rotation: 0:09 then 0:13 after it). Not checked: a long video, audio heard by ear, a large or damaged file, the
 tablet, dark mode, a card volume, the swipe at the end of the list)
 - Opening an image, a GIF or a video opens the same viewer on the images, GIFs and videos of the folder or view it came from, in list order
   (PDFs and other files are not in it). Swiping left or right goes to the next or previous one, whatever its kind: a photo, then a video, then a

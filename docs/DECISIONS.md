@@ -8,8 +8,8 @@ Not logged: visual tweaks, tuning values, reverted trials.
   `playWhenReady`, which was already false.
 - Fix: `MediaPlayerState.playingWhenStopped` records `playWhenReady` at the stop (before the pause) and is cleared at the next start; the save
   uses it first. Playback still pauses when the app goes to the background (explicit resume, unchanged).
-- No unit test: the logic sits in the Compose lifecycle around an ExoPlayer, which a JVM test cannot drive. To be checked on a device or an
-  emulator with free disk (the emulator in use was 94 % full and refused the install).
+- No unit test: the logic sits in the Compose lifecycle around an ExoPlayer, which a JVM test cannot drive. Checked by hand instead on an
+  API 36 emulator (the first one was 94 % full and refused the install): a playing H.264 video kept playing through a rotation, 0:09 to 0:13.
 
 ## 2026-10-25 — Large PDF measured on a real phone
 - Xperia XZ2 Compact, debug build 0.2.1: a generated 600-page, 9.3 MB PDF (text plus 300 small rectangles per page) opens at once and renders
