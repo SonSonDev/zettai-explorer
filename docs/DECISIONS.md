@@ -15,6 +15,10 @@ Not logged: visual tweaks, tuning values, reverted trials.
   path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
   turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
 
+## 2026-10-26 — Version 0.4.0 (versionCode 5)
+- Since 0.3.0: the Exports list and its notifications, names that say what a copy changed, a delete that asks first, the Refresh button, the mosaic layout of the Gallery, the "Frame" action and the
+  duplicate finder. A new minor version, `versionCode` raised as the rule asks. Not installed on the phone yet: an export of the data comes first (the rule for installing over an existing install).
+
 ## 2026-10-26 — Duplicate finder
 - Chosen by the developer from the idea list ("optimise for sharing" was explained, then set aside). Scope: the folder being browsed and below, from the overflow menu. A duplicate is a file with
   exactly the same bytes, whatever its name or folder; nothing else (no "looks alike", no same-name rule). Method: group by size, then SHA-256 of the first 64 KiB, then of the whole file only
