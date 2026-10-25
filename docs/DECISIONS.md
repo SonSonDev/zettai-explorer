@@ -2,6 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Version 0.3.0 (versionCode 4)
+- The Gallery (F9), the image editor and the video editor with GIF and speed (F8) make a new minor version, so 0.2.1 becomes 0.3.0 and `versionCode` 3
+  becomes 4 (it must go up at every install over an existing one). Not installed on a phone yet: the developer chose to check everything on an emulator.
+  Before the first install over the phone's current version, ask for a data export (Settings, Export my data).
+
 ## 2026-10-25 — Checkpoint after the editors (18 commits)
 - Found: every dependency is at its latest stable version (checked 2026-10-25 on Google Maven, Maven Central and services.gradle.org; Kotlin 2.5.0, AGP 9.6
   and Media3 1.12 exist only as betas or alphas). No TODO, no unused or untranslated string, no secret in git, no new permission. Stale docs: the BRIEF
