@@ -34,6 +34,13 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
   switch; the title, Back, the path bar and the tree follow the volume being browsed; Back stops at its root. The
   volumes are re-read when the app comes back to the front and on refresh: if the volume being browsed is gone, the
   explorer returns to the internal storage; a card that was plugged in appears.
+- Phone navigation drawer (window under 720 dp): a panel slides in from the left with the app's icon and name in large letters at
+  the top, then the entries Favourites, Images, Videos, PDF, APK, Downloads and one entry per mounted volume (the internal storage
+  first; a card or drive by its name). There is no folder tree in it (the tablet's fixed pane keeps its tree). A menu button opens it: it takes the empty slot left of the title at the root, and sits next to the search
+  where the back arrow is shown (sub-folders, shortcut views, Favourites); a swipe from inside the screen also opens it (one from
+  the very edge is the system's Back gesture). Choosing an entry closes it; Back closes it first. The swipe is off while selecting or searching. Checked on an API 36 emulator (release):
+  the button at the root and in a view, the swipe, Back, the header, and the internal storage and SD card entries. Not checked: dark
+  mode, a large font, rotation.
 - Path bar under the top bar: the steps from the root of the current volume to the current folder; a tap on a step opens that
   folder (the last step is the current folder). Scrolls to the deepest step on a narrow screen.
 - List or grid is chosen in the overflow menu ("Grid view"), kept while navigating but not across app launches

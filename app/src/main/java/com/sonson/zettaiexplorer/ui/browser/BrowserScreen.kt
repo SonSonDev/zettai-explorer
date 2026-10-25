@@ -266,8 +266,26 @@ fun BrowserContent(
     twoPane: Boolean = false,
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    // A tablet shows the pane next to the content; a phone keeps it in a drawer.
+    if (twoPane) {
+        BrowserScaffold(state, actions, canPaste, true, snackbarHost, onMenu = null)
+    } else {
+        PhoneDrawer(state, actions) { openDrawer -> BrowserScaffold(state, actions, canPaste, false, snackbarHost, openDrawer) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BrowserScaffold(
+    state: BrowserState,
+    actions: BrowserActions,
+    canPaste: Boolean,
+    twoPane: Boolean,
+    snackbarHost: SnackbarHostState,
+    onMenu: (() -> Unit)?,
+) {
     Scaffold(
-        topBar = { BrowserTopBar(state, actions) },
+        topBar = { BrowserTopBar(state, actions, onMenu) },
         snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
             val clipboard = state.clipboard

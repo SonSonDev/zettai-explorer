@@ -132,6 +132,7 @@
     <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d.</string>
     <string name="import_invalid">Ce fichier n’est pas une sauvegarde valide. Rien n’a été modifié.</string>
     <string name="import_too_new">Ce fichier vient d’une version plus récente de l’app. Rien n’a été modifié.</string>
+    <string name="action_menu">Panneau de navigation</string>
     <string name="empty_type">Aucun fichier de ce type.</string>
 
     <string name="tree_expand">Déplier %1$s</string>

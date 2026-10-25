@@ -2,6 +2,20 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Side drawer on the phone
+- Decision (developer): on a phone, the same panel as the tablet's left pane (shortcuts, Favourites, folder tree) slides in from the
+  left edge as a modal drawer, opened by a menu button (replacing the empty space left of the title at the root; an extra icon next
+  to the search in sub-folders, where the back arrow stays) and by a swipe from the edge. Tablets keep the fixed pane.
+- Why: reaching a far folder, a shortcut or the Favourites no longer means going back to the root first.
+- Note: the system back gesture of Android 14 competes with the edge swipe, which is why the button exists too. Confirmed on an emulator
+  (gesture navigation): a swipe starting at the very edge is taken by the system as Back; one starting a little inside the screen
+  opens the drawer. The drawer closes when an entry is chosen.
+- Reshaped the same day at the developer's request: no folder tree in the drawer; the app's icon (the launcher's folder on its blue
+  square) and name in large letters at the top; the entries are Favourites, the four type shortcuts, Downloads, then one entry per
+  mounted volume (the internal storage first, then each card or drive). The tablet's fixed pane keeps its tree.
+- Built: `PhoneDrawer` (`ModalNavigationDrawer` around the explorer, hosting `DrawerPanel`), `BrowserContent` choosing between
+  the fixed pane (two panes) and the drawer, a menu button in `BrowserTopBar`, the swipe off while selecting or searching.
+
 ## 2026-10-25 — First install on the developer's phone: version 0.2.0 (versionCode 2)
 - Decision: the release APK is built here and the developer installs it by hand (the phone is never touched from this session).
   `versionCode` goes from 1 to 2 and `versionName` to 0.2.0, as the safety rule asks before an install over an existing one. The

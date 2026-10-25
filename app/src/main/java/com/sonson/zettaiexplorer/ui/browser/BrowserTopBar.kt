@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
@@ -44,7 +45,7 @@ import com.sonson.zettaiexplorer.domain.SortOrder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
+internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu: (() -> Unit)? = null) {
     if (state.selecting) {
         TopAppBar(
             title = {
@@ -86,9 +87,13 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
                         contentDescription = stringResource(R.string.action_up),
                     )
                 }
+            } else if (onMenu != null) {
+                MenuButton(onMenu)
             }
         },
         actions = {
+            // Where the back arrow takes the left slot, the menu button joins the actions.
+            if (onMenu != null && (!state.atRoot || state.inTypeView || state.favouritesView)) MenuButton(onMenu)
             IconButton(onClick = actions.onOpenSearch) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
@@ -101,6 +106,13 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
  * The top bar while searching: Back closes the search, the field holds the text, a cross clears it. The field keeps its
  * own text state (like the rename dialog) so fast typing is never fought by the round trip through the ViewModel.
  */
+@Composable
+private fun MenuButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.action_menu))
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchTopBar(query: String, canSaveRule: Boolean, actions: BrowserActions) {

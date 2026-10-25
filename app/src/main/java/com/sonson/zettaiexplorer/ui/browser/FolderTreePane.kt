@@ -88,7 +88,7 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
 }
 
 @Composable
-private fun PaneRow(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun PaneRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
