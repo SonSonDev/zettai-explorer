@@ -8,8 +8,14 @@ import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.media.ExifInterface
+import com.sonson.zettaiexplorer.domain.HiddenZone
+import com.sonson.zettaiexplorer.domain.HideStyle
 import com.sonson.zettaiexplorer.domain.ImageEdit
+import com.sonson.zettaiexplorer.domain.boxBlur
 import com.sonson.zettaiexplorer.domain.colorMatrixOf
+import com.sonson.zettaiexplorer.domain.hideStrength
+import com.sonson.zettaiexplorer.domain.pixelRectOf
+import com.sonson.zettaiexplorer.domain.pixelate
 import com.sonson.zettaiexplorer.domain.PixelSize
 import com.sonson.zettaiexplorer.domain.SaveFormat
 import com.sonson.zettaiexplorer.domain.outputSize
@@ -79,9 +85,29 @@ class ImageEditor(private val io: CoroutineDispatcher) {
         return tinted
     }
 
+    /** A copy of [source] with each of [zones] pixelated or blurred, or [source] itself when there is none. */
+    fun hidden(source: Bitmap, zones: List<HiddenZone>): Bitmap {
+        if (zones.isEmpty()) return source
+        val copy = source.copy(Bitmap.Config.ARGB_8888, true)
+        for (zone in zones) {
+            val area = pixelRectOf(zone.rect, copy.width, copy.height)
+            val pixels = IntArray(area.width * area.height)
+            copy.getPixels(pixels, 0, area.width, area.x, area.y, area.width, area.height)
+            val strength = hideStrength(area.width, area.height)
+            when (zone.style) {
+                HideStyle.Pixelate -> pixelate(pixels, area.width, area.height, strength)
+                HideStyle.Blur -> boxBlur(pixels, area.width, area.height, strength)
+            }
+            copy.setPixels(pixels, 0, area.width, area.x, area.y, area.width, area.height)
+        }
+        return copy
+    }
+
     /** The turn and flip, the crop, then the resize: what changes the shape of the picture and not its colours. */
     private fun reshaped(source: Bitmap, edit: ImageEdit): Bitmap {
-        val turned = turned(source, edit)
+        val rotated = turned(source, edit)
+        val turned = hidden(rotated, edit.zones)
+        if (turned !== rotated && rotated !== source) rotated.recycle()
         val crop = edit.crop
         val x = (crop.left * turned.width).roundToInt().coerceIn(0, turned.width - 1)
         val y = (crop.top * turned.height).roundToInt().coerceIn(0, turned.height - 1)

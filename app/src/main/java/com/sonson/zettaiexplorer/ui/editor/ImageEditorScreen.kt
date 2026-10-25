@@ -67,7 +67,9 @@ import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.data.images.SaveFailure
 import com.sonson.zettaiexplorer.domain.ColorAdjust
 import com.sonson.zettaiexplorer.domain.CropAspect
+import com.sonson.zettaiexplorer.domain.CropRect
 import com.sonson.zettaiexplorer.domain.CropHandle
+import com.sonson.zettaiexplorer.domain.HideStyle
 import com.sonson.zettaiexplorer.domain.PhotoFilter
 import com.sonson.zettaiexplorer.domain.ResizeSpec
 import com.sonson.zettaiexplorer.domain.colorMatrixOf
@@ -94,6 +96,8 @@ data class EditorActions(
     val onDragAdjust: (ColorAdjust) -> Unit = {},
     val onEndAdjust: () -> Unit = {},
     val onResetAdjust: () -> Unit = {},
+    val onHideStyle: (HideStyle) -> Unit = {},
+    val onHideZone: (CropRect) -> Unit = {},
     val onDragCrop: (CropHandle, Float, Float) -> Unit = { _, _, _ -> },
     val onEndCrop: () -> Unit = {},
     val onSaveCopy: () -> Unit = {},
@@ -150,6 +154,8 @@ fun ImageEditorScreen(viewModel: ImageEditorViewModel, onClose: () -> Unit, onDo
             onDragAdjust = viewModel::dragAdjust,
             onEndAdjust = viewModel::endAdjust,
             onResetAdjust = viewModel::resetAdjust,
+            onHideStyle = viewModel::setHideStyle,
+            onHideZone = viewModel::hideZone,
             onDragCrop = viewModel::dragCrop,
             onEndCrop = viewModel::endCrop,
             onSaveCopy = viewModel::saveCopy,
@@ -255,6 +261,7 @@ private fun EditCanvas(state: EditorState, actions: EditorActions) {
         if (state.tool == EditorTool.Crop && !state.comparing) {
             CropOverlay(state.shownEdit.crop, drawn, actions.onDragCrop, actions.onEndCrop)
         }
+        if (state.tool == EditorTool.Hide && !state.comparing) ZoneOverlay(drawn, actions.onHideZone)
     }
 }
 
@@ -268,12 +275,14 @@ private fun EditorBottom(state: EditorState, actions: EditorActions) {
                 EditorTool.Resize -> ResizeOptions(state, actions)
                 EditorTool.Light -> LightOptions(state, actions)
                 EditorTool.Filters -> FilterOptions(state, actions)
+                EditorTool.Hide -> HideOptions(state, actions)
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 ToolTab(Glyphs.Crop, R.string.editor_tool_crop, state.tool == EditorTool.Crop) { actions.onTool(EditorTool.Crop) }
                 ToolTab(Glyphs.Resize, R.string.editor_tool_resize, state.tool == EditorTool.Resize) { actions.onTool(EditorTool.Resize) }
                 ToolTab(Glyphs.Light, R.string.editor_tool_light, state.tool == EditorTool.Light) { actions.onTool(EditorTool.Light) }
                 ToolTab(Glyphs.Filters, R.string.editor_tool_filters, state.tool == EditorTool.Filters) { actions.onTool(EditorTool.Filters) }
+                ToolTab(Glyphs.Hide, R.string.editor_tool_hide, state.tool == EditorTool.Hide) { actions.onTool(EditorTool.Hide) }
             }
             SaveRow(state, actions)
         }
@@ -404,6 +413,25 @@ private fun FilterOptions(state: EditorState, actions: EditorActions) {
             )
         }
     }
+}
+
+/** The style of the next zone, and the one instruction: the zone is drawn on the picture itself, undo takes the last one off. */
+@Composable
+private fun HideOptions(state: EditorState, actions: EditorActions) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilterChip(state.hideStyle == HideStyle.Pixelate, { actions.onHideStyle(HideStyle.Pixelate) }, { Text(stringResource(R.string.editor_hide_pixelate)) })
+        FilterChip(state.hideStyle == HideStyle.Blur, { actions.onHideStyle(HideStyle.Blur) }, { Text(stringResource(R.string.editor_hide_blur)) })
+    }
+    Text(
+        stringResource(R.string.editor_hide_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
 }
 
 private fun filterName(filter: PhotoFilter): Int = when (filter) {

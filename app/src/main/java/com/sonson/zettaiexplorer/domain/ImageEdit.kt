@@ -37,6 +37,8 @@ data class ImageEdit(
     val resize: ResizeSpec = ResizeSpec.Original,
     val adjust: ColorAdjust = ColorAdjust(),
     val filter: PhotoFilter = PhotoFilter.None,
+    /** Zones hidden in the turned picture, before the crop (so the crop can cut them or not without moving them). */
+    val zones: List<HiddenZone> = emptyList(),
 ) {
     /** The picture is on its side: its width and height swap. */
     val sideways: Boolean get() = quarterTurns % 2 != 0
@@ -45,19 +47,22 @@ data class ImageEdit(
     val isUntouched: Boolean get() = this == ImageEdit()
 
     /** A quarter turn clockwise; the crop turns with the picture. */
-    fun rotatedRight(): ImageEdit = copy(quarterTurns = (quarterTurns + 1) % 4, crop = crop.rotatedRight())
+    fun rotatedRight(): ImageEdit = copy(quarterTurns = (quarterTurns + 1) % 4, crop = crop.rotatedRight(), zones = zones.mapRects { it.rotatedRight() })
 
-    fun rotatedLeft(): ImageEdit = copy(quarterTurns = (quarterTurns + 3) % 4, crop = crop.rotatedLeft())
+    fun rotatedLeft(): ImageEdit = copy(quarterTurns = (quarterTurns + 3) % 4, crop = crop.rotatedLeft(), zones = zones.mapRects { it.rotatedLeft() })
 
     /** A flip left to right of what is shown: the picture is mirrored the other way round and turns back, so the pair stays canonical. */
-    fun flippedHorizontally(): ImageEdit = copy(quarterTurns = (4 - quarterTurns) % 4, mirrored = !mirrored, crop = crop.flippedHorizontally())
+    fun flippedHorizontally(): ImageEdit =
+        copy(quarterTurns = (4 - quarterTurns) % 4, mirrored = !mirrored, crop = crop.flippedHorizontally(), zones = zones.mapRects { it.flippedHorizontally() })
 
     /** A flip top to bottom is a half turn followed by a flip left to right. */
     fun flippedVertically(): ImageEdit {
         val turned = (quarterTurns + 2) % 4
-        return copy(quarterTurns = (4 - turned) % 4, mirrored = !mirrored, crop = crop.flippedVertically())
+        return copy(quarterTurns = (4 - turned) % 4, mirrored = !mirrored, crop = crop.flippedVertically(), zones = zones.mapRects { it.flippedVertically() })
     }
 }
+
+private fun List<HiddenZone>.mapRects(change: (CropRect) -> CropRect): List<HiddenZone> = map { it.copy(rect = change(it.rect)) }
 
 fun CropRect.rotatedRight(): CropRect = CropRect(1f - bottom, left, 1f - top, right)
 

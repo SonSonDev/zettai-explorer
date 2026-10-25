@@ -248,6 +248,10 @@
     <string name="editor_filter_warm">Chaud</string>
     <string name="editor_filter_cool">Froid</string>
     <string name="editor_filter_fade">Délavé</string>
+    <string name="editor_tool_hide">Masquer</string>
+    <string name="editor_hide_pixelate">Pixelliser</string>
+    <string name="editor_hide_blur">Flouter</string>
+    <string name="editor_hide_hint">Dessinez un rectangle sur l’image pour masquer une zone. Annuler retire la dernière.</string>
     <string name="editor_aspect_free">Libre</string>
     <string name="editor_aspect_original">Original</string>
     <string name="editor_rotate_left">Pivoter à gauche</string>

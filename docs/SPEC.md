@@ -328,7 +328,7 @@ of the tablet's left pane and of the shortcut chips.
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)
-Status: `in progress` (image editor E1 and E2 done, E3 and E4 planned; the video editor and the GIF conversion planned after it)
+Status: `in progress` (image editor E1 to E3 done, E4 planned; the video editor and the GIF conversion planned after it)
 Edits start from the media viewer (F4b): an "Edit" action in its action bar opens the editor for the picture on screen (not for GIFs, which
 are animated; videos get their own editor later). Nothing is ever lost: the result is saved as a **copy** next to the original, named like a
 name clash ("photo (1).jpg"); "Replace the original" is offered too, and it sends the old file to the trash with an "Undo".
@@ -342,7 +342,7 @@ name clash ("photo (1).jpg"); "Replace the original" is offered too, and it send
   again), the discard dialog, the editor in dark mode, a new empty editor each time it is opened. The frame sits inside a margin so its
   handles are out of the system's Back-gesture zone. Not checked: the hold-to-compare, a very large picture, a card volume, tablet, a real pinch-free drag on a phone.)
 - **E2 — Light and colour, filters** (`done`, checked on an API 36 emulator, debug build: the Light tab with three sliders from -100 to 100 (value shown, "Reset"), saturation at -100 turning the picture grey live, brightness at 53 read back in the saved copy (207 against 208 on screen), Sepia and Vivid chips, light and dark. Not checked: the other filters by eye, a huge picture, tablet): two more tools in the tab bar. **Light**: Brightness, Contrast, Saturation; the picture follows the finger at once, one undo step per slider release, "Reset" puts the three back in one step. **Filters**: None, Black and white, Sepia, Vivid, Warm, Cool, Faded, applied before the sliders; the picture behind shows the choice at once. The same colour matrix draws the preview and the saved picture (applied last, after the crop and resize); holding "compare" shows the original uncoloured.
-- **E3 — Hide a zone**: blur or pixelate a rectangle (a face, a number plate, a text).
+- **E3 — Hide a zone** (`done`, checked on an API 36 emulator, debug build: the Hide tab, a pixelated zone and a blurred zone drawn by a drag, both in the saved copy, light and dark. Not checked: a zone then a rotation through the UI (unit-tested), a real face or text, a very large picture, tablet): a "Hide" tab with two chips, Pixelate and Blur; a drag on the picture draws a rectangle and, when the finger lifts, that zone is hidden in the chosen style as one undo step (a drag under 2 % of the picture is ignored). The strength follows the zone (a sixth of its shorter side, at least 4 px), so a face stays unrecognisable and a line of text unreadable. Zones turn and flip with the picture; they are applied at full resolution when saving, before the crop. A zone cannot be moved or removed alone: undo takes the last one off.
 - **E4 — Location and details**: a "Without location" switch at saving (the copy keeps the other metadata but no GPS), and a details panel
   (size, date, camera, place) in the viewer.
 - **Video editor and GIF** (later): trim, resize, mute and change the speed of a video (Media3 Transformer, a dependency to approve), and a

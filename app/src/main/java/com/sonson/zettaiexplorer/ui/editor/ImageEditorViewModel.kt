@@ -14,6 +14,8 @@ import com.sonson.zettaiexplorer.domain.CropAspect
 import com.sonson.zettaiexplorer.domain.CropHandle
 import com.sonson.zettaiexplorer.domain.CropRect
 import com.sonson.zettaiexplorer.domain.EditHistory
+import com.sonson.zettaiexplorer.domain.HideStyle
+import com.sonson.zettaiexplorer.domain.HiddenZone
 import com.sonson.zettaiexplorer.domain.ImageEdit
 import com.sonson.zettaiexplorer.domain.PhotoFilter
 import com.sonson.zettaiexplorer.domain.PixelSize
@@ -37,7 +39,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /** The tools the editor offers; more come with the next slices. */
-enum class EditorTool { Crop, Resize, Light, Filters }
+enum class EditorTool { Crop, Resize, Light, Filters, Hide }
 
 /** How an edit ended, for the viewer to say so. */
 sealed interface EditOutcome {
@@ -68,6 +70,8 @@ data class EditorState(
     /** The sliders while a finger drags one; they join the history when it lifts. */
     val draftAdjust: ColorAdjust? = null,
     val tool: EditorTool = EditorTool.Crop,
+    /** How the next zone drawn is hidden. */
+    val hideStyle: HideStyle = HideStyle.Pixelate,
     val aspect: CropAspect = CropAspect.Free,
     val comparing: Boolean = false,
     val saving: Boolean = false,
@@ -137,6 +141,14 @@ class ImageEditorViewModel(
 
     fun setFilter(filter: PhotoFilter) = step { it.copy(filter = filter) }
 
+    fun setHideStyle(style: HideStyle) = _state.update { it.copy(hideStyle = style) }
+
+    /** A zone was drawn on the picture: it is hidden in the style chosen, as one step (undo takes it off). */
+    fun hideZone(rect: CropRect) {
+        val style = _state.value.hideStyle
+        step { it.copy(zones = it.zones + HiddenZone(rect, style)) }
+    }
+
     /** A slider moved: the picture follows at once, and one step is recorded when the finger lifts. */
     fun dragAdjust(adjust: ColorAdjust) = _state.update { it.copy(draftAdjust = adjust) }
 
@@ -168,7 +180,8 @@ class ImageEditorViewModel(
         val next = change(before.history)
         if (next == before.history) return
         _state.update { it.copy(history = next, draft = null, draftAdjust = null) }
-        turnPreview(next.present)
+        val shapeChanged = before.edit.quarterTurns != next.present.quarterTurns || before.edit.mirrored != next.present.mirrored
+        if (shapeChanged || before.edit.zones != next.present.zones) turnPreview(next.present)
     }
 
     /** Redraws the turned preview when the turn or the flip changed (the crop and the resize do not touch the pixels shown). */
@@ -176,7 +189,8 @@ class ImageEditorViewModel(
         val base = _state.value.original ?: return
         viewModelScope.launch {
             val turned = editor.turned(base, edit.copy(crop = CropRect.Full, resize = ResizeSpec.Original, adjust = ColorAdjust(), filter = PhotoFilter.None))
-            _state.update { if (it.edit == edit) it.copy(turned = turned) else it }
+            val shown = editor.hidden(turned, edit.zones)
+            _state.update { if (it.edit == edit) it.copy(turned = shown) else it }
         }
     }
 

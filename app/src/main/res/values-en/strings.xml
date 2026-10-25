@@ -248,6 +248,10 @@
     <string name="editor_filter_warm">Warm</string>
     <string name="editor_filter_cool">Cool</string>
     <string name="editor_filter_fade">Faded</string>
+    <string name="editor_tool_hide">Hide</string>
+    <string name="editor_hide_pixelate">Pixelate</string>
+    <string name="editor_hide_blur">Blur</string>
+    <string name="editor_hide_hint">Draw a rectangle on the picture to hide a zone. Undo takes the last one off.</string>
     <string name="editor_aspect_free">Free</string>
     <string name="editor_aspect_original">Original</string>
     <string name="editor_rotate_left">Rotate left</string>

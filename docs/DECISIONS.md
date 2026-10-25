@@ -17,6 +17,10 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - E2 (colour): sliders and filters are one 4 x 5 colour matrix (`domain/ColorAdjust`, pure and tested), filter first then the sliders. The preview
   draws the bitmap through a Compose `ColorFilter` with that matrix (no bitmap is rebuilt while a slider moves) and saving applies the same matrix
   with a `Canvas` and `ColorMatrixColorFilter`, so what is seen is what is saved. Filters are chips, not thumbnails (no cost per filter, the picture shows it).
+- E3 (hide a zone): zones are fractions of the turned picture (so they follow turns and flips like the crop) and are applied before the crop, at full
+  resolution when saving; the preview applies them to the 1600 px preview only when the zones or the turn change. Pixelate and box blur are pure
+  functions in `domain/Redact` (three-pass blur, no `RenderEffect`/RenderScript, which are not for software bitmaps). Strength is a sixth of the zone's
+  shorter side so hiding does not depend on the picture's size. No move or resize of an existing zone yet (undo and redraw).
 - Not editing GIFs (animated); videos come with the video editor, which needs Media3 Transformer (to approve) and a GIF encoder written in the app.
 - Slices: E1 base (crop, rotate, flip, resize, save), E2 light, colour and filters, E3 hide a zone, E4 location switch and details panel.
 

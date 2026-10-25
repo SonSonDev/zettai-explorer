@@ -150,6 +150,16 @@ object Glyphs {
         }
     }
 
+    val Hide: ImageVector by lazy {
+        glyph("Hide") {
+            moveTo(4f, 4f); horizontalLineTo(20f); verticalLineTo(20f); horizontalLineTo(4f); close()
+            moveTo(9.5f, 4f); verticalLineTo(20f)
+            moveTo(15f, 4f); verticalLineTo(20f)
+            moveTo(4f, 9.5f); horizontalLineTo(20f)
+            moveTo(4f, 15f); horizontalLineTo(20f)
+        }
+    }
+
     val Filters: ImageVector by lazy {
         glyph("Filters") {
             circle(this, 9.5f, 10f, 5.5f)
