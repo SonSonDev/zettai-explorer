@@ -27,7 +27,7 @@
     (Zen Kaku Gothic New in the mock-up), 3 or 4 type sizes, corners 2 dp, hairline rules instead of fills, one accent only
     (selection, tags, the one primary action), thin-stroke icons, 150-250 ms fades.
   - Layout: names aligned on a column 72 dp from the left edge, file types as small spaced capitals (PDF, JPG) instead of filled
-    tiles, rows 64 dp (to test against the 56 dp of the sober style), Delete alone on the right in a muted red.
+    tiles (superseded the same day: a family of thin-line icons, one soft colour per kind of file, see SPEC F5), rows 64 dp (to test against the 56 dp of the sober style), Delete alone on the right in a muted red.
   - Guard-rails: space comes from margins, never from pushing a frequent action out of view; secondary grey >= 4.5:1; font scale
     200 % tested.
 

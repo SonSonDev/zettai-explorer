@@ -2,6 +2,17 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Checkpoint after the media viewer and the drawer (10 commits)
+- Found: every dependency at its latest stable version (checked 2026-10-25 on Google Maven, Maven Central, services.gradle.org); the
+  Gradle 10 notice is gone. 404 unit tests green; lint: one expected `ScopedStorage` warning; no TODO; no secret in git.
+  `rememberTransformableState` (ZoomableImage) is deprecated. `BrowserViewModel.kt` 399 lines, `BrowserScreen.kt` 392,
+  `BrowserViewModelTest.kt` 747. SPEC F6 and F4 statuses were stale, BRIEF did not say phase 2 is done nor list the organisation data
+  among the risks, DESIGN still described the type capitals. Version 0.2.0 is on the developer's phone; nothing newer, and no check
+  on a real device is recorded.
+- Decided (developer): fix the docs (done: SPEC F4, F6, F1 wording; BRIEF status and risk row; DESIGN note; six entries archived).
+- Deferred: the zoom deprecation, extracting code from `BrowserViewModel` and `BrowserScreen`, splitting the test file, a check on the
+  real phone.
+
 ## 2026-10-25 — Saved navigation back stack
 - Bug (found while checking the trash in dark mode): the back stack was a `remember { mutableStateListOf() }`, lost whenever the activity is
   recreated (light/dark switch, rotation, font size, language), so the app fell back to the explorer from the trash, the settings or a viewer.
@@ -227,100 +238,14 @@ Not logged: visual tweaks, tuning values, reverted trials.
   lines). The frequent actions now scroll in their own area; Delete stays whole on the right.
 - Rejected: one tag per item (a virtual folder), a managed tag screen before use, a chip per tag (the row grows too fast).
 
-## 2026-10-25 — Checkpoint after favourites
-- Found: every dependency is at its latest stable version (checked 2026-10-25 on Google Maven, Maven Central and
-  services.gradle.org; Kotlin 2.5.0 exists only as a beta). Docs are in step except one SPEC sentence about the favourites
-  order (fixed: the active sort applies). No TODO. `BrowserViewModel.kt` is at 404 lines, `BrowserViewModelTest.kt` at 738,
-  `DECISIONS.md` at about 390 once this entry is in.
-- Decided: docs only. Deferred, not scheduled: split `BrowserViewModelTest` by theme; extract the selection or the tree out of
-  `BrowserViewModel` at the next addition; archive phase-1 decisions to `docs/archive/` at the next entry; look at the Gradle 10
-  deprecation notice (`--warning-mode all`); the `rememberTransformableState` deprecation (zoom never verified on a device);
-  a physical SD card or USB drive; whether Android auto-backup copies the favourites database.
-
-## 2026-10-25 — Favourites: framed and built
-- Decision: a favourite is a file or a folder. It is set and unset from the selection bar (a star, works on several items
-  at once). Favourites are listed under a "Favourites" chip among the type shortcuts (root on a phone, left pane on a
-  tablet), so search, sort and the hidden toggle apply. A favourite follows the item when the app moves or renames it. A
-  favourite whose target is missing (deleted outside the app, card removed) is greyed and kept, and a tap offers to
-  remove it. This last point was left to me by the developer ("no preference"): chosen because a card that is unmounted
-  must not erase the favourites of its files.
-- Storage: the first Room table `favourite(path PRIMARY KEY, addedAt)` (the volume is not stored: a path says it), schema
-  exported to `app/schemas`. Room **3.0.3** (`androidx.room3`, checked 2026-10-25 on Google Maven: stable, Room 2.x only gets
-  fixes) with KSP 2.3.12 and the Room Gradle plugin, instead of the 2.8.5 planned on 2026-10-24. Driver: the bundled SQLite
-  (`sqlite-bundled` 2.7.1), the same on the device and in tests. Host unit tests use `sqlite-bundled-jvm`, because the Android
-  build has no Windows library: the SQL (including the move-by-prefix update) runs in plain JUnit, no emulator. No migration
-  exists yet (version 1): the first schema change must come with a migration and its test.
-- Built 2026-10-25: `FavouriteStore` over the DAO, `FileOperations(onMoved)` called after a rename or a real move (not a
-  copy), `FavouriteCoordinator` in the explorer, star in the selection bar, "Favourites" chip and tree row. A star is not
-  shown on the rows themselves (only the selection-bar star is filled when everything selected is starred). Hidden files
-  that were starred are listed whatever the hidden toggle says. The release build (R8) was run on an emulator.
-- Why: favourites are the first data the app owns, so the database arrives with them and tags and sort rules reuse it.
-- Rejected: a star on every row (loads each row, false taps), folders-only favourites, losing favourites on a move.
-
-## 2026-10-24 — Search measured; one optimisation tried and dropped
-- Measured (release build, API 36 emulator, warm cache, polling the UI about once a second, so about ±1 s): a name search
-  over 50,000 files in 500 folders ends about 6 s after the last keystroke when nothing matches (a full walk), and shows its
-  first results after about 2 s when many files match (5,500 results for "img1"); Java heap about 7 MB, native about 21 MB.
-  The type shortcuts measured about 4 s earlier with the same method, so matching names costs about 2 s more over 50,000 files.
-- Tried: skipping the accent normalisation for plain ASCII names. No measurable gain (6.1 s against 6.0 s), so the walk itself
-  is the cost, not the matching; the change was reverted (measure before optimising).
-- Decision: keep the search as it is. Results appear while the walk goes on, a new keystroke cancels the previous scan, and
-  6 s for a whole volume of 50,000 files is acceptable for a personal tool. Revisit only if a real phone is much slower.
-- Not measured: a real device, a cold file cache, a card volume, sorting by size or date while a large result list grows.
-
-## 2026-10-24 — Phase 2 starts with a search, without a database
-- Decision: phase 2 order is search, then favourites, tags, sort rules. The search looks in the current folder and below
-  (or in the active type view on every volume), matches names containing every typed word ignoring case and accents,
-  and reuses the scan machinery (`FileSource.scan` gains a name filter) and the results view of the type shortcuts. No
-  data is stored, so no Room yet: the database arrives with favourites.
-- Why: the developer picked search first; it is task 3 of the brief ("find a specific file") and it needs no schema,
-  so the architecture change (Room, migrations with tests) is postponed until a feature needs it. Current folder and
-  below is the most predictable scope; a magnifier with a type-aware filter reuses the type views.
-- Alternatives rejected: wildcards or regular expressions (a syntax to learn, errors to show); an always-visible field
-  (space on a phone); searching every volume from any folder (slow, noisy); a background index (state to keep in step
-  with every file operation, and the scan already answers a whole volume in seconds).
-- Risk and mitigation: a scan per search on a very large tree. Wait 250 ms after the last keystroke, cancel the previous
-  scan, show results as they arrive, and measure on 50,000 files before calling it done.
-
-## 2026-10-24 — Several storage volumes (SD card, USB drive) with a trash per volume
-- Decision: the app lists the mounted volumes from `StorageManager` (`AndroidVolumeSource`; the primary one is the
-  internal storage, the others use the system's name) and treats the volume being browsed as the root (path bar, Back,
-  tree, title). With several volumes the first path-bar step is a switch menu; the tablet tree shows every volume as a
-  top-level node. The Images / Videos / PDF / APK scans walk every volume; the Downloads shortcut stays on the internal
-  storage. Each volume has its own `.trash` at its root (`VolumeTrash`), so deleting on a card is a rename on the card.
-  Volumes are re-read on resume and on refresh; a browsed volume that disappeared sends the user back to the internal
-  storage. Ids of trashed items are shared across volumes.
-- Why: the SPEC promised SD/USB roots but the app only saw the internal storage, and with the old single trash a delete
-  on a card would have copied the file into the internal trash. The developer chose to add the volumes (and not to drop
-  SD/USB from the scope).
-- Found while testing: the old trash made `delete` on another volume a cross-volume copy; this is why the trash change
-  ships with the volumes and not later.
-- Alternatives rejected: one trash on the internal storage (copies a file out of the card at each delete, can fill the
-  internal storage); a separate "storage" home screen (an extra screen to pass through when there is one volume most of
-  the time); a switch only on tablets.
-- Emulator note: `sm set-virtual-disk true` mounted a virtual SD card, but the emulator's internal storage broke
-  (unmounted, permission denied) after files were written to both volumes at once, and came back after
-  `set-virtual-disk false` and a reboot; the card then persisted as mounted across boots. Treated as emulator
-  behaviour. Not tested: a physical card, a card used as internal storage, several cards.
-
-## 2026-10-24 — Tablet layout: folder tree and content side by side
-- Decision: from a window width of 720 dp, the explorer shows a 280 dp left pane (type shortcuts, then the folder tree)
-  next to the content; below that it is the phone layout, unchanged. The width comes from `LocalWindowInfo` (window size in
-  px converted with `LocalDensity`; first `LocalConfiguration`, replaced 2026-10-25 because lint flags it), not from
-  the `material3-adaptive` / window-size-class libraries. The tree is state in the ViewModel (`treeExpanded`,
-  `treeChildren`): a tap on a name opens the folder, a tap on the chevron only expands it, and opening a folder from
-  anywhere expands every step down to it. Folders are listed lazily and re-listed after every load, so operations and
-  the hidden toggle are reflected.
-- Why: the developer chose the folder tree (the SPEC's "tree + content") over a flat list of siblings or a wider single
-  pane. 720 dp leaves at least 440 dp for the content next to the 280 dp tree (a 10-inch tablet in portrait is about
-  800 dp wide); the library would add a dependency for one comparison.
-- Alternatives rejected: Material 3 adaptive navigation suite (new dependency, more than needed); 600 or 840 dp as
-  the threshold (600 leaves too little room for the content, 840 would keep a tablet in portrait on one pane).
-- Not done: remembering which folders are open across launches, drag and drop between panes, a tablet-specific
-  grid size, a preview pane. Checked on the resized phone emulator only, not on a tablet.
-
 ## Archived entries
 Moved unchanged to `docs/archive/DECISIONS-2026.md` (2026-10-25); read it when one of these topics comes up.
+- 2026-10-25 — Checkpoint after favourites
+- 2026-10-25 — Favourites: framed and built
+- 2026-10-24 — Search measured; one optimisation tried and dropped
+- 2026-10-24 — Phase 2 starts with a search, without a database
+- 2026-10-24 — Several storage volumes (SD card, USB drive) with a trash per volume
+- 2026-10-24 — Tablet layout: folder tree and content side by side
 - 2026-10-24 — Small-file paste profiled: the earlier "30 files per second" was wrong
 - 2026-10-24 — The type scan is fast enough; small-file pastes are slow
 - 2026-10-24 — The five open questions are answered: keep the current behaviour

@@ -45,7 +45,7 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
 - Path bar under the top bar: the steps from the root of the current volume to the current folder; a tap on a step opens that
   folder (the last step is the current folder). Scrolls to the deepest step on a narrow screen.
 - List or grid is chosen in the overflow menu ("Grid view"), kept while navigating but not across app launches
-  (no settings storage yet). The grid fits as many columns as the cell size allows; each cell is a square thumbnail
+  (not stored; the settings storage exists since F5, but keeping it is not decided). The grid fits as many columns as the cell size allows; each cell is a square thumbnail
   (type label for other files) with the name on up to two lines.
 - Tablet (window at least 720 dp wide): two panes under the top bar. Left (280 dp): the five shortcuts, then the folder
   tree from the storage root (folders only, by name ignoring case, hidden ones only when shown). A tap on a folder name
@@ -124,19 +124,12 @@ folders in the trash through the UI (unit-tested), a very large trash)
 - Retention: items trashed more than 30 days ago are deleted at each app launch (30 is a constant, not a setting yet),
   and so are leftovers of an interrupted trash (a folder holding only its `origin.txt`).
 ## F4 — Viewers (image, GIF, video, PDF)
-Status: `in progress` (image/GIF viewer: opens from the list, swipe between the folder's images in list order, back
-returns to the same folder, tap shows or hides the top bar with name and "n / m". Double-tap and pinch zoom are
-implemented but NOT verified (the emulator test could not produce a real double-tap or pinch). GIF animation not
-checked. Video player: done, checked on an emulator with one MPEG-4 test clip: opens from the list, plays at the
-real aspect ratio, tap shows or hides the controls, play/pause, seek bar with position and duration, back returns to
-the folder. Not checked: rotation (position is saved for it), audio, pause when the app goes to the background,
-the error message, H.264/HEVC files, swiping between videos (a video opens alone). PDF reader: done, checked on
-an emulator (release build) with a generated 5-page PDF incl. one landscape page: pages in a vertical list rendered
-on demand at screen width, "Page n / N" in the top bar, a damaged file shows an error message and back returns to
-the folder. Not checked: password-protected PDFs, large PDFs (hundreds of pages), rotation, tablet. Known limits: no
-zoom, no text search or selection, no links, placeholders use the first page's shape so the list can jump when pages
-differ in size)
-- Image/GIF/video: swipe between siblings in the folder. PDF via `PdfRenderer`: paged rendering, no search/forms.
+Status: `done` (images, GIFs and videos are one viewer, see F4b. PDF reader: checked on an emulator (release build) with a generated
+5-page PDF incl. one landscape page: pages in a vertical list rendered on demand at screen width, "Page n / N" in the top bar, a damaged
+file shows an error message and back returns to the folder. Not checked: password-protected PDFs, large PDFs (hundreds of pages),
+rotation, tablet; the image zoom (pinch, double tap) with a real finger; GIF animation. Known limits: no PDF zoom, no text search or
+selection, no links, placeholders use the first page's shape so the list can jump when pages differ in size)
+- Image/GIF/video: see F4b. PDF via `PdfRenderer`: paged rendering, no search/forms.
 - APK and other types: shown with type icon. A tap hands the file to another app (ACTION_VIEW through the
   FileProvider): the system installer for an APK (the system asks once to allow "install unknown apps" for this
   app), whatever is installed for other types (the system lists the candidates). With no candidate, a message says
@@ -208,8 +201,7 @@ Status: `done` for two themes (a third would reuse the same mechanism)
 - Known gaps: the "#" is gone from the selection bar (a tag icon replaces it).
 
 ## F6 — Organisation (phase 2): search, favourites, tags, sort rules
-Status: `in progress` (search: done; favourites, tags, sort rules: planned, in that order of risk, the first stored data
-bringing Room)
+Status: `done` (search, favourites, tags, sort rules, export and import, excluded folders; see each part below)
 ### F6a — Search
 Status: `done` (release build checked on an API 36 emulator: results with their folder, nested files, the accent and case match,
 the clear and back controls, Back closing the keyboard, then the search, then going up, a search inside a sub-folder staying
