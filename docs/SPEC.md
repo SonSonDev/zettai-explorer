@@ -135,6 +135,7 @@ Status: `done` (checks and gaps: `docs/CHECKS.md`)
   in the explorer), Share, Rename (the explorer's dialog, same checks), Delete (asks first, then to the trash, no "Undo" banner; the viewer then shows
   the next item, or closes when none is left). Renaming a file to a name that is no longer an image or a video takes it out of the viewer. When the
   viewer closes after a delete or a rename, the explorer reloads its list.
+- **Frame** (video only, in the same bar): saves the picture on screen at that moment as a JPEG next to the video, at the video's full size and turned as it is shown, named "clip-frame-1m05s.jpg" (the position in the video; "(1)" if taken), with the video's date so it sits beside it in the Gallery. It does not pause the video; a snackbar gives the name, or says it could not. Written under a hidden ".part" name and renamed when complete. Checked on an API 36 emulator (debug build): a test video that shows its own timecode, the saved picture showed 8.833 s and was called "0m08s", 1280 x 720; the bar in light and dark. Not checked: a video turned by its orientation flag, a very long video (hours), a card volume, a real phone.
 - Not doing: cut and copy from the viewer, a slideshow, a speed control, choosing the skip length (10 s).
 
 ## F5 — Swappable UI styles

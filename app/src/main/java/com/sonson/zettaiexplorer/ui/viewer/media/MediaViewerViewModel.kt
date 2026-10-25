@@ -6,14 +6,18 @@ import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.data.files.TrashedItem
+import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.images.MediaDetailsReader
+import com.sonson.zettaiexplorer.data.video.FrameGrabbing
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.MediaDetails
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.checkName
+import com.sonson.zettaiexplorer.domain.frameFileName
 import com.sonson.zettaiexplorer.domain.fileTypeOf
+import com.sonson.zettaiexplorer.domain.uniqueName
 import com.sonson.zettaiexplorer.ui.browser.RenamePrompt
 import com.sonson.zettaiexplorer.ui.editor.EditOutcome
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +57,11 @@ sealed interface MediaEvent {
     /** [entry] went to the trash from position [index]; [items] undo it. */
     data object DeleteFailed : MediaEvent
     data object RenameFailed : MediaEvent
+
+    /** A picture taken from a video was saved as [name] next to it. */
+    data class FrameSaved(val name: String) : MediaEvent
+
+    data object FrameFailed : MediaEvent
 }
 
 /**
@@ -65,6 +74,8 @@ class MediaViewerViewModel(
     private val favourites: FavouriteStore,
     private val tags: TagStore,
     private val operationScope: CoroutineScope,
+    private val frames: FrameGrabbing,
+    private val index: MediaIndex,
     /** Told when a picture was rewritten in place (an edit undone), so cached copies of it are dropped. */
     private val onPictureRewritten: () -> Unit = {},
     private val detailsReader: MediaDetailsReader = MediaDetailsReader(Dispatchers.IO),
@@ -87,6 +98,35 @@ class MediaViewerViewModel(
     fun open(entries: List<FileEntry>) {
         if (_state.value.opened) return
         _state.update { it.copy(opened = true, entries = entries.filter { entry -> !entry.missing && entry.type.isMedia() }) }
+    }
+
+    // --- frame capture
+
+    /**
+     * Saves the picture of [video] at [positionMs] as a JPEG next to it ("clip-frame-1m05s.jpg", a free name if taken), with the video's date so it
+     * sits beside it in the Gallery. Written under a hidden ".part" name and renamed when complete, on the application scope so it finishes if the
+     * screen is closed.
+     */
+    fun captureFrame(video: String, positionMs: Long) {
+        operationScope.launch {
+            val source = File(video)
+            val folder = source.parentFile
+            if (folder == null) {
+                _events.send(MediaEvent.FrameFailed)
+                return@launch
+            }
+            val name = uniqueName(frameFileName(source.name, positionMs)) { File(folder, it).exists() }
+            val target = File(folder, name)
+            val part = File(folder, ".$name.part")
+            if (!frames.grab(source, positionMs, part) || !part.renameTo(target)) {
+                part.delete()
+                _events.send(MediaEvent.FrameFailed)
+                return@launch
+            }
+            target.setLastModified(source.lastModified())
+            index.rescan(listOf(target.path))
+            _events.send(MediaEvent.FrameSaved(name))
+        }
     }
 
     // --- details

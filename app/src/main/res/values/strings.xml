@@ -67,6 +67,9 @@
 
     <string name="action_rename">Renommer</string>
     <string name="action_share">Partager</string>
+    <string name="action_capture_frame">Image</string>
+    <string name="frame_saved">Image enregistrée : %1$s</string>
+    <string name="frame_failed">Impossible d\'enregistrer cette image.</string>
     <string name="rename_title">Renommer</string>
     <string name="rename_error_empty">Le nom ne peut pas être vide.</string>
     <string name="rename_error_chars">Le nom ne peut pas contenir « / ».</string>

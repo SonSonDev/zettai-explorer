@@ -156,6 +156,8 @@ fun MediaViewerScreen(
             when (event) {
                 MediaEvent.DeleteFailed -> snackbar.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, 1, 1))
                 MediaEvent.RenameFailed -> snackbar.showSnackbar(resources.getString(R.string.rename_failed))
+                is MediaEvent.FrameSaved -> snackbar.showSnackbar(resources.getString(R.string.frame_saved, event.name))
+                MediaEvent.FrameFailed -> snackbar.showSnackbar(resources.getString(R.string.frame_failed))
             }
         }
     }
@@ -214,6 +216,8 @@ fun MediaViewerScreen(
                 }
                 ActionBar(
                     canEdit = current.type == FileType.Image || current.type == FileType.Video,
+                    canCapture = current.type == FileType.Video,
+                    onCapture = { viewModel.captureFrame(current.path, player.player.currentPosition) },
                     // The player is stopped first: it would keep playing behind the editor, and hold the video decoder the editor's own player needs.
                     onEdit = {
                         player.clear()
@@ -274,6 +278,8 @@ private fun TopBar(name: String, position: Int, total: Int, onBack: () -> Unit, 
 @Composable
 private fun ActionBar(
     canEdit: Boolean,
+    canCapture: Boolean,
+    onCapture: () -> Unit,
     onEdit: () -> Unit,
     starred: Boolean,
     onFavourite: () -> Unit,
@@ -291,6 +297,7 @@ private fun ActionBar(
         )
         BarAction(Glyphs.Tag, R.string.action_tags, Color.White, onClick = onTags)
         BarAction(Glyphs.Share, R.string.action_share, Color.White, onClick = onShare)
+        if (canCapture) BarAction(Glyphs.Frame, R.string.action_capture_frame, Color.White, onClick = onCapture)
         if (canEdit) BarAction(Glyphs.Crop, R.string.action_edit, Color.White, onClick = onEdit)
         BarAction(Glyphs.Pencil, R.string.action_rename, Color.White, onClick = onRename)
         BarAction(Glyphs.Trash, R.string.action_delete, OverlayDelete, onClick = onDelete)

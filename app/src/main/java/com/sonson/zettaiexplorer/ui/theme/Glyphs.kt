@@ -158,6 +158,17 @@ object Glyphs {
         }
     }
 
+    /** A picture frame with its corners marked: the one picture taken out of a video. */
+    val Frame: ImageVector by lazy {
+        glyph("Frame") {
+            moveTo(4f, 8f); verticalLineTo(4f); horizontalLineTo(8f)
+            moveTo(16f, 4f); horizontalLineTo(20f); verticalLineTo(8f)
+            moveTo(20f, 16f); verticalLineTo(20f); horizontalLineTo(16f)
+            moveTo(8f, 20f); horizontalLineTo(4f); verticalLineTo(16f)
+            circle(this, 12f, 12f, 3f)
+        }
+    }
+
     val Info: ImageVector by lazy {
         glyph("Info") {
             circle(this, 12f, 12f, 8.5f)

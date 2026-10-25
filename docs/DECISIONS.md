@@ -15,6 +15,12 @@ Not logged: visual tweaks, tuning values, reverted trials.
   path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
   turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
 
+## 2026-10-26 — "Frame": a picture taken from a video
+- Chosen by the developer from the idea list. A "Frame" action in the viewer's bar (videos only) saves the picture at the current position as a JPEG (quality 95) next to the video, named
+  "clip-frame-1m05s.jpg", with the video's date. Done with the platform's `MediaMetadataRetriever` (no new dependency), which gives the full-size picture already turned as the video is shown.
+  It does not pause the video (one tap, fewest actions) and the position is read when the button is pressed, so a frame can be a few tens of milliseconds off the one seen. Not an export: no
+  entry in the Exports list, since it takes well under a second. `MediaViewerViewModel` now takes the grabber and the media index (both required, faked in `MediaViewerViewModelTest`).
+
 ## 2026-10-26 — Tidying from the checkpoint: the editor's saving is tested, two big screens split
 - From the checkpoint's deferred list. `ImageEditing` (an interface: `open`, `turned`, `hidden`, `save`) now sits in front of `ImageEditor`, so `ImageEditorViewModelTest` can drive the
   saving with a fake: the name of a copy (tags, taken name, PNG), a replacement (original to the trash, same name, picture caches told), a failed save and a second try, a replacement whose

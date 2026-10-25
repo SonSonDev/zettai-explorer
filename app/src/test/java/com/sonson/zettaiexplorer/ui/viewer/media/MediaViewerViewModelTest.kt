@@ -4,14 +4,18 @@ import com.sonson.zettaiexplorer.data.favourites.FakeFavouriteDao
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.VolumeTrash
+import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.data.video.FrameGrabbing
 import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.IndexedMedia
 import com.sonson.zettaiexplorer.domain.NameProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -36,6 +40,28 @@ class MediaViewerViewModelTest {
     private val favourites = FavouriteStore(FakeFavouriteDao())
     private val tags = TagStore(FakeItemTagDao())
 
+    /** Writes a marker instead of decoding a video; [works] false simulates a video that cannot be read. */
+    private class FakeFrames(var works: Boolean = true) : FrameGrabbing {
+        val asked = mutableListOf<Long>()
+
+        override suspend fun grab(video: File, positionMs: Long, target: File): Boolean {
+            asked += positionMs
+            if (works) target.writeText("frame")
+            return works
+        }
+    }
+
+    private class FakeIndex : MediaIndex {
+        val rescanned = mutableListOf<String>()
+        override suspend fun all(): List<IndexedMedia> = emptyList()
+        override suspend fun rescan(paths: List<String>) {
+            rescanned += paths
+        }
+    }
+
+    private val frames = FakeFrames()
+    private val index = FakeIndex()
+
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -47,7 +73,7 @@ class MediaViewerViewModelTest {
             favourites.moved(from, to)
             tags.moved(from, to)
         })
-        return MediaViewerViewModel(operations, favourites, tags, CoroutineScope(Dispatchers.Unconfined))
+        return MediaViewerViewModel(operations, favourites, tags, CoroutineScope(Dispatchers.Unconfined), frames, index)
     }
 
     private fun file(name: String) = File(tmp.root, name).apply { parentFile!!.mkdirs(); writeText("x") }
@@ -234,5 +260,47 @@ class MediaViewerViewModelTest {
 
         assertTrue(a.exists())
         assertEquals(NameProblem.InvalidChars, vm.state.value.rename?.problem)
+    }
+
+    @Test
+    fun aCapturedFrameIsSavedNextToTheVideoWithItsDate() = runBlocking {
+        val video = file("clip.mp4").also { it.setLastModified(1_700_000_000_000L) }
+        val vm = viewModel()
+
+        vm.captureFrame(video.path, 65_000L)
+
+        assertEquals(MediaEvent.FrameSaved("clip-frame-1m05s.jpg"), vm.events.first())
+        val saved = File(tmp.root, "clip-frame-1m05s.jpg")
+        assertEquals("frame", saved.readText())
+        assertEquals(1_700_000_000_000L, saved.lastModified())
+        assertEquals(listOf(65_000L), frames.asked)
+        assertEquals(listOf(saved.path), index.rescanned)
+        assertFalse(File(tmp.root, ".clip-frame-1m05s.jpg.part").exists())
+        assertEquals("x", video.readText())
+    }
+
+    @Test
+    fun aTakenFrameNameGetsANumberAndNothingIsOverwritten() = runBlocking {
+        val video = file("clip.mp4")
+        File(tmp.root, "clip-frame-0m03s.jpg").writeText("older")
+        val vm = viewModel()
+
+        vm.captureFrame(video.path, 3_000L)
+
+        assertEquals(MediaEvent.FrameSaved("clip-frame-0m03s (1).jpg"), vm.events.first())
+        assertEquals("older", File(tmp.root, "clip-frame-0m03s.jpg").readText())
+    }
+
+    @Test
+    fun aVideoThatCannotBeReadLeavesNothingBehind() = runBlocking {
+        val video = file("clip.mp4")
+        frames.works = false
+        val vm = viewModel()
+
+        vm.captureFrame(video.path, 1_000L)
+
+        assertEquals(MediaEvent.FrameFailed, vm.events.first())
+        assertTrue(tmp.root.listFiles()!!.map { it.name }.sorted() == listOf("clip.mp4"))
+        assertTrue(index.rescanned.isEmpty())
     }
 }

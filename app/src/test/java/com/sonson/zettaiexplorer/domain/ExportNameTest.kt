@@ -50,6 +50,15 @@ class ExportNameTest {
     }
 
     @Test
+    fun `a captured picture says where in the video it was taken`() {
+        assertEquals("clip-frame-0m12s.jpg", frameFileName("clip.mp4", 12_400L))
+        assertEquals("clip-frame-1m05s.jpg", frameFileName("clip.mp4", 65_000L))
+        assertEquals("clip-frame-1h02m03s.jpg", frameFileName("clip.mp4", 3_723_000L))
+        assertEquals("clip-frame-0m00s.jpg", frameFileName("clip.mp4", -5L))
+        assertEquals("noext-frame-0m01s.jpg", frameFileName("noext", 1_999L))
+    }
+
+    @Test
     fun `a gif says its rate and size`() {
         assertEquals(listOf("10fps", "480"), gifNameTags(cut = false, fps = 10, side = 480))
         assertEquals(listOf("cut", "15fps", "320"), gifNameTags(cut = true, fps = 15, side = 320))

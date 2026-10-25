@@ -54,3 +54,15 @@ fun imageNameTags(edit: ImageEdit, withoutLocation: Boolean): List<String> = bui
     if (edit.zones.isNotEmpty()) add("hide")
     if (withoutLocation) add("nogps")
 }
+
+/** The picture captured from [videoName] at [positionMs]: "clip.mp4" at 1 min 5 s gives "clip-frame-1m05s.jpg" (a JPEG, the position as the tag). */
+fun frameFileName(videoName: String, positionMs: Long): String {
+    val totalSeconds = positionMs.coerceAtLeast(0L) / 1000
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    val at = if (hours > 0) "%dh%02dm%02ds".format(hours, minutes, seconds) else "%dm%02ds".format(minutes, seconds)
+    val dot = videoName.lastIndexOf('.')
+    val base = if (dot > 0) videoName.substring(0, dot) else videoName
+    return taggedFileName("$base.jpg", listOf("frame", at))
+}
