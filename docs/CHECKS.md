@@ -1,5 +1,7 @@
 # Checks and known gaps
 
+**Names of copies, 2026-10-26, API 36 emulator (debug)**: a 2x export without sound saved as `clip-2x-muted.mp4`, a rotated photo as `photo-rotate.jpg`. The other tags, the collision " (1)" and the GIF name are unit-tested only. Not checked: a copy of a file that already carries tags, a very long name, the release build.
+
 **Lists refreshed when an export ends, 2026-10-25, API 36 emulator (debug)**: a 2x export started, the explorer's folder list left on screen showing one file, and 25 seconds later "clip (1).mp4" had appeared with no touch. Not checked: the Gallery (same call), a GIF export, a folder other than the one on screen.
 
 **Export opens the exports list, 2026-10-25, API 36 emulator (debug)**: starting a 2x export from the video editor landed on the list with the new line at 28 %, and Back returned to the viewer. Not checked: a GIF export (same code), the release build, dark mode of the list.

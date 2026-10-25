@@ -25,8 +25,10 @@ import com.sonson.zettaiexplorer.domain.aspectValue
 import com.sonson.zettaiexplorer.domain.cropForAspect
 import com.sonson.zettaiexplorer.domain.draggedCrop
 import com.sonson.zettaiexplorer.domain.editedFileName
+import com.sonson.zettaiexplorer.domain.imageNameTags
 import com.sonson.zettaiexplorer.domain.outputSize
 import com.sonson.zettaiexplorer.domain.saveFormatFor
+import com.sonson.zettaiexplorer.domain.taggedFileName
 import com.sonson.zettaiexplorer.domain.uniqueName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -239,7 +241,9 @@ class ImageEditorViewModel(
             val folder = source.parentFile
             val fitting = editedFileName(source.name, format)
             // A replacement written in the original's own format keeps its path; otherwise the new extension goes with it.
-            val finalName = if (replace && fitting == source.name) source.name else uniqueName(fitting) { File(folder, it).exists() }
+            // A copy says what it changed ("photo-crop-rotate.jpg"); a replacement keeps the name, or the one its new format needs.
+            val wanted = if (replace) fitting else taggedFileName(fitting, imageNameTags(edit, current.canDropLocation && current.withoutLocation))
+            val finalName = if (replace && fitting == source.name) source.name else uniqueName(wanted) { File(folder, it).exists() }
             val finalFile = File(folder, finalName)
             val written = if (replace) File(folder, ".$finalName.edit") else finalFile
             val withLocation = !(current.canDropLocation && current.withoutLocation)

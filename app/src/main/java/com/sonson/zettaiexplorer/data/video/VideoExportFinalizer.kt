@@ -3,6 +3,7 @@ package com.sonson.zettaiexplorer.data.video
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.domain.gifFileName
+import com.sonson.zettaiexplorer.domain.taggedFileName
 import com.sonson.zettaiexplorer.domain.uniqueName
 import com.sonson.zettaiexplorer.domain.videoEditedFileName
 import java.io.File
@@ -29,7 +30,8 @@ class VideoExportFinalizer(
         val folder = source.parentFile ?: return failed(part)
         val fitting = if (job.isGif) gifFileName(source.name) else videoEditedFileName(source.name)
         if (!job.replace) {
-            val name = uniqueName(fitting) { File(folder, it).exists() }
+            // A copy says what it changed ("clip-cut-2x.mp4"); a free name is found when that one is taken ("clip-cut-2x (1).mp4").
+            val name = uniqueName(taggedFileName(fitting, job.nameTags)) { File(folder, it).exists() }
             val target = File(folder, name)
             part.setLastModified(source.lastModified())
             if (!part.renameTo(target)) return failed(part)

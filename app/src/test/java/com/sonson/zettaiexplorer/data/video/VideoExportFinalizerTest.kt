@@ -37,21 +37,34 @@ class VideoExportFinalizerTest {
 
     private fun file(name: String, text: String): File = File(tmp.root, name).apply { writeText(text) }
 
-    private fun job(source: File, replace: Boolean) = VideoExportJob(source.path, 0L, null, false, null, replace)
+    /** A job that only removes the sound: its copy is called "<name>-muted.mp4". */
+    private fun job(source: File, replace: Boolean) = VideoExportJob(source.path, 0L, null, true, null, replace)
 
     @Test
-    fun `a copy gets a free name, keeps the original untouched and takes its date`() = runBlocking {
+    fun `a copy is named after what it changed, keeps the original untouched and takes its date`() = runBlocking {
         val source = file("clip.mp4", "old").also { it.setLastModified(1_700_000_000_000L) }
-        val part = file(".clip (1).mp4.part", "new")
+        val part = file(".clip-muted.mp4.part", "new")
 
         val outcome = finalizer().finish(job(source, replace = false), part)
 
-        assertEquals(FinalizeOutcome.Saved("clip (1).mp4", replaced = false), outcome)
+        assertEquals(FinalizeOutcome.Saved("clip-muted.mp4", replaced = false), outcome)
         assertEquals("old", source.readText())
-        assertEquals("new", File(tmp.root, "clip (1).mp4").readText())
-        assertEquals(1_700_000_000_000L, File(tmp.root, "clip (1).mp4").lastModified())
+        assertEquals("new", File(tmp.root, "clip-muted.mp4").readText())
+        assertEquals(1_700_000_000_000L, File(tmp.root, "clip-muted.mp4").lastModified())
         assertFalse(part.exists())
-        assertEquals(listOf(File(tmp.root, "clip (1).mp4").path), index.rescanned)
+        assertEquals(listOf(File(tmp.root, "clip-muted.mp4").path), index.rescanned)
+    }
+
+    @Test
+    fun `the same export twice gets a free name the second time`() = runBlocking {
+        val source = file("clip.mp4", "old")
+        file("clip-muted.mp4", "first")
+        val part = file(".x.part", "second")
+
+        val outcome = finalizer().finish(job(source, replace = false), part)
+
+        assertEquals(FinalizeOutcome.Saved("clip-muted (1).mp4", replaced = false), outcome)
+        assertEquals("first", File(tmp.root, "clip-muted.mp4").readText())
     }
 
     @Test
@@ -61,8 +74,8 @@ class VideoExportFinalizerTest {
 
         val outcome = finalizer().finish(job(source, replace = false), part)
 
-        assertEquals(FinalizeOutcome.Saved("clip.mp4", replaced = false), outcome)
-        assertTrue(File(tmp.root, "clip.mp4").exists())
+        assertEquals(FinalizeOutcome.Saved("clip-muted.mp4", replaced = false), outcome)
+        assertTrue(File(tmp.root, "clip-muted.mp4").exists())
         assertTrue(source.exists())
     }
 
@@ -110,8 +123,8 @@ class VideoExportFinalizerTest {
 
         val outcome = finalizer().finish(VideoExportJob(source.path, 0L, null, true, null, replace = false, gifFps = 10, gifSide = 480), part)
 
-        assertEquals(FinalizeOutcome.Saved("clip.gif", replaced = false), outcome)
+        assertEquals(FinalizeOutcome.Saved("clip-10fps-480.gif", replaced = false), outcome)
         assertEquals("video", source.readText())
-        assertEquals("gif", File(tmp.root, "clip.gif").readText())
+        assertEquals("gif", File(tmp.root, "clip-10fps-480.gif").readText())
     }
 }

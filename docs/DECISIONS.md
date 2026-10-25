@@ -15,6 +15,13 @@ Not logged: visual tweaks, tuning values, reverted trials.
   path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
   turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
 
+## 2026-10-26 — Copies are named after what they changed
+- Asked by the developer ("renommer de manière plus intelligente les fichiers exportés"). Chosen among three: tags describing the edit (over a fixed "-edit" suffix or keeping
+  "(1)"), for pictures as well as videos and GIFs. `domain/ExportName` (pure, tested): `taggedFileName` adds up to four tags before the extension ("clip-cut-2x.mp4"; "-edit" when
+  there is none, so a copy never has the original's name; a long base is cut to stay under 240 bytes), and `videoNameTags`, `gifNameTags`, `imageNameTags` give them in a fixed
+  order. The existing rule for a taken name still adds " (1)". Replacing the original keeps the name. Re-exporting a file that already has tags simply adds more ("clip-cut-cut.mp4");
+  no attempt is made to merge them.
+
 ## 2026-10-25 — The explorer and the Gallery read again when an export ends
 - The developer suspected that a GIF "missing from the Gallery" was just not finished (it takes a minute and exists only as a hidden ".part" file until the end). Likely, and nothing else
   explained it on the emulator. So that the end of an export is visible wherever the user is, `AppRoot` watches the exports list: when a new line becomes "done" (`doneIds`, tested), it

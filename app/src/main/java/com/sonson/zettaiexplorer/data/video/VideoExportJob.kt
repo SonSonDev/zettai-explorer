@@ -1,6 +1,8 @@
 package com.sonson.zettaiexplorer.data.video
 
 import com.sonson.zettaiexplorer.domain.CropRect
+import com.sonson.zettaiexplorer.domain.gifNameTags
+import com.sonson.zettaiexplorer.domain.videoNameTags
 
 /**
  * One video export, as plain values so it can travel through WorkManager's input data. [height] is the exported picture's height in pixels
@@ -24,6 +26,13 @@ data class VideoExportJob(
     val crop: CropRect = CropRect.Full,
 ) {
     val isGif: Boolean get() = gifFps > 0
+
+    /** The part of the video is cut (it starts later or ends earlier). */
+    val isCut: Boolean get() = startMs > 0L || endMs != null
+
+    /** What this job changes, as the tags of a copy's name ("cut", "2x", "540p"...). */
+    val nameTags: List<String>
+        get() = if (isGif) gifNameTags(isCut, gifFps, gifSide) else videoNameTags(isCut, crop != CropRect.Full, speed, muted, height)
 }
 
 /** Starts an export that outlives the screen. Production uses WorkManager (`work/WorkVideoExporter`). */
