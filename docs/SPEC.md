@@ -40,7 +40,8 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
   where the back arrow is shown (sub-folders, shortcut views, Favourites); a swipe from inside the screen also opens it (one from
   the very edge is the system's Back gesture). Choosing an entry closes it; Back closes it first. The swipe is off while selecting or searching. Checked on an API 36 emulator (release):
   the button at the root and in a view, the swipe, Back, the header, and the internal storage and SD card entries. Checked at a 200 % font scale too (the name stays on one line, rows stay
-  readable). Not checked: dark mode, rotation.
+  readable). The own 150 ms drawer checked on an API 36 emulator (release): the button, a tap on the scrim, Back, a fast swipe open
+  and closed, a slow drag released before half-way (closes) and past it (opens), and the open drawer in dark mode. Not checked: rotation.
 - Path bar under the top bar: the steps from the root of the current volume to the current folder; a tap on a step opens that
   folder (the last step is the current folder). Scrolls to the deepest step on a narrow screen.
 - List or grid is chosen in the overflow menu ("Grid view"), kept while navigating but not across app launches

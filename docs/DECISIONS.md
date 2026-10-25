@@ -15,7 +15,8 @@ Not logged: visual tweaks, tuning values, reverted trials.
   (`MotionScheme` and the drawer's motion spec are internal). `PhoneDrawer` is now a small drawer of our own: an `Animatable` progress
   following the finger, a 150 ms ease on release (`Motion.DrawerMillis`), a fling above 800 px/s decides the direction, else the half-way point;
   scrim, tap outside and Back to close, `ModalDrawerSheet` for the look. Replaces the "drawer duration is library-fixed" note below.
-- Checked: unit tests, lint and release build; the feel was not yet checked on an emulator.
+- Checked: unit tests, lint and release build; then on an API 36 emulator (release): button, scrim tap, Back, fast swipes both ways,
+  slow drags either side of half-way, dark mode. All settle in the expected state.
 
 ## 2026-10-25 — One media viewer with player controls and actions
 - Decision (developer): fix the video appearing without a transition, add basic player controls (previous, next, double tap on the right or
