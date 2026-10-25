@@ -1,0 +1,205 @@
+package com.sonson.zettaiexplorer.ui.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.data.backup.DataTransfer
+import com.sonson.zettaiexplorer.domain.Appearance
+import com.sonson.zettaiexplorer.domain.FontChoice
+import com.sonson.zettaiexplorer.domain.ThemeChoice
+import com.sonson.zettaiexplorer.ui.browser.rememberDataTransferActions
+
+/**
+ * The settings page: the appearance (theme and typeface, applied at once), the folders excluded from scans, and the export and
+ * import of the organisation data. Sections are told apart by a heading and a hairline, not by cards.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack: () -> Unit) {
+    val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+    val excluded by viewModel.excluded.collectAsStateWithLifecycle()
+    val form by viewModel.form.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val data = rememberDataTransferActions(transfer, snackbar)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        LazyColumn(Modifier.padding(padding)) {
+            item { Heading(R.string.appearance_title) }
+            item {
+                appearance?.let { AppearanceSection(it, viewModel::setTheme, viewModel::setFont) }
+            }
+            item { Divider() }
+            item { Heading(R.string.settings_excluded_title) }
+            item {
+                Text(
+                    stringResource(R.string.settings_excluded_hint),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            item { ExclusionAdd(form, viewModel::typeExcluded, viewModel::addExcluded) }
+            val folders = excluded
+            if (folders != null && folders.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.settings_excluded_empty),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            folders?.let { list -> list.forEach { path -> item(key = path) { ExcludedRow(path) { viewModel.removeExcluded(path) } } } }
+            item { Divider() }
+            item { Heading(R.string.settings_data_title) }
+            item { ActionRow(R.string.export_data, data.onExport) }
+            item { ActionRow(R.string.import_data, data.onImport) }
+        }
+    }
+}
+
+@Composable
+private fun Divider() = HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+@Composable
+private fun Heading(text: Int) {
+    Text(
+        stringResource(text),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun AppearanceSection(appearance: Appearance, onTheme: (ThemeChoice) -> Unit, onFont: (FontChoice) -> Unit) {
+    Column {
+        Subheading(R.string.appearance_theme)
+        Column(Modifier.selectableGroup()) {
+            Choice(stringResource(R.string.theme_ma), appearance.theme == ThemeChoice.Ma) { onTheme(ThemeChoice.Ma) }
+            Choice(stringResource(R.string.theme_sober), appearance.theme == ThemeChoice.Sober) { onTheme(ThemeChoice.Sober) }
+        }
+        Subheading(R.string.appearance_font)
+        Column(Modifier.selectableGroup()) {
+            Choice(stringResource(R.string.font_zen), appearance.font == FontChoice.ZenKaku) { onFont(FontChoice.ZenKaku) }
+            Choice(stringResource(R.string.font_system), appearance.font == FontChoice.System) { onFont(FontChoice.System) }
+        }
+        Text(
+            stringResource(R.string.appearance_note),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Subheading(text: Int) {
+    Text(stringResource(text), modifier = Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, modifier = Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun ExclusionAdd(form: ExclusionForm, onType: (String) -> Unit, onAdd: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = form.typed,
+            onValueChange = onType,
+            label = { Text(stringResource(R.string.excluded_path_hint)) },
+            singleLine = true,
+            isError = form.problem != null,
+            supportingText = { form.problem?.let { Text(stringResource(it.message())) } },
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onAdd, enabled = form.typed.isNotBlank(), modifier = Modifier.padding(top = 8.dp)) {
+            Text(stringResource(R.string.excluded_add))
+        }
+    }
+}
+
+private fun ExclusionProblem.message(): Int = when (this) {
+    ExclusionProblem.Invalid -> R.string.excluded_err_invalid
+    ExclusionProblem.Outside -> R.string.excluded_err_outside
+    ExclusionProblem.WholeVolume -> R.string.excluded_err_volume
+    ExclusionProblem.NotAFolder -> R.string.excluded_err_missing
+}
+
+@Composable
+private fun ExcludedRow(path: String, onRemove: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(path, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        IconButton(onClick = onRemove) {
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.excluded_remove, path))
+        }
+    }
+}
+
+@Composable
+private fun ActionRow(label: Int, onClick: () -> Unit) {
+    Text(
+        stringResource(label),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}

@@ -97,7 +97,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu:
             IconButton(onClick = actions.onOpenSearch) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
-            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onExportData, actions.onImportData, actions.onOpenAppearance)
+            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenSettings)
         },
     )
 }
@@ -172,9 +172,7 @@ private fun OptionsMenu(
     onToggleViewMode: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenRules: () -> Unit,
-    onExportData: () -> Unit,
-    onImportData: () -> Unit,
-    onOpenAppearance: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     IconButton(onClick = { expanded = true }) {
@@ -212,13 +210,6 @@ private fun OptionsMenu(
             },
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.appearance_title)) },
-            onClick = {
-                onOpenAppearance()
-                expanded = false
-            },
-        )
-        DropdownMenuItem(
             text = { Text(stringResource(R.string.rules_title)) },
             onClick = {
                 onOpenRules()
@@ -226,16 +217,9 @@ private fun OptionsMenu(
             },
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.export_data)) },
+            text = { Text(stringResource(R.string.settings_title)) },
             onClick = {
-                onExportData()
-                expanded = false
-            },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.import_data)) },
-            onClick = {
-                onImportData()
+                onOpenSettings()
                 expanded = false
             },
         )

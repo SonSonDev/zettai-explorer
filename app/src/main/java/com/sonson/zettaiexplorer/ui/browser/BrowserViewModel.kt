@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.ui.browser
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.Clipboard
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
@@ -21,6 +22,7 @@ import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import com.sonson.zettaiexplorer.domain.canPasteInto
+import com.sonson.zettaiexplorer.domain.exclusionsFor
 import com.sonson.zettaiexplorer.domain.pathToExpand
 import com.sonson.zettaiexplorer.domain.sortedWith
 import com.sonson.zettaiexplorer.domain.volumeOf
@@ -59,6 +61,7 @@ class BrowserViewModel(
     private val favourites: FavouriteStore,
     private val tags: TagStore,
     rules: RuleStore,
+    exclusions: ExclusionStore,
     private val io: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -92,6 +95,14 @@ class BrowserViewModel(
     init {
         load()
         refreshVolumes()
+        viewModelScope.launch {
+            // A scan in progress or shown is redone when the list of excluded folders changes.
+            exclusions.paths.collect { paths ->
+                val changed = paths.toSet() != _state.value.excluded
+                _state.update { it.copy(excluded = paths.toSet()) }
+                if (changed && _state.value.inResults && !_state.value.favouritesView) load()
+            }
+        }
         viewModelScope.launch {
             tracker.status.collect { status ->
                 _state.update { it.copy(progress = (status as? OperationStatus.Running)?.progress) }
@@ -355,7 +366,7 @@ class BrowserViewModel(
                 // A type view looks on every volume; a name search looks in the folder being browsed and below.
                 val roots = if (filter != null) request.roots.map { it.dir } else listOf(request.dir)
                 val query = SearchQuery.of(request.query).takeIf { request.searchActive }
-                source.scan(roots, filter, request.showHidden, query).collect { snapshot ->
+                source.scan(roots, filter, request.showHidden, query, exclusionsFor(roots, request.excluded)).collect { snapshot ->
                     val listing = when {
                         snapshot.entries.isNotEmpty() -> Listing.Content(snapshot.entries.sortedWith(request.sort))
                         snapshot.done -> Listing.Empty

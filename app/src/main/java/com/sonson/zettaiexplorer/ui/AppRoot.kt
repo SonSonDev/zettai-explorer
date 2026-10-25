@@ -3,9 +3,6 @@ package com.sonson.zettaiexplorer.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
@@ -16,7 +13,7 @@ import com.sonson.zettaiexplorer.ui.browser.BrowserScreen
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.browser.Listing
 import com.sonson.zettaiexplorer.ui.rules.RulesScreen
-import com.sonson.zettaiexplorer.ui.settings.AppearanceDialog
+import com.sonson.zettaiexplorer.ui.settings.SettingsScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.trash.TrashScreen
@@ -33,6 +30,7 @@ sealed interface Screen {
     data class PdfViewer(val path: String) : Screen
     data object Trash : Screen
     data object Rules : Screen
+    data object Settings : Screen
 }
 
 /**
@@ -47,7 +45,6 @@ fun AppRoot(
     transfer: DataTransfer,
     settings: SettingsViewModel,
 ) {
-    var showAppearance by rememberSaveable { mutableStateOf(false) }
     val backStack = remember { mutableStateListOf<Screen>(Screen.Browser) }
     val browserState by browser.state.collectAsStateWithLifecycle()
 
@@ -68,8 +65,7 @@ fun AppRoot(
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
-                    transfer = transfer,
-                    onOpenAppearance = { showAppearance = true },
+                    onOpenSettings = { backStack.add(Screen.Settings) },
                 )
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
@@ -85,6 +81,7 @@ fun AppRoot(
                     onBack = ::pop,
                 )
             }
+            entry<Screen.Settings> { SettingsScreen(viewModel = settings, transfer = transfer, onBack = ::pop) }
             entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = ::pop) }
             entry<Screen.ImageViewer> { key ->
                 val images = (browserState.listing as? Listing.Content)?.entries
@@ -94,10 +91,4 @@ fun AppRoot(
             }
         },
     )
-    if (showAppearance) {
-        val current by settings.appearance.collectAsStateWithLifecycle()
-        current?.let {
-            AppearanceDialog(it, onTheme = settings::setTheme, onFont = settings::setFont, onDone = { showAppearance = false })
-        }
-    }
 }

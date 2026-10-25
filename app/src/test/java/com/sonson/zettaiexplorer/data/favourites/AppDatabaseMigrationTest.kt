@@ -3,6 +3,7 @@ package com.sonson.zettaiexplorer.data.favourites
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.SortRule
@@ -53,6 +54,40 @@ class AppDatabaseMigrationTest {
             db.execSQL("PRAGMA user_version = 2")
         }
         return file
+    }
+
+    /** The same, from the exported `3.json`: favourites, tags and rules, identity hash of version 3. */
+    private fun versionThreeFile(): File {
+        val file = File(tmp.root, "zettai3.db")
+        driver.open(file.path).use { db ->
+            db.execSQL("CREATE TABLE IF NOT EXISTS `favourite` (`path` TEXT NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `item_tag` (`path` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`path`, `name`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `sort_rule` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `query` TEXT NOT NULL, `type` TEXT, `scope` TEXT, `destination` TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd054d3d5a7bfd33a4f9859d7bd3f34eb')")
+            db.execSQL("INSERT INTO favourite (path, addedAt) VALUES ('/s/a.jpg', 42)")
+            db.execSQL("INSERT INTO item_tag (path, name) VALUES ('/s/a.jpg', 'voyage')")
+            db.execSQL("INSERT INTO sort_rule (name, query, type, scope, destination) VALUES ('r', '#voyage', NULL, NULL, '/s/Trips')")
+            db.execSQL("PRAGMA user_version = 3")
+        }
+        return file
+    }
+
+    @Test
+    fun migratingFromVersionThreeKeepsEverythingAndCreatesTheExcludedFolders() = runBlocking {
+        val file = versionThreeFile()
+        val database = Room.databaseBuilder<AppDatabase>(file.path) { AppDatabase_Impl() }.setDriver(driver).build()
+        try {
+            assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
+            assertEquals(mapOf("/s/a.jpg" to listOf("voyage")), TagStore(database.tags()).tagsByPath.first())
+            assertEquals(listOf("r"), RuleStore(database.sortRules()).rules.first().map { it.name })
+
+            val exclusions = ExclusionStore(database.excluded())
+            exclusions.add("/s/Cache") // the new table works
+            assertEquals(listOf("/s/Cache"), exclusions.paths.first())
+        } finally {
+            database.close()
+        }
     }
 
     @Test

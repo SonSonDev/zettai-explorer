@@ -56,13 +56,18 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   called from `AppRoot`). `RuleSaveCoordinator` + `RuleDialog` (save the search as a rule), `FolderTreeLoader` (the tablet tree).
 - `data/backup/` — export and import of the organisation data: `BackupFile` (+ `ImportResult`), `BackupDao` (reads, `merge` in one
   transaction), `BackupStore` (JSON with kotlinx.serialization, checks the whole file first), `DataTransfer` (Android-free file side:
-  `writeExport`, `import`). `ui/browser/DataTransferUi` wires the menu to the share sheet and the system file picker.
+  `writeExport`, `import`). `ui/browser/DataTransferUi` wires the Settings page to the share sheet and the system file picker. `BackupFile.excluded` and `BackupDao` carry the excluded folders.
 - `data/settings/SettingsStore` — the user's settings in a DataStore preferences file (`filesDir/datastore/settings.preferences_pb`); only the
   appearance for now (`domain/Appearance`: `ThemeChoice`, `FontChoice`, unknown stored names fall back to the defaults). `ui/settings/`:
-  `SettingsViewModel` (null until read, so no first frame in the wrong theme) and `AppearanceDialog`.
+  `SettingsViewModel` (appearance, null until read so no first frame in the wrong theme; the excluded folders and the add field) and
+  `SettingsScreen` (Appearance, Excluded folders, Data). Navigation: `Screen.Settings` in `AppRoot`.
+- `data/exclusions/` — `ExcludedFolderEntity(path)`, `ExcludedFolderDao`, `ExclusionStore` (`paths`, `add`, `remove`, `moved`), in the same
+  `AppDatabase` (version 4). `domain/ExcludedFolders` (`exclusionsFor`: the exclusions that apply to a scan's starting folders,
+  `isExcluded`), `domain/ExcludedFolderPath` (`resolveExcludedFolder`: validates a typed path). Used by `FileSource.scan(excluded)`,
+  `taggedPaths`, `RuleRunner` and `BrowserViewModel.load` (state `excluded`, kept in step with the database).
 - `ui/theme/` — `UiStyle` (sizes, row flags `badgeLook` / `hairlines` / `selectionBar`, colours light and dark, shapes, type scale),
   `SoberStyle` and `MaStyle` (own file), `ZettaiExplorerTheme(appearance)` (picks the style, sets the bundled typeface). Fonts are in
-  `res/font` (Latin subsets, licence in `docs/licenses`). `ui/browser/BrowserRows` draws rows and badges from the style.
+  `res/font` (Latin subsets, licence in `docs/licenses`). `ui/theme/RowStyle` (`styledRow`, the look shared by explorer and trash rows) and `ui/browser/BrowserRows` draw rows and badges from the style.
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
   (`Success`, `NotADirectory`, `Unreadable`). Hidden = dot-prefixed.
 - `ui/browser/` — `BrowserViewModel` (`BrowserState`: folder, sort, `Listing` sealed, selection, clipboard, progress,

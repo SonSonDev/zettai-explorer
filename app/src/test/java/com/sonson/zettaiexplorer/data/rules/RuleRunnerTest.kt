@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.data.rules
 
+import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
+import com.sonson.zettaiexplorer.data.exclusions.FakeExcludedFolderDao
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
 import com.sonson.zettaiexplorer.data.tags.TagStore
@@ -22,12 +24,13 @@ class RuleRunnerTest {
     val tmp = TemporaryFolder()
 
     private val tags = TagStore(FakeItemTagDao())
+    private val exclusions = ExclusionStore(FakeExcludedFolderDao())
     private lateinit var runner: RuleRunner
     private lateinit var destination: File
 
     @Before
     fun setUp() {
-        runner = RuleRunner(FileSource(Dispatchers.Unconfined), tags)
+        runner = RuleRunner(FileSource(Dispatchers.Unconfined), tags, exclusions)
         destination = File(tmp.root, "Documents/Invoices")
     }
 

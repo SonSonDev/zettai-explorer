@@ -129,7 +129,7 @@
     <string name="export_data">Exporter mes données</string>
     <string name="import_data">Importer des données</string>
     <string name="export_failed">L’export a échoué.</string>
-    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d.</string>
+    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d, dossiers exclus : %4$d.</string>
     <string name="import_invalid">Ce fichier n’est pas une sauvegarde valide. Rien n’a été modifié.</string>
     <string name="import_too_new">Ce fichier vient d’une version plus récente de l’app. Rien n’a été modifié.</string>
     <string name="action_menu">Panneau de navigation</string>
@@ -141,6 +141,18 @@
     <string name="font_zen">Zen Kaku Gothic New</string>
     <string name="font_system">Police du système</string>
     <string name="appearance_note">Le mode clair ou sombre suit le réglage du téléphone.</string>
+    <string name="settings_title">Réglages</string>
+    <string name="settings_excluded_title">Dossiers exclus</string>
+    <string name="settings_excluded_hint">Ces dossiers sont ignorés par les raccourcis Images, Vidéos, PDF et APK, par la recherche et par les règles. On peut toujours les ouvrir.</string>
+    <string name="settings_excluded_empty">Aucun dossier exclu.</string>
+    <string name="settings_data_title">Données</string>
+    <string name="excluded_path_hint">Chemin du dossier (ex. DCIM/Cache)</string>
+    <string name="excluded_add">Exclure</string>
+    <string name="excluded_remove">Ne plus exclure %1$s</string>
+    <string name="excluded_err_invalid">Chemin invalide : pas de « .. » ni de « . ».</string>
+    <string name="excluded_err_outside">Ce dossier n’est dans aucun stockage monté.</string>
+    <string name="excluded_err_volume">Un stockage entier ne peut pas être exclu.</string>
+    <string name="excluded_err_missing">Dossier introuvable.</string>
     <string name="empty_type">Aucun fichier de ce type.</string>
 
     <string name="tree_expand">Déplier %1$s</string>

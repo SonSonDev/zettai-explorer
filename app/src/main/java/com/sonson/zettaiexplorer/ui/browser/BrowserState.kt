@@ -45,6 +45,8 @@ data class BrowserState(
     val favouritesView: Boolean = false,
     /** Every starred path, kept up to date from the database. */
     val favourites: Set<String> = emptySet(),
+    /** The folders skipped by every scan, kept up to date from the database. */
+    val excluded: Set<String> = emptySet(),
     /** The tags of every tagged path, kept up to date from the database. */
     val tags: Map<String, List<String>> = emptyMap(),
     /** The tag dialog is open for the selection. */

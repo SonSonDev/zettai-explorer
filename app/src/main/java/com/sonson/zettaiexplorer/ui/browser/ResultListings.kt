@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.ui.browser
 
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.domain.SearchQuery
+import com.sonson.zettaiexplorer.domain.exclusionsFor
 import com.sonson.zettaiexplorer.domain.sortedWith
 import com.sonson.zettaiexplorer.domain.taggedPaths
 
@@ -27,7 +28,8 @@ internal class ResultListings(private val source: FileSource) {
         val query = SearchQuery.of(request.query)
         val scopes = if (request.typeFilter != null) request.roots.map { it.dir } else listOf(request.dir)
         val filter = request.typeFilter
-        val entries = source.entriesOf(taggedPaths(request.tags, query, scopes, request.showHidden))
+        val excluded = exclusionsFor(scopes, request.excluded)
+        val entries = source.entriesOf(taggedPaths(request.tags, query, scopes, request.showHidden, excluded))
             .filter { !it.missing && (filter == null || (!it.isDirectory && filter.matches(it.type))) }
         return listingOf(entries, request)
     }

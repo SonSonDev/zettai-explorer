@@ -12,7 +12,7 @@ Cloud/network storage, image editing, OCR, PDF text search/forms, Play release, 
 - **Explorer** (home): the internal storage, with a switch to every mounted SD card or USB drive, type shortcuts (Images, Videos, PDF, APK, Downloads),
   breadcrumb, list/grid toggle, sort. Tablet: two panes (tree/folder + content).
 - **Viewer**: image (zoom, swipe between siblings), GIF (animated), video (Media3), PDF (page by page).
-- **Settings**: for now only "Appearance" (theme and typeface, a dialog in the explorer's overflow menu); language, trash retention and a forced light or dark mode are not settings yet.
+- **Settings** ("Settings" in the explorer's overflow menu): the appearance (theme and typeface), the folders excluded from scans, and the export and import of the data (see F5, F6c, F6d). Language, trash retention and a forced light or dark mode are not settings yet.
 - **Permission gate**: explains and requests all-files access; clear blocked state if refused.
 
 ## F1 — Folder explorer
@@ -146,7 +146,7 @@ differ in size)
 ## F5 — Swappable UI styles
 Status: `done` for two themes (a third would reuse the same mechanism)
 
-- Two themes, chosen in "Appearance" (overflow menu), applied at once and kept across launches (DataStore): **Ma** (default), the
+- Two themes, chosen in the Settings page ("Appearance" section), applied at once and kept across launches (DataStore): **Ma** (default), the
   minimalist one, and **Sober**, the earlier plainer one. Light or dark follows the phone. A theme sets the colours (light and dark),
   the type scale, the corner radii and a few layout choices; the typeface is a separate choice: **Zen Kaku Gothic New** (default;
   a Latin subset of the open-licence font, about 57 KB, accented letters for French included) or the phone's own font.
@@ -158,11 +158,15 @@ Status: `done` for two themes (a third would reuse the same mechanism)
   decoration and never the only sign of a state.
 - A row is at least as tall as its theme says and grows with the text: at a 200 % font the details line is no longer cut.
 - Checked on an API 36 emulator (release build): Ma light and dark (list, selection bar with the accent bar and check, drawer),
-  the Appearance dialog, an instant switch to Sober and back, the choice kept after a force stop, Ma at a 200 % font scale.
-  Not checked: the grid in Ma, the tablet panes, the trash screen, the viewers and the rules screen in both themes, dialogs in Sober
-  dark, a font scale between 1 and 2, the system font in Ma (selected, not looked at).
-- Known gaps: tags show in the stone grey of the details line (not yet in the accent); the star of a favourite is not drawn on its
-  row; the "#" of the tag button is drawn with the typeface and looks like a sharp sign in Zen Kaku.
+  the choices (first as a dialog, now in the Settings page), an instant switch to Sober and back, the choice kept after a force stop, Ma at a 200 % font scale.
+  Checked afterwards in Ma light: the grid (a thin folder drawing like the list), the trash and the rules screens, the image and PDF
+  viewers (black ground for images and videos, a white page on the paper tint for a PDF, whatever the theme), the tablet two panes.
+  Tags show in the accent colour in the details line, and a favourite shows a small accent star at the end of its row (list only).
+  Rows of the explorer and of the trash share one look (`styledRow`).
+  Not checked: the video player, the rules list with rules and the dialogs in Sober dark, a font scale between 1 and 2, the system font
+  in Ma, the grid in dark.
+- Known gaps: the "#" of the tag button is drawn with the typeface and looks like a sharp sign in Zen Kaku; the grid does not show
+  tags or the favourite star.
 
 ## F6 — Organisation (phase 2): search, favourites, tags, sort rules
 Status: `in progress` (search: done; favourites, tags, sort rules: planned, in that order of risk, the first stored data
@@ -229,8 +233,8 @@ Status: `done` (favourites, tags and sort rules)
 ### F6c — Export and import of the organisation data
 Status: `done` (the favourites, tags and sort rules live only in the app database, which Android does not back up: losing or
 resetting the phone, or uninstalling, would lose them while the files stay)
-- "Export my data" in the overflow menu writes one JSON file (`zettai-data-<day>.json`: format version, date, favourites, tags,
-  rules, as stored) and opens the system share sheet, so it can be sent off the phone. "Import data" opens the system file
+- "Export my data" (Settings page, "Data" section) writes one JSON file (`zettai-data-<day>.json`: format version, date, favourites, tags,
+  rules and excluded folders, as stored) and opens the system share sheet, so it can be sent off the phone. "Import data" opens the system file
   picker and merges: it adds what is missing and deletes nothing; importing twice adds nothing the second time; an identical rule
   is not duplicated. The message lists what was added (favourites, tags, rules).
 - A file that is not a backup, is damaged, is bigger than 8 MB, holds a blank path or a rule with an unknown type, or comes from a
@@ -241,6 +245,26 @@ resetting the phone, or uninstalling, would lose them while the files stay)
   debug build; the import through the system picker of a valid file (1 favourite, 1 tag, 1 rule added), the same file again (nothing
   added), an invalid file and a file from a newer version (both refused). Not checked: a restore after a real reinstall, a file
   sent through a real share target and imported on another phone, an SD card path, very large data.
+### F6d — Settings page and excluded folders
+Status: `done` (checked on an API 36 emulator, release build: the page and its three sections, a mistyped folder refused, a real one
+excluded, the Images shortcut and the name search skipping it, the search still working from inside it, the list kept after a force
+stop, an exclusion removed, the export from the page. Not checked: an exclusion on a card, a tag or rule run with an exclusion through
+the UI (unit-tested), a very long exclusion list, the upgrade of a real version 3 install)
+- The explorer's overflow menu keeps Sort, Hidden files, Grid view, Rules, Trash and gains "Settings". "Appearance", "Export my data"
+  and "Import data" moved into the page, which has three sections: Appearance (theme and typeface radios, applied at once), Excluded
+  folders, Data (export and import, unchanged).
+- Excluded folders are skipped by every scan: the Images, Videos, PDF and APK shortcuts, the search by name and by tag, and the run of
+  a sort rule (so a rule never moves what lies in one). Never by browsing: an excluded folder can always be opened. An exclusion only
+  prunes what lies strictly below the folder a scan starts from, so a search started inside an excluded folder (or from it) is not
+  cut short. A folder that is itself a result of a name search is left out too when excluded.
+- To exclude a folder, type its path in the field of the section: relative to the internal storage ("DCIM/Cache"), or absolute for a
+  card ("/storage/1234-ABCD/Photos"). It must be an existing folder in a mounted storage, not a whole storage and without "." or ".."
+  steps; otherwise a message under the field says why and nothing changes ("Folder not found.", "This folder is not in any mounted
+  storage.", "A whole storage cannot be excluded.", "Invalid path"). Each exclusion is listed with its full path and a cross to stop
+  excluding it. The listings that are showing refresh at once when the list changes.
+- An exclusion follows a rename or a move of its folder made by the app, like favourites and tags, and stays when its folder is
+  missing. The list is stored in the database and is part of the export and the import (an older file has none).
+- Not doing: an "exclude" action in the explorer's selection bar, honouring `.nomedia` files, a folder picker (typing is the way).
 ## F7 — Private vault (phase 3)
 Status: `planned`
 ## F8 — Editing (phase 4)

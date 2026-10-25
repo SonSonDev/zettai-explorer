@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.data.backup
 
+import com.sonson.zettaiexplorer.data.exclusions.ExcludedFolderEntity
 import com.sonson.zettaiexplorer.data.favourites.FavouriteEntity
 import com.sonson.zettaiexplorer.data.rules.SortRuleEntity
 import com.sonson.zettaiexplorer.data.tags.ItemTagEntity
@@ -21,6 +22,7 @@ class BackupStore(private val dao: BackupDao, private val clock: () -> Long = Sy
             favourites = dao.favourites().map { BackupFavourite(it.path, it.addedAt) },
             tags = dao.tags().map { BackupTag(it.path, it.name) },
             rules = dao.rules().map { BackupRule(it.name, it.query, it.type, it.scope, it.destination) },
+            excluded = dao.excluded().map { it.path },
         ),
     )
 
@@ -38,6 +40,7 @@ class BackupStore(private val dao: BackupDao, private val clock: () -> Long = Sy
             rules = file.rules.map {
                 SortRuleEntity(name = it.name, query = it.query, type = it.type, scope = it.scope, destination = it.destination)
             },
+            excluded = file.excluded.map { ExcludedFolderEntity(it) },
         )
     }
 
@@ -47,7 +50,7 @@ class BackupStore(private val dao: BackupDao, private val clock: () -> Long = Sy
      */
     private fun BackupFile.isSound(): Boolean {
         val types = TypeFilter.entries.map { it.name }.toSet()
-        return favourites.all { it.path.isNotBlank() } &&
+        return favourites.all { it.path.isNotBlank() } && excluded.all { it.isNotBlank() } &&
             tags.all { it.path.isNotBlank() && it.name.isNotBlank() } &&
             rules.all {
                 it.name.isNotBlank() && it.query.isNotBlank() && it.destination.isNotBlank() &&

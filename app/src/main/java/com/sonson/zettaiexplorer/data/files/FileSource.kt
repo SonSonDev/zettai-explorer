@@ -54,10 +54,16 @@ class FileSource(private val io: CoroutineDispatcher) {
      * with only a [filter], the files of its types; with only a [query], every file and folder whose name matches; with
      * both, the files of those types whose name matches. There is no index: the file system is the truth, so the result
      * is right after any move or delete. Emits growing snapshots about every 400 ms so a big tree shows results while it
-     * is still being walked. Skips symbolic links to folders (loops), unreadable folders, the internal trash, and hidden
+     * is still being walked. Skips the [excluded] folders (full paths, see `exclusionsFor`), symbolic links to folders (loops), unreadable folders, the internal trash, and hidden
      * files and folders unless [showHidden]. Cancelling the collector stops the walk.
      */
-    fun scan(roots: List<File>, filter: TypeFilter?, showHidden: Boolean, query: SearchQuery? = null): Flow<ScanSnapshot> = flow {
+    fun scan(
+        roots: List<File>,
+        filter: TypeFilter?,
+        showHidden: Boolean,
+        query: SearchQuery? = null,
+        excluded: Set<String> = emptySet(),
+    ): Flow<ScanSnapshot> = flow {
         require(filter != null || query != null) { "a scan needs a type filter, a query, or both" }
         val found = ArrayList<FileEntry>()
         val pending = ArrayDeque<File>().apply { addAll(roots) }
@@ -68,6 +74,7 @@ class FileSource(private val io: CoroutineDispatcher) {
             for (child in children) {
                 if (!showHidden && child.name.startsWith('.')) continue
                 if (child.isDirectory) {
+                    if (child.path in excluded) continue // an excluded folder is neither walked nor listed
                     if (child.name != TrashFolderName && !Files.isSymbolicLink(child.toPath())) pending.add(child)
                     // A folder is a result only of a name search, never of a type filter.
                     if (filter == null && query != null && query.matches(child.name)) found += child.toEntry()

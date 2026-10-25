@@ -9,6 +9,8 @@ import com.sonson.zettaiexplorer.data.files.InProcessPasteRunner
 import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteExecutor
 import com.sonson.zettaiexplorer.data.files.PasteJobStore
+import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
+import com.sonson.zettaiexplorer.data.exclusions.FakeExcludedFolderDao
 import com.sonson.zettaiexplorer.data.favourites.FakeFavouriteDao
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.FakeVolumes
@@ -72,6 +74,7 @@ class BrowserViewModelTest {
             favourites = FavouriteStore(FakeFavouriteDao()),
             tags = TagStore(FakeItemTagDao()),
             rules = RuleStore(FakeSortRuleDao()),
+            exclusions = ExclusionStore(FakeExcludedFolderDao()),
             io = Dispatchers.Unconfined,
         )
     }

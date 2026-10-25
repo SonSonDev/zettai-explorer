@@ -2,6 +2,25 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-25 — Settings page and excluded folders
+- Decision (developer): a Settings page. "Appearance", "Export my data" and "Import data" move into it (the explorer's overflow menu
+  keeps Sort, Hidden files, Grid view, Rules and Trash, which are used often, and gains "Settings"). New feature: excluded folders.
+  They are skipped by every scan: the Images / Videos / PDF / APK shortcuts, the search by name and by tag, and the run of a sort
+  rule. Never by browsing: an excluded folder can always be opened. A folder is added from Settings by typing its path.
+- Decided by me: an exclusion only prunes what lies strictly below the folder a scan starts from, so searching from inside an
+  excluded folder (or from the folder itself) still works. A typed path is relative to the internal storage, or absolute for a card;
+  it must be an existing folder on a mounted volume, so a typing mistake is refused instead of silently excluding nothing. Exclusions
+  follow a rename or move made by the app, like favourites and tags, and are kept when their folder is missing. They are stored in
+  the database (schema 4, automatic migration with its test) and are part of the export and the import (an older file simply has
+  none). The files themselves are never touched.
+- Built: `Screen.Settings` with `SettingsScreen` (the former Appearance dialog is gone, its radios are the first section), `SettingsViewModel`
+  (now also the exclusions and the typed-path validation `resolveExcludedFolder`), `ExclusionStore` and schema 4, `exclusionsFor` /
+  `isExcluded`, `FileSource.scan(excluded)`, tag search and rule runner honouring them, the backup file's `excluded` list (the
+  version stays 1: an older file imports with none, an older app importing a newer file ignores the key), the import message listing
+  the excluded folders added. Tests: pure rules, scan on temp folders, SQL, migration 3 to 4, explorer, rules, backup, view model.
+- Rejected: an "exclude" action in the explorer's selection bar for now (the developer chose typing in Settings); honouring `.nomedia`
+  files (a possible later addition); hiding the Rules and Hidden-files entries behind Settings (frequent actions stay one tap away).
+
 ## 2026-10-25 — Design direction: a minimalist "Ma" theme, switchable (built)
 - Decision (developer): add a minimalist, elegant interface inspired by Japanese design, and keep the ability to change theme. The
   sober style stays as another theme. Mock-ups (five artboards, phone width) were compared before any code; the developer kept the
@@ -38,6 +57,10 @@ Not logged: visual tweaks, tuning values, reverted trials.
   `docs/licenses/ZenKakuGothicNew-OFL.txt`. Kana and kanji are not included (the interface has none; the phone's font would show them).
 - Found and fixed while checking at a 200 % font: rows had a fixed height and cut the details line; they now use a minimum height and
   grow (this also fixes the sober theme).
+- Finished the same day after looking at every screen: the grid shows the folder drawing too; tags are drawn in the accent colour;
+  a favourite shows an accent star on its row; the trash rows share the explorer's row look (a minimum height that grows with the
+  font, hairline, accent bar), which also fixed the trash's fixed row height. The viewers keep a black ground (images, video) or a
+  white page (PDF) in both themes on purpose.
 - Tested: the settings store on an in-memory data store (the file-backed one replaces its file by a rename that fails on a Windows
   host); the real file on an emulator (the choice survived a force stop).
 

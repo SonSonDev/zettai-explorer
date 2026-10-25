@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.rules
 
+import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
+import com.sonson.zettaiexplorer.data.exclusions.FakeExcludedFolderDao
 import com.sonson.zettaiexplorer.data.files.FakeVolumes
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.OperationTracker
@@ -42,7 +44,7 @@ class RulesViewModelTest {
 
     private fun viewModel(tracker: OperationTracker = OperationTracker()) = RulesViewModel(
         store = store,
-        runner = RuleRunner(FileSource(Dispatchers.Unconfined), TagStore(FakeItemTagDao())),
+        runner = RuleRunner(FileSource(Dispatchers.Unconfined), TagStore(FakeItemTagDao()), ExclusionStore(FakeExcludedFolderDao())),
         volumes = FakeVolumes(tmp.root),
         tracker = tracker,
         operationScope = CoroutineScope(Dispatchers.Unconfined),

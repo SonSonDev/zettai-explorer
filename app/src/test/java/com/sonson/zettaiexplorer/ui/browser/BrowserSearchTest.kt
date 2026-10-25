@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
+import com.sonson.zettaiexplorer.data.exclusions.FakeExcludedFolderDao
 import com.sonson.zettaiexplorer.data.favourites.FakeFavouriteDao
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.FakeVolumes
@@ -64,6 +66,7 @@ class BrowserSearchTest {
             favourites = FavouriteStore(FakeFavouriteDao()),
             tags = TagStore(FakeItemTagDao()),
             rules = RuleStore(FakeSortRuleDao()),
+            exclusions = ExclusionStore(FakeExcludedFolderDao()),
             io = Dispatchers.Unconfined,
         )
     }

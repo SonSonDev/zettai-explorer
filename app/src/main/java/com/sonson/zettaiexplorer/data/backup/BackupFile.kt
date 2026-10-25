@@ -13,6 +13,8 @@ data class BackupFile(
     val favourites: List<BackupFavourite> = emptyList(),
     val tags: List<BackupTag> = emptyList(),
     val rules: List<BackupRule> = emptyList(),
+    /** Paths of the folders excluded from scans. Absent in files written before the exclusions existed. */
+    val excluded: List<String> = emptyList(),
 )
 
 @Serializable
@@ -32,8 +34,8 @@ data class BackupRule(
 
 /** What an import did. A refused file changed nothing. */
 sealed interface ImportResult {
-    /** [favourites], [tags] and [rules] count what was added; what the app already had is not counted. */
-    data class Done(val favourites: Int, val tags: Int, val rules: Int) : ImportResult
+    /** [favourites], [tags], [rules] and [excluded] count what was added; what the app already had is not counted. */
+    data class Done(val favourites: Int, val tags: Int, val rules: Int, val excluded: Int = 0) : ImportResult
 
     /** Not a file this app wrote (or damaged). */
     data object Invalid : ImportResult
