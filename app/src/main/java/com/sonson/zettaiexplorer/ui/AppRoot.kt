@@ -16,6 +16,7 @@ import com.sonson.zettaiexplorer.ui.rules.RulesScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
+import com.sonson.zettaiexplorer.ui.theme.Motion
 import com.sonson.zettaiexplorer.ui.trash.TrashScreen
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
 import com.sonson.zettaiexplorer.ui.viewer.image.ImageViewerScreen
@@ -56,6 +57,9 @@ fun AppRoot(
     NavDisplay(
         backStack = backStack,
         onBack = ::pop,
+        transitionSpec = { Motion.forward(this) },
+        popTransitionSpec = { Motion.backward(this) },
+        predictivePopTransitionSpec = { Motion.backward(this) },
         entryProvider = entryProvider {
             entry<Screen.Browser> {
                 BrowserScreen(
