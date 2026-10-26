@@ -13,7 +13,8 @@ Cloud/network storage, OCR, PDF text search/forms, Play release, Shizuku, foldab
   breadcrumb, list/grid toggle, sort. Tablet: two panes (tree/folder + content).
 - **Viewer**: image (zoom, swipe between siblings), GIF (animated), video (Media3), PDF (page by page).
 - **Gallery** (F9): all photos and videos by date, by folder or by collection; opened from the drawer, the tablet pane or the shortcut chips.
-- **Settings** ("Settings" in the explorer's overflow menu): the appearance (theme and typeface), the folders excluded from scans, and the export and import of the data (see F5, F6c, F6d). Language, trash retention and a forced light or dark mode are not settings yet.
+- **Settings** ("Settings" in the explorer's overflow menu): the appearance (theme and typeface), whether HTML pages may use the network, the folders excluded from scans, and the export and import of the data (see F5, F6c, F6d). Language, trash retention and a forced light or dark mode are not settings yet.
+- **HTML viewer** (F10): a tap on a `.html` or `.htm` file; the globe icon in its bar and the "HTML pages" section of Settings control the network.
 - **Permission gate**: explains and requests all-files access; clear blocked state if refused.
 
 ## F1 — Folder explorer
@@ -290,6 +291,14 @@ of the tablet's left pane and of the shortcut chips.
 - Not doing: albums by anything but folder, a map or places, faces, editing, a slideshow, searching file contents.
 - Risks: the media index can lag behind the disk (a fresh copy, a card just inserted) and `MANAGE_EXTERNAL_STORAGE` may not be enough to
   read all of it without the media permissions: to check on a device in G1.
+
+## F10 — HTML pages
+Status: `done` (checks: DECISIONS entry of 2026-10-26)
+A tap on a `.html` or `.htm` file in the explorer (or in a result list, a search, the Favourites) opens it in the app, like an image or a PDF: a plain page, or an artifact exported from Claude. "Open with" stays available through the system for other apps.
+- The file is shown in a `WebView` served from a virtual address (`https://appassets.androidplatform.net/page/...`, not `file://`): the page's own `localStorage` and scripts work, and the files it refers to by a relative address (styles, scripts, pictures, fonts, other pages) are served from **its folder and the folders below it, never from outside** (a `..`, a path of separators or a link out of the folder gets a 404). A page that is a fragment without doctype (what Claude exports) keeps its dark background and full height; a text file that is valid UTF-8 is served as UTF-8 (accents), another encoding is left to the page's own declaration.
+- **Network**: blocked by default. The globe icon in the bar and the "Allow the network for HTML pages" switch in Settings (section "HTML pages") are the same choice, kept across launches; changing it reloads the page. Blocked, any request to another host is refused at once (and the WebView's own block backs that up, for a WebSocket for instance); allowed, the page loads its libraries (React, fonts...) from the web. Only the page uses the network, never the app. Mixed content (http in an https page) is never allowed.
+- Dark or light follows the phone: the page's `prefers-color-scheme` answers the phone's mode; behind a page that sets no background, the app's own background shows. Links to other pages of the folder open inside; other links (http, https, mailto) open in the browser; Back goes back through the pages followed before closing the screen. If the page's renderer process dies, the page is rebuilt, not the app. A thin bar shows until the first paint.
+- Not doing: a library of artifacts, search inside pages, receiving a file shared from another app, a "view source", downloads from the page, camera or microphone for pages, printing.
 
 ## F7 — Private vault (phase 3)
 Status: `planned` (set aside by the developer on 2026-10-26; nothing is built. Two models were discussed, see DECISIONS.md)

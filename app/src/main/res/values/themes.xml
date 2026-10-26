@@ -5,4 +5,8 @@
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
     </style>
+
+    <!-- Wrap the HTML viewer's WebView context: the WebView derives prefers-color-scheme from isLightTheme, and the app follows the phone. -->
+    <style name="Theme.ZettaiExplorer.WebLight" parent="android:Theme.DeviceDefault.Light" />
+    <style name="Theme.ZettaiExplorer.WebDark" parent="android:Theme.DeviceDefault" />
 </resources>

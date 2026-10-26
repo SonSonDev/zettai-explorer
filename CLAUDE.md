@@ -20,7 +20,8 @@
 - kotlinx.serialization 1.12.0 (JSON, with its compiler plugin at the Kotlin version; added 2026-10-25 for the data export and import; versions checked that day).
 - DataStore Preferences 1.3.0 (settings; added 2026-10-25, version checked that day). Bundled font: Zen Kaku Gothic New, Latin subset, OFL
   (`res/font`, licence in `docs/licenses`). `PdfRenderer` is a platform API.
-- No network, no analytics, no DI framework (manual `AppContainer`).
+- `androidx.webkit` 1.18.0 (`WebViewAssetLoader` for the HTML viewer; Google, Apache-2.0; added 2026-10-26, version checked that day: latest stable, released 2026-10-21).
+- No analytics, no DI framework (manual `AppContainer`). The `INTERNET` permission exists only for the pages of the HTML viewer (blocked unless the user allows it in Settings); the app's own code makes no network call.
 - **Library policy**: anything not listed needs approval. Before adding: latest stable version, maintenance, publisher,
   licence; prefer AndroidX / Kotlin / Google; no new Maven repository; say what was added and why; log it in
   `DECISIONS.md`.

@@ -113,6 +113,7 @@ fun BrowserScreen(
     viewModel: BrowserViewModel,
     onOpenMedia: (String) -> Unit,
     onOpenPdf: (String) -> Unit,
+    onOpenHtml: (String) -> Unit,
     onOpenTrash: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenExports: () -> Unit,
@@ -146,6 +147,7 @@ fun BrowserScreen(
                     FileType.Folder -> viewModel.open(File(entry.path))
                     FileType.Image, FileType.Gif, FileType.Video -> onOpenMedia(entry.path)
                     FileType.Pdf -> onOpenPdf(entry.path)
+                    FileType.Html -> onOpenHtml(entry.path)
                     FileType.Apk, FileType.Other ->
                         if (!openWithExternalApp(context, File(entry.path))) {
                             scope.launch { snackbarHost.showSnackbar(openFailed) }

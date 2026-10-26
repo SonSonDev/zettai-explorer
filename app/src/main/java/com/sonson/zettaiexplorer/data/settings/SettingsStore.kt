@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.data.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sonson.zettaiexplorer.domain.Appearance
@@ -19,6 +20,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val fontKey = stringPreferencesKey("font")
     private val galleryLayoutKey = stringPreferencesKey("gallery_layout")
     private val galleryDensityKey = stringPreferencesKey("gallery_density")
+    private val htmlNetworkKey = booleanPreferencesKey("html_network")
 
     val appearance: Flow<Appearance> = dataStore.data.map { prefs ->
         val defaults = Appearance()
@@ -42,6 +44,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setGalleryLayout(choice: GalleryLayout) {
         dataStore.edit { it[galleryLayoutKey] = choice.name }
+    }
+
+    /** Whether the pages of the HTML viewer may use the network (off until the user allows it). */
+    val htmlNetwork: Flow<Boolean> = dataStore.data.map { it[htmlNetworkKey] ?: false }
+
+    suspend fun setHtmlNetwork(allowed: Boolean) {
+        dataStore.edit { it[htmlNetworkKey] = allowed }
     }
 
     suspend fun setGalleryDensity(choice: GalleryDensity) {

@@ -8,6 +8,10 @@
     <!-- Lets an APK tapped in the explorer open the system installer (personal APK, see docs/DECISIONS.md). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Only for the pages shown by the HTML viewer (an artifact loads its libraries from a CDN); the app's own code makes no network call,
+         and the viewer blocks the network unless the user allows it in Settings (see docs/DECISIONS.md). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Copy/move run in a WorkManager foreground service (data sync) with a progress notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />

@@ -15,6 +15,25 @@ Not logged: visual tweaks, tuning values, reverted trials.
   path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
   turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
 
+## 2026-10-26 — HTML viewer (plain pages and Claude artifacts)
+- Asked by the developer, who had trouble with artifacts in another project (Artefactor, `D:\DevW\ANDROID\A-STUDIO\Artefactor`); the fix found there is reused (its DECISIONS entry of 2026-10-10): an
+  artifact is a fragment (no doctype) whose `body` sets a dark background and `html, body { height: 100% }` / `min-height: 100dvh`; a `WebView` with wrap-content layout params resolves those to 0, so the
+  background is painted nowhere and the light text sits on a white page. Fix: explicit `MATCH_PARENT` params. Measured here on an emulator: `html` height 774 px, dark background shown.
+- Served from a virtual https origin (`WebViewAssetLoader`), not `file://`: `localStorage` works and the app's files stay out of reach. Unlike Artefactor (files copied into the app), the page stays where it is,
+  so a custom path handler serves **only the page's folder and below** (`servedFile`, canonical paths: `..` and symbolic links out of the folder are refused, unit-tested); relative styles, scripts,
+  pictures and other pages therefore work. Rejected: copying the page into the app (breaks relative resources, duplicates files), `file://` (file access to everything the app can read, which with
+  all-files access is the whole storage), `loadDataWithBaseURL` (opaque origin, no `localStorage`).
+- Network (the developer's choice): the `INTERNET` permission is declared because artifacts load React, fonts and other libraries from CDNs, but everything is blocked unless allowed (Settings switch, or the globe
+  in the viewer; one setting). Blocked = a refusal for any host other than ours, plus `blockNetworkLoads`. Alternatives rejected: always on (the "no network" promise would no longer mean anything), no permission at all
+  (artifacts that load React would show empty). The permission is app-wide on Android, so the promise is now: **the app's code makes no network call; only a page the user opened, and only if allowed**.
+- New dependency `androidx.webkit` 1.18.0 (stable, released 2026-10-21, checked that day; AndroidX, Apache-2.0), approved by the developer. Artefactor is on 1.17.1.
+- Kept from Artefactor: themed `WebView` context (so `prefers-color-scheme` follows the phone), the app background behind pages that set none, links out to the browser, rebuild after a renderer crash, hardening
+  (no file or content access, no JavaScript interface, no mixed content). Not kept: the idle-time WebView warm-up (nothing measured here; to do only if the first opening feels slow).
+- Checked on an API 36 emulator (debug build): a plain page with a style and a picture in a sub-folder, accents ("Été"), a link to a second page and Back to the first, a `fetch` of `../secret.txt` refused;
+  a fragment artifact with a dark background (height 774 px, not 0), `localStorage` working, the CDN script refused with the network off and loaded with it on (React 18.3.1), `prefers-color-scheme` light then dark with
+  the phone's mode, the Settings switch and the explorer's icon in dark, the globe toggle. Not checked: a real Claude artifact (only a hand-made fragment), a very large page, a WebSocket with the network off,
+  a card volume, a tablet, a real phone.
+
 ## 2026-10-26 — Version 0.4.0 (versionCode 5)
 - Since 0.3.0: the Exports list and its notifications, names that say what a copy changed, a delete that asks first, the Refresh button, the mosaic layout of the Gallery, the "Frame" action and the
   duplicate finder. A new minor version, `versionCode` raised as the rule asks. Not installed on the phone yet: an export of the data comes first (the rule for installing over an existing install).

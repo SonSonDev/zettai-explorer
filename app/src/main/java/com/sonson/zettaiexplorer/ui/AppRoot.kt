@@ -9,6 +9,8 @@ import com.sonson.zettaiexplorer.domain.fileTypeOf
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesScreen
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
+import com.sonson.zettaiexplorer.ui.html.HtmlViewerScreen
+import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorScreen
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
@@ -71,6 +73,7 @@ sealed interface Screen : NavKey {
     /** The video editor, the same way. */
     @Serializable data class VideoEditor(val path: String, val session: Long) : Screen
     @Serializable data class PdfViewer(val path: String) : Screen
+    @Serializable data class HtmlViewer(val path: String) : Screen
     @Serializable data object Exports : Screen
 
     /** The search for identical files under [path]; [session] is new at each opening so a second search starts afresh. */
@@ -107,6 +110,7 @@ fun AppRoot(
     newImageEditor: (String) -> ImageEditorViewModel,
     newVideoEditor: (String) -> VideoEditorViewModel,
     newDuplicates: (String) -> DuplicatesViewModel,
+    newHtmlViewer: () -> HtmlViewerViewModel,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
     // What the editor did, for the viewer underneath it to say once the editor has closed.
@@ -158,6 +162,7 @@ fun AppRoot(
                     viewModel = browser,
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
+                    onOpenHtml = { path -> backStack.add(Screen.HtmlViewer(path)) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
                     onOpenExports = { backStack.add(Screen.Exports) },
@@ -170,6 +175,10 @@ fun AppRoot(
                 GalleryScreen(viewModel = gallery, onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) }, onBack = ::pop)
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
+            entry<Screen.HtmlViewer> { key ->
+                val html: HtmlViewerViewModel = viewModel(factory = viewModelFactory { initializer { newHtmlViewer() } })
+                HtmlViewerScreen(path = key.path, viewModel = html, onBack = ::pop)
+            }
             entry<Screen.Rules> {
                 // Confirming a run goes back to the explorer, where the paste shows its banner and asks about clashes.
                 RulesScreen(

@@ -107,6 +107,14 @@
     <string name="tags_done">Done</string>
     <string name="tags_none">No tags yet. Type a name below.</string>
     <string name="rules_title">Rules</string>
+    <string name="badge_html">HTML</string>
+    <string name="html_network_turn_on">Allow the network for this page</string>
+    <string name="html_network_turn_off">Block the network for HTML pages</string>
+    <string name="html_network_allowed">Network allowed for HTML pages.</string>
+    <string name="html_network_blocked">Network blocked for HTML pages.</string>
+    <string name="settings_html_title">HTML pages</string>
+    <string name="settings_html_network">Allow the network for HTML pages</string>
+    <string name="settings_html_hint">An HTML page may load libraries, fonts or pictures online (Claude artifacts do). Off, it shows offline, sometimes incomplete. Only the page uses the network, never the app.</string>
     <string name="duplicates_title">Duplicates</string>
     <string name="duplicates_keep_oldest">Keep the oldest</string>
     <string name="duplicates_none">No duplicates in this folder.</string>

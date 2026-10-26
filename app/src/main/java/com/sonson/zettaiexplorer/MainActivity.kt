@@ -14,6 +14,7 @@ import com.sonson.zettaiexplorer.ui.AppLink
 import com.sonson.zettaiexplorer.ui.AppRoot
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
+import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
@@ -134,6 +135,7 @@ class MainActivity : ComponentActivity() {
                                 container.forgetPictures,
                             )
                         },
+                        newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
                         newDuplicates = { path ->
                             DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)
                         },

@@ -222,5 +222,6 @@ internal fun FileType.badgeLabel(): Int = when (this) {
     FileType.Video -> R.string.badge_video
     FileType.Pdf -> R.string.badge_pdf
     FileType.Apk -> R.string.badge_apk
+    FileType.Html -> R.string.badge_html
     FileType.Other -> R.string.badge_other
 }

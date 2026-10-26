@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -27,6 +28,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -56,6 +58,7 @@ import com.sonson.zettaiexplorer.ui.browser.rememberDataTransferActions
 fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack: () -> Unit) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val excluded by viewModel.excluded.collectAsStateWithLifecycle()
+    val htmlNetwork by viewModel.htmlNetwork.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val picker by viewModel.picker.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -77,6 +80,17 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
             item { Heading(R.string.appearance_title, Glyphs.Contrast) }
             item {
                 appearance?.let { AppearanceSection(it, viewModel::setTheme, viewModel::setFont) }
+            }
+            item { Divider() }
+            item { Heading(R.string.settings_html_title, Glyphs.Html) }
+            item { htmlNetwork?.let { SwitchRow(R.string.settings_html_network, it, viewModel::setHtmlNetwork) } }
+            item {
+                Text(
+                    stringResource(R.string.settings_html_hint),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             item { Divider() }
             item { Heading(R.string.settings_excluded_title, Glyphs.FolderOff) }
@@ -116,6 +130,18 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
             onToggle = viewModel::pickerToggleCurrent,
             onClose = viewModel::closePicker,
         )
+    }
+}
+
+/** A label with a switch, the whole row being the target. */
+@Composable
+private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

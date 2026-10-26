@@ -169,6 +169,24 @@ object Glyphs {
         }
     }
 
+    /** Angle brackets around a slash: a web page. */
+    val Html: ImageVector by lazy {
+        glyph("Html") {
+            moveTo(8f, 7f); lineTo(3f, 12f); lineTo(8f, 17f)
+            moveTo(16f, 7f); lineTo(21f, 12f); lineTo(16f, 17f)
+            moveTo(13.5f, 5f); lineTo(10.5f, 19f)
+        }
+    }
+
+    /** A globe: the page may use the network. */
+    val Network: ImageVector by lazy {
+        glyph("Network") {
+            circle(this, 12f, 12f, 8.5f)
+            moveTo(3.5f, 12f); horizontalLineTo(20.5f)
+            moveTo(12f, 3.5f); arcTo(4f, 8.5f, 0f, false, true, 12f, 20.5f); arcTo(4f, 8.5f, 0f, false, true, 12f, 3.5f)
+        }
+    }
+
     val Info: ImageVector by lazy {
         glyph("Info") {
             circle(this, 12f, 12f, 8.5f)

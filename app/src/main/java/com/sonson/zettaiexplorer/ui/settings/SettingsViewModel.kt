@@ -45,6 +45,9 @@ class SettingsViewModel(
 ) : ViewModel() {
     val appearance: StateFlow<Appearance?> = store.appearance.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Whether the pages of the HTML viewer may use the network; null while it is being read. */
+    val htmlNetwork: StateFlow<Boolean?> = store.htmlNetwork.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** The excluded folders, sorted; null while they are being read. */
     val excluded: StateFlow<List<String>?> = exclusions.paths.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -53,6 +56,10 @@ class SettingsViewModel(
 
     fun setTheme(choice: ThemeChoice) {
         operationScope.launch { store.setTheme(choice) }
+    }
+
+    fun setHtmlNetwork(allowed: Boolean) {
+        operationScope.launch { store.setHtmlNetwork(allowed) }
     }
 
     fun setFont(choice: FontChoice) {

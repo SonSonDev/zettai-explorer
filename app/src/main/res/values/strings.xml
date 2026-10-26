@@ -107,6 +107,14 @@
     <string name="tags_done">Terminé</string>
     <string name="tags_none">Aucune étiquette pour l’instant. Tape un nom ci-dessous.</string>
     <string name="rules_title">Règles</string>
+    <string name="badge_html">HTML</string>
+    <string name="html_network_turn_on">Autoriser le réseau pour cette page</string>
+    <string name="html_network_turn_off">Bloquer le réseau pour les pages HTML</string>
+    <string name="html_network_allowed">Réseau autorisé pour les pages HTML.</string>
+    <string name="html_network_blocked">Réseau bloqué pour les pages HTML.</string>
+    <string name="settings_html_title">Pages HTML</string>
+    <string name="settings_html_network">Autoriser le réseau pour les pages HTML</string>
+    <string name="settings_html_hint">Une page HTML peut charger des bibliothèques, des polices ou des images en ligne (c\'est le cas des artefacts de Claude). Désactivé, elle s\'affiche hors ligne, parfois incomplète. Seule la page utilise le réseau, jamais l\'application.</string>
     <string name="duplicates_title">Doublons</string>
     <string name="duplicates_keep_oldest">Garder le plus ancien</string>
     <string name="duplicates_none">Aucun doublon dans ce dossier.</string>
