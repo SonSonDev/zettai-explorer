@@ -114,6 +114,8 @@ fun BrowserScreen(
     onOpenMedia: (String) -> Unit,
     onOpenPdf: (String) -> Unit,
     onOpenHtml: (String) -> Unit,
+    onOpenAudio: (String) -> Unit,
+    miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit,
     onOpenTrash: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenExports: () -> Unit,
@@ -140,6 +142,7 @@ fun BrowserScreen(
         canPaste = viewModel.canPaste(state),
         twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp,
         snackbarHost = snackbarHost,
+        miniPlayer = miniPlayer,
         actions = BrowserActions(
             onOpen = { entry ->
                 when (if (entry.missing) null else entry.type) {
@@ -148,8 +151,8 @@ fun BrowserScreen(
                     FileType.Image, FileType.Gif, FileType.Video -> onOpenMedia(entry.path)
                     FileType.Pdf -> onOpenPdf(entry.path)
                     FileType.Html -> onOpenHtml(entry.path)
-                    // No sound player in the app: audio goes to whatever is installed, like any other file.
-                    FileType.Apk, FileType.Audio, FileType.Other ->
+                    FileType.Audio -> onOpenAudio(entry.path)
+                    FileType.Apk, FileType.Other ->
                         if (!openWithExternalApp(context, File(entry.path))) {
                             scope.launch { snackbarHost.showSnackbar(openFailed) }
                         }
@@ -268,12 +271,13 @@ fun BrowserContent(
     canPaste: Boolean = false,
     twoPane: Boolean = false,
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
+    miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit = {},
 ) {
     // A tablet shows the pane next to the content; a phone keeps it in a drawer.
     if (twoPane) {
-        BrowserScaffold(state, actions, canPaste, true, snackbarHost, onMenu = null)
+        BrowserScaffold(state, actions, canPaste, true, snackbarHost, miniPlayer, onMenu = null)
     } else {
-        PhoneDrawer(state, actions) { openDrawer -> BrowserScaffold(state, actions, canPaste, false, snackbarHost, openDrawer) }
+        PhoneDrawer(state, actions) { openDrawer -> BrowserScaffold(state, actions, canPaste, false, snackbarHost, miniPlayer, openDrawer) }
     }
 }
 
@@ -285,34 +289,39 @@ private fun BrowserScaffold(
     canPaste: Boolean,
     twoPane: Boolean,
     snackbarHost: SnackbarHostState,
+    miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit,
     onMenu: (() -> Unit)?,
 ) {
     Scaffold(
         topBar = { BrowserTopBar(state, actions, onMenu) },
         snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
-            val clipboard = state.clipboard
-            when {
-                state.selecting -> SelectionBar(
-                    canRename = state.selection.size == 1,
-                    canShare = selectedFiles(state).let { it.isNotEmpty() && it.size == state.selection.size },
-                    starred = state.selectionStarred,
-                    onFavourite = actions.onFavourite,
-                    onTags = actions.onTags,
-                    onCut = actions.onCut,
-                    onCopy = actions.onCopy,
-                    onRename = actions.onRename,
-                    onShare = actions.onShare,
-                    onDelete = actions.onDelete,
-                )
-                clipboard != null -> PasteBar(
-                    mode = clipboard.mode,
-                    count = clipboard.paths.size,
-                    canPaste = canPaste,
-                    busy = state.progress != null,
-                    onPaste = actions.onPaste,
-                    onCancel = actions.onCancelPaste,
-                )
+            Column {
+                val clipboard = state.clipboard
+                // The selection and paste bars keep clear of the system bar themselves; the mini-player does it only when it is last.
+                miniPlayer(!state.selecting && clipboard == null)
+                when {
+                    state.selecting -> SelectionBar(
+                        canRename = state.selection.size == 1,
+                        canShare = selectedFiles(state).let { it.isNotEmpty() && it.size == state.selection.size },
+                        starred = state.selectionStarred,
+                        onFavourite = actions.onFavourite,
+                        onTags = actions.onTags,
+                        onCut = actions.onCut,
+                        onCopy = actions.onCopy,
+                        onRename = actions.onRename,
+                        onShare = actions.onShare,
+                        onDelete = actions.onDelete,
+                    )
+                    clipboard != null -> PasteBar(
+                        mode = clipboard.mode,
+                        count = clipboard.paths.size,
+                        canPaste = canPaste,
+                        busy = state.progress != null,
+                        onPaste = actions.onPaste,
+                        onCancel = actions.onCancelPaste,
+                    )
+                }
             }
         },
     ) { padding ->

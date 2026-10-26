@@ -386,6 +386,37 @@ object Glyphs {
         }
     }
 
+    /** Two arrows chasing each other round a loop: repeat. */
+    val Repeat: ImageVector by lazy {
+        glyph("Repeat") {
+            moveTo(5f, 11f); verticalLineTo(9f); horizontalLineTo(19f)
+            moveTo(16f, 6f); lineTo(19f, 9f); lineTo(16f, 12f)
+            moveTo(19f, 13f); verticalLineTo(15f); horizontalLineTo(5f)
+            moveTo(8f, 12f); lineTo(5f, 15f); lineTo(8f, 18f)
+        }
+    }
+
+    /** The repeat loop with a "1": the current track again. */
+    val RepeatOne: ImageVector by lazy {
+        glyph("RepeatOne") {
+            moveTo(5f, 11f); verticalLineTo(9f); horizontalLineTo(19f)
+            moveTo(16f, 6f); lineTo(19f, 9f); lineTo(16f, 12f)
+            moveTo(19f, 13f); verticalLineTo(15f); horizontalLineTo(5f)
+            moveTo(8f, 12f); lineTo(5f, 15f); lineTo(8f, 18f)
+            moveTo(11f, 11.5f); lineTo(12.5f, 10.5f); verticalLineTo(13.5f)
+        }
+    }
+
+    /** Two lines crossing: shuffle. */
+    val Shuffle: ImageVector by lazy {
+        glyph("Shuffle") {
+            moveTo(4f, 7f); horizontalLineTo(8f); lineTo(16f, 17f); horizontalLineTo(20f)
+            moveTo(4f, 17f); horizontalLineTo(8f); lineTo(16f, 7f); horizontalLineTo(20f)
+            moveTo(17.5f, 4.5f); lineTo(20f, 7f); lineTo(17.5f, 9.5f)
+            moveTo(17.5f, 14.5f); lineTo(20f, 17f); lineTo(17.5f, 19.5f)
+        }
+    }
+
     val Contrast: ImageVector by lazy {
         glyph("Contrast") {
             circle(this, 12f, 12f, 8f)

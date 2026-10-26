@@ -2,6 +2,18 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-26 — Version 0.5.0 (versionCode 6)
+- The audio player (F11, step 1) makes a new minor version. Installed over 0.4.0 on the Nubia (release build, `adb install -r`, data kept) after the developer confirmed an export of the data.
+
+## 2026-10-26 — Audio player and tag editing: scope and order (F11)
+- Order: the player first, tag editing second. Tag editing needs a third-party library (Android can read audio tags but has no write API), so it is a separate step, with the library policy check (maintenance, licence) before anything is added.
+- Background playback with a media notification (Media3 `MediaSessionService`, same family as the video player, no new library).
+- Step 1: a tap on an audio file in the explorer plays it; the queue is the audio files of the folder or view it came from, in list order (like the media viewer).
+- Step 2: a "Player" section built like the Gallery, reading the system media index (MediaStore): Songs, Albums, Artists (discography), Folders. Playlists and Favourites come after (they need Room tables, a migration with its test, and the export to extend).
+- Rejected for now: named playlists in the first version, a home-made audio scan.
+- Step 1 controls: seek, previous, next, play or pause, repeat (off, all, one), shuffle; not speed or a sleep timer. Full-screen player plus a mini-player at the foot of the explorer.
+- Step 1 built (2026-10-26): added `androidx.media3:media3-session` 1.11.1 (same release as the other Media3 libraries; checked on Google Maven: 1.11.1 is the latest stable, 1.12.0 is alpha; Apache-2.0). Permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`. The service is not exported. Swiping the app away keeps a playing queue alive (`onTaskRemoved` only stops an idle service).
+
 ## 2026-10-25 — Version 0.3.0 (versionCode 4)
 - The Gallery (F9), the image editor and the video editor with GIF and speed (F8) make a new minor version, so 0.2.1 becomes 0.3.0 and `versionCode` 3
   becomes 4 (it must go up at every install over an existing one). Not installed on a phone yet: the developer chose to check everything on an emulator.
@@ -20,7 +32,7 @@ Not logged: visual tweaks, tuning values, reverted trials.
   placed between PDF and APK. One new `TypeFilter` entry feeds the chips, the phone drawer and the tablet pane. Stored rules and the data export keep the filter by name, so an old file or an old rule is unaffected.
 - Audio, asked right after: a sixth scan, after Videos (the order is the developer's for HTML; Audio follows Videos as the other media). New file kind `FileType.Audio` (`mp3 m4a aac wav flac ogg oga opus wma amr mid midi`;
   `mp4`, `webm` and the other video containers stay video), its own icon (two notes) and a terracotta tint (`#9A4A32` light, `#E0967A` dark; the contrast test asks 3:1 on the paper and on a selected row).
-  A tap on an audio file still hands it to another app: playing sound in the app is a separate feature (not decided, would need a background player and a notification), recorded as an idea.
+  A tap on an audio file still hands it to another app: playing sound in the app is a separate feature, which the developer says will be added: noted as F11 (`planned`) in the SPEC, with its open questions; it would need a background player and a notification.
 
 ## 2026-10-26 — HTML viewer (plain pages and Claude artifacts)
 - Asked by the developer, who had trouble with artifacts in another project (Artefactor, `D:\DevW\ANDROID\A-STUDIO\Artefactor`); the fix found there is reused (its DECISIONS entry of 2026-10-10): an

@@ -48,7 +48,7 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
   opens it in the content pane; a tap on its chevron only opens or closes it; the folder being browsed is highlighted,
   and the tree opens every step down to it when a folder is opened from anywhere. Right: path bar and the list or grid.
   The selection bar, paste bar and progress banner span the full width. On a phone nothing changes.
-- Type shortcuts: at the storage root (on a phone; on a tablet they sit in the left pane), a row of chips: Images (images and GIFs), Videos, Audio (`mp3`, `m4a`, `aac`, `wav`, `flac`, `ogg`, `oga`, `opus`, `wma`, `amr`, `mid`, `midi`; a tap on one hands it to another app, there is no sound player in the app), PDF, HTML (`.html` and `.htm` pages, whatever the case), APK, and Downloads
+- Type shortcuts: at the storage root (on a phone; on a tablet they sit in the left pane), a row of chips: Images (images and GIFs), Videos, Audio (`mp3`, `m4a`, `aac`, `wav`, `flac`, `ogg`, `oga`, `opus`, `wma`, `amr`, `mid`, `midi`; a tap plays it in the app's audio player, see F11), PDF, HTML (`.html` and `.htm` pages, whatever the case), APK, and Downloads
   (opens the "Download" folder). A type chip lists every file of that type found anywhere on every mounted volume,
   by walking the folders (no index, so it is right after any move or delete). Results appear while the walk goes on
   (a progress bar shows it is not finished); the list/grid, sort and hidden toggles apply; each row names its folder.
@@ -341,6 +341,14 @@ what it changed ("photo-crop.jpg", see "Names of copies" below); "Replace the or
   - *Video*: animated WebP besides GIF, reverse and loop, merge clips, a thumbnail strip to trim by eye, compress to a target size, fix a wrong
     orientation flag.
   - *With the vault (phase 3)*: "Move to the vault" from the viewer, and an editor that never leaves a clear copy of a vault picture.
+
+## F11 — Audio player
+Status: `in progress` (scope decided 2026-10-26, see DECISIONS; step 1 done, steps 2 and 3 planned)
+- Decided: plays in the background with a media notification (Media3 `MediaSessionService`); order = player first, tag editing second.
+- **Step 1 — play from the explorer** (`done`; checks: `docs/CHECKS.md`): a tap on an audio file plays it; the queue is the audio files of the folder or view it came from (the list as it is when tapped, in list order), starting at that file. The player screen ("Player") shows the cover embedded in the file (an audio icon on a quiet square when there is none), the title (the tag's, else the file name without extension), artist and album when the tags have them, a seek bar with the position and the duration, then shuffle, previous, play or pause, next and repeat (off, all, this track); "n / m" and a close cross sit in the top bar (the cross stops the music and empties the queue). Leaving the screen keeps the music going and shows a **mini-player** at the foot of the explorer (title, artist, play or pause, close; a tap reopens the player). The music continues with the screen off or the app left, with a media notification (lock-screen and Bluetooth controls through the media session); swiping the app away keeps it playing, closing the player or the notification ends it. A track that cannot be read is skipped; only when it is the last one does the screen say "This file cannot be played". Audio focus is honoured (a call pauses it) and unplugged headphones pause it. Not in step 1: speed, sleep timer, a mini-player in the Gallery or other screens, remembering the queue after the app is killed, the Gallery-like Player section.
+- **Step 2 — "Player" section**, built like the Gallery and read from MediaStore: Songs, Albums, Artists (discography), Folders. Playlists and Favourites later.
+- **Step 3 — edit tags** (title, artist, album...): needs a third-party library, to be chosen and approved first.
+- Still to ask when steps 2 and 3 start (one at a time): speed and sleep timer, whether tags and favourites show in the player, the library for writing tags.
 
 ## Idea backlog (not committed)
 Duplicate finder, storage clean-up (large files, old APKs, screenshots), zip archives, recents, rule-based auto-sort.

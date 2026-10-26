@@ -23,6 +23,7 @@ import com.sonson.zettaiexplorer.data.video.FrameGrabber
 import com.sonson.zettaiexplorer.data.video.GifExporter
 import com.sonson.zettaiexplorer.data.video.ExportStore
 import com.sonson.zettaiexplorer.data.video.VideoExportFinalizer
+import com.sonson.zettaiexplorer.playback.PlayerController
 import com.sonson.zettaiexplorer.ui.AppLink
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
@@ -93,6 +94,9 @@ class AppContainer(context: Context) {
 
     /** One export is made at a time: the works wait for each other on this lock. */
     val exportLock = Mutex()
+
+    /** The audio player's remote control; talks to the playback service. */
+    val player = PlayerController(appContext)
 
     /** Where notifications and the list of exports send the app; read by the navigation once the screens are up. */
     val links = Channel<AppLink>(Channel.BUFFERED)

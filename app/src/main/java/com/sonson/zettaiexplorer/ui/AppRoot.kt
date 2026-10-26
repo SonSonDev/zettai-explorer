@@ -6,6 +6,10 @@ import com.sonson.zettaiexplorer.ui.viewer.media.viewerList
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.fileTypeOf
+import com.sonson.zettaiexplorer.domain.audioQueue
+import com.sonson.zettaiexplorer.playback.PlayerController
+import com.sonson.zettaiexplorer.ui.player.MiniPlayer
+import com.sonson.zettaiexplorer.ui.player.PlayerScreen
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesScreen
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
@@ -74,6 +78,9 @@ sealed interface Screen : NavKey {
     @Serializable data class VideoEditor(val path: String, val session: Long) : Screen
     @Serializable data class PdfViewer(val path: String) : Screen
     @Serializable data class HtmlViewer(val path: String) : Screen
+
+    /** The audio player's full screen; what it plays is held by the playback service, not by this key. */
+    @Serializable data object Player : Screen
     @Serializable data object Exports : Screen
 
     /** The search for identical files under [path]; [session] is new at each opening so a second search starts afresh. */
@@ -111,6 +118,7 @@ fun AppRoot(
     newVideoEditor: (String) -> VideoEditorViewModel,
     newDuplicates: (String) -> DuplicatesViewModel,
     newHtmlViewer: () -> HtmlViewerViewModel,
+    player: PlayerController,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
     // What the editor did, for the viewer underneath it to say once the editor has closed.
@@ -163,6 +171,15 @@ fun AppRoot(
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenHtml = { path -> backStack.add(Screen.HtmlViewer(path)) },
+                    // The queue is the audio of the list the file was tapped in, read now; the service keeps it after this screen goes.
+                    onOpenAudio = { path ->
+                        val shown = (browserState.listing as? Listing.Content)?.entries.orEmpty()
+                        audioQueue(shown, path) { soloEntry(path) }?.let {
+                            player.start(it)
+                            backStack.add(Screen.Player)
+                        }
+                    },
+                    miniPlayer = { pad -> MiniPlayer(player, padNavigationBar = pad, onOpen = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) }) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
                     onOpenExports = { backStack.add(Screen.Exports) },
@@ -174,6 +191,7 @@ fun AppRoot(
             entry<Screen.Gallery> {
                 GalleryScreen(viewModel = gallery, onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) }, onBack = ::pop)
             }
+            entry<Screen.Player> { PlayerScreen(controller = player, onBack = ::pop) }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
             entry<Screen.HtmlViewer> { key ->
                 val html: HtmlViewerViewModel = viewModel(factory = viewModelFactory { initializer { newHtmlViewer() } })

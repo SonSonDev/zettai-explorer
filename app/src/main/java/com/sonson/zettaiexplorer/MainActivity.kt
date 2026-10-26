@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
         val container = (application as ZettaiExplorerApp).container
         // A launch from a notification carries where to go; a rotation does not deliver it twice.
         if (savedInstanceState == null) deliver(intent)
+        // Finds again a queue that kept playing while the app was away.
+        container.player.connect()
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel(
                 factory = viewModelFactory { initializer { SettingsViewModel(container.settings, container.exclusions, container.volumes, container.fileSource, container.appScope, Dispatchers.IO) } },
@@ -136,6 +138,7 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
+                        player = container.player,
                         newDuplicates = { path ->
                             DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)
                         },

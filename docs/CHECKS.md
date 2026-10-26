@@ -78,6 +78,9 @@ stop, an exclusion removed, the export from the page, the folder picker (storage
 mark, going up). Not checked: an exclusion on a card, a tag or rule run with an exclusion through
 the UI (unit-tested), a very long exclusion list, the upgrade of a real version 3 install
 
+## F11 — Audio player, step 1
+Checked on an API 36 emulator (`umineko-test` AVD, release build, then the debug previews built): three 40 s WAV files in a folder; a tap on the third started at "3 / 3" with that file's name as title; next and previous (disabled at the ends); the mini-player after Back, with play or pause and the close cross; the media session and a `mediaPlayback` foreground service still `PLAYING` after Home; light and dark. The mini-player's bottom padding follows the system bar (checked with no selection bar). Not checked: tags and a cover (the test files are WAV with none), repeat and shuffle behaviour through the UI, a failing file, the notification's buttons, Bluetooth, a call, rotation, the tablet, the mini-player above the selection or paste bar, a real phone. The first AVD (`Medium_Phone_API_36.1`) is full (95 %) and refused every install.
+
 ## F9 — Gallery
 
 - **G1 — Timeline**: `done`, checked on an API 36 emulator, debug build: 24 generated photos over 4 days and 2 videos, plus a hidden folder; the days and their counts, the All, Photos and Videos filters, the end of the list, light and dark, a tap opening the viewer at "1 / 26" and a swipe following the Gallery's order. Not checked: a real phone, a card volume, tens of thousands of files, the excluded folders through the UI (unit-tested), a delete or rename made in the viewer then reflected here, tablet
