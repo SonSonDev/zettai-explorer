@@ -3,15 +3,18 @@ package com.sonson.zettaiexplorer.ui.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -40,7 +43,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -57,6 +59,9 @@ import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 import kotlinx.coroutines.delay
 
 private const val PositionRefreshMillis = 250L
+
+/** Below this height (a short window or a big font) the usual phone layout would squeeze the picture away, so the page scrolls instead. */
+private val TallWindow = 520.dp
 
 /** Stateful side of the player screen: reads the controller, keeps the seek bar's position fresh while the screen is up. */
 @Composable
@@ -94,6 +99,18 @@ fun PlayerScreen(controller: PlayerController, onBack: () -> Unit) {
     )
 }
 
+/** The seek bar's and the transport buttons' callbacks, bundled so the three layouts pass one thing. */
+private class PlayerActions(
+    val onSeekStart: () -> Unit,
+    val onSeek: (Long) -> Unit,
+    val onSeekEnd: () -> Unit,
+    val onTogglePlay: () -> Unit,
+    val onPrevious: () -> Unit,
+    val onNext: () -> Unit,
+    val onRepeat: () -> Unit,
+    val onShuffle: () -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerContent(
@@ -130,58 +147,92 @@ fun PlayerContent(
             )
         },
     ) { padding ->
-        // Scrolls rather than clips when the font is large or the window is short (a tablet turned sideways).
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Artwork(state.artwork, Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f))
+        val actions = PlayerActions(onSeekStart, onSeek, onSeekEnd, onTogglePlay, onPrevious, onNext, onRepeat, onShuffle)
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+            when {
+                // Wide and short: the picture on the left, the rest on the right, which scrolls at a large font.
+                maxWidth > maxHeight -> Row(
+                    Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(32.dp),
+                ) {
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        Artwork(state.artwork, Modifier.fillMaxSize().aspectRatio(1f, matchHeightConstraintsFirst = true))
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
+                        TrackInfo(state)
+                        SeekBar(state.durationMs, positionMs, actions, Modifier.padding(top = 16.dp))
+                        Controls(state, actions, Modifier.padding(top = 8.dp))
+                    }
+                }
+                // A short portrait window or a big font: nothing may be cut, so the page scrolls.
+                maxHeight < TallWindow -> Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Artwork(state.artwork, Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f))
+                    TrackInfo(state, Modifier.padding(top = 24.dp))
+                    SeekBar(state.durationMs, positionMs, actions, Modifier.padding(top = 16.dp))
+                    Controls(state, actions, Modifier.padding(top = 8.dp))
+                }
+                // The usual phone: the picture takes the room that is left; title, seek bar and controls sit in the lower part,
+                // within the thumb's reach, so there is no empty strip at the bottom.
+                else -> Column(
+                    Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                        Artwork(state.artwork, Modifier.size(minOf(maxWidth, maxHeight, 420.dp)))
+                    }
+                    Column(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+                        TrackInfo(state)
+                        SeekBar(state.durationMs, positionMs, actions, Modifier.padding(top = 16.dp))
+                        Controls(state, actions, Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Title, then artist and album, left-aligned on the edge of the picture; the error line when the file could not be read. */
+@Composable
+private fun TrackInfo(state: PlayerState, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        Text(state.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val details = listOf(state.artist, state.album).filter { it.isNotEmpty() }.joinToString(" · ")
+        if (details.isNotEmpty()) {
             Text(
-                state.title,
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
+                details,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 24.dp),
+                modifier = Modifier.padding(top = 4.dp),
             )
-            val details = listOf(state.artist, state.album).filter { it.isNotEmpty() }.joinToString(" · ")
-            if (details.isNotEmpty()) {
-                Text(
-                    details,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            if (state.failed) {
-                Text(
-                    stringResource(R.string.player_error),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-            SeekBar(state.durationMs, positionMs, onSeekStart, onSeek, onSeekEnd, Modifier.padding(top = 16.dp))
-            Controls(state, onTogglePlay, onPrevious, onNext, onRepeat, onShuffle)
+        }
+        if (state.failed) {
+            Text(
+                stringResource(R.string.player_error),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 12.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun SeekBar(durationMs: Long, positionMs: Long, onStart: () -> Unit, onSeek: (Long) -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier) {
+private fun SeekBar(durationMs: Long, positionMs: Long, actions: PlayerActions, modifier: Modifier = Modifier) {
     val position = positionMs.coerceIn(0L, durationMs.coerceAtLeast(0L))
     val seekDescription = stringResource(R.string.player_seek)
-    Column(modifier.widthIn(max = 480.dp).fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Slider(
             value = position.toFloat(),
             onValueChange = {
-                onStart()
-                onSeek(it.toLong())
+                actions.onSeekStart()
+                actions.onSeek(it.toLong())
             },
-            onValueChangeFinished = onEnd,
+            onValueChangeFinished = actions.onSeekEnd,
             valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
             enabled = durationMs > 0,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = seekDescription },
@@ -194,37 +245,28 @@ private fun SeekBar(durationMs: Long, positionMs: Long, onStart: () -> Unit, onS
 }
 
 @Composable
-private fun Controls(
-    state: PlayerState,
-    onTogglePlay: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onRepeat: () -> Unit,
-    onShuffle: () -> Unit,
-) {
+private fun Controls(state: PlayerState, actions: PlayerActions, modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        Modifier.padding(top = 8.dp).widthIn(max = 480.dp).fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ControlButton(Glyphs.Shuffle, R.string.player_shuffle, tint = if (state.shuffle) accent else quiet, onClick = onShuffle)
-        ControlButton(Glyphs.SkipPrevious, R.string.video_previous, enabled = state.hasPrevious, onClick = onPrevious)
-        ControlButton(
-            icon = if (state.playing) Glyphs.Pause else Glyphs.Play,
-            label = if (state.playing) R.string.video_pause else R.string.video_play,
-            size = 64,
-            tint = accent,
-            onClick = onTogglePlay,
-        )
-        ControlButton(Glyphs.SkipNext, R.string.video_next, enabled = state.hasNext, onClick = onNext)
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        ControlButton(Glyphs.Shuffle, R.string.player_shuffle, tint = if (state.shuffle) accent else quiet, onClick = actions.onShuffle)
+        ControlButton(Glyphs.SkipPrevious, R.string.video_previous, enabled = state.hasPrevious, onClick = actions.onPrevious)
+        // The one primary action: a filled disc, the largest target on the screen.
+        IconButton(onClick = actions.onTogglePlay, modifier = Modifier.size(72.dp).background(accent, CircleShape)) {
+            Icon(
+                if (state.playing) Glyphs.Pause else Glyphs.Play,
+                contentDescription = stringResource(if (state.playing) R.string.video_pause else R.string.video_play),
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(36.dp),
+            )
+        }
+        ControlButton(Glyphs.SkipNext, R.string.video_next, enabled = state.hasNext, onClick = actions.onNext)
         val (repeatIcon, repeatLabel) = when (state.repeatMode) {
             Player.REPEAT_MODE_ALL -> Glyphs.Repeat to R.string.player_repeat_all
             Player.REPEAT_MODE_ONE -> Glyphs.RepeatOne to R.string.player_repeat_one
             else -> Glyphs.Repeat to R.string.player_repeat_off
         }
-        ControlButton(repeatIcon, repeatLabel, tint = if (state.repeatMode == Player.REPEAT_MODE_OFF) quiet else accent, onClick = onRepeat)
+        ControlButton(repeatIcon, repeatLabel, tint = if (state.repeatMode == Player.REPEAT_MODE_OFF) quiet else accent, onClick = actions.onRepeat)
     }
 }
 
@@ -233,16 +275,15 @@ private fun ControlButton(
     icon: ImageVector,
     label: Int,
     enabled: Boolean = true,
-    size: Int = 48,
     tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(size.dp)) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
         Icon(
             icon,
             contentDescription = stringResource(label),
             tint = if (enabled) tint else tint.copy(alpha = 0.38f),
-            modifier = Modifier.size((size / 2 + 4).dp),
+            modifier = Modifier.size(28.dp),
         )
     }
 }
@@ -269,13 +310,13 @@ private val previewState = PlayerState(
     durationMs = 195_000, index = 2, count = 12, hasPrevious = true, hasNext = true, repeatMode = Player.REPEAT_MODE_ALL, shuffle = true,
 )
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, heightDp = 800)
 @Composable
 private fun PlayerPreview() {
     ZettaiExplorerTheme(darkTheme = false) { PlayerContent(previewState, positionMs = 62_000) }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF121212)
+@Preview(showBackground = true, backgroundColor = 0xFF121212, heightDp = 800)
 @Composable
 private fun PlayerDarkPreview() {
     ZettaiExplorerTheme(darkTheme = true) { PlayerContent(previewState, positionMs = 62_000) }
