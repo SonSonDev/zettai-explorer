@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-26 — Third theme "Ink", from the launcher icon
+- A monochrome theme made of the icon's two colours (midnight ink on paper, paper on midnight in dark): ink is text, icons and accent, so file kinds share one icon colour and selection is shown by tint and bar. Square corners. Chosen over a recoloured Ma (too close to it) and a midnight-ground-only variant. The icon's thick stroke is not reproduced: the glyph family keeps its 1.25 stroke, shared by every theme.
+- The drawer header cannot use `R.mipmap.ic_launcher` (an adaptive icon is XML, which `painterResource` rejects: the app crashed at launch in the previous commit); it draws the raster foreground layer on the paper colour.
+
 ## 2026-10-26 — Version 0.5.0 (versionCode 6)
 - The audio player (F11, step 1) makes a new minor version. Installed over 0.4.0 on the Nubia (release build, `adb install -r`, data kept) after the developer confirmed an export of the data.
 

@@ -157,6 +157,7 @@
     <string name="appearance_theme">Thème</string>
     <string name="appearance_font">Police</string>
     <string name="theme_ma">Ma — papier et encre</string>
+    <string name="theme_ink">Encre — bleu nuit</string>
     <string name="theme_sober">Sobre</string>
     <string name="font_zen">Zen Kaku Gothic New</string>
     <string name="font_system">Police du système</string>

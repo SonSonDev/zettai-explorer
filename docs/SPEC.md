@@ -141,9 +141,9 @@ Status: `done` (checks and gaps: `docs/CHECKS.md`)
 - Not doing: cut and copy from the viewer, a slideshow, a speed control, choosing the skip length (10 s).
 
 ## F5 — Swappable UI styles
-Status: `done` for two themes (a third would reuse the same mechanism)
+Status: `done` for three themes (Ma, Ink, Sober)
 
-- Two themes, chosen in the Settings page ("Appearance" section), applied at once and kept across launches (DataStore): **Ma** (default), the
+- Three themes (**Ink** is described at the end of this list), chosen in the Settings page ("Appearance" section), applied at once and kept across launches (DataStore): **Ma** (default), the
   minimalist one, and **Sober**, the earlier plainer one. Light or dark follows the phone. A theme sets the colours (light and dark),
   the type scale, the corner radii and a few layout choices; the typeface is a separate choice: **Zen Kaku Gothic New** (default;
   a Latin subset of the open-licence font, about 57 KB, accented letters for French included) or the phone's own font.
@@ -180,6 +180,7 @@ Status: `done` for two themes (a third would reuse the same mechanism)
 - The trash's selection bar uses the same icon-over-label actions: Restore (a turning-back arrow) on the left, Delete permanently
   (the bin, in the error colour) on the right. Checked on an API 36 emulator (release): light, dark, a 200 % font (both fit), and a restore.
   The grid's tags and star checked there too, in light and dark, and at a 200 % font (the tags line is cut).
+- **Ink** (added 2026-10-26): the launcher icon's colours and nothing else. Midnight ink `#1B2433` on warm paper `#F2F0EB`; dark is paper on a deep midnight ground `#121824`. Ink is the text, the icons and the one accent, so every kind of file has the same icon colour (selection is told by the tint and the bar on the left, not by a hue); square corners, medium weights, same rows as Ma (64 dp, hairlines, spaced capitals). Contrast guarded by `InkContrastTest` (text 4.5:1, icons 3:1). Checked on an API 36 emulator (debug build): the explorer list, the drawer and the Settings choice in light, the list with a selected row and the selection bar in dark. Not checked: the viewers, the editors, the Gallery, the grid, the tablet and a 200 % font in this theme.
 - Known gaps: the "#" is gone from the selection bar (a tag icon replaces it).
 
 ## F6 — Organisation (phase 2): search, favourites, tags, sort rules

@@ -68,7 +68,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   `isExcluded`), `domain/ExcludedFolderPath` (`resolveExcludedFolder`: validates a typed path). Used by `FileSource.scan(excluded)`,
   `taggedPaths`, `RuleRunner` and `BrowserViewModel.load` (state `excluded`, kept in step with the database).
 - `ui/theme/Motion` (screen transition durations, used by `AppRoot`'s `NavDisplay`), `ui/theme/Glyphs` (the thin-line icon family), `ui/theme/TypeLook` (`TypeTints`, `LocalTypeTints`, `FileType.glyph()`) and `ui/theme/` — `UiStyle` (sizes, row flags `badgeLook` / `hairlines` / `selectionBar`, colours light and dark, shapes, type scale),
-  `SoberStyle` and `MaStyle` (own file), `ZettaiExplorerTheme(appearance)` (picks the style, sets the bundled typeface). Fonts are in
+  `SoberStyle`, `MaStyle` and `InkStyle` (own files), `ZettaiExplorerTheme(appearance)` (picks the style, sets the bundled typeface). Fonts are in
   `res/font` (Latin subsets, licence in `docs/licenses`). `ui/theme/RowStyle` (`styledRow`, the look shared by explorer and trash rows) and `ui/browser/BrowserRows` draw rows and badges from the style.
 - `data/files/FileSource` — read-only listing (`java.io.File`) on an injected dispatcher; returns `ListResult`
   (`Success`, `NotADirectory`, `Unreadable`). Hidden = dot-prefixed.

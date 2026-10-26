@@ -170,6 +170,7 @@ private fun AppearanceSection(appearance: Appearance, onTheme: (ThemeChoice) -> 
         Subheading(R.string.appearance_theme)
         Column(Modifier.selectableGroup()) {
             Choice(stringResource(R.string.theme_ma), appearance.theme == ThemeChoice.Ma) { onTheme(ThemeChoice.Ma) }
+            Choice(stringResource(R.string.theme_ink), appearance.theme == ThemeChoice.Ink) { onTheme(ThemeChoice.Ink) }
             Choice(stringResource(R.string.theme_sober), appearance.theme == ThemeChoice.Sober) { onTheme(ThemeChoice.Sober) }
         }
         Subheading(R.string.appearance_font)

@@ -157,6 +157,7 @@
     <string name="appearance_theme">Theme</string>
     <string name="appearance_font">Typeface</string>
     <string name="theme_ma">Ma — paper and ink</string>
+    <string name="theme_ink">Ink — midnight blue</string>
     <string name="theme_sober">Sober</string>
     <string name="font_zen">Zen Kaku Gothic New</string>
     <string name="font_system">System font</string>

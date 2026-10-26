@@ -99,6 +99,7 @@ val LocalUiStyle = staticCompositionLocalOf { SoberStyle }
 fun ThemeChoice.style(): UiStyle = when (this) {
     ThemeChoice.Ma -> MaStyle
     ThemeChoice.Sober -> SoberStyle
+    ThemeChoice.Ink -> InkStyle
 }
 
 /** The bundled Latin subset of Zen Kaku Gothic New (regular and medium), or null to keep the phone's font. */

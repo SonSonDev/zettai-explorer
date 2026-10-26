@@ -49,6 +49,18 @@ private fun BrowserContentSoberPreview() {
 
 @Preview(showBackground = true)
 @Composable
+private fun BrowserContentInkPreview() {
+    ZettaiExplorerTheme(Appearance(ThemeChoice.Ink), darkTheme = false) { BrowserContent(previewState, BrowserActions()) }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121824)
+@Composable
+private fun BrowserContentInkDarkPreview() {
+    ZettaiExplorerTheme(Appearance(ThemeChoice.Ink), darkTheme = true) { BrowserContent(previewState, BrowserActions()) }
+}
+
+@Preview(showBackground = true)
+@Composable
 private fun BrowserGridPreview() {
     ZettaiExplorerTheme(darkTheme = false) {
         BrowserContent(previewState.copy(viewMode = ViewMode.Grid), BrowserActions())

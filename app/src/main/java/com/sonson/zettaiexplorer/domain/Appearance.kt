@@ -1,7 +1,7 @@
 package com.sonson.zettaiexplorer.domain
 
-/** The interface themes the app ships. [Ma] is the minimalist paper-and-ink one; [Sober] is the first, plainer one. */
-enum class ThemeChoice { Ma, Sober }
+/** The interface themes the app ships. [Ma] is the minimalist paper-and-ink one; [Sober] is the first, plainer one; [Ink] is midnight ink on paper, the colours of the launcher icon. */
+enum class ThemeChoice { Ma, Sober, Ink }
 
 /** The typeface of the interface: the phone's own, or a Latin subset of Zen Kaku Gothic New bundled with the app. */
 enum class FontChoice { ZenKaku, System }
