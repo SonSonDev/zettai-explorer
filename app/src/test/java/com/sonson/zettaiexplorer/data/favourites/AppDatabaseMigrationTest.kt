@@ -3,6 +3,7 @@ package com.sonson.zettaiexplorer.data.favourites
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import com.sonson.zettaiexplorer.data.audio.AudioFolderStore
 import com.sonson.zettaiexplorer.data.collections.CollectionStore
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.rules.RuleStore
@@ -91,6 +92,48 @@ class AppDatabaseMigrationTest {
             db.execSQL("PRAGMA user_version = 4")
         }
         return file
+    }
+
+    /** The same, from the exported `5.json`: everything of version 4 plus the collections, identity hash of version 5. */
+    private fun versionFiveFile(): File {
+        val file = File(tmp.root, "zettai5.db")
+        driver.open(file.path).use { db ->
+            db.execSQL("CREATE TABLE IF NOT EXISTS `favourite` (`path` TEXT NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `item_tag` (`path` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`path`, `name`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `sort_rule` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `query` TEXT NOT NULL, `type` TEXT, `scope` TEXT, `destination` TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `excluded_folder` (`path` TEXT NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `gallery_collection` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `collection_folder` (`collectionId` INTEGER NOT NULL, `path` TEXT NOT NULL, PRIMARY KEY(`collectionId`, `path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '83520579dfff3dc89263c80e18ed1ff1')")
+            db.execSQL("INSERT INTO favourite (path, addedAt) VALUES ('/s/a.jpg', 42)")
+            db.execSQL("INSERT INTO excluded_folder (path) VALUES ('/s/Cache')")
+            db.execSQL("INSERT INTO gallery_collection (name) VALUES ('Screenshots')")
+            db.execSQL("INSERT INTO collection_folder (collectionId, path) VALUES (1, '/s/DCIM/Screenshots')")
+            db.execSQL("PRAGMA user_version = 5")
+        }
+        return file
+    }
+
+    @Test
+    fun migratingFromVersionFiveKeepsEverythingAndCreatesTheAudioFolders() = runBlocking {
+        val file = versionFiveFile()
+        val database = Room.databaseBuilder<AppDatabase>(file.path) { AppDatabase_Impl() }.setDriver(driver).build()
+        try {
+            assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
+            assertEquals(listOf("/s/Cache"), ExclusionStore(database.excluded()).paths.first())
+            assertEquals(
+                listOf("Screenshots" to listOf("/s/DCIM/Screenshots")),
+                CollectionStore(database.collections()).collections.first().map { it.name to it.folders },
+            )
+
+            val audio = AudioFolderStore(database.audioFolders())
+            assertEquals(emptyList<String>(), audio.paths.first()) // the new table starts empty: the player reads everything
+            audio.add("/s/Music") // and works
+            assertEquals(listOf("/s/Music"), audio.paths.first())
+        } finally {
+            database.close()
+        }
     }
 
     @Test

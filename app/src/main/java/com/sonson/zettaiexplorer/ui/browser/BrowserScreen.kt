@@ -69,6 +69,7 @@ data class BrowserActions(
     val onOpenType: (TypeFilter) -> Unit = {},
     val onOpenFavourites: () -> Unit = {},
     val onOpenGallery: () -> Unit = {},
+    val onOpenMusic: () -> Unit = {},
     val onFavourite: () -> Unit = {},
     val onTags: () -> Unit = {},
     val onToggleTag: (String) -> Unit = {},
@@ -122,6 +123,7 @@ fun BrowserScreen(
     onOpenDuplicates: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGallery: () -> Unit,
+    onOpenMusic: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
@@ -166,6 +168,7 @@ fun BrowserScreen(
             onOpenType = viewModel::openType,
             onOpenFavourites = viewModel::openFavourites,
             onOpenGallery = onOpenGallery,
+            onOpenMusic = onOpenMusic,
             onFavourite = viewModel::toggleFavourite,
             onTags = viewModel::openTagDialog,
             onToggleTag = viewModel::toggleTag,
@@ -335,7 +338,7 @@ private fun BrowserScaffold(
                 if (!state.inTypeView && !state.favouritesView) {
                     PathBar(state.root, state.dir, state.roots, actions.onNavigate)
                     if (state.atRoot && !twoPane && !state.searchOpen) {
-                        TypeShortcuts(actions.onOpenGallery, actions.onOpenFavourites, actions.onOpenType) { actions.onNavigate(File(state.primaryDir, "Download")) }
+                        TypeShortcuts(actions.onOpenGallery, actions.onOpenMusic, actions.onOpenFavourites, actions.onOpenType) { actions.onNavigate(File(state.primaryDir, "Download")) }
                     }
                 }
                 state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }

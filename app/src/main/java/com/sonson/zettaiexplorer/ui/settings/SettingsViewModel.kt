@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sonson.zettaiexplorer.data.audio.AudioFolderStore
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.VolumeSource
@@ -27,17 +28,21 @@ import java.io.File
 /** Why a typed folder was not excluded; null in [ExclusionForm] means nothing is wrong. */
 enum class ExclusionProblem { Invalid, Outside, WholeVolume, NotAFolder }
 
+/** What the folder picker is choosing folders for: the scans' exclusions, or the audio player's music folders. */
+enum class PickerPurpose { Excluded, Audio }
+
 /** The "add an excluded folder" field: what is typed, and the problem with the last attempt. */
 data class ExclusionForm(val typed: String = "", val problem: ExclusionProblem? = null)
 
 /**
- * The settings page: the appearance, and the folders excluded from scans. [appearance] is null until the stored choice has been
+ * The settings page: the appearance, the folders excluded from scans and the folders the audio player reads. [appearance] is null until the stored choice has been
  * read, so the first frame is never drawn in the wrong theme. Writes run on the application scope: a tap is never lost if the
  * screen goes away.
  */
 class SettingsViewModel(
     private val store: SettingsStore,
     private val exclusions: ExclusionStore,
+    private val audioFolders: AudioFolderStore,
     private val volumes: VolumeSource,
     private val source: FileSource,
     private val operationScope: CoroutineScope,
@@ -50,6 +55,9 @@ class SettingsViewModel(
 
     /** The excluded folders, sorted; null while they are being read. */
     val excluded: StateFlow<List<String>?> = exclusions.paths.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The folders the audio player reads, sorted; empty means everything that is not excluded; null while they are being read. */
+    val audioPaths: StateFlow<List<String>?> = audioFolders.paths.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _form = MutableStateFlow(ExclusionForm())
     val form: StateFlow<ExclusionForm> = _form.asStateFlow()
@@ -97,10 +105,27 @@ class SettingsViewModel(
     private val pickerModel = FolderPickerModel(volumes, source, viewModelScope, io)
     val picker: StateFlow<PickerState?> = pickerModel.state
 
-    /** Opens the picker on the list of mounted storages. */
-    fun openPicker() = pickerModel.open()
+    private val _purpose = MutableStateFlow(PickerPurpose.Excluded)
+
+    /** What the open picker is for; only meaningful while [picker] is not null. */
+    val pickerPurpose: StateFlow<PickerPurpose> = _purpose.asStateFlow()
+
+    /** Opens the picker on the list of mounted storages, to choose folders to exclude. */
+    fun openPicker() = openPicker(PickerPurpose.Excluded)
+
+    /** The same, to choose the folders the audio player reads. */
+    fun openAudioPicker() = openPicker(PickerPurpose.Audio)
+
+    private fun openPicker(purpose: PickerPurpose) {
+        _purpose.value = purpose
+        pickerModel.open()
+    }
 
     fun closePicker() = pickerModel.close()
+
+    fun removeAudioFolder(path: String) {
+        operationScope.launch { audioFolders.remove(path) }
+    }
 
     /** Shows the sub-folders of [folder]. */
     fun pickerOpen(folder: File) = pickerModel.openFolder(folder)
@@ -108,11 +133,17 @@ class SettingsViewModel(
     /** One level up, or back to the list of storages from a storage root. */
     fun pickerUp() = pickerModel.up()
 
-    /** Excludes the folder being shown, or stops excluding it when it already is. Nothing from the list of storages. */
+    /** Adds the folder being shown to what the picker chooses, or takes it out when it already is. Nothing from the list of storages. */
     fun pickerToggleCurrent() {
         val dir = picker.value?.dir ?: return
+        val purpose = _purpose.value
         operationScope.launch {
-            if (dir.path in exclusions.paths.first()) exclusions.remove(dir.path) else exclusions.add(dir.path)
+            when (purpose) {
+                PickerPurpose.Excluded ->
+                    if (dir.path in exclusions.paths.first()) exclusions.remove(dir.path) else exclusions.add(dir.path)
+                PickerPurpose.Audio ->
+                    if (dir.path in audioFolders.paths.first()) audioFolders.remove(dir.path) else audioFolders.add(dir.path)
+            }
         }
     }
 }

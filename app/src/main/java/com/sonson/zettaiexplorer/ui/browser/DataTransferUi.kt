@@ -28,7 +28,7 @@ fun rememberDataTransferActions(transfer: DataTransfer, snackbar: SnackbarHostSt
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val message = when (val result = transfer.import { readCapped(context, uri) }) {
-                is ImportResult.Done -> resources.getString(R.string.import_done, result.favourites, result.tags, result.rules, result.excluded, result.collections)
+                is ImportResult.Done -> resources.getString(R.string.import_done, result.favourites, result.tags, result.rules, result.excluded, result.collections, result.audioFolders)
                 ImportResult.Invalid -> resources.getString(R.string.import_invalid)
                 ImportResult.TooNew -> resources.getString(R.string.import_too_new)
             }

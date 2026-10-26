@@ -58,6 +58,8 @@ import com.sonson.zettaiexplorer.ui.browser.rememberDataTransferActions
 fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack: () -> Unit) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val excluded by viewModel.excluded.collectAsStateWithLifecycle()
+    val audioFolders by viewModel.audioPaths.collectAsStateWithLifecycle()
+    val pickerPurpose by viewModel.pickerPurpose.collectAsStateWithLifecycle()
     val htmlNetwork by viewModel.htmlNetwork.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val picker by viewModel.picker.collectAsStateWithLifecycle()
@@ -114,7 +116,33 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
                     )
                 }
             }
-            folders?.let { list -> list.forEach { path -> item(key = path) { ExcludedRow(path) { viewModel.removeExcluded(path) } } } }
+            folders?.let { list ->
+                list.forEach { path -> item(key = "excluded:$path") { FolderRow(path, R.string.excluded_remove) { viewModel.removeExcluded(path) } } }
+            }
+            item { Divider() }
+            item { Heading(R.string.settings_audio_title, Glyphs.Audio) }
+            item {
+                Text(
+                    stringResource(R.string.settings_audio_hint),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            item { ActionRow(R.string.picker_choose, Glyphs.Folder, viewModel::openAudioPicker) }
+            val music = audioFolders
+            if (music != null && music.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.settings_audio_empty),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            music?.let { list ->
+                list.forEach { path -> item(key = "audio:$path") { FolderRow(path, R.string.audio_folder_remove) { viewModel.removeAudioFolder(path) } } }
+            }
             item { Divider() }
             item { Heading(R.string.settings_data_title, Glyphs.Drive) }
             item { ActionRow(R.string.export_data, Glyphs.TrayUp, data.onExport) }
@@ -124,7 +152,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
     picker?.let { state ->
         FolderPickerDialog(
             state = state,
-            marked = excluded.orEmpty().toSet(),
+            marked = (if (pickerPurpose == PickerPurpose.Audio) audioFolders else excluded).orEmpty().toSet(),
+            texts = if (pickerPurpose == PickerPurpose.Audio) AudioPickerTexts else ExcludePickerTexts,
             onOpen = viewModel::pickerOpen,
             onUp = viewModel::pickerUp,
             onToggle = viewModel::pickerToggleCurrent,
@@ -234,12 +263,12 @@ private fun ExclusionProblem.message(): Int = when (this) {
 }
 
 @Composable
-private fun ExcludedRow(path: String, onRemove: () -> Unit) {
+private fun FolderRow(path: String, removeLabel: Int, onRemove: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Glyphs.Folder, contentDescription = null, tint = LocalTypeTints.current.folder, modifier = Modifier.size(20.dp))
         Text(path, modifier = Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         IconButton(onClick = onRemove) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.excluded_remove, path))
+            Icon(Icons.Default.Close, contentDescription = stringResource(removeLabel, path))
         }
     }
 }

@@ -1,7 +1,13 @@
 package com.sonson.zettaiexplorer.domain
 
-/** What the audio player is asked to play: [entries] in order, starting at [startIndex]. */
-data class AudioQueue(val entries: List<FileEntry>, val startIndex: Int)
+/** What is known of a song before its file is read: the title, artist and album the media index gives. */
+data class TrackInfo(val title: String, val artist: String, val album: String)
+
+/**
+ * What the audio player is asked to play: [entries] in order, starting at [startIndex]. [info] holds what the caller already knows of
+ * some songs, by path (the library knows the real titles); a song without an entry is shown by its file name until its tags are read.
+ */
+data class AudioQueue(val entries: List<FileEntry>, val startIndex: Int, val info: Map<String, TrackInfo> = emptyMap())
 
 /**
  * The queue for a tap on the audio file at [path]: the audio files of [shown] (the list the user tapped in, in list order), starting

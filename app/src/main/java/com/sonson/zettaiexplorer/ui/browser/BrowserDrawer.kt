@@ -74,6 +74,10 @@ internal fun PhoneDrawer(
             close()
             actions.onOpenGallery()
         },
+        onOpenMusic = {
+            close()
+            actions.onOpenMusic()
+        },
     )
     BackHandler(enabled = open) { close() }
 

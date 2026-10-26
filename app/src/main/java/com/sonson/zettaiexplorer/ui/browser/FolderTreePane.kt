@@ -64,6 +64,14 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
                 onClick = actions.onOpenGallery,
             )
         }
+        item(key = "music") {
+            PaneRow(
+                label = stringResource(R.string.shortcut_music),
+                selected = false,
+                icon = Glyphs.Audio,
+                onClick = actions.onOpenMusic,
+            )
+        }
         item(key = "favourites") {
             PaneRow(
                 label = stringResource(R.string.shortcut_favourites),

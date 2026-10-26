@@ -12,6 +12,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.sonson.zettaiexplorer.domain.AudioQueue
 import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.TrackInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +53,7 @@ class PlayerController(private val context: Context) {
 
     /** A queue asked for before the connection was ready; started as soon as it is. */
     private var pending: AudioQueue? = null
+    private var pendingShuffle: Boolean? = null
 
     /** Connects to the service (starting it if needed). Called when the app opens, so a playing queue is found again after a rotation. */
     fun connect() {
@@ -65,19 +67,23 @@ class PlayerController(private val context: Context) {
             controller = connected
             connected.addListener(listener)
             refresh(connected)
-            pending?.let { start(it) }
+            pending?.let { start(it, pendingShuffle) }
             pending = null
+            pendingShuffle = null
         }, ContextCompat.getMainExecutor(context))
     }
 
-    fun start(queue: AudioQueue) {
+    /** Starts [queue]. [shuffle] sets the shuffle mode for it; null keeps the mode the user last chose. */
+    fun start(queue: AudioQueue, shuffle: Boolean? = null) {
         val player = controller
         if (player == null) {
             pending = queue
+            pendingShuffle = shuffle
             connect()
             return
         }
-        player.setMediaItems(queue.entries.map(::mediaItem), queue.startIndex, 0L)
+        if (shuffle != null) player.shuffleModeEnabled = shuffle
+        player.setMediaItems(queue.entries.map { mediaItem(it, queue.info[it.path]) }, queue.startIndex, 0L)
         player.prepare()
         player.play()
         refresh(player)
@@ -127,12 +133,18 @@ class PlayerController(private val context: Context) {
     /** Where the track is now; read by the screen that draws the seek bar (it asks while the track plays). */
     fun positionMs(): Long = controller?.currentPosition ?: 0L
 
-    private fun mediaItem(entry: FileEntry): MediaItem =
+    private fun mediaItem(entry: FileEntry, info: TrackInfo?): MediaItem =
         MediaItem.Builder()
             .setMediaId(entry.path)
             .setUri(File(entry.path).toUri())
-            // Shown until the file's own tags are read, and kept when it has none.
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(entry.name.substringBeforeLast('.')).build())
+            // Shown until the file's own tags are read, and kept when it has none: the library's title, else the file name.
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(info?.title?.takeIf { it.isNotEmpty() } ?: entry.name.substringBeforeLast('.'))
+                    .setArtist(info?.artist?.takeIf { it.isNotEmpty() })
+                    .setAlbumTitle(info?.album?.takeIf { it.isNotEmpty() })
+                    .build(),
+            )
             .build()
 
     private val listener = object : Player.Listener {

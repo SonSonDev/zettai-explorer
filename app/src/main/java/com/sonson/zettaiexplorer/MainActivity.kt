@@ -18,6 +18,7 @@ import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
+import com.sonson.zettaiexplorer.ui.audio.AudioLibraryViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.permission.PermissionGate
@@ -54,7 +55,7 @@ class MainActivity : ComponentActivity() {
         container.player.connect()
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel(
-                factory = viewModelFactory { initializer { SettingsViewModel(container.settings, container.exclusions, container.volumes, container.fileSource, container.appScope, Dispatchers.IO) } },
+                factory = viewModelFactory { initializer { SettingsViewModel(container.settings, container.exclusions, container.audioFolders, container.volumes, container.fileSource, container.appScope, Dispatchers.IO) } },
             )
             // Nothing is drawn until the stored choice is known, so the first frame is never in the wrong theme.
             val appearance by settingsViewModel.appearance.collectAsStateWithLifecycle()
@@ -119,12 +120,18 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
+                    val musicViewModel: AudioLibraryViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer { AudioLibraryViewModel(container.audioIndex, container.audioFolders, container.exclusions, Dispatchers.IO) }
+                        },
+                    )
                     val exportsViewModel: ExportsViewModel = viewModel(
                         factory = viewModelFactory { initializer { ExportsViewModel(container.exportStore, container.videoStarter) } },
                     )
                     AppRoot(
                         browser = viewModel,
                         gallery = galleryViewModel,
+                        music = musicViewModel,
                         trash = trashViewModel,
                         rules = rulesViewModel,
                         transfer = container.dataTransfer,

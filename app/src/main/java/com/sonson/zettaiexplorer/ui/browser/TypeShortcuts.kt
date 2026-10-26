@@ -27,7 +27,7 @@ import com.sonson.zettaiexplorer.ui.theme.glyph
 
 /** Shortcuts shown at the storage root: the Gallery, the favourites, six type scans and the Download folder. */
 @Composable
-fun TypeShortcuts(onGallery: () -> Unit, onFavourites: () -> Unit, onType: (TypeFilter) -> Unit, onDownloads: () -> Unit) {
+fun TypeShortcuts(onGallery: () -> Unit, onMusic: () -> Unit, onFavourites: () -> Unit, onType: (TypeFilter) -> Unit, onDownloads: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -38,6 +38,7 @@ fun TypeShortcuts(onGallery: () -> Unit, onFavourites: () -> Unit, onType: (Type
     ) {
         val grey = MaterialTheme.colorScheme.onSurfaceVariant
         AssistChip(onClick = onGallery, label = { Text(stringResource(R.string.shortcut_gallery)) }, leadingIcon = { ChipIcon(Glyphs.Gallery, grey) })
+        AssistChip(onClick = onMusic, label = { Text(stringResource(R.string.shortcut_music)) }, leadingIcon = { ChipIcon(Glyphs.Audio, grey) })
         AssistChip(onClick = onFavourites, label = { Text(stringResource(R.string.shortcut_favourites)) }, leadingIcon = { ChipIcon(Glyphs.StarOutline, grey) })
         TypeFilter.entries.forEach { filter ->
             AssistChip(

@@ -7,6 +7,11 @@ import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.fileTypeOf
 import com.sonson.zettaiexplorer.domain.audioQueue
+import com.sonson.zettaiexplorer.domain.audioInfoOf
+import com.sonson.zettaiexplorer.domain.audioQueueOf
+import com.sonson.zettaiexplorer.ui.audio.AudioLibraryActions
+import com.sonson.zettaiexplorer.ui.audio.AudioLibraryScreen
+import com.sonson.zettaiexplorer.ui.audio.AudioLibraryViewModel
 import com.sonson.zettaiexplorer.playback.PlayerController
 import com.sonson.zettaiexplorer.ui.player.MiniPlayer
 import com.sonson.zettaiexplorer.ui.player.PlayerScreen
@@ -68,6 +73,9 @@ sealed interface Screen : NavKey {
     @Serializable data class Media(val path: String, val fromGallery: Boolean = false, val solo: Boolean = false, val session: Long = 0L) : Screen
     @Serializable data object Gallery : Screen
 
+    /** The music library (songs, albums, artists, folders); what it plays is held by the playback service. */
+    @Serializable data object Music : Screen
+
     /**
      * The image editor, opened from the viewer on the picture at [path]. [session] is new at each opening: a rotation keeps it (and the
      * editor with its steps), but opening the same picture again starts a fresh editor instead of finding the old one.
@@ -106,6 +114,7 @@ private fun soloEntry(path: String): FileEntry? {
 fun AppRoot(
     browser: BrowserViewModel,
     gallery: GalleryViewModel,
+    music: AudioLibraryViewModel,
     trash: TrashViewModel,
     rules: RulesViewModel,
     transfer: DataTransfer,
@@ -175,7 +184,8 @@ fun AppRoot(
                     onOpenAudio = { path ->
                         val shown = (browserState.listing as? Listing.Content)?.entries.orEmpty()
                         audioQueue(shown, path) { soloEntry(path) }?.let {
-                            player.start(it)
+                            // The library, read in the background since the app opened, knows the real titles of the songs it lists.
+                            player.start(it.copy(info = audioInfoOf(music.state.value.songs)))
                             backStack.add(Screen.Player)
                         }
                     },
@@ -186,10 +196,29 @@ fun AppRoot(
                     onOpenDuplicates = { path -> backStack.add(Screen.Duplicates(path, System.nanoTime())) },
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onOpenGallery = { backStack.add(Screen.Gallery) },
+                    onOpenMusic = { backStack.add(Screen.Music) },
                 )
             }
             entry<Screen.Gallery> {
                 GalleryScreen(viewModel = gallery, onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) }, onBack = ::pop)
+            }
+            entry<Screen.Music> {
+                AudioLibraryScreen(
+                    viewModel = music,
+                    player = player,
+                    actions = AudioLibraryActions(
+                        // The player screen opens over the library; Back returns here, with the mini-player at the foot.
+                        onPlay = { songs, index, shuffle ->
+                            audioQueueOf(songs, index)?.let {
+                                player.start(it, shuffle = if (shuffle) true else null)
+                                backStack.add(Screen.Player)
+                            }
+                        },
+                        onOpenPlayer = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) },
+                        onOpenSettings = { backStack.add(Screen.Settings) },
+                        onBack = ::pop,
+                    ),
+                )
             }
             entry<Screen.Player> { PlayerScreen(controller = player, onBack = ::pop) }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }

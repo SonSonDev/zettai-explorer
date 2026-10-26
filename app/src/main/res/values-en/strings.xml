@@ -149,7 +149,7 @@
     <string name="export_data">Export my data</string>
     <string name="import_data">Import data</string>
     <string name="export_failed">The export failed.</string>
-    <string name="import_done">Import finished. Added — favourites: %1$d, tags: %2$d, rules: %3$d, excluded folders: %4$d, collections: %5$d.</string>
+    <string name="import_done">Import finished. Added — favourites: %1$d, tags: %2$d, rules: %3$d, excluded folders: %4$d, collections: %5$d, player folders: %6$d.</string>
     <string name="import_invalid">This file is not a valid backup. Nothing was changed.</string>
     <string name="import_too_new">This file comes from a newer version of the app. Nothing was changed.</string>
     <string name="action_menu">Navigation panel</string>
@@ -163,6 +163,14 @@
     <string name="font_system">System font</string>
     <string name="appearance_note">Light or dark follows the phone’s setting.</string>
     <string name="settings_title">Settings</string>
+    <string name="settings_audio_title">Player folders</string>
+    <string name="settings_audio_hint">The audio player reads only these folders. With none chosen, it reads all your music except the excluded folders above.</string>
+    <string name="settings_audio_empty">No folder chosen: all music is read.</string>
+    <string name="audio_folder_remove">Stop including %1$s</string>
+    <string name="audio_picker_title">Choose a music folder</string>
+    <string name="audio_picker_mark">included</string>
+    <string name="audio_picker_add">Include this folder</string>
+    <string name="audio_picker_remove">Stop including this folder</string>
     <string name="settings_excluded_title">Excluded folders</string>
     <string name="settings_excluded_hint">These folders are skipped by the Images, Videos, Audio, PDF, HTML and APK shortcuts, by the search and by the rules. They can always be opened.</string>
     <string name="settings_excluded_empty">No excluded folder.</string>
@@ -196,6 +204,29 @@
     <string name="search_hint">Search by name</string>
     <string name="search_clear">Clear search</string>
     <string name="empty_search">No results.</string>
+    <string name="shortcut_music">Music</string>
+    <string name="audio_library_title">Music</string>
+    <string name="audio_tab_songs">Songs</string>
+    <string name="audio_tab_albums">Albums</string>
+    <string name="audio_tab_artists">Artists</string>
+    <string name="audio_tab_folders">Folders</string>
+    <string name="audio_play">Play</string>
+    <string name="audio_shuffle">Shuffle</string>
+    <string name="audio_unknown_artist">Unknown artist</string>
+    <string name="audio_unknown_album">Unknown album</string>
+    <string name="audio_empty">No music found.</string>
+    <string name="audio_empty_hint">Check the player folders in Settings. A fresh copy can take a moment to appear.</string>
+    <string name="audio_open_settings">Open Settings</string>
+    <string name="audio_error">The music list could not be read.</string>
+    <string name="audio_retry">Retry</string>
+    <plurals name="audio_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="audio_albums">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
     <string name="shortcut_gallery">Gallery</string>
     <string name="gallery_title">Gallery</string>
     <string name="gallery_filter_all">All</string>

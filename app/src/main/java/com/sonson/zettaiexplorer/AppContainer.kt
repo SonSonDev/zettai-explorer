@@ -11,6 +11,11 @@ import coil3.gif.AnimatedImageDecoder
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import coil3.video.VideoFrameDecoder
+import com.sonson.zettaiexplorer.data.audio.AudioArtFetcher
+import com.sonson.zettaiexplorer.data.audio.AudioArtKeyer
+import com.sonson.zettaiexplorer.data.audio.AudioFolderStore
+import com.sonson.zettaiexplorer.data.audio.AudioIndex
+import com.sonson.zettaiexplorer.data.audio.MediaStoreAudioIndex
 import com.sonson.zettaiexplorer.data.backup.BackupStore
 import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.data.collections.CollectionStore
@@ -79,10 +84,12 @@ class AppContainer(context: Context) {
     val rules = RuleStore(database.sortRules())
     val exclusions = ExclusionStore(database.excluded())
     val collections = CollectionStore(database.collections())
+    val audioFolders = AudioFolderStore(database.audioFolders())
     val ruleRunner = RuleRunner(fileSource, tags, exclusions)
     val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "datastore/settings.preferences_pb") })
     val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
     val mediaIndex: MediaIndex = MediaStoreIndex(context, Dispatchers.IO)
+    val audioIndex: AudioIndex = MediaStoreAudioIndex(context, Dispatchers.IO)
     val imageEditor = ImageEditor(Dispatchers.IO)
     val mediaDetails = MediaDetailsReader(Dispatchers.IO)
     val frameGrabber = FrameGrabber(Dispatchers.IO)
@@ -112,6 +119,7 @@ class AppContainer(context: Context) {
         tags.moved(from, to)
         exclusions.moved(from, to)
         collections.moved(from, to)
+        audioFolders.moved(from, to)
     })
 
     val videoFinalizer = VideoExportFinalizer(fileOperations, mediaIndex, forgetPictures)
@@ -145,6 +153,9 @@ class ZettaiExplorerApp : Application(), SingletonImageLoader.Factory {
             .components {
                 add(AnimatedImageDecoder.Factory())
                 add(VideoFrameDecoder.Factory())
+                // The pictures of albums, for the music library.
+                add(AudioArtKeyer())
+                add(AudioArtFetcher.Factory(context))
             }
             .build()
 }

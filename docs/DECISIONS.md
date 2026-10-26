@@ -2,6 +2,13 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-10-26 — Music library and player folders (F11, step 2)
+- Step 2 of the audio player is built as decided: a library read from MediaStore (no home-made scan), four lists (Songs, Albums, Artists, Folders), a tap plays the list shown from that song. Entry "Music" next to "Gallery", on the explorer's three entry points.
+- The folders the library reads are stored like the excluded folders: a Room table (database version 5 to 6, automatic migration, migration test), followed by the file operations, in the export and the import. Chosen over a DataStore list (quicker, but not followed on rename and not exported). With none chosen it reads everything except the excluded folders; an exclusion only prunes below a chosen folder, as in every scan.
+- Ringtones, notifications and alarms are left out of the library with the media flags; recordings, podcasts and audiobooks stay. No new library, no new permission.
+- Pictures of albums in the lists (added the same day): a small Coil fetcher over `ContentResolver.loadThumbnail` (API 29+, so always available on minSdk 34), which returns the embedded picture or the cover file of the folder, at 256 px, cached in memory by song ids. No new library. An album tries the first four of its songs. The player screen, mini-player and notification show the library's title, artist and album at once (set on the `MediaItem`), replaced by the file's own tags when the player reads them; before, a file started from the library could show its file name.
+- Rejected for now: playlists, favourites in the player, search in the library, a mini-player on every screen.
+
 ## 2026-10-26 — Third theme "Ink", from the launcher icon
 - A monochrome theme made of the icon's two colours (midnight ink on paper, paper on midnight in dark): ink is text, icons and accent, so file kinds share one icon colour and selection is shown by tint and bar. Square corners. Chosen over a recoloured Ma (too close to it) and a midnight-ground-only variant. The icon's thick stroke is not reproduced: the glyph family keeps its 1.25 stroke, shared by every theme.
 - The drawer header cannot use `R.mipmap.ic_launcher` (an adaptive icon is XML, which `painterResource` rejects: the app crashed at launch in the previous commit); it draws the raster foreground layer on the paper colour.

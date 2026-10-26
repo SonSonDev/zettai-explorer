@@ -46,6 +46,9 @@ internal fun DrawerPanel(state: BrowserState, actions: BrowserActions, modifier:
         item(key = "gallery") {
             PaneRow(stringResource(R.string.shortcut_gallery), false, Glyphs.Gallery, onClick = actions.onOpenGallery)
         }
+        item(key = "music") {
+            PaneRow(stringResource(R.string.shortcut_music), false, Glyphs.Audio, onClick = actions.onOpenMusic)
+        }
         item(key = "favourites") {
             PaneRow(stringResource(R.string.shortcut_favourites), state.favouritesView, Glyphs.StarOutline, onClick = actions.onOpenFavourites)
         }

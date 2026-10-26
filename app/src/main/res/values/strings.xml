@@ -149,7 +149,7 @@
     <string name="export_data">Exporter mes données</string>
     <string name="import_data">Importer des données</string>
     <string name="export_failed">L’export a échoué.</string>
-    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d, dossiers exclus : %4$d, collections : %5$d.</string>
+    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d, dossiers exclus : %4$d, collections : %5$d, dossiers du lecteur : %6$d.</string>
     <string name="import_invalid">Ce fichier n’est pas une sauvegarde valide. Rien n’a été modifié.</string>
     <string name="import_too_new">Ce fichier vient d’une version plus récente de l’app. Rien n’a été modifié.</string>
     <string name="action_menu">Panneau de navigation</string>
@@ -163,6 +163,14 @@
     <string name="font_system">Police du système</string>
     <string name="appearance_note">Le mode clair ou sombre suit le réglage du téléphone.</string>
     <string name="settings_title">Réglages</string>
+    <string name="settings_audio_title">Dossiers du lecteur</string>
+    <string name="settings_audio_hint">Le lecteur audio ne lit que ces dossiers. Sans choix, il lit toute la musique, sauf les dossiers exclus ci-dessus.</string>
+    <string name="settings_audio_empty">Aucun dossier choisi : toute la musique est lue.</string>
+    <string name="audio_folder_remove">Ne plus inclure %1$s</string>
+    <string name="audio_picker_title">Choisir un dossier de musique</string>
+    <string name="audio_picker_mark">inclus</string>
+    <string name="audio_picker_add">Inclure ce dossier</string>
+    <string name="audio_picker_remove">Ne plus inclure ce dossier</string>
     <string name="settings_excluded_title">Dossiers exclus</string>
     <string name="settings_excluded_hint">Ces dossiers sont ignorés par les raccourcis Images, Vidéos, Audio, PDF, HTML et APK, par la recherche et par les règles. On peut toujours les ouvrir.</string>
     <string name="settings_excluded_empty">Aucun dossier exclu.</string>
@@ -196,6 +204,29 @@
     <string name="search_hint">Rechercher un nom</string>
     <string name="search_clear">Effacer la recherche</string>
     <string name="empty_search">Aucun résultat.</string>
+    <string name="shortcut_music">Musique</string>
+    <string name="audio_library_title">Musique</string>
+    <string name="audio_tab_songs">Titres</string>
+    <string name="audio_tab_albums">Albums</string>
+    <string name="audio_tab_artists">Artistes</string>
+    <string name="audio_tab_folders">Dossiers</string>
+    <string name="audio_play">Lire</string>
+    <string name="audio_shuffle">Aléatoire</string>
+    <string name="audio_unknown_artist">Artiste inconnu</string>
+    <string name="audio_unknown_album">Album inconnu</string>
+    <string name="audio_empty">Aucune musique trouvée.</string>
+    <string name="audio_empty_hint">Vérifiez les dossiers du lecteur dans les réglages. Une copie récente peut mettre un moment à apparaître.</string>
+    <string name="audio_open_settings">Ouvrir les réglages</string>
+    <string name="audio_error">La liste de musique n’a pas pu être lue.</string>
+    <string name="audio_retry">Réessayer</string>
+    <plurals name="audio_songs">
+        <item quantity="one">%d titre</item>
+        <item quantity="other">%d titres</item>
+    </plurals>
+    <plurals name="audio_albums">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
     <string name="shortcut_gallery">Galerie</string>
     <string name="gallery_title">Galerie</string>
     <string name="gallery_filter_all">Tout</string>
