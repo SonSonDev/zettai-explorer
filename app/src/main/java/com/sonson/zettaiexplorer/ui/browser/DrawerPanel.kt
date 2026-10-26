@@ -1,6 +1,8 @@
 package com.sonson.zettaiexplorer.ui.browser
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,11 +86,13 @@ private fun DrawerHeader() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Image(
-            painterResource(R.mipmap.ic_launcher),
-            contentDescription = null,
-            modifier = Modifier.size(style.badgeSize).clip(RoundedCornerShape(style.badgeCorner)),
-        )
+        // The adaptive icon itself is XML, which painterResource cannot draw: use its raster layer, enlarged to drop the safe-zone margin.
+        Box(
+            Modifier.size(style.badgeSize).clip(RoundedCornerShape(style.badgeCorner)).background(Color(0xFFF2F0EB)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(painterResource(R.mipmap.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(style.badgeSize).scale(1.6f))
+        }
         Text(
             stringResource(R.string.app_name),
             style = MaterialTheme.typography.titleLarge,
