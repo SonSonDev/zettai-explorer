@@ -1,7 +1,7 @@
 package com.sonson.zettaiexplorer.domain
 
 /** Coarse kind of a file, used for icons, sorting and (later) choosing a viewer. */
-enum class FileType { Folder, Image, Gif, Video, Pdf, Apk, Html, Other }
+enum class FileType { Folder, Image, Gif, Video, Audio, Pdf, Apk, Html, Other }
 
 data class FileEntry(
     val path: String,
@@ -19,6 +19,7 @@ data class FileEntry(
 
 private val imageExtensions = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "bmp")
 private val videoExtensions = setOf("mp4", "mkv", "webm", "mov", "3gp", "avi", "m4v")
+private val audioExtensions = setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "wma", "amr", "mid", "midi")
 
 fun fileTypeOf(name: String, isDirectory: Boolean): FileType {
     if (isDirectory) return FileType.Folder
@@ -26,6 +27,7 @@ fun fileTypeOf(name: String, isDirectory: Boolean): FileType {
         in imageExtensions -> FileType.Image
         "gif" -> FileType.Gif
         in videoExtensions -> FileType.Video
+        in audioExtensions -> FileType.Audio
         "pdf" -> FileType.Pdf
         "apk" -> FileType.Apk
         "html", "htm" -> FileType.Html

@@ -169,6 +169,16 @@ object Glyphs {
         }
     }
 
+    /** Two beamed notes: a sound. */
+    val Audio: ImageVector by lazy {
+        glyph("Audio") {
+            moveTo(9f, 18f); verticalLineTo(5f); lineTo(19f, 3f); verticalLineTo(16f)
+            moveTo(9f, 9f); lineTo(19f, 7f)
+            circle(this, 6.5f, 18f, 2.5f)
+            circle(this, 16.5f, 16f, 2.5f)
+        }
+    }
+
     /** Angle brackets around a slash: a web page. */
     val Html: ImageVector by lazy {
         glyph("Html") {

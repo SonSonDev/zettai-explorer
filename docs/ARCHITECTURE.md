@@ -42,7 +42,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   first). `data/files/VolumeTrash` = one `TrashStore` per volume root (`<root>/.trash`), routing by the file's volume, with
   ids shared across volumes; `FileOperations` uses it. `FileSource.scan` takes a list of roots.
 - `domain/FolderTree` (`treeRows`: the visible lines of the tree; `pathToExpand`: the steps to open for a folder).
-- `domain/TypeFilter` (Images, Videos, Pdf, Apk → file types). `FileSource.scan(root, filter, showHidden)` walks the tree
+- `domain/TypeFilter` (Images, Videos, Audio, Pdf, Html, Apk → file types; the chips, the drawer and the tablet pane list `TypeFilter.entries`, so a new entry shows in all three). `FileSource.scan(root, filter, showHidden)` walks the tree
   and emits growing `ScanSnapshot`s (about every 400 ms, last one `done`); the ViewModel sorts and publishes each.
 - `data/favourites/` — the app's only database: `AppDatabase` (Room 3, bundled SQLite driver), `FavouriteEntity`, `FavouriteDao`
   (one `UPDATE OR REPLACE` re-points a path and everything below it, prefix test, no `LIKE`), `FavouriteStore` (paths

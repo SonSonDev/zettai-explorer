@@ -220,6 +220,7 @@ internal fun FileType.badgeLabel(): Int = when (this) {
     FileType.Image -> R.string.badge_image
     FileType.Gif -> R.string.badge_gif
     FileType.Video -> R.string.badge_video
+    FileType.Audio -> R.string.badge_audio
     FileType.Pdf -> R.string.badge_pdf
     FileType.Apk -> R.string.badge_apk
     FileType.Html -> R.string.badge_html

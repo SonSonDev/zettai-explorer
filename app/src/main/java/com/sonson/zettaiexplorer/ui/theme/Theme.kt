@@ -87,8 +87,8 @@ val SoberStyle = UiStyle(
         surface = Color(0xFF121212),
     ),
     // The sober theme keeps its icons neutral: one grey, no colour code.
-    lightTints = TypeTints(Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F)),
-    darkTints = TypeTints(Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0)),
+    lightTints = TypeTints(Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F), Color(0xFF49454F)),
+    darkTints = TypeTints(Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0), Color(0xFFCAC4D0)),
     shapes = Shapes(),
     typography = Typography(),
 )

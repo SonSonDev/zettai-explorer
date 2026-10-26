@@ -15,6 +15,13 @@ Not logged: visual tweaks, tuning values, reverted trials.
   path missing from the list it is given is shown alone instead of falling back to page 0, and `release()` stops the viewer following the stars and tags when it is closed for good (not
   turned), because each opening now leaves a viewer model behind. Also added: "Refresh" as the first entry of the explorer's overflow menu (the explorer only re-read on resume).
 
+## 2026-10-26 — "HTML" and "Audio" type shortcuts
+- Asked by the developer: a fifth type scan like Images, Videos, PDF and APK, listing every `.html` and `.htm` file under every volume (excluded folders, hidden files and the trash skipped, as for the others),
+  placed between PDF and APK. One new `TypeFilter` entry feeds the chips, the phone drawer and the tablet pane. Stored rules and the data export keep the filter by name, so an old file or an old rule is unaffected.
+- Audio, asked right after: a sixth scan, after Videos (the order is the developer's for HTML; Audio follows Videos as the other media). New file kind `FileType.Audio` (`mp3 m4a aac wav flac ogg oga opus wma amr mid midi`;
+  `mp4`, `webm` and the other video containers stay video), its own icon (two notes) and a terracotta tint (`#9A4A32` light, `#E0967A` dark; the contrast test asks 3:1 on the paper and on a selected row).
+  A tap on an audio file still hands it to another app: playing sound in the app is a separate feature (not decided, would need a background player and a notification), recorded as an idea.
+
 ## 2026-10-26 — HTML viewer (plain pages and Claude artifacts)
 - Asked by the developer, who had trouble with artifacts in another project (Artefactor, `D:\DevW\ANDROID\A-STUDIO\Artefactor`); the fix found there is reused (its DECISIONS entry of 2026-10-10): an
   artifact is a fragment (no doctype) whose `body` sets a dark background and `html, body { height: 100% }` / `min-height: 100dvh`; a `WebView` with wrap-content layout params resolves those to 0, so the

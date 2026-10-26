@@ -148,7 +148,8 @@ fun BrowserScreen(
                     FileType.Image, FileType.Gif, FileType.Video -> onOpenMedia(entry.path)
                     FileType.Pdf -> onOpenPdf(entry.path)
                     FileType.Html -> onOpenHtml(entry.path)
-                    FileType.Apk, FileType.Other ->
+                    // No sound player in the app: audio goes to whatever is installed, like any other file.
+                    FileType.Apk, FileType.Audio, FileType.Other ->
                         if (!openWithExternalApp(context, File(entry.path))) {
                             scope.launch { snackbarHost.showSnackbar(openFailed) }
                         }

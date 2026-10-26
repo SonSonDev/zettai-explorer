@@ -11,6 +11,17 @@ class FileTypeTest {
         assertEquals(FileType.Video, fileTypeOf("clip.mp4", false))
         assertEquals(FileType.Pdf, fileTypeOf("doc.Pdf", false))
         assertEquals(FileType.Apk, fileTypeOf("app.apk", false))
+        assertEquals(FileType.Html, fileTypeOf("Index.HTML", false))
+        assertEquals(FileType.Html, fileTypeOf("old.htm", false))
+    }
+
+    @Test
+    fun soundFilesAreAudioAndVideoContainersStayVideo() {
+        for (name in listOf("song.mp3", "voice.M4A", "a.aac", "b.wav", "c.flac", "d.ogg", "e.opus", "f.wma", "g.amr", "h.mid")) {
+            assertEquals(name, FileType.Audio, fileTypeOf(name, false))
+        }
+        assertEquals(FileType.Video, fileTypeOf("clip.mp4", false))
+        assertEquals(FileType.Video, fileTypeOf("clip.webm", false))
     }
 
     @Test

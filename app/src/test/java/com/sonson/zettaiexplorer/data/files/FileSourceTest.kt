@@ -71,6 +71,31 @@ class FileSourceTest {
     }
 
     @Test
+    fun theAudioShortcutFindsSoundFilesAndNotVideos() = runTest {
+        touch("song.mp3")
+        touch("Music/Album/track.FLAC")
+        touch("Recordings/voice.m4a")
+        touch("clip.mp4")
+        touch("notes.txt")
+
+        assertEquals(listOf("track.FLAC", "song.mp3", "voice.m4a").sorted(), scanNames(TypeFilter.Audio))
+        assertEquals(listOf("clip.mp4"), scanNames(TypeFilter.Videos))
+    }
+
+    @Test
+    fun theHtmlShortcutFindsPagesWhateverTheirExtensionCaseAndNothingElse() = runTest {
+        touch("index.html")
+        touch("old/page.htm")
+        touch("Shouty/PAGE.HTML")
+        touch("notes.txt")
+        touch("style.css")
+        touch("doc.pdf")
+
+        assertEquals(listOf("PAGE.HTML", "index.html", "page.htm"), scanNames(TypeFilter.Html))
+        assertEquals(listOf("doc.pdf"), scanNames(TypeFilter.Pdf))
+    }
+
+    @Test
     fun scanSkipsHiddenFilesAndFoldersUnlessAsked() = runTest {
         touch("visible.jpg")
         touch(".hidden.jpg")

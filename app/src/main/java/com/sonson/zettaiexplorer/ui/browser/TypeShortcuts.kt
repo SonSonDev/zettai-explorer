@@ -25,7 +25,7 @@ import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
 import com.sonson.zettaiexplorer.ui.theme.glyph
 
-/** Shortcuts shown at the storage root: the Gallery, the favourites, four type scans and the Download folder. */
+/** Shortcuts shown at the storage root: the Gallery, the favourites, six type scans and the Download folder. */
 @Composable
 fun TypeShortcuts(onGallery: () -> Unit, onFavourites: () -> Unit, onType: (TypeFilter) -> Unit, onDownloads: () -> Unit) {
     Row(
@@ -57,13 +57,17 @@ private fun ChipIcon(icon: ImageVector, tint: Color) = Icon(icon, contentDescrip
 internal fun TypeFilter.fileType(): FileType = when (this) {
     TypeFilter.Images -> FileType.Image
     TypeFilter.Videos -> FileType.Video
+    TypeFilter.Audio -> FileType.Audio
     TypeFilter.Pdf -> FileType.Pdf
+    TypeFilter.Html -> FileType.Html
     TypeFilter.Apk -> FileType.Apk
 }
 
 internal fun TypeFilter.label(): Int = when (this) {
     TypeFilter.Images -> R.string.shortcut_images
     TypeFilter.Videos -> R.string.shortcut_videos
+    TypeFilter.Audio -> R.string.shortcut_audio
     TypeFilter.Pdf -> R.string.shortcut_pdf
+    TypeFilter.Html -> R.string.shortcut_html
     TypeFilter.Apk -> R.string.shortcut_apk
 }

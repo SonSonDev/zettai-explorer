@@ -61,6 +61,7 @@
     <string name="badge_image">IMG</string>
     <string name="badge_gif">GIF</string>
     <string name="badge_video">VID</string>
+    <string name="badge_audio">AUD</string>
     <string name="badge_pdf">PDF</string>
     <string name="badge_apk">APK</string>
     <string name="badge_other">FILE</string>
@@ -91,7 +92,9 @@
 
     <string name="shortcut_images">Images</string>
     <string name="shortcut_videos">Vidéos</string>
+    <string name="shortcut_audio">Audio</string>
     <string name="shortcut_pdf">PDF</string>
+    <string name="shortcut_html">HTML</string>
     <string name="shortcut_apk">APK</string>
     <string name="shortcut_downloads">Téléchargements</string>
     <string name="shortcut_favourites">Favoris</string>
@@ -160,7 +163,7 @@
     <string name="appearance_note">Le mode clair ou sombre suit le réglage du téléphone.</string>
     <string name="settings_title">Réglages</string>
     <string name="settings_excluded_title">Dossiers exclus</string>
-    <string name="settings_excluded_hint">Ces dossiers sont ignorés par les raccourcis Images, Vidéos, PDF et APK, par la recherche et par les règles. On peut toujours les ouvrir.</string>
+    <string name="settings_excluded_hint">Ces dossiers sont ignorés par les raccourcis Images, Vidéos, Audio, PDF, HTML et APK, par la recherche et par les règles. On peut toujours les ouvrir.</string>
     <string name="settings_excluded_empty">Aucun dossier exclu.</string>
     <string name="settings_data_title">Données</string>
     <string name="excluded_path_hint">Chemin du dossier (ex. DCIM/Cache)</string>

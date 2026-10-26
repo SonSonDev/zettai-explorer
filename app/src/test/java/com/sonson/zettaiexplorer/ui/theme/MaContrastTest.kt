@@ -50,7 +50,7 @@ class MaContrastTest {
     @Test
     fun theKindsOfFileAreToldApartByTheirTints() {
         for ((mode, _, tints) in modes) {
-            val distinct = listOf(FileType.Folder, FileType.Image, FileType.Video, FileType.Pdf, FileType.Apk, FileType.Other).map { tints.of(it) }
+            val distinct = listOf(FileType.Folder, FileType.Image, FileType.Video, FileType.Audio, FileType.Pdf, FileType.Apk, FileType.Other).map { tints.of(it) }
             assertTrue("$mode tints must all differ", distinct.toSet().size == distinct.size)
         }
     }

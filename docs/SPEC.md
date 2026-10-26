@@ -9,7 +9,7 @@ folders also offer a thumbnail grid. Files open in built-in viewers. A Gallery s
 Cloud/network storage, OCR, PDF text search/forms, Play release, Shizuku, foldable postures.
 
 ## Screens and navigation
-- **Explorer** (home): the internal storage, with a switch to every mounted SD card or USB drive, type shortcuts (Images, Videos, PDF, APK, Downloads),
+- **Explorer** (home): the internal storage, with a switch to every mounted SD card or USB drive, type shortcuts (Images, Videos, Audio, PDF, HTML, APK, Downloads),
   breadcrumb, list/grid toggle, sort. Tablet: two panes (tree/folder + content).
 - **Viewer**: image (zoom, swipe between siblings), GIF (animated), video (Media3), PDF (page by page).
 - **Gallery** (F9): all photos and videos by date, by folder or by collection; opened from the drawer, the tablet pane or the shortcut chips.
@@ -31,7 +31,7 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
   volumes are re-read when the app comes back to the front and on refresh: if the volume being browsed is gone, the
   explorer returns to the internal storage; a card that was plugged in appears.
 - Phone navigation drawer (window under 720 dp): a panel slides in from the left with the app's icon and name on one line at
-  the top (the icon at the size of a list thumbnail), then the entries Favourites, Images, Videos, PDF, APK, Downloads and one entry per mounted volume (the internal storage
+  the top (the icon at the size of a list thumbnail), then the entries Favourites, Images, Videos, Audio, PDF, HTML, APK, Downloads and one entry per mounted volume (the internal storage
   first; a card or drive by its name). There is no folder tree in it (the tablet's fixed pane keeps its tree). A menu button opens it: it takes the empty slot left of the title at the root, and sits next to the search
   where the back arrow is shown (sub-folders, shortcut views, Favourites); a swipe from inside the screen also opens it (one from
   the very edge is the system's Back gesture). Choosing an entry closes it; Back closes it first. The swipe is off while selecting or searching. Checked on an API 36 emulator (release):
@@ -43,12 +43,12 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
 - List or grid is chosen in the overflow menu ("Grid view"), kept while navigating but not across app launches
   (not stored; the settings storage exists since F5, but keeping it is not decided). The grid fits as many columns as the cell size allows; each cell is a square thumbnail
   (type label for other files) with the name on up to two lines.
-- Tablet (window at least 720 dp wide): two panes under the top bar. Left (280 dp): the five shortcuts, then the folder
+- Tablet (window at least 720 dp wide): two panes under the top bar. Left (280 dp): the shortcuts, then the folder
   tree from the storage root (folders only, by name ignoring case, hidden ones only when shown). A tap on a folder name
   opens it in the content pane; a tap on its chevron only opens or closes it; the folder being browsed is highlighted,
   and the tree opens every step down to it when a folder is opened from anywhere. Right: path bar and the list or grid.
   The selection bar, paste bar and progress banner span the full width. On a phone nothing changes.
-- Type shortcuts: at the storage root (on a phone; on a tablet they sit in the left pane), a row of chips: Images (images and GIFs), Videos, PDF, APK, and Downloads
+- Type shortcuts: at the storage root (on a phone; on a tablet they sit in the left pane), a row of chips: Images (images and GIFs), Videos, Audio (`mp3`, `m4a`, `aac`, `wav`, `flac`, `ogg`, `oga`, `opus`, `wma`, `amr`, `mid`, `midi`; a tap on one hands it to another app, there is no sound player in the app), PDF, HTML (`.html` and `.htm` pages, whatever the case), APK, and Downloads
   (opens the "Download" folder). A type chip lists every file of that type found anywhere on every mounted volume,
   by walking the folders (no index, so it is right after any move or delete). Results appear while the walk goes on
   (a progress bar shows it is not finished); the list/grid, sort and hidden toggles apply; each row names its folder.
@@ -165,7 +165,7 @@ Status: `done` for two themes (a third would reuse the same mechanism)
   Not checked: the video player, the rules list with rules and the dialogs in Sober dark, a font scale between 1 and 2, the system font
   in Ma, the grid in dark.
 - Icons and differentiation (done, same day): a family of 20 thin-line icons drawn in the app (no icon library). In the Ma theme every kind
-  of file is an icon in its own soft colour (ochre folders, moss images, plum videos, indigo documents, teal packages, stone for the
+  of file is an icon in its own soft colour (ochre folders, moss images, plum videos, terracotta audio, indigo documents, teal packages, stone for the
   rest; a GIF shares the image icon), folder names are in a heavier weight, and an image or video keeps its thumbnail with the icon
   under it while it loads or if it cannot be made. The drawer, the shortcut chips, the tablet pane (with a small folder icon on
   each tree row), the overflow menu entries (Rules, Settings, Trash), the Settings page (a heading icon per section, an icon per
@@ -187,7 +187,7 @@ Status: `done` (search, favourites, tags, sort rules, export and import, exclude
 ### F6a — Search
 Status: `done` (checks and gaps: `docs/CHECKS.md`)
 - A magnifier in the top bar replaces the title with a field. It looks in the current folder and all its sub-folders; in
-  a type view (Images, Videos, PDF, APK) it filters that view on every volume.
+  a type view (Images, Videos, Audio, PDF, HTML, APK) it filters that view on every volume.
 - A name matches when it contains every typed word, in any order, ignoring case and accents ("ete" finds "Été 2024.jpg").
   Folders whose name matches are listed too. Empty text shows the folder or view as before.
 - Results are a flat list (or grid) with each item's folder, appearing while the walk goes on, with a progress bar. The
@@ -258,7 +258,7 @@ Status: `done` (checks and gaps: `docs/CHECKS.md`)
 - The explorer's overflow menu keeps Sort, Hidden files, Grid view, Rules, Trash and gains "Settings". "Appearance", "Export my data"
   and "Import data" moved into the page, which has three sections: Appearance (theme and typeface radios, applied at once), Excluded
   folders, Data (export and import, unchanged).
-- Excluded folders are skipped by every scan: the Images, Videos, PDF and APK shortcuts, the search by name and by tag, and the run of
+- Excluded folders are skipped by every scan: the Images, Videos, Audio, PDF, HTML and APK shortcuts, the search by name and by tag, and the run of
   a sort rule (so a rule never moves what lies in one). Never by browsing: an excluded folder can always be opened. An exclusion only
   prunes what lies strictly below the folder a scan starts from, so a search started inside an excluded folder (or from it) is not
   cut short. A folder that is itself a result of a name search is left out too when excluded.

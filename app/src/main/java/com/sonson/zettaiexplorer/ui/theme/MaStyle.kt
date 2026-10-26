@@ -78,12 +78,12 @@ private val MaTypography = Typography(
 // for the rest. Contrast against the paper 4.2 to 8.4, against the ground 6.8 to 9.2.
 private val MaLightTints = TypeTints(
     folder = Color(0xFF8C6A1F), image = Color(0xFF4F6B3F), video = Color(0xFF6B3F5E),
-    document = Color(0xFF2E4A62), apk = Color(0xFF2F6B66), other = Color(0xFF6B6760),
+    document = Color(0xFF2E4A62), apk = Color(0xFF2F6B66), other = Color(0xFF6B6760), audio = Color(0xFF9A4A32),
 )
 
 private val MaDarkTints = TypeTints(
     folder = Color(0xFFD9B26A), image = Color(0xFF9DBF8A), video = Color(0xFFC79AB8),
-    document = Color(0xFF8FB0CC), apk = Color(0xFF7FC4BC), other = Color(0xFFA39E94),
+    document = Color(0xFF8FB0CC), apk = Color(0xFF7FC4BC), other = Color(0xFFA39E94), audio = Color(0xFFE0967A),
 )
 
 val MaStyle = UiStyle(
