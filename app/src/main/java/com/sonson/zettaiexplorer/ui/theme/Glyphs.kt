@@ -113,6 +113,29 @@ object Glyphs {
         }
     }
 
+    val Grip: ImageVector by lazy {
+        glyph("Grip") {
+            for (x in listOf(9f, 15f)) for (y in listOf(7f, 12f, 17f)) { moveTo(x, y - 0.5f); verticalLineTo(y + 0.5f) }
+        }
+    }
+
+    /** Headphones: the music library, to tell it from [Audio] (a note), which stands for a sound file. */
+    val Headphones: ImageVector by lazy {
+        glyph("Headphones") {
+            moveTo(4.5f, 14f); arcTo(7.5f, 7.5f, 0f, false, true, 19.5f, 14f)
+            moveTo(4.5f, 14f); horizontalLineTo(8f); verticalLineTo(19.5f); horizontalLineTo(4.5f); close()
+            moveTo(16f, 14f); horizontalLineTo(19.5f); verticalLineTo(19.5f); horizontalLineTo(16f); close()
+        }
+    }
+
+    val Home: ImageVector by lazy {
+        glyph("Home") {
+            moveTo(3.5f, 11f); lineTo(12f, 4f); lineTo(20.5f, 11f)
+            moveTo(5.5f, 9.5f); verticalLineTo(20f); horizontalLineTo(18.5f); verticalLineTo(9.5f)
+            moveTo(10f, 20f); verticalLineTo(14f); horizontalLineTo(14f); verticalLineTo(20f)
+        }
+    }
+
     val Undo: ImageVector by lazy {
         glyph("Undo") {
             moveTo(9f, 6f); lineTo(4f, 11f); lineTo(9f, 16f)

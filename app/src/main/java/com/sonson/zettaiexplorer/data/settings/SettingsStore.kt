@@ -9,6 +9,7 @@ import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.FontChoice
 import com.sonson.zettaiexplorer.domain.GalleryDensity
 import com.sonson.zettaiexplorer.domain.GalleryLayout
+import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.ThemeChoice
 import com.sonson.zettaiexplorer.domain.enumOrDefault
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val galleryLayoutKey = stringPreferencesKey("gallery_layout")
     private val galleryDensityKey = stringPreferencesKey("gallery_density")
     private val htmlNetworkKey = booleanPreferencesKey("html_network")
+    private val homeOrderKey = stringPreferencesKey("home_order")
+    private val homeHiddenKey = stringPreferencesKey("home_hidden")
 
     val appearance: Flow<Appearance> = dataStore.data.map { prefs ->
         val defaults = Appearance()
@@ -55,5 +58,16 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setGalleryDensity(choice: GalleryDensity) {
         dataStore.edit { it[galleryDensityKey] = choice.name }
+    }
+
+    /** Which entries the home page, the drawer and the tablet pane show, and in what order (the default until the user changes it). */
+    val homeLayout: Flow<HomeLayout> = dataStore.data.map { HomeLayout.decode(it[homeOrderKey], it[homeHiddenKey]) }
+
+    suspend fun setHomeLayout(layout: HomeLayout) {
+        val (order, hidden) = layout.encode()
+        dataStore.edit {
+            it[homeOrderKey] = order
+            it[homeHiddenKey] = hidden
+        }
     }
 }

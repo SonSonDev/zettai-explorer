@@ -25,6 +25,8 @@ import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.data.collections.CollectionStore
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.data.home.HomeCounter
+import com.sonson.zettaiexplorer.data.home.MediaStoreFilePathIndex
 import com.sonson.zettaiexplorer.data.images.ImageEditor
 import com.sonson.zettaiexplorer.data.images.MediaDetailsReader
 import com.sonson.zettaiexplorer.data.files.DuplicateFinder
@@ -130,6 +132,20 @@ class AppContainer(context: Context) {
     val songTags = SongTagUpdater(Dispatchers.IO, JaudiotaggerTagEditor(Dispatchers.IO), fileOperations) { mediaIndex.rescan(listOf(it)) }
 
     val songTagBatch = SongTagBatch(songTags)
+
+    /** The counts on the home page's tiles. */
+    val homeCounter = HomeCounter(
+        filePaths = MediaStoreFilePathIndex(appContext, Dispatchers.IO),
+        media = mediaIndex,
+        audio = audioIndex,
+        exclusions = exclusions,
+        audioFolders = audioFolders,
+        favourites = favourites,
+        volumes = volumes,
+        trash = { fileOperations.listTrash().let { items -> items.size to items.sumOf { it.sizeBytes } } },
+        downloadsDir = File(storageRoot, "Download").path,
+        dispatcher = Dispatchers.IO,
+    )
     val coverImage = CoverImage(appContext, Dispatchers.IO)
 
     val videoFinalizer = VideoExportFinalizer(fileOperations, mediaIndex, forgetPictures)

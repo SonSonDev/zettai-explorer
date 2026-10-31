@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -25,6 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.domain.HomeEntry
+import com.sonson.zettaiexplorer.domain.HomeSection
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
@@ -34,8 +37,8 @@ import com.sonson.zettaiexplorer.ui.theme.glyph
 import java.io.File
 
 /**
- * The phone drawer: the app's icon and name on one line, then the entries (Favourites, the type shortcuts, Downloads and
- * one entry per mounted volume, the internal storage first). No folder tree: browsing deeper is done in the explorer itself.
+ * The phone drawer: the app's icon and name on one line, then "Home", the entries the user shows (the same list as the home page) and
+ * one entry per mounted volume, the internal storage first. No folder tree: browsing deeper is done in the explorer itself.
  */
 @Composable
 internal fun DrawerPanel(state: BrowserState, actions: BrowserActions, modifier: Modifier = Modifier) {
@@ -43,38 +46,41 @@ internal fun DrawerPanel(state: BrowserState, actions: BrowserActions, modifier:
     LazyColumn(modifier) {
         item(key = "header") { DrawerHeader() }
         item(key = "divider") { HorizontalDivider(Modifier.padding(bottom = 8.dp)) }
-        item(key = "gallery") {
-            PaneRow(stringResource(R.string.shortcut_gallery), false, Glyphs.Gallery, onClick = actions.onOpenGallery)
-        }
-        item(key = "music") {
-            PaneRow(stringResource(R.string.shortcut_music), false, Glyphs.Audio, onClick = actions.onOpenMusic)
-        }
-        item(key = "favourites") {
-            PaneRow(stringResource(R.string.shortcut_favourites), state.favouritesView, Glyphs.StarOutline, onClick = actions.onOpenFavourites)
-        }
-        items(TypeFilter.entries, key = { "type-${it.name}" }) { filter ->
-            PaneRow(
-                stringResource(filter.label()),
-                state.typeFilter == filter,
-                filter.fileType().glyph(),
-                LocalTypeTints.current.of(filter.fileType()),
-            ) { actions.onOpenType(filter) }
-        }
-        item(key = "downloads") {
-            PaneRow(stringResource(R.string.shortcut_downloads), false, Glyphs.TrayDown) {
-                actions.onNavigate(File(state.primaryDir, "Download"))
-            }
-        }
+        homeEntryItems(state, actions)
         item(key = "divider-volumes") { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         items(volumes, key = { "volume-${it.path}" }) { volume ->
             PaneRow(
                 label = volume.label ?: stringResource(R.string.storage_root),
-                selected = !state.inTypeView && !state.favouritesView && state.dir.path == volume.path,
+                selected = !state.home && !state.inTypeView && !state.favouritesView && state.dir.path == volume.path,
                 icon = Glyphs.Drive,
                 onClick = { actions.onNavigate(volume.dir) },
             )
         }
     }
+}
+
+/**
+ * "Home", then the entries the user shows, one block per section (Libraries, File types, Storage) with a thin rule between the blocks and
+ * after "Home". A section with nothing left to show leaves no rule behind. Shared by the drawer and the tablet pane.
+ */
+internal fun LazyListScope.homeEntryItems(state: BrowserState, actions: BrowserActions) {
+    item(key = "home") { PaneRow(stringResource(R.string.home_title), state.home, Glyphs.Home, onClick = actions.onGoHome) }
+    HomeSection.entries.forEach { section ->
+        val entries = state.homeLayout.visible(section)
+        if (entries.isEmpty()) return@forEach
+        item(key = "rule-${section.name}") { HorizontalDivider(Modifier.padding(vertical = 4.dp)) }
+        items(entries, key = { "entry-${it.name}" }) { entry -> HomeEntryRow(entry, state, actions) }
+    }
+}
+
+/** A row of the drawer or the tablet pane for [entry]: selected while that view is the one shown. */
+@Composable
+internal fun HomeEntryRow(entry: HomeEntry, state: BrowserState, actions: BrowserActions) {
+    val selected = !state.home && when (entry) {
+        HomeEntry.Favourites -> state.favouritesView
+        else -> entry.typeFilter != null && state.typeFilter == entry.typeFilter
+    }
+    PaneRow(stringResource(entry.label()), selected, entry.glyph(), entry.tint()) { actions.onOpenEntry(entry) }
 }
 
 /**

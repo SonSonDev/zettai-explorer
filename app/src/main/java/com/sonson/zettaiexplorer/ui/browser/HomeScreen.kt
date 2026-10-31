@@ -1,0 +1,224 @@
+package com.sonson.zettaiexplorer.ui.browser
+
+import android.text.format.Formatter
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.domain.HomeEntry
+import com.sonson.zettaiexplorer.domain.HomeSection
+import com.sonson.zettaiexplorer.domain.StorageRoot
+import com.sonson.zettaiexplorer.domain.formatCount
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
+import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
+import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
+import java.io.File
+
+/** What one tile of the grid opens: an entry of the layout, or a mounted volume (always listed under Storage). */
+private sealed interface HomeTileItem {
+    data class Entry(val entry: HomeEntry) : HomeTileItem
+    data class Volume(val volume: StorageRoot) : HomeTileItem
+}
+
+/**
+ * The home page: the entries in three titled sections (Libraries, File types, Storage), each tile a coloured badge, the count in large
+ * figures, the name and one line of detail (the weight of what it holds, or the room left on a volume with a thin gauge). Which entries
+ * show and in what order comes from [BrowserState.homeLayout]; the mounted volumes are always first under Storage. A section with nothing
+ * left to show is not drawn.
+ */
+@Composable
+internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier: Modifier = Modifier) {
+    val volumes = state.roots.ifEmpty { listOf(StorageRoot(state.root.path, null, true)) }
+    // A bigger font makes the tiles wider (fewer across), so a name keeps its room: two across at a 200 % font on a phone.
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val context = LocalContext.current
+    val tints = LocalTypeTints.current
+    BoxWithConstraints(modifier) {
+        // How many ordinary tiles fit across. The grid has two columns per tile, so the storage tiles can be one and a half tiles wide
+        // (two across on a phone): their name ("Internal storage") then fits on one line and their gauge has room.
+        val across = ((maxWidth - 32.dp + 12.dp) / (HomeTileMinWidth * (1f + (fontScale - 1f) * 0.6f) + 12.dp)).toInt().coerceAtLeast(1)
+        val tileSpan = 2
+        val storageSpan = if (across >= 3) 3 else 2
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(across * 2),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HomeSection.entries.forEach { section ->
+                val tiles = buildList {
+                    if (section == HomeSection.Storage) volumes.forEach { add(HomeTileItem.Volume(it)) }
+                    state.homeLayout.visible(section).forEach { add(HomeTileItem.Entry(it)) }
+                }
+                if (tiles.isEmpty()) return@forEach
+                item(key = "header-${section.name}", span = { GridItemSpan(maxLineSpan) }) { SectionHeading(section) }
+                val span = if (section == HomeSection.Storage) storageSpan else tileSpan
+                items(tiles, key = { tile -> tile.key() }, span = { GridItemSpan(span) }) { tile ->
+                    // The Storage tiles are a little taller (a volume has a gauge under its name), all of them the same.
+                    val minHeight = if (section == HomeSection.Storage) 112.dp else 96.dp
+                    when (tile) {
+                        is HomeTileItem.Entry -> HomeTile(
+                            label = stringResource(tile.entry.label()),
+                            icon = tile.entry.glyph(),
+                            tint = tile.entry.tint(),
+                            count = state.homeCounts[tile.entry],
+                            detail = state.homeCounts.bytesOf(tile.entry)?.let { Formatter.formatShortFileSize(context, it) },
+                            usedFraction = null,
+                            minHeight = minHeight,
+                            onClick = { actions.onOpenEntry(tile.entry) },
+                        )
+                        is HomeTileItem.Volume -> {
+                            val space = state.homeCounts.spaceOf(tile.volume.path)
+                            HomeTile(
+                                label = tile.volume.label ?: stringResource(R.string.storage_root),
+                                icon = Glyphs.Drive,
+                                tint = tints.other,
+                                count = null,
+                                detail = space?.let { stringResource(R.string.home_free_space, Formatter.formatShortFileSize(context, it.freeBytes)) },
+                                usedFraction = space?.usedFraction,
+                                minHeight = minHeight,
+                                onClick = { actions.onNavigate(File(tile.volume.path)) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun HomeTileItem.key(): String = when (this) {
+    is HomeTileItem.Entry -> "entry-${entry.name}"
+    is HomeTileItem.Volume -> "volume-${volume.path}"
+}
+
+/** The narrowest an ordinary tile gets: three across on a phone, more on a tablet. */
+private val HomeTileMinWidth = 104.dp
+
+@Composable
+private fun SectionHeading(section: HomeSection) {
+    Text(
+        stringResource(section.title()),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 12.dp, bottom = 0.dp),
+    )
+}
+
+/**
+ * One tile: a thin frame on the page's own ground, with nothing behind it. Its colour is the entry's own (the same soft colours as the icons
+ * of the lists), on the badge and the frame only, so the tiles tell each other apart without any fill. The text stays neutral: the count is
+ * the large figure, the name sits under the badge, and the last line is the weight of the content or, for a volume, the room left under a
+ * thin gauge. The whole tile is the button, so a screen reader says "Images, 3 902, 12 MB".
+ */
+@Composable
+private fun HomeTile(
+    label: String,
+    icon: ImageVector,
+    tint: Color,
+    count: Int?,
+    detail: String?,
+    usedFraction: Float?,
+    minHeight: Dp,
+    onClick: () -> Unit,
+) {
+    val style = LocalUiStyle.current
+    val shape = RoundedCornerShape(style.badgeCorner)
+    Surface(
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.38f)),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+    ) {
+        Column(Modifier.heightIn(min = minHeight).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(32.dp).clip(RoundedCornerShape(style.badgeCorner)).background(tint.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                if (count != null) {
+                    val figure = formatCount(count)
+                    // A long figure ("12 345") steps down a size so it never pushes the badge out.
+                    Text(
+                        figure,
+                        style = if (figure.length <= 5) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+            // Automatic hyphenation: a long name ("Téléchargements") is wider than a narrow tile and would otherwise break mid-word.
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto, fontWeight = FontWeight.Medium),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (usedFraction != null) {
+                LinearProgressIndicator(
+                    progress = { usedFraction },
+                    modifier = Modifier.fillMaxWidth().height(4.dp),
+                    color = tint,
+                    trackColor = tint.copy(alpha = 0.20f),
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
+                )
+            }
+            Text(
+                detail ?: " ",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private fun HomeSection.title(): Int = when (this) {
+    HomeSection.Libraries -> R.string.home_libraries
+    HomeSection.FileTypes -> R.string.home_file_types
+    HomeSection.Storage -> R.string.home_storage
+}

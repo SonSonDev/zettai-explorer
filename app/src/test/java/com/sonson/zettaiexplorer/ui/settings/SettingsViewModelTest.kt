@@ -10,6 +10,9 @@ import com.sonson.zettaiexplorer.data.settings.InMemoryPreferences
 import com.sonson.zettaiexplorer.data.settings.SettingsStore
 import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.FontChoice
+import com.sonson.zettaiexplorer.domain.HomeEntry
+import com.sonson.zettaiexplorer.domain.HomeLayout
+import com.sonson.zettaiexplorer.domain.HomeSection
 import com.sonson.zettaiexplorer.domain.ThemeChoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -151,5 +154,44 @@ class SettingsViewModelTest {
 
         assertNull(vm.form.value.problem)
         assertEquals(emptyList<String>(), vm.excluded.value)
+    }
+
+    // --- the home page's entries ---
+
+    @Test
+    fun theHomeStartsWithTheDefaultLayout() {
+        assertEquals(HomeLayout.Default, viewModel().homeLayout.value)
+    }
+
+    @Test
+    fun anEntryIsMovedInsideItsSectionAndTheOrderIsKept() {
+        val vm = viewModel()
+        vm.moveHomeEntry(HomeEntry.Favourites, 0)
+
+        assertEquals(
+            listOf(HomeEntry.Favourites, HomeEntry.Gallery, HomeEntry.Music),
+            vm.homeLayout.value!!.entries(HomeSection.Libraries),
+        )
+    }
+
+    @Test
+    fun anEntryCanBeHiddenAndShownAgain() {
+        val vm = viewModel()
+        vm.showHomeEntry(HomeEntry.Pdf, false)
+        assertEquals(setOf(HomeEntry.Pdf), vm.homeLayout.value!!.hidden)
+
+        vm.showHomeEntry(HomeEntry.Pdf, true)
+        assertEquals(emptySet<HomeEntry>(), vm.homeLayout.value!!.hidden)
+    }
+
+    @Test
+    fun theDefaultOrderIsRestoredWithEverythingShown() {
+        val vm = viewModel()
+        vm.moveHomeEntry(HomeEntry.Apk, 0)
+        vm.showHomeEntry(HomeEntry.Trash, false)
+
+        vm.resetHomeLayout()
+
+        assertEquals(HomeLayout.Default, vm.homeLayout.value)
     }
 }

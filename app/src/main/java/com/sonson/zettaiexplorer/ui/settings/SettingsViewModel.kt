@@ -10,6 +10,8 @@ import com.sonson.zettaiexplorer.data.settings.SettingsStore
 import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.ExcludedFolderInput
 import com.sonson.zettaiexplorer.domain.FontChoice
+import com.sonson.zettaiexplorer.domain.HomeEntry
+import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.ThemeChoice
 import com.sonson.zettaiexplorer.domain.resolveExcludedFolder
 import kotlinx.coroutines.CoroutineDispatcher
@@ -59,6 +61,9 @@ class SettingsViewModel(
     /** The folders the audio player reads, sorted; empty means everything that is not excluded; null while they are being read. */
     val audioPaths: StateFlow<List<String>?> = audioFolders.paths.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Which entries the home page shows and in what order; null while it is being read. */
+    val homeLayout: StateFlow<HomeLayout?> = store.homeLayout.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     private val _form = MutableStateFlow(ExclusionForm())
     val form: StateFlow<ExclusionForm> = _form.asStateFlow()
 
@@ -72,6 +77,21 @@ class SettingsViewModel(
 
     fun setFont(choice: FontChoice) {
         operationScope.launch { store.setFont(choice) }
+    }
+
+    /** Puts [entry] at [index] among the entries of its own section. */
+    fun moveHomeEntry(entry: HomeEntry, index: Int) {
+        val layout = homeLayout.value ?: return
+        operationScope.launch { store.setHomeLayout(layout.moved(entry, index)) }
+    }
+
+    fun showHomeEntry(entry: HomeEntry, shown: Boolean) {
+        val layout = homeLayout.value ?: return
+        operationScope.launch { store.setHomeLayout(layout.shown(entry, shown)) }
+    }
+
+    fun resetHomeLayout() {
+        operationScope.launch { store.setHomeLayout(HomeLayout.Default) }
     }
 
     fun typeExcluded(text: String) = _form.update { it.copy(typed = text, problem = null) }

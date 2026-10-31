@@ -440,4 +440,14 @@
     <string name="action_sort">Sort</string>
     <string name="sort_ascending">↑ Ascending</string>
     <string name="sort_descending">↓ Descending</string>
+    <string name="home_title">Home</string>
+    <string name="home_libraries">Libraries</string>
+    <string name="home_file_types">File types</string>
+    <string name="home_storage">Storage</string>
+    <string name="settings_home_title">Home</string>
+    <string name="settings_home_hint">Drag the handle to reorder an entry inside its block, and use the switch to hide it. This applies to the home page, the drawer and the tablet pane. SD cards are always shown.</string>
+    <string name="settings_home_reset">Restore the default order</string>
+    <string name="settings_home_move_up">Move up</string>
+    <string name="settings_home_move_down">Move down</string>
+    <string name="home_free_space">%1$s free</string>
 </resources>

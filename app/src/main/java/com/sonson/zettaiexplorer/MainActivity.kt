@@ -80,6 +80,8 @@ class MainActivity : ComponentActivity() {
                                     container.rules,
                                     container.exclusions,
                                     Dispatchers.IO,
+                                    container.settings.homeLayout,
+                                    container.homeCounter,
                                 )
                             }
                         },

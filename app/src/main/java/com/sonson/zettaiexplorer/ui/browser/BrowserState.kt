@@ -8,6 +8,8 @@ import com.sonson.zettaiexplorer.data.files.PasteResult
 import com.sonson.zettaiexplorer.data.files.Progress
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.HomeCounts
+import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SortOrder
@@ -72,6 +74,14 @@ data class BrowserState(
     /** Tablet folder tree: which folders are open, and the sub-folders listed so far for each. */
     val treeExpanded: Set<String> = emptySet(),
     val treeChildren: Map<String, List<File>> = emptyMap(),
+    /** The home page (the grid of entries) is shown instead of a folder or a view; the browser starts there. */
+    val home: Boolean = false,
+    /** The type view or the Favourites was opened from the home: Back then returns to the home, not to the folder behind. */
+    val fromHome: Boolean = false,
+    /** Which entries the home, the drawer and the tablet pane show, and in what order. */
+    val homeLayout: HomeLayout = HomeLayout.Default,
+    /** The counts on the home's tiles; an entry with no count yet shows none. */
+    val homeCounts: HomeCounts = HomeCounts(),
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
 

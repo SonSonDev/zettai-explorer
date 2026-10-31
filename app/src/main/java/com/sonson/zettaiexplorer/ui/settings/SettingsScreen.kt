@@ -61,6 +61,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
     val audioFolders by viewModel.audioPaths.collectAsStateWithLifecycle()
     val pickerPurpose by viewModel.pickerPurpose.collectAsStateWithLifecycle()
     val htmlNetwork by viewModel.htmlNetwork.collectAsStateWithLifecycle()
+    val homeLayout by viewModel.homeLayout.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val picker by viewModel.picker.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -83,6 +84,18 @@ fun SettingsScreen(viewModel: SettingsViewModel, transfer: DataTransfer, onBack:
             item {
                 appearance?.let { AppearanceSection(it, viewModel::setTheme, viewModel::setFont) }
             }
+            item { Divider() }
+            item { Heading(R.string.settings_home_title, Glyphs.Home) }
+            item {
+                Text(
+                    stringResource(R.string.settings_home_hint),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            item { homeLayout?.let { HomeSettingsSection(it, viewModel::moveHomeEntry, viewModel::showHomeEntry) } }
+            item { ActionRow(R.string.settings_home_reset, Glyphs.Undo, viewModel::resetHomeLayout) }
             item { Divider() }
             item { Heading(R.string.settings_html_title, Glyphs.Html) }
             item { htmlNetwork?.let { SwitchRow(R.string.settings_html_network, it, viewModel::setHtmlNetwork) } }

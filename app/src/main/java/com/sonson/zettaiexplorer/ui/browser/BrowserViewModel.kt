@@ -15,8 +15,10 @@ import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteRunner
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.data.files.VolumeSource
+import com.sonson.zettaiexplorer.data.home.HomeCountSource
 import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
+import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.StorageRoot
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -63,6 +66,10 @@ class BrowserViewModel(
     rules: RuleStore,
     exclusions: ExclusionStore,
     private val io: CoroutineDispatcher,
+    /** Which entries the home shows, and in what order. */
+    private val homeLayout: Flow<HomeLayout> = flowOf(HomeLayout.Default),
+    /** Makes the counts of the home's tiles; null (tests) leaves them out. */
+    private val homeCounter: HomeCountSource? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -72,6 +79,7 @@ class BrowserViewModel(
             root = startRoot,
             roots = listOf(StorageRoot(startRoot.path, null, primary = true)),
             treeExpanded = setOf(startRoot.path),
+            home = true,
         ),
     )
     val state: StateFlow<BrowserState> = _state.asStateFlow()
@@ -92,10 +100,13 @@ class BrowserViewModel(
 
     private var loadJob: Job? = null
     private var searchJob: Job? = null
+    private var homeJob: Job? = null
 
     init {
         load()
         refreshVolumes()
+        refreshHome()
+        viewModelScope.launch { homeLayout.collect { layout -> _state.update { it.copy(homeLayout = layout) } } }
         viewModelScope.launch {
             // A scan in progress or shown is redone when the list of excluded folders changes.
             exclusions.paths.collect { paths ->
@@ -122,6 +133,8 @@ class BrowserViewModel(
                 selection = emptySet(),
                 typeFilter = null,
                 favouritesView = false,
+                home = false,
+                fromHome = false,
                 searchOpen = false,
                 query = "",
                 // The tree follows the folder being browsed: it opens the steps down to it.
@@ -155,15 +168,38 @@ class BrowserViewModel(
     /** Lists every file of [filter] on every mounted volume (a scan; see `FileSource.scan`). */
     fun openType(filter: TypeFilter) {
         searchJob?.cancel()
-        _state.update { it.copy(typeFilter = filter, favouritesView = false, selection = emptySet(), searchOpen = false, query = "") }
+        _state.update {
+            it.copy(typeFilter = filter, favouritesView = false, selection = emptySet(), searchOpen = false, query = "", fromHome = it.home, home = false)
+        }
         load()
     }
 
     /** Lists the starred files and folders, missing ones included (greyed). */
     fun openFavourites() {
         searchJob?.cancel()
-        _state.update { it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), searchOpen = false, query = "") }
+        _state.update {
+            it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), searchOpen = false, query = "", fromHome = it.home, home = false)
+        }
         load()
+    }
+
+    /** Shows the home page: every view, search and selection is left, and the counts are made again. */
+    fun goHome() {
+        searchJob?.cancel()
+        _state.update {
+            it.copy(home = true, fromHome = false, typeFilter = null, favouritesView = false, searchOpen = false, query = "", selection = emptySet())
+        }
+        refreshHome()
+    }
+
+    /** Counts what each tile holds (the media index, the database, the trash); the tiles fill in as soon as it is done. */
+    fun refreshHome() {
+        val counter = homeCounter ?: return
+        homeJob?.cancel()
+        homeJob = viewModelScope.launch {
+            val counts = counter.count()
+            _state.update { it.copy(homeCounts = counts) }
+        }
     }
 
     // --- favourites ---
@@ -235,12 +271,20 @@ class BrowserViewModel(
             closeSearch()
             return true
         }
+        if (current.home) return false
         if (current.inTypeView || current.favouritesView) {
-            _state.update { it.copy(typeFilter = null, favouritesView = false) }
-            load()
+            if (current.fromHome) {
+                goHome()
+            } else {
+                _state.update { it.copy(typeFilter = null, favouritesView = false) }
+                load()
+            }
             return true
         }
-        if (current.atRoot) return false
+        if (current.atRoot) {
+            goHome()
+            return true
+        }
         open(current.dir.parentFile?.takeIf { it.path.startsWith(current.root.path) } ?: current.root)
         return true
     }
@@ -261,6 +305,7 @@ class BrowserViewModel(
 
     fun refresh() {
         refreshVolumes()
+        refreshHome()
         load()
     }
 

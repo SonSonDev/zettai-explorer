@@ -86,6 +86,17 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu:
         SearchTopBar(state.query, state.searchActive, actions)
         return
     }
+    if (state.home) {
+        // The home has no folder: no search, no sort, no grid; the menu keeps Refresh, the tools, Trash and Settings.
+        TopAppBar(
+            title = { Text(stringResource(R.string.home_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            navigationIcon = { if (onMenu != null) MenuButton(onMenu) },
+            actions = {
+                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh)
+            },
+        )
+        return
+    }
     TopAppBar(
         title = {
             Text(
@@ -264,25 +275,28 @@ private fun OptionsMenu(
                 close()
             },
         )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.view_grid)) },
-            // Empty, only so the text lines up with the entries that have an icon.
-            leadingIcon = { Spacer(Modifier.size(24.dp)) },
-            trailingIcon = { Switch(checked = state.viewMode == ViewMode.Grid, onCheckedChange = null) },
-            onClick = {
-                onToggleViewMode()
-                close()
-            },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.show_hidden)) },
-            leadingIcon = { Spacer(Modifier.size(24.dp)) },
-            trailingIcon = { Switch(checked = state.showHidden, onCheckedChange = null) },
-            onClick = {
-                onToggleHidden()
-                close()
-            },
-        )
+        // Switches about how a folder is shown: nothing to switch on the home page.
+        if (!state.home) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.view_grid)) },
+                // Empty, only so the text lines up with the entries that have an icon.
+                leadingIcon = { Spacer(Modifier.size(24.dp)) },
+                trailingIcon = { Switch(checked = state.viewMode == ViewMode.Grid, onCheckedChange = null) },
+                onClick = {
+                    onToggleViewMode()
+                    close()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.show_hidden)) },
+                leadingIcon = { Spacer(Modifier.size(24.dp)) },
+                trailingIcon = { Switch(checked = state.showHidden, onCheckedChange = null) },
+                onClick = {
+                    onToggleHidden()
+                    close()
+                },
+            )
+        }
         FoldTitle(R.string.menu_tools, open = toolsOpen) { toolsOpen = !toolsOpen }
         if (toolsOpen) {
             // A result list (a type view, a search, the favourites) is not a folder: duplicates are searched where the user is.
@@ -290,7 +304,7 @@ private fun OptionsMenu(
                 text = { Text(stringResource(R.string.duplicates_title)) },
                 modifier = Modifier.padding(start = FoldIndent),
                 leadingIcon = { MenuIcon(Glyphs.Copy) },
-                enabled = !state.inResults,
+                enabled = !state.inResults && !state.home,
                 onClick = {
                     onOpenDuplicates()
                     close()

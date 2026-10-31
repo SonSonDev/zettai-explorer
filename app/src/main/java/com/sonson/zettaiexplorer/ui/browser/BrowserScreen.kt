@@ -53,6 +53,7 @@ import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.HomeEntry
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import kotlinx.coroutines.launch
@@ -70,6 +71,10 @@ data class BrowserActions(
     val onOpenFavourites: () -> Unit = {},
     val onOpenGallery: () -> Unit = {},
     val onOpenMusic: () -> Unit = {},
+    /** Shows the home page. */
+    val onGoHome: () -> Unit = {},
+    /** Opens an entry of the home page (also asked by the drawer and the tablet pane). */
+    val onOpenEntry: (HomeEntry) -> Unit = {},
     val onFavourite: () -> Unit = {},
     val onTags: () -> Unit = {},
     val onToggleTag: (String) -> Unit = {},
@@ -134,11 +139,14 @@ fun BrowserScreen(
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.paste()
     }
-    // Back leaves selection mode, then goes to the parent folder; at the root the system handles it.
-    BackHandler(enabled = state.selecting || state.searchOpen || state.inTypeView || state.favouritesView || !state.atRoot) { viewModel.up() }
+    // Back leaves selection mode, then goes to the parent folder, then to the home page; on the home the system handles it.
+    BackHandler(enabled = !state.home) { viewModel.up() }
     BrowserMessages(viewModel, snackbarHost)
     // A card or a USB drive may have been plugged in or removed while the app was away.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshVolumes() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshVolumes()
+        viewModel.refreshHome()
+    }
     BrowserContent(
         state = state,
         canPaste = viewModel.canPaste(state),
@@ -169,6 +177,17 @@ fun BrowserScreen(
             onOpenFavourites = viewModel::openFavourites,
             onOpenGallery = onOpenGallery,
             onOpenMusic = onOpenMusic,
+            onGoHome = viewModel::goHome,
+            onOpenEntry = { entry ->
+                when (entry) {
+                    HomeEntry.Gallery -> onOpenGallery()
+                    HomeEntry.Music -> onOpenMusic()
+                    HomeEntry.Favourites -> viewModel.openFavourites()
+                    HomeEntry.Downloads -> viewModel.open(File(state.primaryDir, "Download"))
+                    HomeEntry.Trash -> onOpenTrash()
+                    else -> entry.typeFilter?.let(viewModel::openType)
+                }
+            },
             onFavourite = viewModel::toggleFavourite,
             onTags = viewModel::openTagDialog,
             onToggleTag = viewModel::toggleTag,
@@ -335,14 +354,9 @@ private fun BrowserScaffold(
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (!state.inTypeView && !state.favouritesView) {
-                    PathBar(state.root, state.dir, state.roots, actions.onNavigate)
-                    if (state.atRoot && !twoPane && !state.searchOpen) {
-                        TypeShortcuts(actions.onOpenGallery, actions.onOpenMusic, actions.onOpenFavourites, actions.onOpenType) { actions.onNavigate(File(state.primaryDir, "Download")) }
-                    }
-                }
+                if (!state.home && !state.inTypeView && !state.favouritesView) PathBar(state.root, state.dir, state.roots, actions.onNavigate)
                 state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (state.home) HomeContent(state, actions, Modifier.weight(1f).fillMaxWidth()) else Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (val listing = state.listing) {
                         Listing.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                         Listing.Empty -> Message(

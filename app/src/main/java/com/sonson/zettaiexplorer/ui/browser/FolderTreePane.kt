@@ -56,47 +56,7 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
         treeRows(state.roots.ifEmpty { listOf(StorageRoot(state.root.path, null, true)) }, state.treeChildren, state.treeExpanded)
     }
     LazyColumn(modifier) {
-        item(key = "gallery") {
-            PaneRow(
-                label = stringResource(R.string.shortcut_gallery),
-                selected = false,
-                icon = Glyphs.Gallery,
-                onClick = actions.onOpenGallery,
-            )
-        }
-        item(key = "music") {
-            PaneRow(
-                label = stringResource(R.string.shortcut_music),
-                selected = false,
-                icon = Glyphs.Audio,
-                onClick = actions.onOpenMusic,
-            )
-        }
-        item(key = "favourites") {
-            PaneRow(
-                label = stringResource(R.string.shortcut_favourites),
-                selected = state.favouritesView,
-                icon = Glyphs.StarOutline,
-                onClick = actions.onOpenFavourites,
-            )
-        }
-        items(TypeFilter.entries, key = { "type-${it.name}" }) { filter ->
-            PaneRow(
-                label = stringResource(filter.label()),
-                selected = state.typeFilter == filter,
-                icon = filter.fileType().glyph(),
-                tint = LocalTypeTints.current.of(filter.fileType()),
-                onClick = { actions.onOpenType(filter) },
-            )
-        }
-        item(key = "downloads") {
-            PaneRow(
-                label = stringResource(R.string.shortcut_downloads),
-                selected = false,
-                icon = Glyphs.TrayDown,
-                onClick = { actions.onNavigate(File(state.primaryDir, "Download")) },
-            )
-        }
+        homeEntryItems(state, actions)
         item(key = "divider") { HorizontalDivider(Modifier.padding(vertical = 4.dp)) }
         items(rows, key = { it.path }) { row ->
             val noChildren = row.loaded && state.treeChildren[row.path].orEmpty().isEmpty()
@@ -105,7 +65,7 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
                 depth = row.depth,
                 expanded = row.expanded,
                 showChevron = !noChildren,
-                selected = !state.inTypeView && !state.favouritesView && state.dir.path == row.path,
+                selected = !state.home && !state.inTypeView && !state.favouritesView && state.dir.path == row.path,
                 onOpen = { actions.onNavigate(File(row.path)) },
                 onToggle = { actions.onToggleTree(row.path) },
             )
