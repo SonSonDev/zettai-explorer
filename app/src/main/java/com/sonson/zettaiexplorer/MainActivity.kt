@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity() {
                             DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)
                         },
                         newVideoEditor = { path ->
-                            VideoEditorViewModel(path, { file -> container.mediaDetails.read(file, FileType.Video) }, container.videoStarter)
+                            VideoEditorViewModel(path, { file -> container.mediaDetails.read(file, FileType.Video) }, container.videoStarter, container.videoStrip)
                         },
                         newMediaViewer = { entries ->
                             MediaViewerViewModel(

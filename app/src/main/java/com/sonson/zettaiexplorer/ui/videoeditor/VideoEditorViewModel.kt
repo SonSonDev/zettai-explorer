@@ -2,7 +2,9 @@ package com.sonson.zettaiexplorer.ui.videoeditor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.graphics.Bitmap
 import com.sonson.zettaiexplorer.data.video.VideoExportJob
+import com.sonson.zettaiexplorer.data.video.VideoStrip
 import com.sonson.zettaiexplorer.data.video.VideoExportStarter
 import com.sonson.zettaiexplorer.domain.CropAspect
 import com.sonson.zettaiexplorer.domain.CropHandle
@@ -29,6 +31,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+
+/** How many pictures the trim strip is made of. */
+const val StripFrames = 10
 
 data class VideoEditorState(
     val loading: Boolean = true,
@@ -82,9 +87,16 @@ class VideoEditorViewModel(
     val path: String,
     private val readDetails: suspend (File) -> MediaDetails,
     private val starter: VideoExportStarter,
+    /** Where the pictures of the trim strip come from; null (tests) leaves the strip empty. */
+    private val strip: VideoStrip? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(VideoEditorState(name = File(path).name))
     val state: StateFlow<VideoEditorState> = _state.asStateFlow()
+
+    private val _thumbnails = MutableStateFlow<List<Bitmap?>>(List(StripFrames) { null })
+
+    /** The pictures of the trim strip, one per equal slice of the video; null for a slice not ready yet (or unreadable). */
+    val thumbnails: StateFlow<List<Bitmap?>> = _thumbnails.asStateFlow()
 
     private val _events = Channel<VideoEditorEvent>(Channel.BUFFERED)
     val events: Flow<VideoEditorEvent> = _events.receiveAsFlow()
@@ -98,6 +110,9 @@ class VideoEditorViewModel(
             } else {
                 val size = if (details.width != null && details.height != null) PixelSize(details.width, details.height) else null
                 _state.update { it.copy(loading = false, durationMs = duration, size = size) }
+                strip?.frames(File(path), duration, StripFrames)?.collect { (index, picture) ->
+                    _thumbnails.update { list -> list.toMutableList().also { it[index] = picture } }
+                }
             }
         }
     }

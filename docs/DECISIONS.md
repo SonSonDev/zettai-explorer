@@ -10,6 +10,12 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - **Settings**: a "Home" section lists the entries with a switch (shown or hidden) and a drag handle to reorder inside each section, chosen over arrows (the developer's preference); drag and drop is written by hand (no library approved), so it also gets move up / move down accessibility actions, and a "Restore the default order" button.
 - Built in slices: (1) the home, its settings and the unified shortcut list, (2) the tabs. Slice 1 first, as the tabs depend on the home being the root of a tab.
 
+## 2026-10-31 — Video editor: a trim strip and a preview of the result
+- Asked by the developer: the preview was "not right". Of four possible problems the developer named two: the preview did not show the final result, and cutting was imprecise or awkward. (Cluttered layout and unstable playback were not retained.)
+- Preview: it plays what will be exported (the picture cut to the crop, the sound off when removed, the speed). The crop is shown by stretching and clipping the player's surface, not by re-encoding.
+- Trim: a strip of pictures with two handles and a playhead, and **previous / next picture buttons** (chosen over a zoomable strip, which would lose the overview and take far more code, and over no fine control). Seeks are made exact, otherwise a step would jump to the nearest key picture. The ten pictures are decoded exactly (not the nearest key picture), because a video with few key pictures would give ten identical tiles; they are read one after another off the main thread and fill in as they arrive.
+- Not done: a layout in tabs, which the developer did not ask for.
+
 ## 2026-10-31 — "Folder" in the selection bar of the lists of results
 - Asked by the developer: from the files of the type views, go to the folder that holds the file. Chosen (of three): an action in the selection bar (one item selected), over a tap on the folder line under each name or both. It is offered in every list of results (type views, search, Favourites), which are flat lists like the type views.
 - The folder opens with the file selected and the list scrolled to it (`BrowserState.reveal`, consumed once the listing holds the file). Not done: Back returning to the results (it climbs from the folder, as from any folder).

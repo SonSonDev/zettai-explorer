@@ -75,6 +75,10 @@ keystroke to the end of a walk with no match, first results after about 2 s when
 Checked later on an emulator: a tag search in dark mode on the tablet two panes. Not checked: a large font in the search bar,
 a card as the searched volume, results with real thumbnails
 
+## F8 — video editor trim strip and preview (2026-10-31)
+- Checked: `TrimBarTest` (time and position, which handle a touch takes, steps by picture, the end staying apart and at the very end). On an API 36 emulator (debug build), with an 8 s 720 x 1280 screen recording: the strip with ten different pictures, a drag of the start handle (0:02, kept 0:06, the cut part dimmed, "Start" selected), a tap on the strip moving the playhead and the picture shown (the app drawer), the crop tool then 1:1 then back to "Video": the preview shows the square part inside the crop ("720 x 720"), the next-picture button held down moving the position from 0:01 to 0:02, the handles clear of the system's Back gesture (a first version with a 18 dp margin triggered it and closed the editor).
+- Not checked: the muted preview by ear (the volume is set to 0, not heard), the end handle and the end of the part kept through the UI, playing the cut, a long or large video (the ten pictures may take seconds), a turned (portrait flag) video, H.265, the GIF mode, light and dark of the new controls (only light seen), a 200 % font, tablet, TalkBack on the strip (the buttons are its alternative).
+
 ## F1 — "Folder" from a list of results (2026-10-31)
 - Checked: `BrowserShowFolderTest` (a type view result, several or none selected, a favourite whose folder is gone). On an API 36 emulator (debug build): the PDF shortcut, one file selected, the action present between Rename and Share, a tap opening the folder with the file selected, the action absent in a plain folder, and a folder of 81 files where the last one is scrolled into view. Not checked: the grid layout, a search and the Favourites through the UI, a card volume, dark mode and a 200 % font, tablet.
 

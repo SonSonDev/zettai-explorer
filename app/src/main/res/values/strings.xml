@@ -374,6 +374,11 @@
     <string name="notif_video_failed">L’export de la vidéo a échoué.</string>
     <string name="video_editor_open_failed">Impossible d’ouvrir cette vidéo.</string>
     <string name="video_editor_trim">Partie conservée</string>
+    <string name="video_editor_target_start">Début</string>
+    <string name="video_editor_target_position">Position</string>
+    <string name="video_editor_target_end">Fin</string>
+    <string name="video_editor_frame_back">Image précédente</string>
+    <string name="video_editor_frame_next">Image suivante</string>
     <string name="video_editor_kept">Conservé : %1$s</string>
     <string name="video_editor_mute">Retirer le son</string>
     <string name="video_editor_export_copy">Exporter une copie</string>

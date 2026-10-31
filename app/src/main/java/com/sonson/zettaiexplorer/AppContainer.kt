@@ -30,6 +30,8 @@ import com.sonson.zettaiexplorer.data.images.ImageEditor
 import com.sonson.zettaiexplorer.data.images.MediaDetailsReader
 import com.sonson.zettaiexplorer.data.files.DuplicateFinder
 import com.sonson.zettaiexplorer.data.video.FrameGrabber
+import com.sonson.zettaiexplorer.data.video.MediaVideoStrip
+import com.sonson.zettaiexplorer.data.video.VideoStrip
 import com.sonson.zettaiexplorer.data.video.GifExporter
 import com.sonson.zettaiexplorer.data.video.ExportStore
 import com.sonson.zettaiexplorer.data.video.VideoExportFinalizer
@@ -101,6 +103,7 @@ class AppContainer(context: Context) {
     val imageEditor = ImageEditor(Dispatchers.IO)
     val mediaDetails = MediaDetailsReader(Dispatchers.IO)
     val frameGrabber = FrameGrabber(Dispatchers.IO)
+    val videoStrip: VideoStrip = MediaVideoStrip(Dispatchers.IO)
     val duplicateFinder = DuplicateFinder(Dispatchers.IO)
     val videoExporter = VideoExporter(appContext)
     val gifExporter = GifExporter(Dispatchers.IO)

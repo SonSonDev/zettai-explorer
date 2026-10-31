@@ -28,9 +28,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -41,11 +39,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Constraints
+import android.graphics.Bitmap
+import androidx.media3.exoplayer.SeekParameters
+import com.sonson.zettaiexplorer.domain.TrimTarget
+import com.sonson.zettaiexplorer.domain.frameStepMs
+import com.sonson.zettaiexplorer.domain.nudged
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -87,6 +99,7 @@ private const val RestartMarginMillis = 100L
 fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onStarted: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val player = rememberMediaPlayer()
+    val thumbnails by viewModel.thumbnails.collectAsStateWithLifecycle()
     var askDiscard by remember { mutableStateOf(false) }
     val touched = state.savable
 
@@ -103,6 +116,10 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
         if (state.durationMs > 0L) player.play(viewModel.path, 0L, autoplay = false)
     }
     LaunchedEffect(state.edit.speed, state.gifMode) { player.player.setPlaybackSpeed(if (state.gifMode) 1f else state.edit.speed) }
+    // The preview plays what will be exported: without the sound when it is removed, and always without it for a GIF.
+    LaunchedEffect(state.edit.muted, state.gifMode) { player.player.volume = if (state.edit.muted || state.gifMode) 0f else 1f }
+    // A seek lands on the very picture asked for (not the key picture before it), so the cut and the picture-by-picture steps are exact.
+    LaunchedEffect(player) { player.player.setSeekParameters(SeekParameters.EXACT) }
     // Once the video is ready its first picture is asked for again: if the decoder was still held by another player when it was loaded, the picture
     // of a paused video is never drawn.
     LaunchedEffect(player.durationMs) {
@@ -139,7 +156,7 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
                 Column(Modifier.navigationBarsPadding()) {
                     if (state.durationMs > 0L) {
                         ModeChips(state, viewModel)
-                        TrimControls(state, viewModel, player)
+                        TrimControls(state, viewModel, player, thumbnails)
                         if (state.gifMode) {
                             GifOptions(state, viewModel)
                         } else if (state.cropping) {
@@ -175,7 +192,8 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
                         },
                         contentAlignment = Alignment.Center,
                     ) {
-                        PlayerSurface(player = player.player, surfaceType = SURFACE_TYPE_TEXTURE_VIEW, modifier = Modifier.aspectRatio(player.aspectRatio))
+                        // The whole picture while the crop is being placed; otherwise what will be exported (the part inside the crop, a GIF being whole).
+                        VideoSurface(player, if (state.cropping || state.gifMode) CropRect.Full else state.edit.crop)
                         if (!player.isPlaying) {
                             Icon(
                                 Glyphs.Play,
@@ -185,9 +203,9 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
                             )
                         }
                     }
-                    // The crop frame: dragged in the crop tool, only drawn once a crop is made and another tool is in use (a GIF is always the whole picture).
-                    if (!state.gifMode && (state.cropping || state.shownCrop != CropRect.Full)) {
-                        CropOverlay(state.shownCrop, drawn, viewModel::dragCrop, viewModel::endCrop, interactive = state.cropping)
+                    // The crop frame, dragged in the crop tool; outside it the picture itself is cropped.
+                    if (state.cropping) {
+                        CropOverlay(state.shownCrop, drawn, viewModel::dragCrop, viewModel::endCrop, interactive = true)
                     }
                 }
             }
@@ -205,34 +223,119 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel, onClose: () -> Unit, onSt
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-private fun TrimControls(state: VideoEditorState, viewModel: VideoEditorViewModel, player: MediaPlayerState) {
+private fun TrimControls(state: VideoEditorState, viewModel: VideoEditorViewModel, player: MediaPlayerState, thumbnails: List<Bitmap?>) {
     val start = state.edit.startMs
     val end = state.edit.endOf(state.durationMs)
     val description = stringResource(R.string.video_editor_trim)
+    var active by remember { mutableStateOf(TrimTarget.Position) }
     PreviewBar(player, start, end)
-    // A wide side margin keeps the handles out of the system's Back gesture zone at the screen's edge.
+    // A side margin keeps the handles out of the system's Back gesture zone at the screen's edge.
     Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 4.dp)) {
-        RangeSlider(
-            value = start.toFloat()..end.toFloat(),
-            onValueChange = { range ->
-                val newStart = range.start.toLong()
-                val newEnd = range.endInclusive.toLong()
-                // Moving a handle stops the preview: the picture must show where the cut is.
+        TrimBar(
+            durationMs = state.durationMs,
+            startMs = start,
+            endMs = end,
+            positionMs = player.positionMs,
+            thumbnails = thumbnails,
+            active = active,
+            onGrab = { active = it },
+            onTrim = { newStart, newEnd, moved ->
+                // Moving a handle stops the preview: the picture must show where the cut is, and follows the handle that moved.
                 if (player.isPlaying) player.player.pause()
+                val trimmed = state.edit.trimmedTo(newStart, newEnd, state.durationMs)
                 viewModel.setTrim(newStart, newEnd)
-                // The picture follows the handle that moved, so the cut can be placed by eye.
-                player.seekTo(if (newStart != start) newStart else newEnd)
+                player.seekTo(if (moved == TrimTarget.Start) trimmed.startMs else trimmed.endOf(state.durationMs))
             },
-            valueRange = 0f..state.durationMs.toFloat(),
+            onScrub = { ms ->
+                if (player.isPlaying) player.player.pause()
+                player.seekTo(ms)
+            },
             modifier = Modifier.semantics { contentDescription = description },
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatDuration(start), style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.video_editor_kept, formatDuration(state.clipLengthMs)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text(formatDuration(end), style = MaterialTheme.typography.labelLarge)
         }
+    }
+    FrameSteps(active, { active = it }) { frames ->
+        if (player.isPlaying) player.player.pause()
+        val step = nudged(active, frames, frameStepMs(player.player.videoFormat?.frameRate), state.edit, player.player.currentPosition, state.durationMs)
+        if (active != TrimTarget.Position) viewModel.setTrim(step.edit.startMs, step.edit.endOf(state.durationMs))
+        player.seekTo(step.positionMs)
+    }
+}
+
+/** Which of the two handles or the playhead the steps move, and the two buttons that move it by one picture (held down, they repeat). */
+@Composable
+private fun FrameSteps(active: TrimTarget, onActive: (TrimTarget) -> Unit, onStep: (frames: Int) -> Unit) {
+    val targets = listOf(
+        TrimTarget.Start to R.string.video_editor_target_start,
+        TrimTarget.Position to R.string.video_editor_target_position,
+        TrimTarget.End to R.string.video_editor_target_end,
+    )
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            targets.forEach { (target, label) -> FilterChip(active == target, { onActive(target) }, { Text(stringResource(label)) }) }
+        }
+        StepButton("‹", R.string.video_editor_frame_back) { onStep(-1) }
+        StepButton("›", R.string.video_editor_frame_next) { onStep(1) }
+    }
+}
+
+/** A step button: one step at a tap, then a step every [RepeatMillis] while it is held after [HoldMillis]. */
+@Composable
+private fun StepButton(glyph: String, description: Int, onStep: () -> Unit) {
+    val label = stringResource(description)
+    val step by rememberUpdatedState(onStep)
+    val scope = rememberCoroutineScope()
+    Box(
+        Modifier
+            .size(48.dp)
+            .semantics { contentDescription = label; role = Role.Button }
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    step()
+                    val repeating = scope.launch {
+                        delay(HoldMillis)
+                        while (true) {
+                            step()
+                            delay(RepeatMillis)
+                        }
+                    }
+                    tryAwaitRelease()
+                    repeating.cancel()
+                })
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(glyph, style = MaterialTheme.typography.headlineMedium)
+    }
+}
+
+private const val HoldMillis = 400L
+private const val RepeatMillis = 70L
+
+/**
+ * The video's picture on a surface, cut to [crop] (fractions of the whole picture): the surface is stretched so that the part kept fills the
+ * box and what lies outside it is clipped away. With the whole picture this is a plain surface.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun VideoSurface(player: MediaPlayerState, crop: CropRect) {
+    Box(Modifier.aspectRatio(player.aspectRatio * crop.width / crop.height).clipToBounds()) {
+        PlayerSurface(
+            player = player.player,
+            surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
+            modifier = Modifier.layout { measurable, constraints ->
+                val width = (constraints.maxWidth / crop.width).roundToInt()
+                val height = (constraints.maxHeight / crop.height).roundToInt()
+                val placeable = measurable.measure(Constraints.fixed(width, height))
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place((-crop.left * width).roundToInt(), (-crop.top * height).roundToInt()) }
+            },
+        )
     }
 }
 
@@ -249,11 +352,10 @@ private fun PreviewBar(player: MediaPlayerState, start: Long, end: Long) {
                 contentDescription = stringResource(if (playing) R.string.video_pause else R.string.video_editor_preview),
             )
         }
-        LinearProgressIndicator(progress = { played.toFloat() / length }, modifier = Modifier.weight(1f))
         Text(
             stringResource(R.string.video_editor_preview_time, formatDuration(played), formatDuration(length)),
             style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(start = 12.dp),
+            modifier = Modifier.padding(start = 4.dp),
         )
     }
 }
