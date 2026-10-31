@@ -129,6 +129,8 @@ fun BrowserScreen(
     onOpenSettings: () -> Unit,
     onOpenGallery: () -> Unit,
     onOpenMusic: () -> Unit,
+    /** The selection holds several items: the rename page takes over. */
+    onOpenBatchRename: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
@@ -212,7 +214,7 @@ fun BrowserScreen(
             onSelectAll = viewModel::selectAll,
             onCut = viewModel::cut,
             onCopy = viewModel::copy,
-            onRename = viewModel::requestRename,
+            onRename = { if (state.selection.size > 1) onOpenBatchRename() else viewModel.requestRename() },
             onRenameText = viewModel::setRenameText,
             onConfirmRename = viewModel::confirmRename,
             onDismissRename = viewModel::dismissRename,
@@ -319,7 +321,7 @@ private fun BrowserScaffold(
                 miniPlayer(!state.selecting && clipboard == null)
                 when {
                     state.selecting -> SelectionBar(
-                        canRename = state.selection.size == 1,
+                        canRename = true,
                         canShare = selectedFiles(state).let { it.isNotEmpty() && it.size == state.selection.size },
                         starred = state.selectionStarred,
                         onFavourite = actions.onFavourite,

@@ -78,6 +78,45 @@
     <string name="rename_error_long">This name is too long.</string>
     <string name="rename_error_taken">A file already has this name.</string>
     <string name="rename_failed">Could not rename this file.</string>
+    <plurals name="batch_title">
+        <item quantity="one">Rename %d item</item>
+        <item quantity="other">Rename %d items</item>
+    </plurals>
+    <string name="batch_mode_replace">Replace</string>
+    <string name="batch_mode_add">Add</string>
+    <string name="batch_mode_format">Format</string>
+    <string name="batch_find">Find</string>
+    <string name="batch_replace_with">Replace with</string>
+    <string name="batch_part_name">Name</string>
+    <string name="batch_part_extension">Extension</string>
+    <string name="batch_part_both">Both</string>
+    <string name="batch_ignore_case">Ignore case</string>
+    <string name="batch_add_text">Text to add</string>
+    <string name="batch_add_before">Before the name</string>
+    <string name="batch_add_after">After the name</string>
+    <string name="batch_format_name">Name</string>
+    <string name="batch_style_index">Index</string>
+    <string name="batch_style_counter">Counter</string>
+    <string name="batch_style_date">Date</string>
+    <string name="batch_style_datetime">Date and time</string>
+    <string name="batch_start">Start at</string>
+    <string name="batch_number_after">Number after the name</string>
+    <string name="batch_number_before">Number before the name</string>
+    <string name="batch_unchanged">Unchanged</string>
+    <string name="batch_error_duplicate">Another item of the batch would get this name.</string>
+    <string name="batch_summary">To rename: %1$d · Problems: %2$d</string>
+    <plurals name="batch_apply">
+        <item quantity="one">Rename %d item</item>
+        <item quantity="other">Rename %d items</item>
+    </plurals>
+    <string name="batch_applying">Renaming… %1$d / %2$d</string>
+    <string name="batch_done_title">Renaming finished</string>
+    <plurals name="batch_done_body">
+        <item quantity="one">%d item renamed.</item>
+        <item quantity="other">%d items renamed.</item>
+    </plurals>
+    <string name="batch_done_failed">Left as they were, because the system refused:</string>
+    <string name="batch_done_close">Close</string>
     <string name="share_chooser_title">Share with</string>
     <string name="share_failed">No app can receive these files.</string>
     <string name="open_failed">No app can open this file.</string>

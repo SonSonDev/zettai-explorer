@@ -18,6 +18,7 @@ import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.data.home.HomeCountSource
 import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
+import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SortOrder
@@ -355,7 +356,20 @@ class BrowserViewModel(
 
     fun deleteSelection() = deleting.deleteSelection()
 
-    // --- rename (one file at a time) ---
+    // --- rename (one file at a time; several at once on their own page) ---
+
+    private val batches = HashMap<Long, List<FileEntry>>()
+
+    /** Remembers the selected entries, in list order, for the batch rename page and returns the number it is opened with. */
+    fun openBatchRename(): Long {
+        val state = _state.value
+        val id = System.nanoTime()
+        batches[id] = (state.listing as? Listing.Content)?.entries.orEmpty().filter { it.path in state.selection && !it.missing }
+        return id
+    }
+
+    /** The entries of the batch [id], empty when it is unknown (the app was restarted since). */
+    fun batchRenameEntries(id: Long): List<FileEntry> = batches[id].orEmpty()
 
     fun requestRename() = renaming.request()
 

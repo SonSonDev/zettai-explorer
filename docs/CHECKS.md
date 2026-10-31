@@ -27,6 +27,10 @@ two-line names, selection in the grid, path bar taps up to a parent and to the r
 Back leaving the view (light only). Not checked: video and GIF thumbnails, grid in dark and with a large font,
 a scan on a real device or with a cold file cache, shortcuts APK and with hidden files shown through the UI
 
+## F2 — rename several (2026-10-31)
+- Checked: the plan (the three modes, extensions, folders, hidden names, counter width, dates, duplicates, taken names, case-only change, invalid results) by `BatchRenameTest`; build, unit tests and lint green.
+- Not checked: the page on a device or emulator (light and dark, a 200 % font, the keyboard over the form, tablet), thousands of items, a card volume, a rename the system refuses, a favourite or tag following a batch rename through the UI.
+
 ## F2 — Selection and file operations
 
 - select, cut, copy, paste, delete with undo, rename, share, background paste with

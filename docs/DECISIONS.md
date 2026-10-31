@@ -10,6 +10,12 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - **Settings**: a "Home" section lists the entries with a switch (shown or hidden) and a drag handle to reorder inside each section, chosen over arrows (the developer's preference); drag and drop is written by hand (no library approved), so it also gets move up / move down accessibility actions, and a "Restore the default order" button.
 - Built in slices: (1) the home, its settings and the unified shortcut list, (2) the tabs. Slice 1 first, as the tabs depend on the home being the root of a tab.
 
+## 2026-10-31 — Renaming several files, modelled on the Finder
+- Asked by the developer: "like the Mac's". Scope chosen (of three): the Finder's three modes (Replace, Add, Format) with a full preview of every name and conflict detection; regular expressions and extras (case change, accent removal, EXIF date, undo of the batch) left for a second step. The Finder itself has no regular expressions.
+- Form: a full page (settings on top, old → new list below, button at the foot), over a bottom sheet or a dialog, because the whole list is the point of the preview and a keyboard would leave room for only a few lines. The form and the list scroll together.
+- Chosen without asking (conventional): the button of the selection bar works for any selection, the single-item dialog being kept for one item; the batch is all or nothing (one bad name keeps the button off), like the Finder; a name that another item of the batch vacates still counts as taken (no swap, no chain), which is simple and safe over a two-step rename with temporary names; the counter is padded to the widest number (at least two digits); date names use the modified date and a `-` instead of `:` for the time (FAT cards refuse the colon).
+- Structure: `domain/BatchRename` (pure plan, unit-tested), `ui/batchrename` (ViewModel and page), renames delegated to `FileOperations.rename` so the one place that mutates files stays the same.
+
 ## 2026-10-31 — The burger button removed: the panel opens by swipe only
 - Asked by the developer, the same day the button was added to every list page. The `DrawerMenuButton` / `LocalOpenDrawer` pair, the button of the explorer's top bar and the "Navigation panel" string were deleted; `PhoneDrawer` no longer offers an "open" function, only the swipe (and the scrim, Back and entry choices that close it). The rest of the next entry stands.
 - Cost accepted: the panel is less discoverable (a swipe from inside the screen; the edge is the system's Back). To reconsider if it proves hard to find.

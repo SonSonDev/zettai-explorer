@@ -78,6 +78,45 @@
     <string name="rename_error_long">Ce nom est trop long.</string>
     <string name="rename_error_taken">Un fichier porte déjà ce nom.</string>
     <string name="rename_failed">Impossible de renommer ce fichier.</string>
+    <plurals name="batch_title">
+        <item quantity="one">Renommer %d élément</item>
+        <item quantity="other">Renommer %d éléments</item>
+    </plurals>
+    <string name="batch_mode_replace">Remplacer</string>
+    <string name="batch_mode_add">Ajouter</string>
+    <string name="batch_mode_format">Format</string>
+    <string name="batch_find">Rechercher</string>
+    <string name="batch_replace_with">Remplacer par</string>
+    <string name="batch_part_name">Nom</string>
+    <string name="batch_part_extension">Extension</string>
+    <string name="batch_part_both">Les deux</string>
+    <string name="batch_ignore_case">Ignorer la casse</string>
+    <string name="batch_add_text">Texte à ajouter</string>
+    <string name="batch_add_before">Avant le nom</string>
+    <string name="batch_add_after">Après le nom</string>
+    <string name="batch_format_name">Nom</string>
+    <string name="batch_style_index">Index</string>
+    <string name="batch_style_counter">Compteur</string>
+    <string name="batch_style_date">Date</string>
+    <string name="batch_style_datetime">Date et heure</string>
+    <string name="batch_start">Commencer à</string>
+    <string name="batch_number_after">Numéro après le nom</string>
+    <string name="batch_number_before">Numéro avant le nom</string>
+    <string name="batch_unchanged">Inchangé</string>
+    <string name="batch_error_duplicate">Un autre élément du lot aurait ce nom.</string>
+    <string name="batch_summary">À renommer : %1$d · Problèmes : %2$d</string>
+    <plurals name="batch_apply">
+        <item quantity="one">Renommer %d élément</item>
+        <item quantity="other">Renommer %d éléments</item>
+    </plurals>
+    <string name="batch_applying">Renommage… %1$d / %2$d</string>
+    <string name="batch_done_title">Renommage terminé</string>
+    <plurals name="batch_done_body">
+        <item quantity="one">%d élément renommé.</item>
+        <item quantity="other">%d éléments renommés.</item>
+    </plurals>
+    <string name="batch_done_failed">Laissés tels quels, car le système a refusé :</string>
+    <string name="batch_done_close">Fermer</string>
     <string name="share_chooser_title">Partager avec</string>
     <string name="share_failed">Aucune application ne peut recevoir ces fichiers.</string>
     <string name="open_failed">Aucune application ne peut ouvrir ce fichier.</string>

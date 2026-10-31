@@ -20,6 +20,7 @@ import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryViewModel
 import com.sonson.zettaiexplorer.ui.audio.SongTagBatchViewModel
+import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameViewModel
 import com.sonson.zettaiexplorer.ui.audio.SongTagEditViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
@@ -151,6 +152,7 @@ class MainActivity : ComponentActivity() {
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
                         newSongTagEdit = { path -> SongTagEditViewModel(path, container.songTags, container.coverImage::prepare) },
                         newSongTagBatch = { paths -> SongTagBatchViewModel(paths, container.songTagBatch, container.coverImage::prepare) },
+                        newBatchRename = { entries -> BatchRenameViewModel(entries, container.fileOperations, container.appScope, Dispatchers.IO) },
                         player = container.player,
                         newDuplicates = { path ->
                             DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)

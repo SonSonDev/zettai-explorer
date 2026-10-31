@@ -64,6 +64,8 @@ import com.sonson.zettaiexplorer.ui.editor.ImageEditorScreen
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryScreen
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
+import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameScreen
+import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
@@ -120,6 +122,9 @@ sealed interface Screen : NavKey {
     @Serializable data class Duplicates(val path: String, val session: Long) : Screen
     @Serializable data object Trash : Screen
     @Serializable data object Rules : Screen
+
+    /** The rename page for several items; only the [session] number travels here, the entries stay in the browser ViewModel. */
+    @Serializable data class BatchRename(val session: Long) : Screen
     @Serializable data object Settings : Screen
 }
 
@@ -154,6 +159,7 @@ fun AppRoot(
     newHtmlViewer: () -> HtmlViewerViewModel,
     newSongTagEdit: (String) -> SongTagEditViewModel,
     newSongTagBatch: (List<String>) -> SongTagBatchViewModel,
+    newBatchRename: (List<FileEntry>) -> BatchRenameViewModel,
     player: PlayerController,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
@@ -285,7 +291,28 @@ fun AppRoot(
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onOpenGallery = { backStack.add(Screen.Gallery) },
                     onOpenMusic = { backStack.add(Screen.Music) },
+                    onOpenBatchRename = { backStack.add(Screen.BatchRename(browser.openBatchRename())) },
                 )
+            }
+            entry<Screen.BatchRename> { key ->
+                val entries = browser.batchRenameEntries(key.session)
+                // The list is gone (the app was restarted): nothing to rename, back to the explorer.
+                if (entries.isEmpty()) {
+                    LaunchedEffect(key) { pop() }
+                } else {
+                    val batch: BatchRenameViewModel = viewModel(key = "batchrename:${key.session}", factory = viewModelFactory { initializer { newBatchRename(entries) } })
+                    BatchRenameScreen(
+                        viewModel = batch,
+                        onClose = { changed ->
+                            pop()
+                            if (changed) {
+                                browser.clearSelection()
+                                browser.refresh()
+                                gallery.refresh()
+                            }
+                        },
+                    )
+                }
             }
             entry<Screen.Gallery> {
                 GalleryScreen(viewModel = gallery, onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) }, onBack = ::pop)
