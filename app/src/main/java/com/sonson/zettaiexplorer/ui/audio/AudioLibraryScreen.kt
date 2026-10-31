@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.ui.audio
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +71,8 @@ private const val ArtTries = 4
 class AudioLibraryActions(
     /** Starts [songs] at [index]; [shuffle] turns the shuffle mode on for it. */
     val onPlay: (songs: List<IndexedAudio>, index: Int, shuffle: Boolean) -> Unit,
+    /** Opens the form that edits the tags of [song] (a long press on its row; the player has a button for the song on screen). */
+    val onEditTags: (song: IndexedAudio) -> Unit,
     val onOpenPlayer: () -> Unit,
     val onOpenSettings: () -> Unit,
     val onBack: () -> Unit,
@@ -181,7 +184,7 @@ private fun SongList(songs: List<IndexedAudio>, actions: AudioLibraryActions, pa
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
         if (header) item(key = "play-row") { PlayRow(songs, actions) }
         itemsIndexed(songs, key = { _, song -> song.path }) { index, song ->
-            SongRow(song) { actions.onPlay(songs, index, false) }
+            SongRow(song, onLongClick = { actions.onEditTags(song) }) { actions.onPlay(songs, index, false) }
         }
     }
 }
@@ -210,7 +213,7 @@ private fun <T> GroupList(groups: List<T>, key: (T) -> String, onClick: (T) -> U
 }
 
 @Composable
-private fun SongRow(song: IndexedAudio, onClick: () -> Unit) {
+private fun SongRow(song: IndexedAudio, onLongClick: () -> Unit, onClick: () -> Unit) {
     val details = listOf(song.artist, song.album).filter { it.isNotEmpty() }.joinToString(" · ")
     AudioRow(
         icon = Glyphs.Audio,
@@ -219,7 +222,11 @@ private fun SongRow(song: IndexedAudio, onClick: () -> Unit) {
         title = song.title,
         details = details,
         trailing = formatDuration(song.durationMs),
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.combinedClickable(
+            onLongClickLabel = stringResource(R.string.songtags_title),
+            onLongClick = onLongClick,
+            onClick = onClick,
+        ),
     )
 }
 

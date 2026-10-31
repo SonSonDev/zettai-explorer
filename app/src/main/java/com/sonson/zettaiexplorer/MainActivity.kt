@@ -19,6 +19,7 @@ import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryViewModel
+import com.sonson.zettaiexplorer.ui.audio.SongTagEditViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.permission.PermissionGate
@@ -145,6 +146,7 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
+                        newSongTagEdit = { path -> SongTagEditViewModel(path, container.songTags) },
                         player = container.player,
                         newDuplicates = { path ->
                             DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)

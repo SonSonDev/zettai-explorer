@@ -391,4 +391,23 @@
     <string name="player_error">This file cannot be played.</string>
     <string name="player_seek">Position in the track</string>
     <string name="player_artwork">Cover</string>
+    <string name="songtags_title">Edit tags</string>
+    <string name="songtags_field_title">Title</string>
+    <string name="songtags_field_artist">Artist</string>
+    <string name="songtags_field_album">Album</string>
+    <string name="songtags_field_album_artist">Album artist</string>
+    <string name="songtags_field_track">Track</string>
+    <string name="songtags_field_year">Year</string>
+    <string name="songtags_field_genre">Genre</string>
+    <string name="songtags_number_invalid">A whole number from 1 to 9999, or empty.</string>
+    <string name="songtags_hint">The old file goes to the trash, where you can find it again.</string>
+    <string name="songtags_save">Save</string>
+    <string name="songtags_saving">Saving…</string>
+    <string name="songtags_discard_body">The tags you typed will not be saved.</string>
+    <string name="songtags_unsupported">This file format cannot be edited here.</string>
+    <string name="songtags_unreadable">The tags of this file could not be read.</string>
+    <string name="songtags_missing">This file no longer exists.</string>
+    <string name="songtags_fail_write">The tags could not be written. The file was left as it was.</string>
+    <string name="songtags_fail_verify">The check after writing failed. The file was left as it was.</string>
+    <string name="songtags_fail_trash">The old file could not be moved to the trash. The file was left as it was.</string>
 </resources>

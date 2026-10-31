@@ -12,6 +12,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.sonson.zettaiexplorer.domain.AudioQueue
 import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.TrackInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,8 @@ data class PlayerState(
     /** False until something was started, and again once the player was closed. */
     val active: Boolean = false,
     val playing: Boolean = false,
+    /** The path of the track on screen, empty when nothing is queued. */
+    val path: String = "",
     /** The tag's title, else the file name without its extension. */
     val title: String = "",
     val artist: String = "",
@@ -130,6 +133,29 @@ class PlayerController(private val context: Context) {
         refresh(player)
     }
 
+    /**
+     * The file of [path] was rewritten (its tags changed, so its bytes moved): the queue entry is replaced by one that reads the new file
+     * and shows [info], and the track on screen goes on from where it was.
+     */
+    fun trackRewritten(path: String, info: TrackInfo) {
+        val player = controller ?: return
+        for (index in 0 until player.mediaItemCount) {
+            val old = player.getMediaItemAt(index)
+            if (old.mediaId != path) continue
+            val entry = FileEntry(path, File(path).name, FileType.Audio, 0L, 0L)
+            if (index == player.currentMediaItemIndex) {
+                val position = player.currentPosition
+                val playWhenReady = player.playWhenReady
+                player.replaceMediaItem(index, mediaItem(entry, info))
+                player.seekTo(index, position)
+                player.playWhenReady = playWhenReady
+            } else {
+                player.replaceMediaItem(index, mediaItem(entry, info))
+            }
+        }
+        refresh(player)
+    }
+
     /** Where the track is now; read by the screen that draws the seek bar (it asks while the track plays). */
     fun positionMs(): Long = controller?.currentPosition ?: 0L
 
@@ -168,6 +194,7 @@ class PlayerController(private val context: Context) {
         mutableState.value = PlayerState(
             active = player.mediaItemCount > 0,
             playing = player.isPlaying,
+            path = player.currentMediaItem?.mediaId.orEmpty(),
             title = metadata.title?.toString().orEmpty(),
             artist = (metadata.artist ?: metadata.albumArtist)?.toString().orEmpty(),
             album = metadata.albumTitle?.toString().orEmpty(),

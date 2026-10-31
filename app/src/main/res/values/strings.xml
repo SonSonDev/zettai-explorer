@@ -391,4 +391,23 @@
     <string name="player_error">Impossible de lire ce fichier.</string>
     <string name="player_seek">Position dans le morceau</string>
     <string name="player_artwork">Pochette</string>
+    <string name="songtags_title">Modifier les tags</string>
+    <string name="songtags_field_title">Titre</string>
+    <string name="songtags_field_artist">Artiste</string>
+    <string name="songtags_field_album">Album</string>
+    <string name="songtags_field_album_artist">Artiste de l’album</string>
+    <string name="songtags_field_track">Piste</string>
+    <string name="songtags_field_year">Année</string>
+    <string name="songtags_field_genre">Genre</string>
+    <string name="songtags_number_invalid">Un nombre entier de 1 à 9999, ou vide.</string>
+    <string name="songtags_hint">L’ancien fichier est mis à la corbeille ; vous pouvez l’y retrouver.</string>
+    <string name="songtags_save">Enregistrer</string>
+    <string name="songtags_saving">Enregistrement…</string>
+    <string name="songtags_discard_body">Les tags saisis ne seront pas enregistrés.</string>
+    <string name="songtags_unsupported">Ce format de fichier ne peut pas être modifié ici.</string>
+    <string name="songtags_unreadable">Les tags de ce fichier n’ont pas pu être lus.</string>
+    <string name="songtags_missing">Ce fichier n’existe plus.</string>
+    <string name="songtags_fail_write">Les tags n’ont pas pu être écrits. Le fichier est resté tel quel.</string>
+    <string name="songtags_fail_verify">Le contrôle après l’écriture a échoué. Le fichier est resté tel quel.</string>
+    <string name="songtags_fail_trash">L’ancien fichier n’a pas pu être mis à la corbeille. Le fichier est resté tel quel.</string>
 </resources>

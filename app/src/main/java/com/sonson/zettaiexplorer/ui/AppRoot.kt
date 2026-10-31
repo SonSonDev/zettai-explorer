@@ -12,6 +12,9 @@ import com.sonson.zettaiexplorer.domain.audioQueueOf
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryActions
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryScreen
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryViewModel
+import com.sonson.zettaiexplorer.ui.audio.SongTagEditScreen
+import com.sonson.zettaiexplorer.ui.audio.SongTagEditViewModel
+import com.sonson.zettaiexplorer.domain.TrackInfo
 import com.sonson.zettaiexplorer.playback.PlayerController
 import com.sonson.zettaiexplorer.ui.player.MiniPlayer
 import com.sonson.zettaiexplorer.ui.player.PlayerScreen
@@ -87,6 +90,12 @@ sealed interface Screen : NavKey {
     @Serializable data class PdfViewer(val path: String) : Screen
     @Serializable data class HtmlViewer(val path: String) : Screen
 
+    /**
+     * The form that edits the tags of the song at [path] (title, artist, album...), opened from the music library and the player.
+     * [session] is new at each opening, so a second edit of the same song starts a fresh form instead of finding the saved one.
+     */
+    @Serializable data class SongTagEdit(val path: String, val session: Long) : Screen
+
     /** The audio player's full screen; what it plays is held by the playback service, not by this key. */
     @Serializable data object Player : Screen
     @Serializable data object Exports : Screen
@@ -127,6 +136,7 @@ fun AppRoot(
     newVideoEditor: (String) -> VideoEditorViewModel,
     newDuplicates: (String) -> DuplicatesViewModel,
     newHtmlViewer: () -> HtmlViewerViewModel,
+    newSongTagEdit: (String) -> SongTagEditViewModel,
     player: PlayerController,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
@@ -214,13 +224,27 @@ fun AppRoot(
                                 backStack.add(Screen.Player)
                             }
                         },
+                        onEditTags = { song -> backStack.add(Screen.SongTagEdit(song.path, System.nanoTime())) },
                         onOpenPlayer = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) },
                         onOpenSettings = { backStack.add(Screen.Settings) },
                         onBack = ::pop,
                     ),
                 )
             }
-            entry<Screen.Player> { PlayerScreen(controller = player, onBack = ::pop) }
+            entry<Screen.Player> { PlayerScreen(controller = player, onEditTags = { path -> backStack.add(Screen.SongTagEdit(path, System.nanoTime())) }, onBack = ::pop) }
+            entry<Screen.SongTagEdit> { key ->
+                val edit: SongTagEditViewModel = viewModel(key = "songtags:${key.path}:${key.session}", factory = viewModelFactory { initializer { newSongTagEdit(key.path) } })
+                SongTagEditScreen(
+                    viewModel = edit,
+                    onSaved = { path, tags ->
+                        pop()
+                        // The library lists the file by its new tags; a queue that holds the file reads the new one and shows them too.
+                        music.refresh()
+                        player.trackRewritten(path, TrackInfo(tags.title.ifEmpty { File(path).nameWithoutExtension }, tags.artist, tags.album))
+                    },
+                    onBack = ::pop,
+                )
+            }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
             entry<Screen.HtmlViewer> { key ->
                 val html: HtmlViewerViewModel = viewModel(factory = viewModelFactory { initializer { newHtmlViewer() } })
