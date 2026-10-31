@@ -29,7 +29,8 @@ a scan on a real device or with a cold file cache, shortcuts APK and with hidden
 
 ## F2 — rename several (2026-10-31)
 - Checked: the plan (the three modes, extensions, folders, hidden names, counter width, dates, duplicates, taken names, case-only change, invalid results) by `BatchRenameTest`; build, unit tests and lint green.
-- Not checked: the page on a device or emulator (light and dark, a 200 % font, the keyboard over the form, tablet), thousands of items, a card volume, a rename the system refuses, a favourite or tag following a batch rename through the UI.
+- Checked on an API 36 emulator (debug build): 5 items selected with "All" (4 files and a folder), the page in light, the Format mode (Counter, "Trip") showing `Trip 01` to `Trip 05.txt` with extensions kept, the rename (all 5 on disk, the report, the explorer showing the new names with the selection cleared), a clash ("02" to "03" over an existing "Trip 03.jpg": the row in red with "A file already has this name", the button off), and the same page in dark mode.
+- Not checked: a 200 % font, the keyboard over the form on a small screen, tablet, thousands of items, a card volume, a rename the system refuses, a favourite or tag following a batch rename through the UI, the Replace and Add modes through the UI (unit-tested).
 
 ## F2 — Selection and file operations
 
