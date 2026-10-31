@@ -4,6 +4,7 @@ import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerViewModel
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerScreen
 import com.sonson.zettaiexplorer.ui.viewer.media.viewerList
 import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.fileTypeOf
 import com.sonson.zettaiexplorer.domain.audioQueue
@@ -68,6 +69,7 @@ import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameScreen
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsPage
+import com.sonson.zettaiexplorer.ui.settings.SettingsSectionScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsPageScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
@@ -131,6 +133,9 @@ sealed interface Screen : NavKey {
 
     /** One page of the settings, opened from the list of categories. */
     @Serializable data class SettingsSection(val page: SettingsPage) : Screen
+
+    /** The folders of one view (a `FolderSection` name), opened from the settings' Folders page. */
+    @Serializable data class SectionFolders(val section: String) : Screen
 }
 
 /** The file at [path] as a one-item list for the viewer, or null when it is gone. */
@@ -399,7 +404,18 @@ fun AppRoot(
                 )
             }
             entry<Screen.Settings> { SettingsScreen(onOpen = { backStack.add(Screen.SettingsSection(it)) }, onBack = ::pop) }
-            entry<Screen.SettingsSection> { key -> SettingsPageScreen(page = key.page, viewModel = settings, transfer = transfer, onBack = ::pop) }
+            entry<Screen.SettingsSection> { key ->
+                SettingsPageScreen(
+                    page = key.page,
+                    viewModel = settings,
+                    transfer = transfer,
+                    onOpenSection = { backStack.add(Screen.SectionFolders(it.name)) },
+                    onBack = ::pop,
+                )
+            }
+            entry<Screen.SectionFolders> { key ->
+                FolderSection.entries.firstOrNull { it.name == key.section }?.let { SettingsSectionScreen(it, settings, onBack = ::pop) }
+            }
             entry<Screen.Exports> {
                 ExportsScreen(
                     viewModel = exports,

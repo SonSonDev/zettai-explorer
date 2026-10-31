@@ -95,6 +95,25 @@ class HomeTest {
     }
 
     @Test
+    fun eachTypeCountsOnlyWhereItsSectionReads() {
+        val sections = SectionFolders(
+            mapOf(
+                FolderSection.Images to FolderChoice(included = listOf("/s/DCIM"), excluded = listOf("/s/DCIM/Cache")),
+                FolderSection.Pdf to FolderChoice(excluded = listOf("/s/Docs/Old")),
+            ),
+        )
+        val counts = countFileTypes(
+            files("/s/DCIM/a.jpg", "/s/DCIM/Cache/b.jpg", "/s/Pictures/c.jpg", "/s/Docs/d.pdf", "/s/Docs/Old/e.pdf", "/s/Movies/f.mp4"),
+            excluded = emptyList(),
+            downloadsDir = null,
+            sections = sections,
+        )
+        assertEquals(1, counts[HomeEntry.Images]) // only DCIM, without its Cache
+        assertEquals(1, counts[HomeEntry.Pdf]) // the old folder is left out of the PDFs...
+        assertEquals(1, counts[HomeEntry.Videos]) // ...and the other types are untouched
+    }
+
+    @Test
     fun theWeightOfEachTypeIsTheSumOfItsFiles() {
         val counts = countFileTypes(
             listOf(IndexedFile("/s/a.jpg", 1_000L), IndexedFile("/s/b.png", 2_500L), IndexedFile("/s/c.pdf", 40L), IndexedFile("/s/.hid/d.jpg", 9L)),

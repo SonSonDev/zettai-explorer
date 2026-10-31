@@ -2,13 +2,15 @@ package com.sonson.zettaiexplorer.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sonson.zettaiexplorer.data.audio.AudioFolderStore
+import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.data.settings.SettingsStore
 import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.ExcludedFolderInput
+import com.sonson.zettaiexplorer.domain.FolderSection
+import com.sonson.zettaiexplorer.domain.SectionFolders
 import com.sonson.zettaiexplorer.domain.FontChoice
 import com.sonson.zettaiexplorer.domain.HomeEntry
 import com.sonson.zettaiexplorer.domain.HomeLayout
@@ -31,20 +33,25 @@ import java.io.File
 enum class ExclusionProblem { Invalid, Outside, WholeVolume, NotAFolder }
 
 /** What the folder picker is choosing folders for: the scans' exclusions, or the audio player's music folders. */
-enum class PickerPurpose { Excluded, Audio }
+/** What the open folder picker chooses: the global exclusions, or the included or excluded folders of one section. */
+sealed interface PickerPurpose {
+    data object Global : PickerPurpose
+
+    data class Section(val section: FolderSection, val included: Boolean) : PickerPurpose
+}
 
 /** The "add an excluded folder" field: what is typed, and the problem with the last attempt. */
 data class ExclusionForm(val typed: String = "", val problem: ExclusionProblem? = null)
 
 /**
- * The settings page: the appearance, the folders excluded from scans and the folders the audio player reads. [appearance] is null until the stored choice has been
+ * The settings pages: the appearance, the folders excluded from every scan and the folders each section reads from or leaves out. [appearance] is null until the stored choice has been
  * read, so the first frame is never drawn in the wrong theme. Writes run on the application scope: a tap is never lost if the
  * screen goes away.
  */
 class SettingsViewModel(
     private val store: SettingsStore,
     private val exclusions: ExclusionStore,
-    private val audioFolders: AudioFolderStore,
+    private val sectionFolders: SectionFolderStore,
     private val volumes: VolumeSource,
     private val source: FileSource,
     private val operationScope: CoroutineScope,
@@ -58,8 +65,8 @@ class SettingsViewModel(
     /** The excluded folders, sorted; null while they are being read. */
     val excluded: StateFlow<List<String>?> = exclusions.paths.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** The folders the audio player reads, sorted; empty means everything that is not excluded; null while they are being read. */
-    val audioPaths: StateFlow<List<String>?> = audioFolders.paths.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** The folders each section reads from or leaves out; null while they are being read. */
+    val sections: StateFlow<SectionFolders?> = sectionFolders.folders.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Which entries the home page shows and in what order; null while it is being read. */
     val homeLayout: StateFlow<HomeLayout?> = store.homeLayout.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -125,16 +132,16 @@ class SettingsViewModel(
     private val pickerModel = FolderPickerModel(volumes, source, viewModelScope, io)
     val picker: StateFlow<PickerState?> = pickerModel.state
 
-    private val _purpose = MutableStateFlow(PickerPurpose.Excluded)
+    private val _purpose = MutableStateFlow<PickerPurpose>(PickerPurpose.Global)
 
     /** What the open picker is for; only meaningful while [picker] is not null. */
     val pickerPurpose: StateFlow<PickerPurpose> = _purpose.asStateFlow()
 
     /** Opens the picker on the list of mounted storages, to choose folders to exclude. */
-    fun openPicker() = openPicker(PickerPurpose.Excluded)
+    fun openPicker() = openPicker(PickerPurpose.Global)
 
-    /** The same, to choose the folders the audio player reads. */
-    fun openAudioPicker() = openPicker(PickerPurpose.Audio)
+    /** The same, to choose the folders [section] reads from ([included]) or leaves out. */
+    fun openSectionPicker(section: FolderSection, included: Boolean) = openPicker(PickerPurpose.Section(section, included))
 
     private fun openPicker(purpose: PickerPurpose) {
         _purpose.value = purpose
@@ -143,8 +150,8 @@ class SettingsViewModel(
 
     fun closePicker() = pickerModel.close()
 
-    fun removeAudioFolder(path: String) {
-        operationScope.launch { audioFolders.remove(path) }
+    fun removeSectionFolder(section: FolderSection, path: String) {
+        operationScope.launch { sectionFolders.remove(section, path) }
     }
 
     /** Shows the sub-folders of [folder]. */
@@ -159,10 +166,13 @@ class SettingsViewModel(
         val purpose = _purpose.value
         operationScope.launch {
             when (purpose) {
-                PickerPurpose.Excluded ->
+                PickerPurpose.Global ->
                     if (dir.path in exclusions.paths.first()) exclusions.remove(dir.path) else exclusions.add(dir.path)
-                PickerPurpose.Audio ->
-                    if (dir.path in audioFolders.paths.first()) audioFolders.remove(dir.path) else audioFolders.add(dir.path)
+                is PickerPurpose.Section -> {
+                    val choice = sectionFolders.folders.first()[purpose.section]
+                    val chosen = if (purpose.included) choice.included else choice.excluded
+                    if (dir.path in chosen) sectionFolders.remove(purpose.section, dir.path) else sectionFolders.set(purpose.section, dir.path, purpose.included)
+                }
             }
         }
     }

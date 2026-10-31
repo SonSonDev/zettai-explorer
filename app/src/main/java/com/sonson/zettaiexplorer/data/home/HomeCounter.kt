@@ -2,11 +2,12 @@ package com.sonson.zettaiexplorer.data.home
 
 import android.content.Context
 import android.provider.MediaStore
-import com.sonson.zettaiexplorer.data.audio.AudioFolderStore
+import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
 import com.sonson.zettaiexplorer.data.audio.AudioIndex
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
+import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.domain.GalleryFilter
 import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.domain.HomeCounts
@@ -60,7 +61,7 @@ class HomeCounter(
     private val media: MediaIndex,
     private val audio: AudioIndex,
     private val exclusions: ExclusionStore,
-    private val audioFolders: AudioFolderStore,
+    private val sectionFolders: SectionFolderStore,
     private val favourites: FavouriteStore,
     private val volumes: VolumeSource,
     /** The number of items in the trash and what they weigh. */
@@ -71,6 +72,7 @@ class HomeCounter(
 ) : HomeCountSource {
     override suspend fun count(): HomeCounts = withContext(dispatcher) {
         val excluded = exclusions.paths.first()
+        val sections = sectionFolders.folders.first()
         val parts = ArrayList<HomeCounts>()
         suspend fun part(block: suspend () -> HomeCounts) {
             try {
@@ -81,13 +83,14 @@ class HomeCounter(
                 // A provider that is not ready or a permission: that source shows nothing.
             }
         }
-        part { countFileTypes(filePaths.all(), excluded, downloadsDir) }
+        part { countFileTypes(filePaths.all(), excluded, downloadsDir, sections) }
         part {
-            val entries = galleryEntries(media.all(), GalleryFilter.All, excluded.toSet()) { true }
+            val entries = galleryEntries(media.all(), GalleryFilter.All, emptySet(), sections.scope(FolderSection.Gallery, excluded)) { true }
             HomeCounts(mapOf(HomeEntry.Gallery to entries.size), mapOf(HomeEntry.Gallery to entries.sumOf { it.sizeBytes }))
         }
         part {
-            val songs = audioLibrary(audio.all(), audioFolders.paths.first(), excluded) { true }
+            val music = sections.scope(FolderSection.Music, excluded)
+            val songs = audioLibrary(audio.all(), music.included, music.excluded) { true }
             HomeCounts(mapOf(HomeEntry.Music to songs.size), mapOf(HomeEntry.Music to songs.sumOf { it.sizeBytes }))
         }
         part { HomeCounts(mapOf(HomeEntry.Favourites to favourites.paths.first().size)) }

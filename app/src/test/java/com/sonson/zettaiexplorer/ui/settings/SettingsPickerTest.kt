@@ -1,7 +1,7 @@
 package com.sonson.zettaiexplorer.ui.settings
 
-import com.sonson.zettaiexplorer.data.audio.AudioFolderStore
-import com.sonson.zettaiexplorer.data.audio.FakeAudioFolderDao
+import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
+import com.sonson.zettaiexplorer.data.sections.FakeSectionFolderDao
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.exclusions.FakeExcludedFolderDao
 import com.sonson.zettaiexplorer.data.files.FakeVolumes
@@ -40,7 +40,7 @@ class SettingsPickerTest {
     private fun viewModel(volumes: FakeVolumes = FakeVolumes(tmp.root)) = SettingsViewModel(
         store = SettingsStore(InMemoryPreferences()),
         exclusions = ExclusionStore(FakeExcludedFolderDao()),
-        audioFolders = AudioFolderStore(FakeAudioFolderDao()),
+        sectionFolders = SectionFolderStore(FakeSectionFolderDao()),
         volumes = volumes,
         source = FileSource(Dispatchers.Unconfined),
         operationScope = CoroutineScope(Dispatchers.Unconfined),

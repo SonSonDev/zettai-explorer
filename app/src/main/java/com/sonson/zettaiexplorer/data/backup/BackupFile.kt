@@ -17,9 +17,15 @@ data class BackupFile(
     val excluded: List<String> = emptyList(),
     /** The Gallery's collections, by name (their ids are not stable). Absent in files written before the collections existed. */
     val collections: List<BackupCollection> = emptyList(),
-    /** Paths of the folders the audio player reads. Absent in files written before the player had a library. */
+    /** Paths of the folders the audio player read, before every section had its own (they are the Music section's included folders). Read, no longer written. */
     val audioFolders: List<String> = emptyList(),
+    /** The folders each section reads from or leaves out. Absent in files written before the sections had folders. */
+    val sectionFolders: List<BackupSectionFolder> = emptyList(),
 )
+
+/** [section] is a `FolderSection` name. */
+@Serializable
+data class BackupSectionFolder(val section: String, val path: String, val included: Boolean)
 
 @Serializable
 data class BackupCollection(val name: String, val folders: List<String> = emptyList())
@@ -42,10 +48,10 @@ data class BackupRule(
 /** What an import did. A refused file changed nothing. */
 sealed interface ImportResult {
     /**
-     * [favourites], [tags], [rules], [excluded], [collections] and [audioFolders] count what was added; what the app already had is not counted. A
+     * [favourites], [tags], [rules], [excluded], [collections] and [sectionFolders] count what was added; what the app already had is not counted. A
      * collection counts when it was created, not when folders were added to one that existed.
      */
-    data class Done(val favourites: Int, val tags: Int, val rules: Int, val excluded: Int = 0, val collections: Int = 0, val audioFolders: Int = 0) : ImportResult
+    data class Done(val favourites: Int, val tags: Int, val rules: Int, val excluded: Int = 0, val collections: Int = 0, val sectionFolders: Int = 0) : ImportResult
 
     /** Not a file this app wrote (or damaged). */
     data object Invalid : ImportResult

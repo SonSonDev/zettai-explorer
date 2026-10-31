@@ -28,8 +28,8 @@ data class PickerTexts(val title: Int, val mark: Int, val add: Int, val remove: 
 /** The settings page's use: choosing the folders to exclude from scans. */
 val ExcludePickerTexts = PickerTexts(R.string.picker_title, R.string.picker_excluded_mark, R.string.picker_exclude, R.string.picker_include)
 
-/** The settings page's other use: choosing the folders the audio player reads. */
-val AudioPickerTexts = PickerTexts(R.string.audio_picker_title, R.string.audio_picker_mark, R.string.audio_picker_add, R.string.audio_picker_remove)
+/** A section's use: choosing the folders it reads from. */
+val IncludePickerTexts = PickerTexts(R.string.picker_title, R.string.picker_included_mark, R.string.picker_include_add, R.string.picker_include_remove)
 
 /**
  * A small folder browser to choose folders without typing a path: the mounted storages first, then the sub-folders of the

@@ -2,12 +2,13 @@ package com.sonson.zettaiexplorer.ui.audio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sonson.zettaiexplorer.data.audio.AudioFolderStore
+import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
 import com.sonson.zettaiexplorer.data.audio.AudioIndex
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.domain.AudioAlbum
 import com.sonson.zettaiexplorer.domain.AudioArtist
 import com.sonson.zettaiexplorer.domain.AudioFolder
+import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.domain.IndexedAudio
 import com.sonson.zettaiexplorer.domain.audioAlbums
 import com.sonson.zettaiexplorer.domain.audioArtists
@@ -59,7 +60,7 @@ data class AudioLibraryState(
  */
 class AudioLibraryViewModel(
     private val index: AudioIndex,
-    folders: AudioFolderStore,
+    folders: SectionFolderStore,
     exclusions: ExclusionStore,
     private val io: CoroutineDispatcher,
     private val exists: (String) -> Boolean = { File(it).exists() },
@@ -73,8 +74,9 @@ class AudioLibraryViewModel(
     /** The songs a batch edit was opened for, by the number the screen was given: only the number travels in the navigation. */
     private val batches = HashMap<Long, List<String>>()
 
-    private val songs: StateFlow<List<IndexedAudio>?> = combine(indexed, folders.paths, exclusions.paths) { all, included, excluded ->
-        all?.let { audioLibrary(it, included, excluded, exists) }
+    private val songs: StateFlow<List<IndexedAudio>?> = combine(indexed, folders.folders, exclusions.paths) { all, sections, excluded ->
+        val scope = sections.scope(FolderSection.Music, excluded)
+        all?.let { audioLibrary(it, scope.included, scope.excluded, exists) }
     }.flowOn(io).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val state: StateFlow<AudioLibraryState> = combine(songs, failed, tab, detail, selection) { songs, failed, tab, detail, picked ->

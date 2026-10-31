@@ -76,6 +76,7 @@ Checked later on an emulator: a tag search in dark mode on the tablet two panes.
 a card as the searched volume, results with real thumbnails
 
 ## F6d — Settings page and excluded folders
+- 2026-10-31, folders by view: unit-tested (`SectionFoldersTest`: scope rules and walk, `SectionFolderStoreTest` on real SQL, `BackupSectionFoldersTest`, `AppDatabaseMigrationTest` with a hand-built version 6 file whose player folders come out as Music's, a Gallery and a home-count test). Checked on an API 36 emulator (debug build, upgrade of an existing database to version 7): the Folders page with the eight views, the Images page, choosing a folder to exclude through the picker, then the Images shortcut empty for it while the PDF shortcut still listed a PDF in the same folder. Not checked: a folder read (included) through the UI, the Gallery, Music and the home counts through the UI, the player's folders surviving the upgrade on a real install (the emulator's list was already empty), the export and import through the UI, dark mode and a 200 % font on the new pages, tablet.
 - 2026-10-31, the split into a list and four pages: checked on an API 36 emulator (debug build): the list in light and dark, the Folders page, the HTML page opening. Not checked: the Appearance and Data pages after the move (same code as before), a 200 % font, tablet, Back from a page.
 
 - checked on an API 36 emulator, release build: the page and its three sections, a mistyped folder refused, a real one

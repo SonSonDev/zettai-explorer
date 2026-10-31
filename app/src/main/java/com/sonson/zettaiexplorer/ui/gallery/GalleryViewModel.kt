@@ -18,7 +18,10 @@ import com.sonson.zettaiexplorer.domain.DayGroup
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.GalleryCollection
 import com.sonson.zettaiexplorer.domain.GalleryDensity
+import com.sonson.zettaiexplorer.domain.FolderScope
+import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.domain.GalleryFilter
+import com.sonson.zettaiexplorer.domain.SectionFolders
 import com.sonson.zettaiexplorer.domain.GalleryFolder
 import com.sonson.zettaiexplorer.domain.GalleryLayout
 import com.sonson.zettaiexplorer.domain.GalleryView
@@ -40,6 +43,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -154,6 +159,8 @@ class GalleryViewModel(
     private val dispatcher: CoroutineDispatcher,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val exists: (String) -> Boolean = { File(it).exists() },
+    /** The folders each section reads from or leaves out; the Gallery's are applied on top of the global exclusions. */
+    sectionFolders: Flow<SectionFolders> = flowOf(SectionFolders()),
 ) : ViewModel() {
     private val _state = MutableStateFlow(GalleryState())
     val state: StateFlow<GalleryState> = _state.asStateFlow()
@@ -163,6 +170,8 @@ class GalleryViewModel(
 
     private var present: List<IndexedMedia> = emptyList()
     private var excluded: Set<String> = emptySet()
+    private var scope: FolderScope = FolderScope.Unrestricted
+    private var sections = SectionFolders()
     private var loaded = false
 
     /** The collections (declared after the fields publish() reads, because it publishes as soon as it is built): the list, the dialogs that make and edit them, and the folder picker. */
@@ -178,8 +187,10 @@ class GalleryViewModel(
 
     init {
         viewModelScope.launch {
-            exclusions.paths.collect { paths ->
+            combine(exclusions.paths, sectionFolders) { paths, folders -> paths to folders }.collect { (paths, folders) ->
                 excluded = paths.toSet()
+                sections = folders
+                scope = folders.scope(FolderSection.Gallery, paths)
                 publish()
             }
         }
@@ -312,7 +323,7 @@ class GalleryViewModel(
     private suspend fun publish() {
         val snapshot = _state.value
         val shown = withContext(dispatcher) {
-            val all = galleryEntries(present, snapshot.filter, excluded) { true }
+            val all = galleryEntries(present, snapshot.filter, emptySet(), scope) { true }
             val refined = refineGallery(all, snapshot.favourites, snapshot.tags, snapshot.favouritesOnly, snapshot.tagFilter)
             val folders = galleryFolders(refined)
             // A folder that no longer holds anything that passes the filters is closed: the list would only be empty.

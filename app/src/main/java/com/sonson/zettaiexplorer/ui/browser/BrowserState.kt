@@ -12,9 +12,12 @@ import com.sonson.zettaiexplorer.domain.HomeCounts
 import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SearchQuery
+import com.sonson.zettaiexplorer.domain.SectionFolders
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
+import com.sonson.zettaiexplorer.domain.exclusionsFor
+import com.sonson.zettaiexplorer.domain.section
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 
@@ -50,6 +53,8 @@ data class BrowserState(
     val favourites: Set<String> = emptySet(),
     /** The folders skipped by every scan, kept up to date from the database. */
     val excluded: Set<String> = emptySet(),
+    /** The folders each section reads from or leaves out; a type view uses its section's. */
+    val sections: SectionFolders = SectionFolders(),
     /** The tags of every tagged path, kept up to date from the database. */
     val tags: Map<String, List<String>> = emptyMap(),
     /** The tag dialog is open for the selection. */
@@ -132,4 +137,17 @@ sealed interface BrowserEvent {
     data class FavouriteMissing(val path: String) : BrowserEvent
     data class PasteCancelled(val done: Int, val total: Int) : BrowserEvent
     data class Pasted(val mode: ClipboardMode, val result: PasteResult) : BrowserEvent
+}
+
+/**
+ * Where a scan of this state starts and which folders it skips. A type view reads where its section reads (the folders chosen for it, or
+ * every volume) and skips the global exclusions and its own; a name search reads the folder being browsed and below, with the global ones.
+ */
+internal fun BrowserState.scanPlan(): Pair<List<File>, Set<String>> {
+    val filter = typeFilter
+    if (filter == null) {
+        val starts = listOf(dir)
+        return starts to exclusionsFor(starts, excluded)
+    }
+    return sections.scope(filter.section(), excluded).walk(roots.map { it.dir })
 }

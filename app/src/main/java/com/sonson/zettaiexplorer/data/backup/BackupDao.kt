@@ -5,7 +5,7 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
-import com.sonson.zettaiexplorer.data.audio.AudioFolderEntity
+import com.sonson.zettaiexplorer.data.sections.SectionFolderEntity
 import com.sonson.zettaiexplorer.data.collections.CollectionEntity
 import com.sonson.zettaiexplorer.data.collections.CollectionFolderEntity
 import com.sonson.zettaiexplorer.data.exclusions.ExcludedFolderEntity
@@ -30,11 +30,11 @@ abstract class BackupDao {
     @Query("SELECT * FROM excluded_folder ORDER BY path")
     abstract suspend fun excluded(): List<ExcludedFolderEntity>
 
-    @Query("SELECT * FROM audio_folder ORDER BY path")
-    abstract suspend fun audioFolders(): List<AudioFolderEntity>
+    @Query("SELECT * FROM section_folder ORDER BY section, path")
+    abstract suspend fun sectionFolders(): List<SectionFolderEntity>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    abstract suspend fun insertAudioFolders(rows: List<AudioFolderEntity>)
+    abstract suspend fun insertSectionFolders(rows: List<SectionFolderEntity>)
 
     @Query("SELECT * FROM gallery_collection ORDER BY id")
     abstract suspend fun collectionRows(): List<CollectionEntity>
@@ -71,21 +71,21 @@ abstract class BackupDao {
         rules: List<SortRuleEntity>,
         excluded: List<ExcludedFolderEntity> = emptyList(),
         collections: List<BackupCollection> = emptyList(),
-        audioFolders: List<AudioFolderEntity> = emptyList(),
+        sectionFolders: List<SectionFolderEntity> = emptyList(),
     ): ImportResult.Done {
         val before = Triple(favourites().size, tags().size, rules().size)
         val excludedBefore = excluded().size
-        val audioBefore = audioFolders().size
+        val sectionsBefore = sectionFolders().size
         insertFavourites(favourites)
         insertTags(tags)
         insertExcluded(excluded)
-        insertAudioFolders(audioFolders)
+        insertSectionFolders(sectionFolders)
         val known = rules().map { it.copy(id = 0) }.toHashSet()
         insertRules(rules.map { it.copy(id = 0) }.filter { known.add(it) })
         val created = mergeCollections(collections)
         return ImportResult.Done(
             favourites().size - before.first, tags().size - before.second, rules().size - before.third,
-            excluded().size - excludedBefore, created, audioFolders().size - audioBefore,
+            excluded().size - excludedBefore, created, sectionFolders().size - sectionsBefore,
         )
     }
 

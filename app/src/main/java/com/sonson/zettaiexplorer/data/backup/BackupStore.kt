@@ -1,10 +1,11 @@
 package com.sonson.zettaiexplorer.data.backup
 
-import com.sonson.zettaiexplorer.data.audio.AudioFolderEntity
 import com.sonson.zettaiexplorer.data.exclusions.ExcludedFolderEntity
 import com.sonson.zettaiexplorer.data.favourites.FavouriteEntity
 import com.sonson.zettaiexplorer.data.rules.SortRuleEntity
+import com.sonson.zettaiexplorer.data.sections.SectionFolderEntity
 import com.sonson.zettaiexplorer.data.tags.ItemTagEntity
+import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.domain.TypeFilter
 import com.sonson.zettaiexplorer.domain.cleanCollectionName
 import kotlinx.serialization.json.Json
@@ -25,7 +26,7 @@ class BackupStore(private val dao: BackupDao, private val clock: () -> Long = Sy
             tags = dao.tags().map { BackupTag(it.path, it.name) },
             rules = dao.rules().map { BackupRule(it.name, it.query, it.type, it.scope, it.destination) },
             excluded = dao.excluded().map { it.path },
-            audioFolders = dao.audioFolders().map { it.path },
+            sectionFolders = dao.sectionFolders().map { BackupSectionFolder(it.section, it.path, it.included) },
             collections = dao.collectionFolderRows().groupBy({ it.collectionId }, { it.path }).let { folders ->
                 dao.collectionRows().map { BackupCollection(it.name, folders[it.id].orEmpty()) }
             },
@@ -48,7 +49,9 @@ class BackupStore(private val dao: BackupDao, private val clock: () -> Long = Sy
             },
             excluded = file.excluded.map { ExcludedFolderEntity(it) },
             collections = file.collections,
-            audioFolders = file.audioFolders.map { AudioFolderEntity(it) },
+            // The player's folders of an older file are the Music section's included folders.
+            sectionFolders = file.audioFolders.map { SectionFolderEntity(FolderSection.Music.name, it, true) } +
+                file.sectionFolders.map { SectionFolderEntity(it.section, it.path, it.included) },
         )
     }
 
@@ -58,7 +61,9 @@ class BackupStore(private val dao: BackupDao, private val clock: () -> Long = Sy
      */
     private fun BackupFile.isSound(): Boolean {
         val types = TypeFilter.entries.map { it.name }.toSet()
+        val sections = FolderSection.entries.map { it.name }.toSet()
         return favourites.all { it.path.isNotBlank() } && excluded.all { it.isNotBlank() } && audioFolders.all { it.isNotBlank() } &&
+            sectionFolders.all { it.path.isNotBlank() && it.section in sections } &&
             collections.all { collection -> cleanCollectionName(collection.name) != null && collection.folders.all { it.isNotBlank() } } &&
             tags.all { it.path.isNotBlank() && it.name.isNotBlank() } &&
             rules.all {

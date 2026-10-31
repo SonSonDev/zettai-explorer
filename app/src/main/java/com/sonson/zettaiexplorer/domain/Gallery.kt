@@ -38,16 +38,18 @@ fun inHiddenPath(path: String): Boolean = path.split('/').any { it.length > 1 &&
 
 /**
  * What the Gallery lists, newest first: the indexed media that pass [filter], are not hidden, not inside an excluded folder
- * ([exclusions] are whole paths) and still exist on disk ([exists]: the index can lag behind a move or a delete).
+ * ([exclusions] are whole paths), inside the folders the Gallery reads ([scope]) and still exist on disk ([exists]: the index can lag behind a
+ * move or a delete).
  */
 fun galleryEntries(
     media: List<IndexedMedia>,
     filter: GalleryFilter,
     exclusions: Set<String>,
+    scope: FolderScope = FolderScope.Unrestricted,
     exists: (String) -> Boolean,
 ): List<FileEntry> = media
     .asSequence()
-    .filter { filter.matches(it.type) && !inHiddenPath(it.path) && !isExcluded(File(it.path), exclusions) && exists(it.path) }
+    .filter { filter.matches(it.type) && !inHiddenPath(it.path) && !isExcluded(File(it.path), exclusions) && scope.allows(it.path) && exists(it.path) }
     .distinctBy { it.path }
     .sortedWith(compareByDescending<IndexedMedia> { it.takenMillis }.thenBy { it.name.lowercase() }.thenBy { it.path })
     .map {

@@ -33,6 +33,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.data.backup.DataTransfer
+import com.sonson.zettaiexplorer.domain.FolderChoice
+import com.sonson.zettaiexplorer.domain.FolderSection
+import com.sonson.zettaiexplorer.domain.HomeEntry
+import com.sonson.zettaiexplorer.ui.browser.glyph
+import com.sonson.zettaiexplorer.ui.browser.label
 import com.sonson.zettaiexplorer.ui.browser.rememberDataTransferActions
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import kotlinx.serialization.Serializable
@@ -100,15 +105,13 @@ private fun SettingsTopBar(title: Int, onBack: () -> Unit) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfer: DataTransfer, onBack: () -> Unit) {
+fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfer: DataTransfer, onOpenSection: (FolderSection) -> Unit, onBack: () -> Unit) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val excluded by viewModel.excluded.collectAsStateWithLifecycle()
-    val audioFolders by viewModel.audioPaths.collectAsStateWithLifecycle()
-    val pickerPurpose by viewModel.pickerPurpose.collectAsStateWithLifecycle()
+    val sections by viewModel.sections.collectAsStateWithLifecycle()
     val htmlNetwork by viewModel.htmlNetwork.collectAsStateWithLifecycle()
     val homeLayout by viewModel.homeLayout.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
-    val picker by viewModel.picker.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val data = rememberDataTransferActions(transfer, snackbar)
     Scaffold(topBar = { SettingsTopBar(page.title, onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
@@ -130,10 +133,11 @@ fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfe
                     item { ExclusionAdd(form, viewModel::typeExcluded, viewModel::addExcluded) }
                     folderList(excluded, R.string.settings_excluded_empty, "excluded", R.string.excluded_remove, viewModel::removeExcluded)
                     item { Divider() }
-                    item { Heading(R.string.settings_audio_title, Glyphs.Audio) }
-                    item { Hint(R.string.settings_audio_hint) }
-                    item { ActionRow(R.string.picker_choose, Glyphs.Folder, viewModel::openAudioPicker) }
-                    folderList(audioFolders, R.string.settings_audio_empty, "audio", R.string.audio_folder_remove, viewModel::removeAudioFolder)
+                    item { Heading(R.string.settings_sections_title, Glyphs.Layout) }
+                    item { Hint(R.string.settings_sections_hint) }
+                    FolderSection.entries.forEach { section ->
+                        item(key = "section:${section.name}") { SectionRow(section, sections?.get(section)) { onOpenSection(section) } }
+                    }
                 }
                 SettingsPage.Html -> {
                     item { htmlNetwork?.let { SwitchRow(R.string.settings_html_network, it, viewModel::setHtmlNetwork) } }
@@ -146,17 +150,80 @@ fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfe
             }
         }
     }
-    picker?.let { state ->
-        FolderPickerDialog(
-            state = state,
-            marked = (if (pickerPurpose == PickerPurpose.Audio) audioFolders else excluded).orEmpty().toSet(),
-            texts = if (pickerPurpose == PickerPurpose.Audio) AudioPickerTexts else ExcludePickerTexts,
-            onOpen = viewModel::pickerOpen,
-            onUp = viewModel::pickerUp,
-            onToggle = viewModel::pickerToggleCurrent,
-            onClose = viewModel::closePicker,
-        )
+    FolderPickerHost(viewModel)
+}
+
+/** The folder picker, when one is open, for whatever the settings page asked it for. */
+@Composable
+internal fun FolderPickerHost(viewModel: SettingsViewModel) {
+    val picker by viewModel.picker.collectAsStateWithLifecycle()
+    val purpose by viewModel.pickerPurpose.collectAsStateWithLifecycle()
+    val excluded by viewModel.excluded.collectAsStateWithLifecycle()
+    val sections by viewModel.sections.collectAsStateWithLifecycle()
+    val state = picker ?: return
+    val (marked, texts) = when (val what = purpose) {
+        PickerPurpose.Global -> excluded.orEmpty() to ExcludePickerTexts
+        is PickerPurpose.Section -> {
+            val choice = sections?.get(what.section)
+            (if (what.included) choice?.included else choice?.excluded).orEmpty() to (if (what.included) IncludePickerTexts else ExcludePickerTexts)
+        }
     }
+    FolderPickerDialog(
+        state = state,
+        marked = marked.toSet(),
+        texts = texts,
+        onOpen = viewModel::pickerOpen,
+        onUp = viewModel::pickerUp,
+        onToggle = viewModel::pickerToggleCurrent,
+        onClose = viewModel::closePicker,
+    )
+}
+
+/** One section's row on the Folders page: its name and what was chosen for it. */
+@Composable
+private fun SectionRow(section: FolderSection, choice: FolderChoice?, onClick: () -> Unit) {
+    val entry = HomeEntry.valueOf(section.name)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(entry.glyph(), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(entry.label()), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (choice == null || choice.isEmpty) stringResource(R.string.section_everywhere) else stringResource(R.string.section_summary, choice.included.size, choice.excluded.size),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * The folders one section reads from and leaves out, apart from the global exclusions. With no folder read it reads everywhere (see
+ * `FolderScope`).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsSectionScreen(section: FolderSection, viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val sections by viewModel.sections.collectAsStateWithLifecycle()
+    val choice = sections?.get(section)
+    Scaffold(topBar = { SettingsTopBar(HomeEntry.valueOf(section.name).label(), onBack) }) { padding ->
+        LazyColumn(Modifier.padding(padding)) {
+            item { Heading(R.string.section_included_title, Glyphs.Folder) }
+            item { Hint(R.string.section_included_hint) }
+            item { ActionRow(R.string.picker_choose, Glyphs.Folder) { viewModel.openSectionPicker(section, true) } }
+            folderList(choice?.included, R.string.section_included_empty, "included", R.string.section_included_remove) { viewModel.removeSectionFolder(section, it) }
+            item { Divider() }
+            item { Heading(R.string.section_excluded_title, Glyphs.FolderOff) }
+            item { Hint(R.string.section_excluded_hint) }
+            item { ActionRow(R.string.picker_choose, Glyphs.Folder) { viewModel.openSectionPicker(section, false) } }
+            folderList(choice?.excluded, R.string.section_excluded_empty, "excluded", R.string.excluded_remove) { viewModel.removeSectionFolder(section, it) }
+        }
+    }
+    FolderPickerHost(viewModel)
 }
 
 /** The explanation under a heading. */

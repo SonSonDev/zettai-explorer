@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         container.player.connect()
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel(
-                factory = viewModelFactory { initializer { SettingsViewModel(container.settings, container.exclusions, container.audioFolders, container.volumes, container.fileSource, container.appScope, Dispatchers.IO) } },
+                factory = viewModelFactory { initializer { SettingsViewModel(container.settings, container.exclusions, container.sectionFolders, container.volumes, container.fileSource, container.appScope, Dispatchers.IO) } },
             )
             // Nothing is drawn until the stored choice is known, so the first frame is never in the wrong theme.
             val appearance by settingsViewModel.appearance.collectAsStateWithLifecycle()
@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
                                     Dispatchers.IO,
                                     container.settings.homeLayout,
                                     container.homeCounter,
+                                    container.sectionFolders.folders,
                                 )
                             }
                         },
@@ -121,13 +122,14 @@ class MainActivity : ComponentActivity() {
                                     container.settings,
                                     container.appScope,
                                     Dispatchers.IO,
+                                    sectionFolders = container.sectionFolders.folders,
                                 )
                             }
                         },
                     )
                     val musicViewModel: AudioLibraryViewModel = viewModel(
                         factory = viewModelFactory {
-                            initializer { AudioLibraryViewModel(container.audioIndex, container.audioFolders, container.exclusions, Dispatchers.IO) }
+                            initializer { AudioLibraryViewModel(container.audioIndex, container.sectionFolders, container.exclusions, Dispatchers.IO) }
                         },
                     )
                     val exportsViewModel: ExportsViewModel = viewModel(

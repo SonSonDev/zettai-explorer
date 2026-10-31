@@ -113,8 +113,15 @@ class HomeCounts(
  * storage's Download folder; every file under it is a download, whatever its type. Images and videos here are the files of that type; the
  * Gallery's own count is made from its own list (see `galleryEntries`).
  */
-fun countFileTypes(files: Iterable<IndexedFile>, excluded: Collection<String>, downloadsDir: String?): HomeCounts {
+fun countFileTypes(
+    files: Iterable<IndexedFile>,
+    excluded: Collection<String>,
+    downloadsDir: String?,
+    sections: SectionFolders = SectionFolders(),
+): HomeCounts {
     val skipped = excluded.map { it.trimEnd('/') }
+    // Each type reads where its section reads: its own folders on top of the global exclusions.
+    val scopes = HomeEntry.entries.mapNotNull { entry -> entry.folderSection()?.let { entry to sections.scope(it, excluded) } }.toMap()
     val downloads = downloadsDir?.trimEnd('/')?.plus('/')
     val counts = HashMap<HomeEntry, Int>()
     val bytes = HashMap<HomeEntry, Long>()
@@ -125,9 +132,9 @@ fun countFileTypes(files: Iterable<IndexedFile>, excluded: Collection<String>, d
     for (file in files) {
         val path = file.path
         if (inHiddenPath(path)) continue
-        if (skipped.any { path == it || path.startsWith("$it/") }) continue
         val type = fileTypeOf(path.substringAfterLast('/'), false)
-        HomeEntry.entries.firstOrNull { it.typeFilter?.matches(type) == true }?.let { add(it, file.sizeBytes) }
+        HomeEntry.entries.firstOrNull { it.typeFilter?.matches(type) == true }?.let { if (scopes.getValue(it).allows(path)) add(it, file.sizeBytes) }
+        if (skipped.any { path == it || path.startsWith("$it/") }) continue
         if (downloads != null && path.startsWith(downloads)) add(HomeEntry.Downloads, file.sizeBytes)
     }
     // A type with no file still shows 0, not nothing.

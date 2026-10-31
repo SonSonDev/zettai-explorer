@@ -19,6 +19,7 @@ import com.sonson.zettaiexplorer.data.home.HomeCountSource
 import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.SectionFolders
 import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SortOrder
@@ -71,6 +72,8 @@ class BrowserViewModel(
     private val homeLayout: Flow<HomeLayout> = flowOf(HomeLayout.Default),
     /** Makes the counts of the home's tiles; null (tests) leaves them out. */
     private val homeCounter: HomeCountSource? = null,
+    /** The folders each section reads from or leaves out. */
+    sectionFolders: Flow<SectionFolders> = flowOf(SectionFolders()),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -114,6 +117,14 @@ class BrowserViewModel(
                 val changed = paths.toSet() != _state.value.excluded
                 _state.update { it.copy(excluded = paths.toSet()) }
                 if (changed && _state.value.inResults && !_state.value.favouritesView) load()
+            }
+        }
+        viewModelScope.launch {
+            // A type view is redone when the folders of its section change.
+            sectionFolders.collect { folders ->
+                val changed = folders != _state.value.sections
+                _state.update { it.copy(sections = folders) }
+                if (changed && _state.value.inResults && _state.value.typeFilter != null) load()
             }
         }
         viewModelScope.launch {
@@ -396,10 +407,10 @@ class BrowserViewModel(
             val filter = request.typeFilter
             if (request.inResults) {
                 _state.update { it.copy(scanning = true) }
-                // A type view looks on every volume; a name search looks in the folder being browsed and below.
-                val roots = if (filter != null) request.roots.map { it.dir } else listOf(request.dir)
+                // A type view looks where its section reads (every volume by default); a name search looks in the folder being browsed and below.
+                val (roots, skipped) = request.scanPlan()
                 val query = SearchQuery.of(request.query).takeIf { request.searchActive }
-                source.scan(roots, filter, request.showHidden, query, exclusionsFor(roots, request.excluded)).collect { snapshot ->
+                source.scan(roots, filter, request.showHidden, query, skipped).collect { snapshot ->
                     val listing = when {
                         snapshot.entries.isNotEmpty() -> Listing.Content(snapshot.entries.sortedWith(request.sort))
                         snapshot.done -> Listing.Empty

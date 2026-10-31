@@ -16,8 +16,19 @@ class GalleryTest {
         vararg items: IndexedMedia,
         filter: GalleryFilter = GalleryFilter.All,
         exclusions: Set<String> = emptySet(),
+        scope: FolderScope = FolderScope.Unrestricted,
         exists: (String) -> Boolean = { true },
-    ) = galleryEntries(items.toList(), filter, exclusions, exists).map { it.path }
+    ) = galleryEntries(items.toList(), filter, exclusions, scope, exists).map { it.path }
+
+    @Test
+    fun theGalleryReadsOnlyItsIncludedFoldersAndSkipsItsExcludedOnes() {
+        val inCamera = media("/s/DCIM/Camera/a.jpg")
+        val inCache = media("/s/DCIM/Cache/b.jpg")
+        val elsewhere = media("/s/Pictures/c.jpg")
+        val scope = FolderScope(included = listOf("/s/DCIM"), excluded = listOf("/s/DCIM/Cache"))
+
+        assertEquals(listOf("/s/DCIM/Camera/a.jpg"), entries(inCamera, inCache, elsewhere, scope = scope))
+    }
 
     @Test
     fun theNewestComesFirstAndTiesSortByName() {

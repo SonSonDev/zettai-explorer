@@ -13,7 +13,6 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import coil3.video.VideoFrameDecoder
 import com.sonson.zettaiexplorer.data.audio.AudioArtFetcher
 import com.sonson.zettaiexplorer.data.audio.AudioArtKeyer
-import com.sonson.zettaiexplorer.data.audio.AudioFolderStore
 import com.sonson.zettaiexplorer.data.audio.AudioIndex
 import com.sonson.zettaiexplorer.data.audio.CoverImage
 import com.sonson.zettaiexplorer.data.audio.JaudiotaggerTagEditor
@@ -43,6 +42,8 @@ import com.sonson.zettaiexplorer.data.video.VideoExporter
 import com.sonson.zettaiexplorer.work.WorkVideoExporter
 import com.sonson.zettaiexplorer.data.gallery.MediaStoreIndex
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
+import com.sonson.zettaiexplorer.data.favourites.Migration6To7
+import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.rules.RuleRunner
 import com.sonson.zettaiexplorer.data.rules.RuleStore
@@ -84,13 +85,14 @@ class AppContainer(context: Context) {
     // The app's only database (favourites for now); the file system stays the truth for the files themselves.
     private val database = Room.databaseBuilder(context, AppDatabase::class.java, "zettai.db")
         .setDriver(BundledSQLiteDriver())
+        .addMigrations(Migration6To7)
         .build()
     val favourites = FavouriteStore(database.favourites())
     val tags = TagStore(database.tags())
     val rules = RuleStore(database.sortRules())
     val exclusions = ExclusionStore(database.excluded())
     val collections = CollectionStore(database.collections())
-    val audioFolders = AudioFolderStore(database.audioFolders())
+    val sectionFolders = SectionFolderStore(database.sectionFolders())
     val ruleRunner = RuleRunner(fileSource, tags, exclusions)
     val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "datastore/settings.preferences_pb") })
     val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
@@ -125,7 +127,7 @@ class AppContainer(context: Context) {
         tags.moved(from, to)
         exclusions.moved(from, to)
         collections.moved(from, to)
-        audioFolders.moved(from, to)
+        sectionFolders.moved(from, to)
     })
 
     /** Rewrites a song's own tags safely (copy, write, check, then swap; the old file goes to the trash). The library behind it sits in [JaudiotaggerTagEditor]. */
@@ -139,7 +141,7 @@ class AppContainer(context: Context) {
         media = mediaIndex,
         audio = audioIndex,
         exclusions = exclusions,
-        audioFolders = audioFolders,
+        sectionFolders = sectionFolders,
         favourites = favourites,
         volumes = volumes,
         trash = { fileOperations.listTrash().let { items -> items.size to items.sumOf { it.sizeBytes } } },

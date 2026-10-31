@@ -3,9 +3,12 @@ package com.sonson.zettaiexplorer.data.favourites
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import com.sonson.zettaiexplorer.data.audio.AudioFolderStore
+import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
+import com.sonson.zettaiexplorer.domain.FolderChoice
+import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.data.collections.CollectionStore
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
+import com.sonson.zettaiexplorer.data.favourites.Migration6To7
 import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.SortRule
@@ -30,6 +33,10 @@ class AppDatabaseMigrationTest {
     val tmp = TemporaryFolder()
 
     private val driver = BundledSQLiteDriver()
+
+    /** The app's own way of opening the file, migrations included. */
+    private fun open(file: File): AppDatabase =
+        Room.databaseBuilder<AppDatabase>(file.path) { AppDatabase_Impl() }.setDriver(driver).addMigrations(Migration6To7).build()
 
     private fun versionOneFile(): File {
         val file = File(tmp.root, "zettai.db")
@@ -115,10 +122,48 @@ class AppDatabaseMigrationTest {
         return file
     }
 
+    /** The same, from the exported `6.json`: everything of version 5 plus the audio player's folders, identity hash of version 6. */
+    private fun versionSixFile(): File {
+        val file = File(tmp.root, "zettai6.db")
+        driver.open(file.path).use { db ->
+            db.execSQL("CREATE TABLE IF NOT EXISTS `favourite` (`path` TEXT NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `item_tag` (`path` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`path`, `name`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `sort_rule` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `query` TEXT NOT NULL, `type` TEXT, `scope` TEXT, `destination` TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `excluded_folder` (`path` TEXT NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `gallery_collection` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `collection_folder` (`collectionId` INTEGER NOT NULL, `path` TEXT NOT NULL, PRIMARY KEY(`collectionId`, `path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `audio_folder` (`path` TEXT NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7b8fad8bdc74e85ceec9f80be532ecc5')")
+            db.execSQL("INSERT INTO favourite (path, addedAt) VALUES ('/s/a.jpg', 42)")
+            db.execSQL("INSERT INTO excluded_folder (path) VALUES ('/s/Cache')")
+            db.execSQL("INSERT INTO audio_folder (path) VALUES ('/s/Music')")
+            db.execSQL("INSERT INTO audio_folder (path) VALUES ('/s/Podcasts')")
+            db.execSQL("PRAGMA user_version = 6")
+        }
+        return file
+    }
+
     @Test
-    fun migratingFromVersionFiveKeepsEverythingAndCreatesTheAudioFolders() = runBlocking {
+    fun migratingFromVersionSixKeepsEverythingAndTurnsThePlayerFoldersIntoTheMusicSectionsIncludedFolders() = runBlocking {
+        val database = open(versionSixFile())
+        try {
+            assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
+            assertEquals(listOf("/s/Cache"), ExclusionStore(database.excluded()).paths.first())
+
+            val sections = SectionFolderStore(database.sectionFolders())
+            val folders = sections.folders.first()
+            assertEquals(FolderChoice(listOf("/s/Music", "/s/Podcasts"), emptyList()), folders[FolderSection.Music])
+            assertEquals(FolderChoice(), folders[FolderSection.Audio]) // the others start empty
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun migratingFromVersionFiveKeepsEverythingAndEndsWithTheSectionFolders() = runBlocking {
         val file = versionFiveFile()
-        val database = Room.databaseBuilder<AppDatabase>(file.path) { AppDatabase_Impl() }.setDriver(driver).build()
+        val database = open(file)
         try {
             assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
             assertEquals(listOf("/s/Cache"), ExclusionStore(database.excluded()).paths.first())
@@ -127,10 +172,10 @@ class AppDatabaseMigrationTest {
                 CollectionStore(database.collections()).collections.first().map { it.name to it.folders },
             )
 
-            val audio = AudioFolderStore(database.audioFolders())
-            assertEquals(emptyList<String>(), audio.paths.first()) // the new table starts empty: the player reads everything
-            audio.add("/s/Music") // and works
-            assertEquals(listOf("/s/Music"), audio.paths.first())
+            val sections = SectionFolderStore(database.sectionFolders())
+            assertEquals(FolderChoice(), sections.folders.first()[FolderSection.Music]) // version 6 had no player folders: everywhere
+            sections.set(FolderSection.Music, "/s/Music", included = true) // and the table works
+            assertEquals(listOf("/s/Music"), sections.folders.first()[FolderSection.Music].included)
         } finally {
             database.close()
         }
@@ -139,7 +184,7 @@ class AppDatabaseMigrationTest {
     @Test
     fun migratingFromVersionFourKeepsEverythingAndCreatesTheCollections() = runBlocking {
         val file = versionFourFile()
-        val database = Room.databaseBuilder<AppDatabase>(file.path) { AppDatabase_Impl() }.setDriver(driver).build()
+        val database = open(file)
         try {
             assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
             assertEquals(mapOf("/s/a.jpg" to listOf("voyage")), TagStore(database.tags()).tagsByPath.first())
@@ -160,7 +205,7 @@ class AppDatabaseMigrationTest {
     @Test
     fun migratingFromVersionThreeKeepsEverythingAndCreatesTheExcludedFolders() = runBlocking {
         val file = versionThreeFile()
-        val database = Room.databaseBuilder<AppDatabase>(file.path) { AppDatabase_Impl() }.setDriver(driver).build()
+        val database = open(file)
         try {
             assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
             assertEquals(mapOf("/s/a.jpg" to listOf("voyage")), TagStore(database.tags()).tagsByPath.first())
@@ -177,7 +222,7 @@ class AppDatabaseMigrationTest {
     @Test
     fun migratingFromVersionTwoKeepsFavouritesAndTagsAndCreatesTheRules() = runBlocking {
         val file = versionTwoFile()
-        val database = Room.databaseBuilder<AppDatabase>(file.path) { AppDatabase_Impl() }.setDriver(driver).build()
+        val database = open(file)
         try {
             assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
             assertEquals(mapOf("/s/a.jpg" to listOf("voyage")), TagStore(database.tags()).tagsByPath.first())
@@ -193,7 +238,7 @@ class AppDatabaseMigrationTest {
     @Test
     fun migratingFromVersionOneKeepsTheFavouritesAndCreatesTheTags() = runBlocking {
         val file = versionOneFile()
-        val database = Room.databaseBuilder<AppDatabase>(file.path) { AppDatabase_Impl() }.setDriver(driver).build()
+        val database = open(file)
         try {
             assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
             assertEquals(42L, database.favourites().all().single().addedAt)
