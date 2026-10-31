@@ -12,6 +12,8 @@ import com.sonson.zettaiexplorer.domain.audioQueueOf
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryActions
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryScreen
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryViewModel
+import com.sonson.zettaiexplorer.ui.audio.SongTagBatchScreen
+import com.sonson.zettaiexplorer.ui.audio.SongTagBatchViewModel
 import com.sonson.zettaiexplorer.ui.audio.SongTagEditScreen
 import com.sonson.zettaiexplorer.ui.audio.SongTagEditViewModel
 import com.sonson.zettaiexplorer.domain.TrackInfo
@@ -96,6 +98,12 @@ sealed interface Screen : NavKey {
      */
     @Serializable data class SongTagEdit(val path: String, val session: Long) : Screen
 
+    /**
+     * The form that edits the same fields of several songs. Only the [session] number travels here: the paths (hundreds, for an album)
+     * stay in the music library ViewModel, which would not survive a restart, so the screen then finds nothing to edit and closes.
+     */
+    @Serializable data class SongTagBatch(val session: Long) : Screen
+
     /** The audio player's full screen; what it plays is held by the playback service, not by this key. */
     @Serializable data object Player : Screen
     @Serializable data object Exports : Screen
@@ -137,6 +145,7 @@ fun AppRoot(
     newDuplicates: (String) -> DuplicatesViewModel,
     newHtmlViewer: () -> HtmlViewerViewModel,
     newSongTagEdit: (String) -> SongTagEditViewModel,
+    newSongTagBatch: (List<String>) -> SongTagBatchViewModel,
     player: PlayerController,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
@@ -224,7 +233,13 @@ fun AppRoot(
                                 backStack.add(Screen.Player)
                             }
                         },
-                        onEditTags = { song -> backStack.add(Screen.SongTagEdit(song.path, System.nanoTime())) },
+                        onEditTags = { paths ->
+                            when (paths.size) {
+                                0 -> Unit
+                                1 -> backStack.add(Screen.SongTagEdit(paths.single(), System.nanoTime()))
+                                else -> backStack.add(Screen.SongTagBatch(music.openBatch(paths)))
+                            }
+                        },
                         onOpenPlayer = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) },
                         onOpenSettings = { backStack.add(Screen.Settings) },
                         onBack = ::pop,
@@ -232,6 +247,27 @@ fun AppRoot(
                 )
             }
             entry<Screen.Player> { PlayerScreen(controller = player, onEditTags = { path -> backStack.add(Screen.SongTagEdit(path, System.nanoTime())) }, onBack = ::pop) }
+            entry<Screen.SongTagBatch> { key ->
+                val paths = music.batchPaths(key.session)
+                // The list of songs is gone (the app was restarted): nothing to edit, back to the library.
+                if (paths.isEmpty()) {
+                    LaunchedEffect(key) { pop() }
+                } else {
+                    val batch: SongTagBatchViewModel = viewModel(key = "songbatch:${key.session}", factory = viewModelFactory { initializer { newSongTagBatch(paths) } })
+                    SongTagBatchScreen(
+                        viewModel = batch,
+                        onClose = { saved ->
+                            pop()
+                            music.clearSelection()
+                            music.refresh()
+                            saved.forEach { (path, tags) ->
+                                player.trackRewritten(path, TrackInfo(tags.title.ifEmpty { File(path).nameWithoutExtension }, tags.artist, tags.album))
+                            }
+                        },
+                        onBack = ::pop,
+                    )
+                }
+            }
             entry<Screen.SongTagEdit> { key ->
                 val edit: SongTagEditViewModel = viewModel(key = "songtags:${key.path}:${key.session}", factory = viewModelFactory { initializer { newSongTagEdit(key.path) } })
                 SongTagEditScreen(

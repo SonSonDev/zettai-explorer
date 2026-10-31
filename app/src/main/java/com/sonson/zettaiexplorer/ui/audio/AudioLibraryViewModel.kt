@@ -46,7 +46,11 @@ data class AudioLibraryState(
     val folders: List<AudioFolder> = emptyList(),
     val detail: AudioDetail? = null,
     val detailSongs: List<IndexedAudio> = emptyList(),
-)
+    /** The paths of the songs picked for a batch edit; empty when no selection is going on. */
+    val selection: Set<String> = emptySet(),
+) {
+    val selecting: Boolean get() = selection.isNotEmpty()
+}
 
 /**
  * The audio library: every song of the media index that passes the player folders and the exclusions of the settings, listed by song,
@@ -64,12 +68,16 @@ class AudioLibraryViewModel(
     private val failed = MutableStateFlow(false)
     private val tab = MutableStateFlow(AudioTab.Songs)
     private val detail = MutableStateFlow<AudioDetail?>(null)
+    private val selection = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The songs a batch edit was opened for, by the number the screen was given: only the number travels in the navigation. */
+    private val batches = HashMap<Long, List<String>>()
 
     private val songs: StateFlow<List<IndexedAudio>?> = combine(indexed, folders.paths, exclusions.paths) { all, included, excluded ->
         all?.let { audioLibrary(it, included, excluded, exists) }
     }.flowOn(io).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val state: StateFlow<AudioLibraryState> = combine(songs, failed, tab, detail) { songs, failed, tab, detail ->
+    val state: StateFlow<AudioLibraryState> = combine(songs, failed, tab, detail, selection) { songs, failed, tab, detail, picked ->
         if (songs == null) return@combine AudioLibraryState(loading = !failed, failed = failed, tab = tab)
         val albums = audioAlbums(songs)
         val artists = audioArtists(songs)
@@ -78,6 +86,8 @@ class AudioLibraryViewModel(
         AudioLibraryState(
             loading = false, failed = failed, tab = tab, songs = songs, albums = albums, artists = artists, folders = folderList,
             detail = detail.takeIf { opened != null }, detailSongs = opened.orEmpty(),
+            // A picked song that left the library (deleted, renamed) is no longer picked.
+            selection = if (picked.isEmpty()) picked else picked.intersect(songs.mapTo(HashSet()) { it.path }),
         )
     }.flowOn(io).stateIn(viewModelScope, SharingStarted.Eagerly, AudioLibraryState())
 
@@ -101,13 +111,40 @@ class AudioLibraryViewModel(
     }
 
     fun selectTab(choice: AudioTab) {
+        selection.value = emptySet()
         detail.value = null
         tab.value = choice
     }
 
     fun open(group: AudioDetail) = detail.update { group }
 
-    fun closeDetail() = detail.update { null }
+    fun closeDetail() {
+        selection.value = emptySet()
+        detail.update { null }
+    }
+
+    /** Picks or drops one song: the first pick starts the selection, dropping the last one ends it. */
+    fun toggleSelection(path: String) = selection.update { if (path in it) it - path else it + path }
+
+    /** Picks every song of the list on screen (the open group's, or all of them). */
+    fun selectAll() {
+        val shown = state.value.let { if (it.detail != null) it.detailSongs else it.songs }
+        selection.value = shown.mapTo(LinkedHashSet()) { it.path }
+    }
+
+    fun clearSelection() {
+        selection.value = emptySet()
+    }
+
+    /** Remembers [paths] for a batch edit and returns the number the batch screen is opened with. */
+    fun openBatch(paths: List<String>): Long {
+        val id = System.nanoTime()
+        batches[id] = paths
+        return id
+    }
+
+    /** The songs of the batch [id], empty when it is unknown (the app was restarted since). */
+    fun batchPaths(id: Long): List<String> = batches[id].orEmpty()
 
     private fun detailSongsOf(
         group: AudioDetail,

@@ -101,7 +101,7 @@ fun SongTagEditScreen(viewModel: SongTagEditViewModel, onSaved: (path: String, t
 }
 
 /** The widest the form grows on a tablet: fields stretched across 1200 dp are hard to read and to aim at. */
-private val FormWidth = 560.dp
+internal val FormWidth = 560.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -167,7 +167,15 @@ private fun Form(
         Modifier.widthIn(max = FormWidth).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CoverRow(state, onPickCover, onRemoveCover)
+        CoverRow(
+            cover = state.cover,
+            mixed = false,
+            unreadable = state.coverUnreadable,
+            busy = state.saving || state.preparingCover,
+            preparing = state.preparingCover,
+            onPick = onPickCover,
+            onRemove = onRemoveCover,
+        )
         TextField(R.string.songtags_field_title, form.title, { onEdit(form.copy(title = it)) }, ImeAction.Next, next, enabled = !state.saving)
         TextField(R.string.songtags_field_artist, form.artist, { onEdit(form.copy(artist = it)) }, ImeAction.Next, next, enabled = !state.saving)
         TextField(R.string.songtags_field_album, form.album, { onEdit(form.copy(album = it)) }, ImeAction.Next, next, enabled = !state.saving)
@@ -194,34 +202,8 @@ private fun Form(
     }
 }
 
-/** The picture now in the song (or the one just chosen) and what can be done with it: choose another, or take it out. */
 @Composable
-private fun CoverRow(state: SongTagEditState.Editing, onPick: () -> Unit, onRemove: () -> Unit) {
-    val busy = state.saving || state.preparingCover
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(96.dp).aspectRatio(1f).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            // The icon stays under the picture: it shows while the picture is decoded and when there is none.
-            Icon(Glyphs.Audio, contentDescription = stringResource(R.string.songtags_cover_none), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
-            state.cover?.let { AsyncImage(it, contentDescription = stringResource(R.string.songtags_cover_current), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-            if (state.preparingCover) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            OutlinedButton(onClick = onPick, enabled = !busy) {
-                Text(stringResource(if (state.cover == null) R.string.songtags_cover_add else R.string.songtags_cover_change))
-            }
-            if (state.cover != null) TextButton(onClick = onRemove, enabled = !busy) { Text(stringResource(R.string.songtags_cover_remove)) }
-            if (state.coverUnreadable) {
-                Text(stringResource(R.string.songtags_cover_unreadable), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun TextField(
+internal fun TextField(
     label: Int,
     value: String,
     onChange: (String) -> Unit,
@@ -231,6 +213,8 @@ private fun TextField(
     number: Boolean = false,
     invalid: Boolean = false,
     enabled: Boolean = true,
+    /** A line under the field (the batch form says "different values" there), when the field is not marked invalid. */
+    supporting: Int? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -239,7 +223,11 @@ private fun TextField(
         singleLine = true,
         enabled = enabled,
         isError = invalid,
-        supportingText = if (invalid) ({ Text(stringResource(R.string.songtags_number_invalid)) }) else null,
+        supportingText = when {
+            invalid -> ({ Text(stringResource(R.string.songtags_number_invalid)) })
+            supporting != null -> ({ Text(stringResource(supporting)) })
+            else -> null
+        },
         keyboardOptions = KeyboardOptions(
             keyboardType = if (number) KeyboardType.Number else KeyboardType.Text,
             capitalization = if (number) KeyboardCapitalization.None else KeyboardCapitalization.Words,

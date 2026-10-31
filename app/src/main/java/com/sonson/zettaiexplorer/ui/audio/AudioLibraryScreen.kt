@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -71,8 +75,11 @@ private const val ArtTries = 4
 class AudioLibraryActions(
     /** Starts [songs] at [index]; [shuffle] turns the shuffle mode on for it. */
     val onPlay: (songs: List<IndexedAudio>, index: Int, shuffle: Boolean) -> Unit,
-    /** Opens the form that edits the tags of [song] (a long press on its row; the player has a button for the song on screen). */
-    val onEditTags: (song: IndexedAudio) -> Unit,
+    /**
+     * Opens the form that edits the tags of [paths]: one song gets the single form, several the batch form. Asked by the Edit button of a
+     * selection and by a long press on an album (the player has its own button for the song on screen).
+     */
+    val onEditTags: (paths: List<String>) -> Unit,
     val onOpenPlayer: () -> Unit,
     val onOpenSettings: () -> Unit,
     val onBack: () -> Unit,
@@ -84,7 +91,8 @@ fun AudioLibraryScreen(viewModel: AudioLibraryViewModel, player: PlayerControlle
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playerState by player.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.refresh() }
-    BackHandler(enabled = state.detail != null, onBack = viewModel::closeDetail)
+    BackHandler(enabled = state.selecting) { viewModel.clearSelection() }
+    BackHandler(enabled = state.detail != null && !state.selecting, onBack = viewModel::closeDetail)
     AudioLibraryContent(
         state = state,
         playerActive = playerState.active,
@@ -92,6 +100,9 @@ fun AudioLibraryScreen(viewModel: AudioLibraryViewModel, player: PlayerControlle
         onTab = viewModel::selectTab,
         onOpen = viewModel::open,
         onCloseDetail = viewModel::closeDetail,
+        onToggleSelect = viewModel::toggleSelection,
+        onSelectAll = viewModel::selectAll,
+        onClearSelection = viewModel::clearSelection,
         onRetry = viewModel::refresh,
         miniPlayer = { MiniPlayer(player, onOpen = actions.onOpenPlayer) },
     )
@@ -106,35 +117,57 @@ fun AudioLibraryContent(
     onTab: (AudioTab) -> Unit = {},
     onOpen: (AudioDetail) -> Unit = {},
     onCloseDetail: () -> Unit = {},
+    onToggleSelect: (path: String) -> Unit = {},
+    onSelectAll: () -> Unit = {},
+    onClearSelection: () -> Unit = {},
     onRetry: () -> Unit = {},
     miniPlayer: @Composable () -> Unit = {},
 ) {
     val detail = state.detail
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(detail?.title() ?: stringResource(R.string.audio_library_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = if (detail != null) onCloseDetail else actions.onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
-                    }
-                },
-            )
+            if (state.selecting) {
+                TopAppBar(
+                    title = { Text(pluralStringResource(R.plurals.selected_count, state.selection.size, state.selection.size), maxLines = 1) },
+                    navigationIcon = {
+                        IconButton(onClick = onClearSelection) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_selection))
+                        }
+                    },
+                    actions = { TextButton(onClick = onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
+                )
+            } else {
+                TopAppBar(
+                    title = { Text(detail?.title() ?: stringResource(R.string.audio_library_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = {
+                        IconButton(onClick = if (detail != null) onCloseDetail else actions.onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
+                        }
+                    },
+                )
+            }
         },
-        bottomBar = miniPlayer,
+        bottomBar = {
+            if (state.selecting) SelectionBar(state.selection.size) { actions.onEditTags(selectedPaths(state)) } else miniPlayer()
+        },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (detail == null) TabChips(state.tab, onTab)
             // With no mini-player under it, the list keeps clear of the navigation bar itself.
-            Box(Modifier.weight(1f).fillMaxWidth().then(if (playerActive) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars))) {
+            Box(Modifier.weight(1f).fillMaxWidth().then(if (playerActive || state.selecting) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars))) {
                 when {
                     state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     state.failed && state.songs.isEmpty() -> Message(R.string.audio_error, Glyphs.Audio, R.string.audio_retry, onRetry)
                     state.songs.isEmpty() -> Message(R.string.audio_empty, Glyphs.Audio, R.string.audio_open_settings, actions.onOpenSettings, R.string.audio_empty_hint)
-                    detail != null -> SongList(state.detailSongs, actions, PaddingValues(), header = true)
+                    detail != null -> SongList(state.detailSongs, actions, state.selection, onToggleSelect, PaddingValues(), header = true)
                     else -> when (state.tab) {
-                        AudioTab.Songs -> SongList(state.songs, actions, PaddingValues(), header = true)
-                        AudioTab.Albums -> GroupList(state.albums, key = { "${it.name}|${it.artist}" }, onClick = { onOpen(AudioDetail.Album(it.name, it.artist)) }) { AlbumRow(it) }
+                        AudioTab.Songs -> SongList(state.songs, actions, state.selection, onToggleSelect, PaddingValues(), header = true)
+                        AudioTab.Albums -> GroupList(
+                            state.albums,
+                            key = { "${it.name}|${it.artist}" },
+                            onClick = { onOpen(AudioDetail.Album(it.name, it.artist)) },
+                            onLongClick = { actions.onEditTags(it.songs.map { song -> song.path }) },
+                        ) { AlbumRow(it) }
                         AudioTab.Artists -> GroupList(state.artists, key = { it.name }, onClick = { onOpen(AudioDetail.Artist(it.name)) }) { ArtistRow(it) }
                         AudioTab.Folders -> GroupList(state.folders, key = { it.path }, onClick = { onOpen(AudioDetail.Folder(it.path)) }) { FolderRow(it) }
                     }
@@ -180,13 +213,43 @@ private fun TabChips(selected: AudioTab, onSelect: (AudioTab) -> Unit) {
 
 /** Play and Shuffle for the whole list, then its songs; a tap on a song plays the list from that song. */
 @Composable
-private fun SongList(songs: List<IndexedAudio>, actions: AudioLibraryActions, padding: PaddingValues, header: Boolean) {
+private fun SongList(
+    songs: List<IndexedAudio>,
+    actions: AudioLibraryActions,
+    selection: Set<String>,
+    onToggleSelect: (String) -> Unit,
+    padding: PaddingValues,
+    header: Boolean,
+) {
+    val selecting = selection.isNotEmpty()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
         if (header) item(key = "play-row") { PlayRow(songs, actions) }
         itemsIndexed(songs, key = { _, song -> song.path }) { index, song ->
-            SongRow(song, onLongClick = { actions.onEditTags(song) }) { actions.onPlay(songs, index, false) }
+            // A long press starts the selection (and picks or drops a song once it is going); a tap picks while selecting, plays otherwise.
+            SongRow(song, selected = song.path in selection, onLongClick = { onToggleSelect(song.path) }) {
+                if (selecting) onToggleSelect(song.path) else actions.onPlay(songs, index, false)
+            }
         }
     }
+}
+
+/** What can be done with the songs picked: edit their tags (one song gets the single form, several the batch form). */
+@Composable
+private fun SelectionBar(count: Int, onEdit: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.Center) {
+            Button(onClick = onEdit, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(), enabled = count > 0) {
+                Icon(Glyphs.Pencil, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.songtags_title), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
+
+/** The picked songs, in the order they are listed on screen. */
+private fun selectedPaths(state: AudioLibraryState): List<String> {
+    val shown = if (state.detail != null) state.detailSongs else state.songs
+    return shown.map { it.path }.filter { it in state.selection }
 }
 
 @Composable
@@ -204,16 +267,28 @@ private fun PlayRow(songs: List<IndexedAudio>, actions: AudioLibraryActions) {
 }
 
 @Composable
-private fun <T> GroupList(groups: List<T>, key: (T) -> String, onClick: (T) -> Unit, row: @Composable (T) -> Unit) {
+private fun <T> GroupList(
+    groups: List<T>,
+    key: (T) -> String,
+    onClick: (T) -> Unit,
+    onLongClick: ((T) -> Unit)? = null,
+    row: @Composable (T) -> Unit,
+) {
     LazyColumn(Modifier.fillMaxSize()) {
         itemsIndexed(groups, key = { _, group -> key(group) }) { _, group ->
-            Box(Modifier.clickable { onClick(group) }) { row(group) }
+            // A long press on an album edits all its songs; the label tells TalkBack users the action exists.
+            val modifier = if (onLongClick == null) Modifier.clickable { onClick(group) } else Modifier.combinedClickable(
+                onLongClickLabel = stringResource(R.string.songtags_title),
+                onLongClick = { onLongClick(group) },
+                onClick = { onClick(group) },
+            )
+            Box(modifier) { row(group) }
         }
     }
 }
 
 @Composable
-private fun SongRow(song: IndexedAudio, onLongClick: () -> Unit, onClick: () -> Unit) {
+private fun SongRow(song: IndexedAudio, selected: Boolean, onLongClick: () -> Unit, onClick: () -> Unit) {
     val details = listOf(song.artist, song.album).filter { it.isNotEmpty() }.joinToString(" · ")
     AudioRow(
         icon = Glyphs.Audio,
@@ -222,8 +297,9 @@ private fun SongRow(song: IndexedAudio, onLongClick: () -> Unit, onClick: () -> 
         title = song.title,
         details = details,
         trailing = formatDuration(song.durationMs),
+        selected = selected,
         modifier = Modifier.combinedClickable(
-            onLongClickLabel = stringResource(R.string.songtags_title),
+            onLongClickLabel = stringResource(R.string.action_select_all),
             onLongClick = onLongClick,
             onClick = onClick,
         ),
@@ -276,10 +352,11 @@ private fun AudioRow(
     modifier: Modifier = Modifier,
     trailing: String? = null,
     art: AudioArt? = null,
+    selected: Boolean = false,
 ) {
     val style = LocalUiStyle.current
     Row(
-        modifier.styledRow(selected = false).padding(horizontal = style.rowHorizontalPadding, vertical = 8.dp),
+        modifier.styledRow(selected = selected).padding(horizontal = style.rowHorizontalPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(style.badgeSize).clip(RoundedCornerShape(style.badgeCorner)), contentAlignment = Alignment.Center) {

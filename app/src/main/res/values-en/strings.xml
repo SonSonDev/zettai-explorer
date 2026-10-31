@@ -416,4 +416,22 @@
     <string name="songtags_cover_unreadable">This image could not be read.</string>
     <string name="songtags_cover_current">Cover of the song</string>
     <string name="songtags_cover_none">No cover</string>
+    <string name="songtags_cover_mixed">Different covers</string>
+    <string name="songtags_batch_title">Edit %1$d songs</string>
+    <string name="songtags_batch_hint">A field left empty keeps each song’s own value. Emptying a filled field clears it on all of them. Title, artist and track do not change.</string>
+    <string name="songtags_batch_mixed">Different values</string>
+    <string name="songtags_batch_skipped">%1$d files cannot be edited here and are left out.</string>
+    <string name="songtags_batch_apply">Apply to %1$d songs</string>
+    <string name="songtags_batch_loading">Reading tags… %1$d / %2$d</string>
+    <string name="songtags_batch_running">Saving %1$d / %2$d</string>
+    <string name="songtags_batch_stop">Stop</string>
+    <string name="songtags_batch_stopping">Stopping after this song…</string>
+    <string name="songtags_batch_none">None of these songs can be edited here.</string>
+    <string name="songtags_batch_stopped">Stopped: %1$d songs were not processed.</string>
+    <string name="songtags_batch_failed">Left as they were:</string>
+    <string name="songtags_batch_close">Done</string>
+    <plurals name="songtags_batch_saved">
+        <item quantity="one">%d song changed</item>
+        <item quantity="other">%d songs changed</item>
+    </plurals>
 </resources>

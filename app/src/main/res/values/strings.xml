@@ -416,4 +416,23 @@
     <string name="songtags_cover_unreadable">Cette image n’a pas pu être lue.</string>
     <string name="songtags_cover_current">Pochette du morceau</string>
     <string name="songtags_cover_none">Aucune pochette</string>
+    <string name="songtags_cover_mixed">Pochettes différentes</string>
+    <string name="songtags_batch_title">Modifier %1$d morceaux</string>
+    <string name="songtags_batch_hint">Un champ laissé vide garde la valeur propre à chaque morceau. Vider un champ rempli l’efface sur tous. Le titre, l’artiste et la piste ne changent pas.</string>
+    <string name="songtags_batch_mixed">Valeurs différentes</string>
+    <string name="songtags_batch_skipped">%1$d fichiers ne peuvent pas être modifiés ici et sont laissés de côté.</string>
+    <string name="songtags_batch_apply">Appliquer à %1$d morceaux</string>
+    <string name="songtags_batch_loading">Lecture des tags… %1$d / %2$d</string>
+    <string name="songtags_batch_running">Enregistrement %1$d / %2$d</string>
+    <string name="songtags_batch_stop">Arrêter</string>
+    <string name="songtags_batch_stopping">Arrêt après ce morceau…</string>
+    <string name="songtags_batch_none">Aucun de ces morceaux ne peut être modifié ici.</string>
+    <string name="songtags_batch_stopped">Arrêté : %1$d morceaux n’ont pas été traités.</string>
+    <string name="songtags_batch_failed">Laissés tels quels :</string>
+    <string name="songtags_batch_close">Terminé</string>
+    <plurals name="songtags_batch_saved">
+        <item quantity="one">%d morceau modifié</item>
+        <item quantity="many">%d morceaux modifiés</item>
+        <item quantity="other">%d morceaux modifiés</item>
+    </plurals>
 </resources>

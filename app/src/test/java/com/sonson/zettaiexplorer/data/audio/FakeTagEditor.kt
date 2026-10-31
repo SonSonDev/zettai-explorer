@@ -12,6 +12,9 @@ class FakeTagEditor : AudioTagEditor {
     val covers = mutableMapOf<String, ByteArray>()
     var dropCover = false
     var failWrite = false
+
+    /** Makes the write of the files this says yes to fail (the working copy of one song of a batch, by its name). */
+    var failOn: (File) -> Boolean = { false }
     var corruptWrite = false
     private var next = 0
 
@@ -23,7 +26,7 @@ class FakeTagEditor : AudioTagEditor {
 
     override suspend fun write(file: File, before: SongTags, after: SongTags, cover: CoverEdit): SongTagWrite {
         if (!known(file)) return SongTagWrite.Failed(SongTagFailure.Unsupported)
-        if (failWrite) return SongTagWrite.Failed(SongTagFailure.CouldNotWrite)
+        if (failWrite || failOn(file)) return SongTagWrite.Failed(SongTagFailure.CouldNotWrite)
         val token = "written-${next++}"
         held[token] = if (corruptWrite) after.copy(title = "garbled") else after
         val old = covers[file.readText()]
