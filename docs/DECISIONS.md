@@ -10,6 +10,17 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - **Settings**: a "Home" section lists the entries with a switch (shown or hidden) and a drag handle to reorder inside each section, chosen over arrows (the developer's preference); drag and drop is written by hand (no library approved), so it also gets move up / move down accessibility actions, and a "Restore the default order" button.
 - Built in slices: (1) the home, its settings and the unified shortcut list, (2) the tabs. Slice 1 first, as the tabs depend on the home being the root of a tab.
 
+## 2026-10-31 — The burger button removed: the panel opens by swipe only
+- Asked by the developer, the same day the button was added to every list page. The `DrawerMenuButton` / `LocalOpenDrawer` pair, the button of the explorer's top bar and the "Navigation panel" string were deleted; `PhoneDrawer` no longer offers an "open" function, only the swipe (and the scrim, Back and entry choices that close it). The rest of the next entry stands.
+- Cost accepted: the panel is less discoverable (a swipe from inside the screen; the edge is the system's Back). To reconsider if it proves hard to find.
+
+## 2026-10-31 — The side panel opens from any list page
+- Asked by the developer: open the side panel from any page. Chosen (of three scopes): every page except the viewers and editors, over "really everywhere" and "list pages only".
+- `PhoneDrawer` moved from the explorer to `AppRoot`, around the `NavDisplay`; it reads the top of the back stack to know whether it is available, whether a swipe is allowed (not while selecting or searching in the explorer) and which row to highlight. Pages reach it through a `LocalOpenDrawer` composition local (null where there is no panel) and a shared `DrawerMenuButton`, so a page does not take a parameter for it. The back arrow stays on the left and the menu joins the actions, as in the explorer.
+- An entry that is a page (Gallery, Music, Trash) replaces the current page on the stack instead of piling on it; the others pop to the explorer first.
+- Fixed on the way: the drawer's Back handler must be composed after the content, or the navigation took Back first and left the panel open; and "Home" and the entries now close the panel (they did not).
+- Not done: the panel on a tablet explorer (its fixed pane stays), a panel on the viewers.
+
 ## 2026-10-31 — Separators in the drawer and the pane, a headphones icon for Music
 - Asked by the developer: separators in the side panel, and different icons for Music and Audio (both were the same note). The drawer and the tablet pane share `homeEntryItems`: "Home", then one block per section with a thin rule before each, a section with nothing shown leaving no rule.
 - Music (the library) got a new thin-line **headphones** glyph; Audio (the file type) keeps the note, because that note is also the icon of an audio file in every list, which should not change. The Music screen's own empty state and the player keep the note.

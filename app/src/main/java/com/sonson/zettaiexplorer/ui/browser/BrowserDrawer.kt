@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.sonson.zettaiexplorer.domain.HomeEntry
 import com.sonson.zettaiexplorer.ui.theme.Motion
 import kotlinx.coroutines.launch
 
@@ -36,17 +38,24 @@ private const val ScrimAlpha = 0.32f
 private const val FlingVelocity = 800f
 
 /**
- * The phone's drawer, sliding in from the left edge: the app's name, the shortcuts, Favourites and the volumes (see
- * [DrawerPanel]). [content] gets a function that opens it (for the menu button). Choosing an entry closes it. A horizontal drag
- * opens or closes it and, once the finger is up, it settles in [Motion.DrawerMillis]: Material's own drawer settles with a
- * spring that takes about half a second, hence this small version. The drag is off while selecting or searching, where it
- * would fight other gestures.
+ * The side panel, sliding in from the left edge over whatever page is shown: the app's name, "Home", the entries and the volumes (see
+ * [DrawerPanel]). The app wraps its whole navigation in it, so every page that has a menu button (see `DrawerMenuButton`) can open it.
+ * Choosing an entry closes it. A horizontal drag opens or closes it and, once the finger is up, it settles in [Motion.DrawerMillis]:
+ * Material's own drawer settles with a spring that takes about half a second, hence this small version.
+ *
+ * [available] is false on the pages that have no panel (full-screen viewers, editors, the tablet explorer with its fixed pane). [swipe]
+ * is false where a drag would fight other gestures (selecting or searching in the explorer). [outsideExplorer] and [currentEntry] tell
+ * the panel which row to highlight when the page shown is not the explorer.
  */
 @Composable
 internal fun PhoneDrawer(
     state: BrowserState,
     actions: BrowserActions,
-    content: @Composable (openDrawer: () -> Unit) -> Unit,
+    available: Boolean,
+    swipe: Boolean,
+    outsideExplorer: Boolean,
+    currentEntry: HomeEntry?,
+    content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     // 0 = closed, 1 = fully open; follows the finger while dragging.
@@ -62,26 +71,19 @@ internal fun PhoneDrawer(
             close()
             actions.onNavigate(dir)
         },
-        onOpenType = { filter ->
+        onGoHome = {
             close()
-            actions.onOpenType(filter)
+            actions.onGoHome()
         },
-        onOpenFavourites = {
+        onOpenEntry = { entry ->
             close()
-            actions.onOpenFavourites()
-        },
-        onOpenGallery = {
-            close()
-            actions.onOpenGallery()
-        },
-        onOpenMusic = {
-            close()
-            actions.onOpenMusic()
+            actions.onOpenEntry(entry)
         },
     )
-    BackHandler(enabled = open) { close() }
+    // A page without a panel (a viewer opened from a notification, say) must not keep one half open.
+    LaunchedEffect(available) { if (!available) progress.snapTo(0f) }
 
-    val dragEnabled = open || (!state.selecting && !state.searchOpen)
+    val dragEnabled = available && (open || swipe)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Like Material's: the screen minus a strip to tap on, at most 360 dp.
         val panelWidth = minOf(maxWidth - 56.dp, 360.dp)
@@ -106,7 +108,9 @@ internal fun PhoneDrawer(
                     },
                 ),
         ) {
-            content { settle(1f) }
+            content()
+            // After the content: the handler registered last is asked first, so Back closes the panel before the page or the navigation sees it.
+            BackHandler(enabled = open) { close() }
             // The scrim only takes touches while the drawer is open: a tap on it closes the drawer.
             Box(
                 Modifier
@@ -120,7 +124,7 @@ internal fun PhoneDrawer(
                     .fillMaxHeight()
                     .graphicsLayer { translationX = (progress.value - 1f) * panelPx },
             ) {
-                DrawerPanel(state, inDrawer)
+                DrawerPanel(state, inDrawer, outsideExplorer = outsideExplorer, currentEntry = currentEntry)
             }
         }
     }

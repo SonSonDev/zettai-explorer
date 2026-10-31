@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
@@ -65,7 +64,7 @@ import com.sonson.zettaiexplorer.ui.theme.Glyphs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu: (() -> Unit)? = null) {
+internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
     if (state.selecting) {
         TopAppBar(
             title = {
@@ -90,7 +89,6 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu:
         // The home has no folder: no search, no sort, no grid; the menu keeps Refresh, the tools, Trash and Settings.
         TopAppBar(
             title = { Text(stringResource(R.string.home_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = { if (onMenu != null) MenuButton(onMenu) },
             actions = {
                 OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh)
             },
@@ -118,13 +116,9 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu:
                         contentDescription = stringResource(R.string.action_up),
                     )
                 }
-            } else if (onMenu != null) {
-                MenuButton(onMenu)
             }
         },
         actions = {
-            // Where the back arrow takes the left slot, the menu button joins the actions.
-            if (onMenu != null && (!state.atRoot || state.inTypeView || state.favouritesView)) MenuButton(onMenu)
             IconButton(onClick = actions.onOpenSearch) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
@@ -138,13 +132,6 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu:
  * The top bar while searching: Back closes the search, the field holds the text, a cross clears it. The field keeps its
  * own text state (like the rename dialog) so fast typing is never fought by the round trip through the ViewModel.
  */
-@Composable
-private fun MenuButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.action_menu))
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchTopBar(query: String, canSaveRule: Boolean, actions: BrowserActions) {

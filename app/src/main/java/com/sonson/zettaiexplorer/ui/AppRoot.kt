@@ -41,6 +41,14 @@ import androidx.compose.runtime.remember
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
+import com.sonson.zettaiexplorer.domain.HomeEntry
+import com.sonson.zettaiexplorer.ui.browser.BrowserActions
+import com.sonson.zettaiexplorer.ui.browser.PhoneDrawer
+import com.sonson.zettaiexplorer.ui.browser.primaryDir
+import com.sonson.zettaiexplorer.ui.browser.TwoPaneMinWidthDp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -186,6 +194,67 @@ fun AppRoot(
         }
     }
 
+    // The side panel belongs to the pages that list things; a viewer, an editor, a form or the player is full screen and has none.
+    val top = backStack.lastOrNull()
+    val twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
+    val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.Trash || top is Screen.Settings ||
+        top is Screen.Exports || top is Screen.Rules || top is Screen.Duplicates
+    val onBrowser = top is Screen.Browser
+
+    // Back to the explorer, closing every page above it; what the trash restored shows when it closes.
+    fun toExplorer() {
+        var left = false
+        while (backStack.size > 1) if (backStack.removeLastOrNull() == Screen.Trash) left = true
+        if (left) browser.refresh()
+    }
+    // Shows [page] in place of the page being shown, so Back returns to where that one was opened from rather than through each panel choice.
+    fun showPage(page: Screen) {
+        if (top == page) return
+        if (onPage && backStack.removeLastOrNull() == Screen.Trash) browser.refresh()
+        backStack.add(page)
+    }
+    val panelActions = BrowserActions(
+        onNavigate = { dir ->
+            toExplorer()
+            browser.open(dir)
+        },
+        onGoHome = {
+            toExplorer()
+            browser.goHome()
+        },
+        onOpenEntry = { entry ->
+            when (entry) {
+                HomeEntry.Gallery -> showPage(Screen.Gallery)
+                HomeEntry.Music -> showPage(Screen.Music)
+                HomeEntry.Trash -> showPage(Screen.Trash)
+                HomeEntry.Favourites -> {
+                    toExplorer()
+                    browser.openFavourites()
+                }
+                HomeEntry.Downloads -> {
+                    toExplorer()
+                    browser.open(File(browserState.primaryDir, "Download"))
+                }
+                else -> entry.typeFilter?.let {
+                    toExplorer()
+                    browser.openType(it)
+                }
+            }
+        },
+    )
+    PhoneDrawer(
+        state = browserState,
+        actions = panelActions,
+        available = onPage || (onBrowser && !twoPane),
+        swipe = !onBrowser || (!browserState.selecting && !browserState.searchOpen),
+        outsideExplorer = !onBrowser,
+        currentEntry = when (top) {
+            is Screen.Gallery -> HomeEntry.Gallery
+            is Screen.Music -> HomeEntry.Music
+            is Screen.Trash -> HomeEntry.Trash
+            else -> null
+        },
+    ) {
     NavDisplay(
         backStack = backStack,
         onBack = ::pop,
@@ -394,4 +463,5 @@ fun AppRoot(
             }
         },
     )
+    }
 }

@@ -152,7 +152,6 @@
     <string name="import_done">Import finished. Added — favourites: %1$d, tags: %2$d, rules: %3$d, excluded folders: %4$d, collections: %5$d, player folders: %6$d.</string>
     <string name="import_invalid">This file is not a valid backup. Nothing was changed.</string>
     <string name="import_too_new">This file comes from a newer version of the app. Nothing was changed.</string>
-    <string name="action_menu">Navigation panel</string>
     <string name="appearance_title">Appearance</string>
     <string name="appearance_theme">Theme</string>
     <string name="appearance_font">Typeface</string>

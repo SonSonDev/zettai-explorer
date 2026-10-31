@@ -78,6 +78,12 @@ stop, an exclusion removed, the export from the page, the folder picker (storage
 mark, going up). Not checked: an exclusion on a card, a tag or rule run with an exclusion through
 the UI (unit-tested), a very long exclusion list, the upgrade of a real version 3 install
 
+## The burger button removed (2026-10-31)
+Checked on an API 36 emulator (debug build): the Gallery, Music and the home without the button; the swipe from inside the screen still opening the panel. Not rechecked: the other list pages, dark mode, the tablet.
+
+## The side panel on every list page (2026-10-31; its menu button was removed the same day, the checks below that used it no longer apply)
+Checked on an API 36 emulator (debug build, Ma, light): the menu button on the Gallery and on Music; the panel opening from it with the page\'s own row highlighted; Gallery to Music through the panel (Back then goes to the home, not through the Gallery); a swipe from inside the screen opening it on Music; Back closing it and staying on Music (after a fix of the handler order); Images from Music landing in the explorer's Images view; Back from there. Not checked: the Trash, Settings, Exports, Rules and Duplicates pages on screen (same button, one line each), dark mode, a 200 % font, the tablet width, the player and viewers having no panel, a swipe in the Gallery while selecting.
+
 ## F12 — Drawer separators and the Music icon (2026-10-31)
 Checked on an API 36 emulator (debug build): the drawer with Home, a rule, Gallery / Music / Favourites, a rule, the six types, a rule, Downloads and Trash, a rule, the two volumes; the home with the headphones on the Music tile and the note on the Audio tile. Not checked: the tablet pane with the rules (same function as the drawer), the headphones in dark mode and at a large font, the Settings "Home" rows with the new icon.
 

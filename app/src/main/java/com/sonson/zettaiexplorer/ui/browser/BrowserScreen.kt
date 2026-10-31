@@ -295,12 +295,8 @@ fun BrowserContent(
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
     miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit = {},
 ) {
-    // A tablet shows the pane next to the content; a phone keeps it in a drawer.
-    if (twoPane) {
-        BrowserScaffold(state, actions, canPaste, true, snackbarHost, miniPlayer, onMenu = null)
-    } else {
-        PhoneDrawer(state, actions) { openDrawer -> BrowserScaffold(state, actions, canPaste, false, snackbarHost, miniPlayer, openDrawer) }
-    }
+    // A tablet shows the pane next to the content; a phone has the app's side panel, opened by a swipe (see PhoneDrawer).
+    BrowserScaffold(state, actions, canPaste, twoPane, snackbarHost, miniPlayer)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -312,10 +308,9 @@ private fun BrowserScaffold(
     twoPane: Boolean,
     snackbarHost: SnackbarHostState,
     miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit,
-    onMenu: (() -> Unit)?,
 ) {
     Scaffold(
-        topBar = { BrowserTopBar(state, actions, onMenu) },
+        topBar = { BrowserTopBar(state, actions) },
         snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
             Column {
