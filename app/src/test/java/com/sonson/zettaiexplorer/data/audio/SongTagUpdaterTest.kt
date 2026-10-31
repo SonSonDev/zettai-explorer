@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.data.audio
 
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.VolumeTrash
+import com.sonson.zettaiexplorer.domain.CoverEdit
 import com.sonson.zettaiexplorer.domain.SongTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -109,5 +110,35 @@ class SongTagUpdaterTest {
         assertTrue(ops.listTrash().isEmpty())
         assertTrue(rescanned.isEmpty())
         assertFalse(File(file.parentFile, ".song.part.mp3").exists())
+    }
+
+    private val picture = byteArrayOf(1, 2, 3, 4)
+
+    @Test
+    fun aNewCoverAloneIsEnoughToSave() = runTest {
+        val file = song()
+        assertEquals(SongTagSave.Saved, updater.save(file.path, before, before, CoverEdit.Replace(picture)))
+        val read = updater.load(file.path) as SongTagRead.Read
+        assertTrue(picture.contentEquals(read.cover))
+        assertEquals(1, ops.listTrash().size)
+    }
+
+    @Test
+    fun aCoverThatDoesNotComeBackIsThrownAway() = runTest {
+        val file = song()
+        editor.dropCover = true
+        assertEquals(SongTagSave.Failed(SongTagFailure.NotVerified), updater.save(file.path, before, before, CoverEdit.Replace(picture)))
+        assertEquals("original", file.readText())
+        assertTrue(ops.listTrash().isEmpty())
+    }
+
+    @Test
+    fun aCoverCanBeRemovedAndTheOthersAreKeptOtherwise() = runTest {
+        val file = song()
+        editor.covers["original"] = picture
+        updater.save(file.path, before, before.copy(title = "New"))
+        assertTrue(picture.contentEquals((updater.load(file.path) as SongTagRead.Read).cover))
+        updater.save(file.path, before.copy(title = "New"), before.copy(title = "New"), CoverEdit.Remove)
+        assertEquals(null, (updater.load(file.path) as SongTagRead.Read).cover)
     }
 }

@@ -410,4 +410,10 @@
     <string name="songtags_fail_write">Les tags n’ont pas pu être écrits. Le fichier est resté tel quel.</string>
     <string name="songtags_fail_verify">Le contrôle après l’écriture a échoué. Le fichier est resté tel quel.</string>
     <string name="songtags_fail_trash">L’ancien fichier n’a pas pu être mis à la corbeille. Le fichier est resté tel quel.</string>
+    <string name="songtags_cover_add">Ajouter une pochette</string>
+    <string name="songtags_cover_change">Changer la pochette</string>
+    <string name="songtags_cover_remove">Retirer la pochette</string>
+    <string name="songtags_cover_unreadable">Cette image n’a pas pu être lue.</string>
+    <string name="songtags_cover_current">Pochette du morceau</string>
+    <string name="songtags_cover_none">Aucune pochette</string>
 </resources>

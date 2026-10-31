@@ -1,6 +1,10 @@
 package com.sonson.zettaiexplorer.ui.audio
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +16,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material3.OutlinedButton
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -67,7 +77,18 @@ fun SongTagEditScreen(viewModel: SongTagEditViewModel, onSaved: (path: String, t
     val leave = { if (dirty) askDiscard = true else onBack() }
     (state as? SongTagEditState.Saved)?.let { saved -> LaunchedEffect(saved) { onSaved(saved.path, saved.tags) } }
     BackHandler(enabled = dirty) { askDiscard = true }
-    SongTagEditContent(state, onEdit = viewModel::edit, onSave = viewModel::save, onBack = leave)
+    // The system picker: no permission needed, it hands back only the picture the user chose.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
+        picked?.let { viewModel.pickCover(it.toString()) }
+    }
+    SongTagEditContent(
+        state,
+        onEdit = viewModel::edit,
+        onSave = viewModel::save,
+        onBack = leave,
+        onPickCover = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onRemoveCover = viewModel::removeCover,
+    )
     if (askDiscard) {
         AlertDialog(
             onDismissRequest = { askDiscard = false },
@@ -89,6 +110,8 @@ fun SongTagEditContent(
     onEdit: (SongTagsForm) -> Unit = {},
     onSave: () -> Unit = {},
     onBack: () -> Unit = {},
+    onPickCover: () -> Unit = {},
+    onRemoveCover: () -> Unit = {},
 ) {
     // The save bar rides above the keyboard, so Save stays under the thumb while typing.
     Scaffold(
@@ -122,7 +145,7 @@ fun SongTagEditContent(
             when (state) {
                 SongTagEditState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 is SongTagEditState.Unavailable -> Unavailable(state.reason)
-                is SongTagEditState.Editing -> Form(state, onEdit, onSave)
+                is SongTagEditState.Editing -> Form(state, onEdit, onSave, onPickCover, onRemoveCover)
                 is SongTagEditState.Saved -> Unit
             }
         }
@@ -130,7 +153,13 @@ fun SongTagEditContent(
 }
 
 @Composable
-private fun Form(state: SongTagEditState.Editing, onEdit: (SongTagsForm) -> Unit, onSave: () -> Unit) {
+private fun Form(
+    state: SongTagEditState.Editing,
+    onEdit: (SongTagsForm) -> Unit,
+    onSave: () -> Unit,
+    onPickCover: () -> Unit,
+    onRemoveCover: () -> Unit,
+) {
     val form = state.form
     val focus = LocalFocusManager.current
     val next = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) })
@@ -138,6 +167,7 @@ private fun Form(state: SongTagEditState.Editing, onEdit: (SongTagsForm) -> Unit
         Modifier.widthIn(max = FormWidth).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        CoverRow(state, onPickCover, onRemoveCover)
         TextField(R.string.songtags_field_title, form.title, { onEdit(form.copy(title = it)) }, ImeAction.Next, next, enabled = !state.saving)
         TextField(R.string.songtags_field_artist, form.artist, { onEdit(form.copy(artist = it)) }, ImeAction.Next, next, enabled = !state.saving)
         TextField(R.string.songtags_field_album, form.album, { onEdit(form.copy(album = it)) }, ImeAction.Next, next, enabled = !state.saving)
@@ -161,6 +191,32 @@ private fun Form(state: SongTagEditState.Editing, onEdit: (SongTagsForm) -> Unit
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** The picture now in the song (or the one just chosen) and what can be done with it: choose another, or take it out. */
+@Composable
+private fun CoverRow(state: SongTagEditState.Editing, onPick: () -> Unit, onRemove: () -> Unit) {
+    val busy = state.saving || state.preparingCover
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(96.dp).aspectRatio(1f).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The icon stays under the picture: it shows while the picture is decoded and when there is none.
+            Icon(Glyphs.Audio, contentDescription = stringResource(R.string.songtags_cover_none), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
+            state.cover?.let { AsyncImage(it, contentDescription = stringResource(R.string.songtags_cover_current), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            if (state.preparingCover) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            OutlinedButton(onClick = onPick, enabled = !busy) {
+                Text(stringResource(if (state.cover == null) R.string.songtags_cover_add else R.string.songtags_cover_change))
+            }
+            if (state.cover != null) TextButton(onClick = onRemove, enabled = !busy) { Text(stringResource(R.string.songtags_cover_remove)) }
+            if (state.coverUnreadable) {
+                Text(stringResource(R.string.songtags_cover_unreadable), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }
 

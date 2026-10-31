@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
-                        newSongTagEdit = { path -> SongTagEditViewModel(path, container.songTags) },
+                        newSongTagEdit = { path -> SongTagEditViewModel(path, container.songTags, container.coverImage::prepare) },
                         player = container.player,
                         newDuplicates = { path ->
                             DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)

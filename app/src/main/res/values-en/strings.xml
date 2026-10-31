@@ -410,4 +410,10 @@
     <string name="songtags_fail_write">The tags could not be written. The file was left as it was.</string>
     <string name="songtags_fail_verify">The check after writing failed. The file was left as it was.</string>
     <string name="songtags_fail_trash">The old file could not be moved to the trash. The file was left as it was.</string>
+    <string name="songtags_cover_add">Add a cover</string>
+    <string name="songtags_cover_change">Change the cover</string>
+    <string name="songtags_cover_remove">Remove the cover</string>
+    <string name="songtags_cover_unreadable">This image could not be read.</string>
+    <string name="songtags_cover_current">Cover of the song</string>
+    <string name="songtags_cover_none">No cover</string>
 </resources>

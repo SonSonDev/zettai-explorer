@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.data.audio
 
+import com.sonson.zettaiexplorer.domain.CoverEdit
 import com.sonson.zettaiexplorer.domain.SongTagField
 import com.sonson.zettaiexplorer.domain.SongTags
 import com.sonson.zettaiexplorer.domain.changedSongFields
@@ -11,6 +12,7 @@ import kotlinx.io.files.Path
 import org.jaudiotagger.kt.AudioFormat
 import org.jaudiotagger.kt.AudioTagger
 import org.jaudiotagger.kt.tag.FieldKey
+import org.jaudiotagger.kt.tag.Artwork
 import org.jaudiotagger.kt.tag.Tag
 import org.jaudiotagger.kt.tag.id3.Id3v1Tag
 import org.jaudiotagger.kt.tag.id3.Id3v2Tag
@@ -32,7 +34,8 @@ enum class SongTagFailure {
 }
 
 sealed interface SongTagRead {
-    data class Read(val tags: SongTags) : SongTagRead
+    /** [cover] is the picture embedded in the file (as stored: usually JPEG or PNG), null when it has none. */
+    class Read(val tags: SongTags, val cover: ByteArray? = null) : SongTagRead
     data class Failed(val reason: SongTagFailure) : SongTagRead
 }
 
@@ -50,8 +53,11 @@ sealed interface SongTagWrite {
 interface AudioTagEditor {
     suspend fun read(file: File): SongTagRead
 
-    /** Sets the fields of [after] that differ from [before] and leaves everything else of the file's metadata (picture, other fields) as it was. */
-    suspend fun write(file: File, before: SongTags, after: SongTags): SongTagWrite
+    /**
+     * Sets the fields of [after] that differ from [before], does [cover] to the embedded picture, and leaves everything else of the
+     * file's metadata (the picture too, when [cover] is [CoverEdit.Keep], and other fields) as it was.
+     */
+    suspend fun write(file: File, before: SongTags, after: SongTags, cover: CoverEdit = CoverEdit.Keep): SongTagWrite
 }
 
 /** [AudioTagEditor] over jaudiotagger-kt. */
@@ -59,7 +65,8 @@ class JaudiotaggerTagEditor(private val io: CoroutineDispatcher) : AudioTagEdito
     override suspend fun read(file: File): SongTagRead = withContext(io) {
         if (writableFormat(file) == null) return@withContext SongTagRead.Failed(SongTagFailure.Unsupported)
         try {
-            SongTagRead.Read(tagsOf(AudioTagger.read(Path(file.path)).tag))
+            val tag = AudioTagger.read(Path(file.path)).tag
+            SongTagRead.Read(tagsOf(tag), tag.artworks.firstOrNull { it.pictureType == FrontCover }?.data ?: tag.artworks.firstOrNull()?.data)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -68,12 +75,18 @@ class JaudiotaggerTagEditor(private val io: CoroutineDispatcher) : AudioTagEdito
         }
     }
 
-    override suspend fun write(file: File, before: SongTags, after: SongTags): SongTagWrite = withContext(io) {
+    override suspend fun write(file: File, before: SongTags, after: SongTags, cover: CoverEdit): SongTagWrite = withContext(io) {
         if (writableFormat(file) == null) return@withContext SongTagWrite.Failed(SongTagFailure.Unsupported)
         try {
             val path = Path(file.path)
             val tag = AudioTagger.read(path).tag.let { if (it is Id3v1Tag) id3v2From(it) else it }
             for (field in changedSongFields(before, after)) apply(tag, field, after)
+            when (cover) {
+                CoverEdit.Keep -> Unit
+                CoverEdit.Remove -> tag.clearArtworks()
+                // The one front cover replaces whatever pictures the file had.
+                is CoverEdit.Replace -> tag.setArtwork(Artwork(data = cover.jpeg, mimeType = "image/jpeg", description = "", pictureType = FrontCover))
+            }
             AudioTagger.write(path, tag)
             SongTagWrite.Done
         } catch (e: CancellationException) {
@@ -120,5 +133,10 @@ class JaudiotaggerTagEditor(private val io: CoroutineDispatcher) : AudioTagEdito
 
     private fun put(tag: Tag, key: FieldKey, value: String) {
         if (value.isEmpty()) tag.remove(key) else tag.set(key, value)
+    }
+
+    private companion object {
+        /** The ID3 picture type for the front cover, which the other formats use too. */
+        const val FrontCover = 3
     }
 }

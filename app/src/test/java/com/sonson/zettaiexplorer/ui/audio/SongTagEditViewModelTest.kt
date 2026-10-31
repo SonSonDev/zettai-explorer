@@ -5,6 +5,7 @@ import com.sonson.zettaiexplorer.data.audio.SongTagFailure
 import com.sonson.zettaiexplorer.data.audio.SongTagUpdater
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.VolumeTrash
+import com.sonson.zettaiexplorer.domain.CoverEdit
 import com.sonson.zettaiexplorer.domain.SongTagField
 import com.sonson.zettaiexplorer.domain.SongTags
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,9 @@ class SongTagEditViewModelTest {
     private val stored = SongTags(title = "Old", artist = "Band", track = 2, year = 1999)
     private lateinit var song: File
 
+    /** The pictures the "system picker" can hand over, by address; an unknown address is an unreadable image. */
+    private val pictures = mapOf("content://pic/ok" to byteArrayOf(5, 6, 7))
+
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -48,7 +52,7 @@ class SongTagEditViewModelTest {
 
     private fun viewModel(path: String = song.path): SongTagEditViewModel {
         val ops = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(song.parentFile!!.parentFile!!) }))
-        return SongTagEditViewModel(path, SongTagUpdater(Dispatchers.Unconfined, editor, ops) { })
+        return SongTagEditViewModel(path, SongTagUpdater(Dispatchers.Unconfined, editor, ops) { }) { address -> pictures[address] }
     }
 
     private fun TestScope.editing(vm: SongTagEditViewModel): SongTagEditState.Editing {
@@ -121,5 +125,59 @@ class SongTagEditViewModelTest {
         val vm = viewModel(File(song.parentFile, "gone.mp3").path)
         runCurrent()
         assertEquals(SongTagEditState.Unavailable(SongTagFailure.Missing), vm.state.value)
+    }
+
+    @Test
+    fun chosenPictureIsShownAndEnablesSaveThenIsWritten() = runTest(dispatcher) {
+        val vm = viewModel()
+        assertFalse(editing(vm).changed)
+        vm.pickCover("content://pic/ok")
+        runCurrent()
+        val picked = vm.state.value as SongTagEditState.Editing
+        assertTrue(picked.changed)
+        assertTrue(byteArrayOf(5, 6, 7).contentEquals(picked.cover))
+        vm.save()
+        runCurrent()
+        assertTrue(vm.state.value is SongTagEditState.Saved)
+        assertTrue(byteArrayOf(5, 6, 7).contentEquals(editor.covers[song.readText()]))
+    }
+
+    @Test
+    fun anUnreadableImageIsSaidAndChangesNothing() = runTest(dispatcher) {
+        val vm = viewModel()
+        editing(vm)
+        vm.pickCover("content://pic/broken")
+        runCurrent()
+        val state = vm.state.value as SongTagEditState.Editing
+        assertTrue(state.coverUnreadable)
+        assertFalse(state.changed)
+        assertEquals(null, state.cover)
+    }
+
+    @Test
+    fun theFilesOwnCoverIsShownAndCanBeRemoved() = runTest(dispatcher) {
+        editor.covers["original"] = byteArrayOf(1, 1)
+        val vm = viewModel()
+        val first = editing(vm)
+        assertTrue(byteArrayOf(1, 1).contentEquals(first.cover))
+        assertFalse(first.changed)
+        vm.removeCover()
+        assertTrue((vm.state.value as SongTagEditState.Editing).changed)
+        vm.save()
+        runCurrent()
+        assertTrue(vm.state.value is SongTagEditState.Saved)
+        assertEquals(null, editor.covers[song.readText()])
+    }
+
+    @Test
+    fun removingACoverJustChosenGoesBackToUnchanged() = runTest(dispatcher) {
+        val vm = viewModel()
+        editing(vm)
+        vm.pickCover("content://pic/ok")
+        runCurrent()
+        vm.removeCover()
+        val state = vm.state.value as SongTagEditState.Editing
+        assertFalse(state.changed)
+        assertEquals(null, state.cover)
     }
 }

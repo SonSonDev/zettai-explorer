@@ -15,6 +15,7 @@ import com.sonson.zettaiexplorer.data.audio.AudioArtFetcher
 import com.sonson.zettaiexplorer.data.audio.AudioArtKeyer
 import com.sonson.zettaiexplorer.data.audio.AudioFolderStore
 import com.sonson.zettaiexplorer.data.audio.AudioIndex
+import com.sonson.zettaiexplorer.data.audio.CoverImage
 import com.sonson.zettaiexplorer.data.audio.JaudiotaggerTagEditor
 import com.sonson.zettaiexplorer.data.audio.MediaStoreAudioIndex
 import com.sonson.zettaiexplorer.data.audio.SongTagUpdater
@@ -126,6 +127,8 @@ class AppContainer(context: Context) {
 
     /** Rewrites a song's own tags safely (copy, write, check, then swap; the old file goes to the trash). The library behind it sits in [JaudiotaggerTagEditor]. */
     val songTags = SongTagUpdater(Dispatchers.IO, JaudiotaggerTagEditor(Dispatchers.IO), fileOperations) { mediaIndex.rescan(listOf(it)) }
+
+    val coverImage = CoverImage(appContext, Dispatchers.IO)
 
     val videoFinalizer = VideoExportFinalizer(fileOperations, mediaIndex, forgetPictures)
 

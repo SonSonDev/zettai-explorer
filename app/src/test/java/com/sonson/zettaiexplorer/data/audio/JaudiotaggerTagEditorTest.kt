@@ -1,10 +1,13 @@
 package com.sonson.zettaiexplorer.data.audio
 
+import com.sonson.zettaiexplorer.domain.CoverEdit
 import com.sonson.zettaiexplorer.domain.SongTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -83,5 +86,37 @@ class JaudiotaggerTagEditorTest {
     fun aDamagedFileIsUnreadableNotACrash() = runTest {
         val file = tmp.newFile("broken.flac").apply { writeBytes(ByteArray(64) { 7 }) }
         assertEquals(SongTagRead.Failed(SongTagFailure.Unreadable), editor.read(file))
+    }
+
+    private val picture = ByteArray(300) { (it * 7).toByte() }
+
+    private suspend fun coverOf(file: File) = (editor.read(file) as SongTagRead.Read).cover
+
+    @Test
+    fun aCoverIsWrittenAndReadBackByteForByte() = runTest {
+        val file = mp3()
+        assertNull(coverOf(file))
+        assertEquals(SongTagWrite.Done, editor.write(file, SongTags(), SongTags(), CoverEdit.Replace(picture)))
+        assertTrue(picture.contentEquals(coverOf(file)))
+    }
+
+    @Test
+    fun aTagEditKeepsTheCoverAlreadyThere() = runTest {
+        val file = mp3()
+        editor.write(file, SongTags(), SongTags(), CoverEdit.Replace(picture))
+        editor.write(file, SongTags(), tags)
+        assertEquals(tags, (editor.read(file) as SongTagRead.Read).tags)
+        assertTrue(picture.contentEquals(coverOf(file)))
+    }
+
+    @Test
+    fun aNewCoverReplacesTheOldOneAndRemoveTakesItOut() = runTest {
+        val file = mp3()
+        val other = ByteArray(50) { 9 }
+        editor.write(file, SongTags(), SongTags(), CoverEdit.Replace(picture))
+        editor.write(file, SongTags(), SongTags(), CoverEdit.Replace(other))
+        assertTrue(other.contentEquals(coverOf(file)))
+        editor.write(file, SongTags(), SongTags(), CoverEdit.Remove)
+        assertNull(coverOf(file))
     }
 }
