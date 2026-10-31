@@ -435,4 +435,10 @@
         <item quantity="many">%d morceaux modifiés</item>
         <item quantity="other">%d morceaux modifiés</item>
     </plurals>
+    <string name="menu_tools">Outils</string>
+    <string name="menu_expanded">Ouvert</string>
+    <string name="menu_collapsed">Fermé</string>
+    <string name="action_sort">Trier</string>
+    <string name="sort_ascending">↑ Croissant</string>
+    <string name="sort_descending">↓ Décroissant</string>
 </resources>

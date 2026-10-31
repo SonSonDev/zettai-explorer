@@ -3,22 +3,35 @@ package com.sonson.zettaiexplorer.ui.browser
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -38,10 +51,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.SortKey
 import com.sonson.zettaiexplorer.domain.SortOrder
@@ -101,7 +117,8 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, onMenu:
             IconButton(onClick = actions.onOpenSearch) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
-            OptionsMenu(state, actions.onSort, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh)
+            SortMenu(state.sort, actions.onSort)
+            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh)
         },
     )
 }
@@ -168,10 +185,57 @@ private fun SearchTopBar(query: String, canSaveRule: Boolean, actions: BrowserAc
     )
 }
 
+/**
+ * The sort button: a panel with the four keys and the two directions. It stays open while the user chooses, so changing the key and then
+ * the direction (or the direction several times) is one tap each; a tap outside closes it.
+ */
+@Composable
+private fun SortMenu(sort: SortOrder, onSort: (SortOrder) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = { open = true }) {
+        Icon(Glyphs.Sort, contentDescription = stringResource(R.string.action_sort))
+    }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        // A fixed width so the keys make two equal columns; the chips already have a 48 dp touch height, so no extra gap between rows.
+        Column(Modifier.width(296.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            SortKey.entries.chunked(2).forEach { keys ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    keys.forEach { key ->
+                        FilterChip(
+                            selected = sort.key == key,
+                            onClick = { onSort(sort.copy(key = key)) },
+                            label = { Text(stringResource(key.label()), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                            // The check says "chosen" whatever the theme's tint, like the segmented buttons below.
+                            leadingIcon = if (sort.key == key) ({ Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }) else null,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.size(8.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(
+                    selected = !sort.descending,
+                    onClick = { onSort(sort.copy(descending = false)) },
+                    shape = SegmentedButtonDefaults.itemShape(0, 2),
+                ) { Text(stringResource(R.string.sort_ascending)) }
+                SegmentedButton(
+                    selected = sort.descending,
+                    onClick = { onSort(sort.copy(descending = true)) },
+                    shape = SegmentedButtonDefaults.itemShape(1, 2),
+                ) { Text(stringResource(R.string.sort_descending)) }
+            }
+        }
+    }
+}
+
+/**
+ * The options menu: Refresh, the two display switches, one fold (Tools: duplicates, rules, exports) that opens in place under its title,
+ * then Trash and Settings. The fold is closed each time the menu opens, so it always starts short.
+ */
 @Composable
 private fun OptionsMenu(
     state: BrowserState,
-    onSort: (SortOrder) -> Unit,
     onToggleHidden: () -> Unit,
     onToggleViewMode: () -> Unit,
     onOpenTrash: () -> Unit,
@@ -182,73 +246,82 @@ private fun OptionsMenu(
     onRefresh: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var toolsOpen by remember { mutableStateOf(false) }
+    fun close() {
+        expanded = false
+        toolsOpen = false
+    }
     IconButton(onClick = { expanded = true }) {
         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options))
     }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+    DropdownMenu(expanded = expanded, onDismissRequest = ::close) {
         // Reads the folder again, for what changed while the app was open (an export that has just finished, a download).
         DropdownMenuItem(
             text = { Text(stringResource(R.string.action_refresh)) },
             leadingIcon = { MenuIcon(Glyphs.Refresh) },
             onClick = {
                 onRefresh()
-                expanded = false
-            },
-        )
-        SortKey.entries.forEach { key ->
-            DropdownMenuItem(
-                text = { Text(stringResource(key.label())) },
-                leadingIcon = {
-                    RadioButton(selected = state.sort.key == key, onClick = null)
-                },
-                onClick = {
-                    // Choosing the active key again flips the direction.
-                    val descending = state.sort.key == key && !state.sort.descending
-                    onSort(SortOrder(key, descending))
-                    expanded = false
-                },
-            )
-        }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.show_hidden)) },
-            trailingIcon = { Switch(checked = state.showHidden, onCheckedChange = null) },
-            onClick = {
-                onToggleHidden()
-                expanded = false
+                close()
             },
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.view_grid)) },
+            // Empty, only so the text lines up with the entries that have an icon.
+            leadingIcon = { Spacer(Modifier.size(24.dp)) },
             trailingIcon = { Switch(checked = state.viewMode == ViewMode.Grid, onCheckedChange = null) },
             onClick = {
                 onToggleViewMode()
-                expanded = false
+                close()
             },
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.rules_title)) },
-            leadingIcon = { MenuIcon(Glyphs.Funnel) },
+            text = { Text(stringResource(R.string.show_hidden)) },
+            leadingIcon = { Spacer(Modifier.size(24.dp)) },
+            trailingIcon = { Switch(checked = state.showHidden, onCheckedChange = null) },
             onClick = {
-                onOpenRules()
-                expanded = false
+                onToggleHidden()
+                close()
             },
         )
+        FoldTitle(R.string.menu_tools, open = toolsOpen) { toolsOpen = !toolsOpen }
+        if (toolsOpen) {
+            // A result list (a type view, a search, the favourites) is not a folder: duplicates are searched where the user is.
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.duplicates_title)) },
+                modifier = Modifier.padding(start = FoldIndent),
+                leadingIcon = { MenuIcon(Glyphs.Copy) },
+                enabled = !state.inResults,
+                onClick = {
+                    onOpenDuplicates()
+                    close()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.rules_title)) },
+                modifier = Modifier.padding(start = FoldIndent),
+                leadingIcon = { MenuIcon(Glyphs.Funnel) },
+                onClick = {
+                    onOpenRules()
+                    close()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.exports_title)) },
+                modifier = Modifier.padding(start = FoldIndent),
+                leadingIcon = { MenuIcon(Glyphs.Video) },
+                onClick = {
+                    onOpenExports()
+                    close()
+                },
+            )
+        }
+        HorizontalDivider()
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.exports_title)) },
-            leadingIcon = { MenuIcon(Glyphs.Video) },
+            text = { Text(stringResource(R.string.trash_title)) },
+            leadingIcon = { MenuIcon(Glyphs.Trash) },
             onClick = {
-                onOpenExports()
-                expanded = false
-            },
-        )
-        // A result list (a type view, a search, the favourites) is not a folder: duplicates are searched where the user is.
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.duplicates_title)) },
-            leadingIcon = { MenuIcon(Glyphs.Copy) },
-            enabled = !state.inResults,
-            onClick = {
-                onOpenDuplicates()
-                expanded = false
+                onOpenTrash()
+                close()
             },
         )
         DropdownMenuItem(
@@ -256,18 +329,33 @@ private fun OptionsMenu(
             leadingIcon = { MenuIcon(Glyphs.Sliders) },
             onClick = {
                 onOpenSettings()
-                expanded = false
-            },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.trash_title)) },
-            leadingIcon = { MenuIcon(Glyphs.Trash) },
-            onClick = {
-                onOpenTrash()
-                expanded = false
+                close()
             },
         )
     }
+}
+
+/** How far the entries of an open fold are pushed in, so they read as belonging to the title above them. */
+private val FoldIndent = 16.dp
+
+/** The title row of a fold: a chevron says it opens, and a screen reader is told whether it is open. */
+@Composable
+private fun FoldTitle(label: Int, open: Boolean, onClick: () -> Unit) {
+    val state = stringResource(if (open) R.string.menu_expanded else R.string.menu_collapsed)
+    DropdownMenuItem(
+        text = { Text(stringResource(label), style = MaterialTheme.typography.titleSmall) },
+        modifier = Modifier.semantics { stateDescription = state },
+        // Empty, only so the title's text lines up with the entries that have an icon.
+        leadingIcon = { Spacer(Modifier.size(24.dp)) },
+        trailingIcon = {
+            Icon(
+                if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        onClick = onClick,
+    )
 }
 
 @Composable

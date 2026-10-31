@@ -434,4 +434,10 @@
         <item quantity="one">%d song changed</item>
         <item quantity="other">%d songs changed</item>
     </plurals>
+    <string name="menu_tools">Tools</string>
+    <string name="menu_expanded">Expanded</string>
+    <string name="menu_collapsed">Collapsed</string>
+    <string name="action_sort">Sort</string>
+    <string name="sort_ascending">↑ Ascending</string>
+    <string name="sort_descending">↓ Descending</string>
 </resources>

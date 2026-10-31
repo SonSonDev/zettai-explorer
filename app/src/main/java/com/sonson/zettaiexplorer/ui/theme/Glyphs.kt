@@ -106,6 +106,13 @@ object Glyphs {
         }
     }
 
+    val Sort: ImageVector by lazy {
+        glyph("Sort") {
+            moveTo(8f, 19f); verticalLineTo(5f); moveTo(4.5f, 8.5f); lineTo(8f, 5f); lineTo(11.5f, 8.5f)
+            moveTo(16f, 5f); verticalLineTo(19f); moveTo(12.5f, 15.5f); lineTo(16f, 19f); lineTo(19.5f, 15.5f)
+        }
+    }
+
     val Undo: ImageVector by lazy {
         glyph("Undo") {
             moveTo(9f, 6f); lineTo(4f, 11f); lineTo(9f, 16f)
