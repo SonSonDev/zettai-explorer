@@ -67,6 +67,7 @@
     <string name="badge_other">FILE</string>
 
     <string name="action_rename">Renommer</string>
+    <string name="action_show_folder">Dossier</string>
     <string name="action_share">Partager</string>
     <string name="action_capture_frame">Image</string>
     <string name="frame_saved">Image enregistrée : %1$s</string>

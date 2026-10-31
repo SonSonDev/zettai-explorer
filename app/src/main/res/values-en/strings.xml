@@ -67,6 +67,7 @@
     <string name="badge_other">FILE</string>
 
     <string name="action_rename">Rename</string>
+    <string name="action_show_folder">Folder</string>
     <string name="action_share">Share</string>
     <string name="action_capture_frame">Frame</string>
     <string name="frame_saved">Picture saved: %1$s</string>

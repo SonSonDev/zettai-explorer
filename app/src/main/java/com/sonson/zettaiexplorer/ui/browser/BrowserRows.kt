@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -23,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -66,9 +68,20 @@ internal fun FileList(
     showFolder: Boolean = false,
     tags: Map<String, List<String>> = emptyMap(),
     favourites: Set<String> = emptySet(),
+    reveal: String? = null,
+    onRevealed: () -> Unit = {},
 ) {
     val selecting = selection.isNotEmpty()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+    val listState = rememberLazyListState()
+    // Scrolls to the revealed item as soon as the listing holds it (it may still be loading).
+    LaunchedEffect(reveal, entries) {
+        val index = if (reveal == null) -1 else entries.indexOfFirst { it.path == reveal }
+        if (index >= 0) {
+            listState.scrollToItem(index)
+            onRevealed()
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
         items(entries, key = { it.path }) { entry ->
             FileRow(
                 entry = entry,

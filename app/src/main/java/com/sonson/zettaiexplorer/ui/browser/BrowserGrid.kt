@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,11 +53,23 @@ internal fun FileGrid(
     actions: BrowserActions,
     tags: Map<String, List<String>> = emptyMap(),
     favourites: Set<String> = emptySet(),
+    reveal: String? = null,
+    onRevealed: () -> Unit = {},
 ) {
     val style = LocalUiStyle.current
     val selecting = selection.isNotEmpty()
+    val gridState = rememberLazyGridState()
+    // Scrolls to the revealed item as soon as the listing holds it (it may still be loading).
+    LaunchedEffect(reveal, entries) {
+        val index = if (reveal == null) -1 else entries.indexOfFirst { it.path == reveal }
+        if (index >= 0) {
+            gridState.scrollToItem(index)
+            onRevealed()
+        }
+    }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(style.gridCellMinSize),
+        state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = style.gridSpacing * 2, end = style.gridSpacing * 2, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),

@@ -143,6 +143,7 @@ class BrowserViewModel(
                 root = root,
                 atRoot = dir == root,
                 selection = emptySet(),
+                reveal = null,
                 typeFilter = null,
                 favouritesView = false,
                 home = false,
@@ -181,7 +182,7 @@ class BrowserViewModel(
     fun openType(filter: TypeFilter) {
         searchJob?.cancel()
         _state.update {
-            it.copy(typeFilter = filter, favouritesView = false, selection = emptySet(), searchOpen = false, query = "", fromHome = it.home, home = false)
+            it.copy(typeFilter = filter, favouritesView = false, selection = emptySet(), reveal = null, searchOpen = false, query = "", fromHome = it.home, home = false)
         }
         load()
     }
@@ -190,7 +191,7 @@ class BrowserViewModel(
     fun openFavourites() {
         searchJob?.cancel()
         _state.update {
-            it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), searchOpen = false, query = "", fromHome = it.home, home = false)
+            it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), reveal = null, searchOpen = false, query = "", fromHome = it.home, home = false)
         }
         load()
     }
@@ -199,7 +200,7 @@ class BrowserViewModel(
     fun goHome() {
         searchJob?.cancel()
         _state.update {
-            it.copy(home = true, fromHome = false, typeFilter = null, favouritesView = false, searchOpen = false, query = "", selection = emptySet())
+            it.copy(home = true, fromHome = false, typeFilter = null, favouritesView = false, searchOpen = false, query = "", selection = emptySet(), reveal = null)
         }
         refreshHome()
     }
@@ -328,6 +329,20 @@ class BrowserViewModel(
     }
 
     fun clearSelection() = _state.update { it.copy(selection = emptySet()) }
+
+    /**
+     * From a list of results (a type view, a search, the Favourites), opens the folder holding the one selected item and leaves it selected, so
+     * it is easy to find. Nothing happens when the folder is gone (a favourite whose file was deleted).
+     */
+    fun showInFolder() {
+        val path = _state.value.selection.singleOrNull() ?: return
+        val folder = File(path).parentFile?.takeIf { it.isDirectory } ?: return
+        open(folder)
+        _state.update { it.copy(selection = setOf(path), reveal = path) }
+    }
+
+    /** The list has scrolled to the revealed item. */
+    fun revealed() = _state.update { it.copy(reveal = null) }
 
     fun selectAll() = _state.update { state ->
         val entries = (state.listing as? Listing.Content)?.entries.orEmpty()

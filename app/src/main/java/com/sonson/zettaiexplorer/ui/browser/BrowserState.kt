@@ -63,6 +63,8 @@ data class BrowserState(
     val ruleDraft: RuleDraft? = null,
     /** A type scan is still walking the folders; the listing grows meanwhile. */
     val scanning: Boolean = false,
+    /** A path the list scrolls to once it is listed (set by "Folder" in a list of results), then cleared. */
+    val reveal: String? = null,
     /** The search field is open in the top bar; [query] is what it holds. */
     val searchOpen: Boolean = false,
     val query: String = "",

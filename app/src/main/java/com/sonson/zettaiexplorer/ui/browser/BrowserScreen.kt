@@ -90,6 +90,8 @@ data class BrowserActions(
     val onCut: () -> Unit = {},
     val onCopy: () -> Unit = {},
     val onRename: () -> Unit = {},
+    val onShowFolder: () -> Unit = {},
+    val onRevealed: () -> Unit = {},
     val onRenameText: (String) -> Unit = {},
     val onConfirmRename: () -> Unit = {},
     val onDismissRename: () -> Unit = {},
@@ -215,6 +217,8 @@ fun BrowserScreen(
             onCut = viewModel::cut,
             onCopy = viewModel::copy,
             onRename = { if (state.selection.size > 1) onOpenBatchRename() else viewModel.requestRename() },
+            onShowFolder = viewModel::showInFolder,
+            onRevealed = viewModel::revealed,
             onRenameText = viewModel::setRenameText,
             onConfirmRename = viewModel::confirmRename,
             onDismissRename = viewModel::dismissRename,
@@ -329,6 +333,8 @@ private fun BrowserScaffold(
                         onCut = actions.onCut,
                         onCopy = actions.onCopy,
                         onRename = actions.onRename,
+                        onShowFolder = if (state.inResults) actions.onShowFolder else null,
+                        canShowFolder = state.selection.size == 1,
                         onShare = actions.onShare,
                         onDelete = actions.onDelete,
                     )
@@ -387,8 +393,8 @@ private fun BrowserScaffold(
                             icon = Glyphs.FolderOff,
                         )
                         is Listing.Content -> when (state.viewMode) {
-                            ViewMode.List -> FileList(listing.entries, state.selection, actions, showFolder = state.inResults, tags = state.tags, favourites = state.favourites)
-                            ViewMode.Grid -> FileGrid(listing.entries, state.selection, actions, tags = state.tags, favourites = state.favourites)
+                            ViewMode.List -> FileList(listing.entries, state.selection, actions, showFolder = state.inResults, tags = state.tags, favourites = state.favourites, reveal = state.reveal, onRevealed = actions.onRevealed)
+                            ViewMode.Grid -> FileGrid(listing.entries, state.selection, actions, tags = state.tags, favourites = state.favourites, reveal = state.reveal, onRevealed = actions.onRevealed)
                         }
                     }
                 }

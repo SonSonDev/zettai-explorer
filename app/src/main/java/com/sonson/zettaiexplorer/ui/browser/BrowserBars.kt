@@ -64,7 +64,7 @@ private val BarButtonHeight = 48.dp
 
 /**
  * Bottom bar while files are selected: frequent actions on the left (each an icon over its label, so they are told apart at a
- * glance), the destructive one alone on the far right. Rename needs exactly one item; share needs files only (no folder).
+ * glance), the destructive one alone on the far right. Rename and "Folder" need exactly one item (the latter only in a list of results); share needs files only (no folder).
  */
 @Composable
 fun SelectionBar(
@@ -80,6 +80,9 @@ fun SelectionBar(
     onDelete: () -> Unit,
     /** Cut, Copy and Rename belong to a folder being browsed; a list that cannot paste (the Gallery) leaves them out. */
     clipboardActions: Boolean = true,
+    /** In a list of results: opens the folder of the one item selected. Null where the list is a folder (there is nowhere to go). */
+    onShowFolder: (() -> Unit)? = null,
+    canShowFolder: Boolean = false,
 ) {
     val grey = MaterialTheme.colorScheme.onSurface
     Surface(tonalElevation = 3.dp) {
@@ -97,6 +100,7 @@ fun SelectionBar(
                     BarAction(Glyphs.Copy, R.string.action_copy, grey, onClick = onCopy)
                     BarAction(Glyphs.Pencil, R.string.action_rename, grey, enabled = canRename, onClick = onRename)
                 }
+                if (onShowFolder != null) BarAction(Glyphs.Folder, R.string.action_show_folder, grey, enabled = canShowFolder, onClick = onShowFolder)
                 BarAction(Glyphs.Share, R.string.action_share, grey, enabled = canShare, onClick = onShare)
                 BarAction(
                     icon = if (starred) Icons.Default.Star else Glyphs.StarOutline,
