@@ -76,6 +76,7 @@ Checked later on an emulator: a tag search in dark mode on the tablet two panes.
 a card as the searched volume, results with real thumbnails
 
 ## F6d — Settings page and excluded folders
+- 2026-10-31, the split into a list and four pages: checked on an API 36 emulator (debug build): the list in light and dark, the Folders page, the HTML page opening. Not checked: the Appearance and Data pages after the move (same code as before), a 200 % font, tablet, Back from a page.
 
 - checked on an API 36 emulator, release build: the page and its three sections, a mistyped folder refused, a real one
 excluded, the Images shortcut and the name search skipping it, the search still working from inside it, the list kept after a force

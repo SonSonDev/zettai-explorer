@@ -10,6 +10,10 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - **Settings**: a "Home" section lists the entries with a switch (shown or hidden) and a drag handle to reorder inside each section, chosen over arrows (the developer's preference); drag and drop is written by hand (no library approved), so it also gets move up / move down accessibility actions, and a "Restore the default order" button.
 - Built in slices: (1) the home, its settings and the unified shortcut list, (2) the tabs. Slice 1 first, as the tabs depend on the home being the root of a tab.
 
+## 2026-10-31 — The settings split into a list of categories and sub-pages
+- Asked by the developer: organise the settings in sub-menus. Chosen (of three): a short list of categories opening their own pages, over collapsible sections on one page and one page per existing section. Grouping: Appearance (theme, typeface, home entries) · Folders (excluded, player) · HTML pages · Data.
+- Each page is its own back-stack entry (`Screen.SettingsSection`), so Back and the predictive gesture work as everywhere else; the side panel is not offered on these pages (it stays on the list). The summaries under the titles are fixed texts, not live values.
+
 ## 2026-10-31 — Renaming several files, modelled on the Finder
 - Asked by the developer: "like the Mac's". Scope chosen (of three): the Finder's three modes (Replace, Add, Format) with a full preview of every name and conflict detection; regular expressions and extras (case change, accent removal, EXIF date, undo of the batch) left for a second step. The Finder itself has no regular expressions.
 - Form: a full page (settings on top, old → new list below, button at the foot), over a bottom sheet or a dialog, because the whole list is the point of the preview and a keyboard would leave room for only a few lines. The form and the list scroll together.

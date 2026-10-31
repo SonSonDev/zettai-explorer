@@ -13,7 +13,7 @@ Cloud/network storage, OCR, PDF text search/forms, Play release, Shizuku, foldab
   breadcrumb, list/grid toggle, sort. Tablet: two panes (tree/folder + content).
 - **Viewer**: image (zoom, swipe between siblings), GIF (animated), video (Media3), PDF (page by page).
 - **Gallery** (F9): all photos and videos by date, by folder or by collection; opened from the drawer, the tablet pane or the shortcut chips.
-- **Settings** ("Settings" in the explorer's overflow menu): the appearance (theme and typeface), whether HTML pages may use the network, the folders excluded from scans, the folders the audio player reads (see F11) and the export and import of the data (see F5, F6c, F6d). Language, trash retention and a forced light or dark mode are not settings yet.
+- **Settings** ("Settings" in the explorer's overflow menu; since 2026-10-31 a short list of four categories, each opening its own page, Back returning to the list: **Appearance** (theme, typeface and the home page's entries), **Folders** (excluded folders and the player's folders), **HTML pages**, **Data**; each row has an icon, a title and a one-line summary). What the pages hold: the appearance (theme and typeface), whether HTML pages may use the network, the folders excluded from scans, the folders the audio player reads (see F11) and the export and import of the data (see F5, F6c, F6d). Language, trash retention and a forced light or dark mode are not settings yet.
 - **HTML viewer** (F10): a tap on a `.html` or `.htm` file; the globe icon in its bar and the "HTML pages" section of Settings control the network.
 - **Permission gate**: explains and requests all-files access; clear blocked state if refused.
 

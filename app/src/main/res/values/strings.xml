@@ -201,6 +201,12 @@
     <string name="font_system">Police du système</string>
     <string name="appearance_note">Le mode clair ou sombre suit le réglage du téléphone.</string>
     <string name="settings_title">Réglages</string>
+    <string name="settings_cat_appearance">Apparence</string>
+    <string name="settings_cat_appearance_summary">Thème, police, entrées de l’accueil</string>
+    <string name="settings_cat_folders">Dossiers</string>
+    <string name="settings_cat_folders_summary">Dossiers exclus des recherches, dossiers du lecteur de musique</string>
+    <string name="settings_cat_html_summary">Réseau pour les pages HTML</string>
+    <string name="settings_cat_data_summary">Exporter et importer mes données</string>
     <string name="settings_audio_title">Dossiers du lecteur</string>
     <string name="settings_audio_hint">Le lecteur audio ne lit que ces dossiers. Sans choix, il lit toute la musique, sauf les dossiers exclus ci-dessus.</string>
     <string name="settings_audio_empty">Aucun dossier choisi : toute la musique est lue.</string>

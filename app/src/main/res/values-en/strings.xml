@@ -201,6 +201,12 @@
     <string name="font_system">System font</string>
     <string name="appearance_note">Light or dark follows the phone’s setting.</string>
     <string name="settings_title">Settings</string>
+    <string name="settings_cat_appearance">Appearance</string>
+    <string name="settings_cat_appearance_summary">Theme, typeface, home page entries</string>
+    <string name="settings_cat_folders">Folders</string>
+    <string name="settings_cat_folders_summary">Folders left out of scans, folders the music player reads</string>
+    <string name="settings_cat_html_summary">Network for HTML pages</string>
+    <string name="settings_cat_data_summary">Export and import my data</string>
     <string name="settings_audio_title">Player folders</string>
     <string name="settings_audio_hint">The audio player reads only these folders. With none chosen, it reads all your music except the excluded folders above.</string>
     <string name="settings_audio_empty">No folder chosen: all music is read.</string>

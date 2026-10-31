@@ -67,6 +67,8 @@ import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameScreen
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesScreen
+import com.sonson.zettaiexplorer.ui.settings.SettingsPage
+import com.sonson.zettaiexplorer.ui.settings.SettingsPageScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
@@ -126,6 +128,9 @@ sealed interface Screen : NavKey {
     /** The rename page for several items; only the [session] number travels here, the entries stay in the browser ViewModel. */
     @Serializable data class BatchRename(val session: Long) : Screen
     @Serializable data object Settings : Screen
+
+    /** One page of the settings, opened from the list of categories. */
+    @Serializable data class SettingsSection(val page: SettingsPage) : Screen
 }
 
 /** The file at [path] as a one-item list for the viewer, or null when it is gone. */
@@ -393,7 +398,8 @@ fun AppRoot(
                     onBack = ::pop,
                 )
             }
-            entry<Screen.Settings> { SettingsScreen(viewModel = settings, transfer = transfer, onBack = ::pop) }
+            entry<Screen.Settings> { SettingsScreen(onOpen = { backStack.add(Screen.SettingsSection(it)) }, onBack = ::pop) }
+            entry<Screen.SettingsSection> { key -> SettingsPageScreen(page = key.page, viewModel = settings, transfer = transfer, onBack = ::pop) }
             entry<Screen.Exports> {
                 ExportsScreen(
                     viewModel = exports,
