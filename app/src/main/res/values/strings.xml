@@ -151,6 +151,9 @@
     <string name="tags_none">Aucune étiquette pour l’instant. Tape un nom ci-dessous.</string>
     <string name="rules_title">Règles</string>
     <string name="badge_html">HTML</string>
+    <string name="badge_markdown">MD</string>
+    <string name="markdown_show_source">Voir le texte brut</string>
+    <string name="markdown_show_rendered">Voir le rendu</string>
     <string name="html_network_turn_on">Autoriser le réseau pour cette page</string>
     <string name="html_network_turn_off">Bloquer le réseau pour les pages HTML</string>
     <string name="html_network_allowed">Réseau autorisé pour les pages HTML.</string>

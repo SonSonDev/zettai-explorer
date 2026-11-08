@@ -164,7 +164,7 @@ fun BrowserScreen(
                     FileType.Folder -> viewModel.open(File(entry.path))
                     FileType.Image, FileType.Gif, FileType.Video -> onOpenMedia(entry.path)
                     FileType.Pdf -> onOpenPdf(entry.path)
-                    FileType.Html -> onOpenHtml(entry.path)
+                    FileType.Html, FileType.Markdown -> onOpenHtml(entry.path)
                     FileType.Audio -> onOpenAudio(entry.path)
                     FileType.Apk, FileType.Other ->
                         if (!openWithExternalApp(context, File(entry.path))) {

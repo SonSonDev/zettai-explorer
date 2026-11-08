@@ -13,6 +13,8 @@ class FileTypeTest {
         assertEquals(FileType.Apk, fileTypeOf("app.apk", false))
         assertEquals(FileType.Html, fileTypeOf("Index.HTML", false))
         assertEquals(FileType.Html, fileTypeOf("old.htm", false))
+        assertEquals(FileType.Markdown, fileTypeOf("README.MD", false))
+        assertEquals(FileType.Markdown, fileTypeOf("notes.markdown", false))
     }
 
     @Test

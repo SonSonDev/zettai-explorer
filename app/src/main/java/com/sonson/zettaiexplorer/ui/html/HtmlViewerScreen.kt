@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.webkit.WebViewAssetLoader
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.data.html.FolderPathHandler
+import com.sonson.zettaiexplorer.data.markdown.MarkdownPathHandler
+import com.sonson.zettaiexplorer.data.markdown.isMarkdownName
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
@@ -57,6 +60,7 @@ import java.io.File
 
 private const val AssetHost = "appassets.androidplatform.net"
 private const val PagePrefix = "/page/"
+private const val RawPrefix = "/raw/"
 
 /**
  * An HTML file shown in a `WebView`: a plain page, or an artifact exported from Claude. The bar has the name, Back, and a globe that lets the
@@ -71,6 +75,9 @@ fun HtmlViewerScreen(path: String, viewModel: HtmlViewerViewModel, onBack: () ->
     val resources = LocalContext.current.resources
     var painted by remember(path) { mutableStateOf(false) }
     var webView by remember(path) { mutableStateOf<WebView?>(null) }
+    // A Markdown file is rendered by the app (see MarkdownPathHandler); a button switches to its plain text.
+    val markdown = remember(path) { isMarkdownName(path) }
+    var raw by rememberSaveable(path) { mutableStateOf(false) }
     // The WebView goes back through the pages the user followed before the screen closes.
     BackHandler { webView?.takeIf { it.canGoBack() }?.goBack() ?: onBack() }
 
@@ -84,6 +91,14 @@ fun HtmlViewerScreen(path: String, viewModel: HtmlViewerViewModel, onBack: () ->
                     }
                 },
                 actions = {
+                    if (markdown) {
+                        IconButton(onClick = { raw = !raw; painted = false }) {
+                            Icon(
+                                if (raw) Glyphs.File else Glyphs.Html,
+                                contentDescription = stringResource(if (raw) R.string.markdown_show_rendered else R.string.markdown_show_source),
+                            )
+                        }
+                    }
                     val on = allowed == true
                     IconButton(
                         onClick = {
@@ -111,6 +126,8 @@ fun HtmlViewerScreen(path: String, viewModel: HtmlViewerViewModel, onBack: () ->
                 PageWebView(
                     file = File(path),
                     allowNetwork = network,
+                    markdown = markdown,
+                    raw = raw,
                     onFirstPaint = { painted = true },
                     onCreated = { webView = it },
                     modifier = Modifier.fillMaxSize(),
@@ -137,21 +154,31 @@ fun HtmlViewerScreen(path: String, viewModel: HtmlViewerViewModel, onBack: () ->
 private fun PageWebView(
     file: File,
     allowNetwork: Boolean,
+    markdown: Boolean,
+    raw: Boolean,
     onFirstPaint: () -> Unit,
     onCreated: (WebView) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val assetLoader = remember(file) {
+        val folder = file.parentFile ?: file
         WebViewAssetLoader.Builder()
             .setDomain(AssetHost)
-            .addPathHandler(PagePrefix, FolderPathHandler(file.parentFile ?: file))
+            .apply {
+                if (markdown) {
+                    addPathHandler(PagePrefix, MarkdownPathHandler(folder))
+                    addPathHandler(RawPrefix, MarkdownPathHandler(folder, raw = true))
+                } else {
+                    addPathHandler(PagePrefix, FolderPathHandler(folder))
+                }
+            }
             .build()
     }
     val dark = isSystemInDarkTheme()
     val background = MaterialTheme.colorScheme.background.toArgb()
     // Bumped when the WebView's renderer process dies (memory pressure, a crash): the page is rebuilt, not the app.
     var attempt by remember(file) { mutableIntStateOf(0) }
-    key(attempt, dark, allowNetwork) {
+    key(attempt, dark, allowNetwork, raw) {
         AndroidView(
             modifier = modifier,
             factory = { ctx ->
@@ -161,8 +188,9 @@ private fun PageWebView(
                     setBackgroundColor(background)
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     settings.apply {
-                        javaScriptEnabled = true
-                        domStorageEnabled = true
+                        // A Markdown page is text, never a program: its scripts (it has none of its own) stay off.
+                        javaScriptEnabled = !markdown
+                        domStorageEnabled = !markdown
                         allowFileAccess = false
                         allowContentAccess = false
                         blockNetworkLoads = !allowNetwork
@@ -192,7 +220,7 @@ private fun PageWebView(
                         }
                     }
                     onCreated(this)
-                    loadUrl("https://$AssetHost$PagePrefix${Uri.encode(file.name)}")
+                    loadUrl("https://$AssetHost${if (raw) RawPrefix else PagePrefix}${Uri.encode(file.name)}")
                 }
             },
             onRelease = { it.destroy() },
