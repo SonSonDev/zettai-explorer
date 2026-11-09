@@ -83,6 +83,8 @@ fun SelectionBar(
     /** In a list of results: opens the folder of the one item selected. Null where the list is a folder (there is nowhere to go). */
     onShowFolder: (() -> Unit)? = null,
     canShowFolder: Boolean = false,
+    /** Zips the selection into the folder being browsed; null where there is no such folder (a list of results, the Gallery). */
+    onZip: (() -> Unit)? = null,
 ) {
     val grey = MaterialTheme.colorScheme.onSurface
     Surface(tonalElevation = 3.dp) {
@@ -99,6 +101,7 @@ fun SelectionBar(
                     BarAction(Glyphs.Cut, R.string.action_cut, grey, onClick = onCut)
                     BarAction(Glyphs.Copy, R.string.action_copy, grey, onClick = onCopy)
                     BarAction(Glyphs.Pencil, R.string.action_rename, grey, enabled = canRename, onClick = onRename)
+                    if (onZip != null) BarAction(Glyphs.Archive, R.string.action_zip, grey, onClick = onZip)
                 }
                 if (onShowFolder != null) BarAction(Glyphs.Folder, R.string.action_show_folder, grey, enabled = canShowFolder, onClick = onShowFolder)
                 BarAction(Glyphs.Share, R.string.action_share, grey, enabled = canShare, onClick = onShare)

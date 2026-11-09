@@ -10,6 +10,9 @@ import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.ListResult
+import com.sonson.zettaiexplorer.data.archive.ArchiveRunner
+import com.sonson.zettaiexplorer.data.archive.ArchiveStatus
+import com.sonson.zettaiexplorer.data.archive.ArchiveTracker
 import com.sonson.zettaiexplorer.data.files.OperationStatus
 import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteRunner
@@ -40,6 +43,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -74,6 +78,9 @@ class BrowserViewModel(
     private val homeCounter: HomeCountSource? = null,
     /** The folders each section reads from or leaves out. */
     sectionFolders: Flow<SectionFolders> = flowOf(SectionFolders()),
+    /** Zip and the end of any archive job; null (tests) leaves them out. */
+    archiveRunner: ArchiveRunner? = null,
+    private val archiveTracker: ArchiveTracker? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -92,6 +99,9 @@ class BrowserViewModel(
     val events: Flow<BrowserEvent> = _events.receiveAsFlow()
 
     private val pasteFlow = PasteCoordinator(_state, _events, operations, runner, tracker, viewModelScope, { canPaste(it) }, { load() })
+
+    private val archiveFlow =
+        if (archiveRunner != null && archiveTracker != null) ArchiveCoordinator(_state, _events, archiveRunner, archiveTracker, viewModelScope) { load() } else null
 
     private val stars = FavouriteCoordinator(_state, favourites, viewModelScope, operationScope) { load() }
 
@@ -128,9 +138,10 @@ class BrowserViewModel(
             }
         }
         viewModelScope.launch {
-            tracker.status.collect { status ->
-                _state.update { it.copy(progress = (status as? OperationStatus.Running)?.progress) }
-            }
+            // One banner for the paste and for an archive job (a zip, an extraction): whichever runs.
+            combine(tracker.status, archiveTracker?.status ?: flowOf(ArchiveStatus.Idle)) { paste, archive ->
+                (paste as? OperationStatus.Running)?.progress ?: (archive as? ArchiveStatus.Running)?.progress
+            }.collect { progress -> _state.update { it.copy(progress = progress) } }
         }
     }
 
@@ -370,7 +381,12 @@ class BrowserViewModel(
 
     fun paste() = pasteFlow.paste()
 
-    fun cancelOperation() = pasteFlow.cancel()
+    fun cancelOperation() {
+        pasteFlow.cancel()
+        archiveFlow?.cancel()
+    }
+
+    fun zip() = archiveFlow?.zip()
 
     fun resolveConflict(decision: ConflictDecision) = pasteFlow.resolveConflict(decision)
 

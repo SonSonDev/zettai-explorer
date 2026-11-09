@@ -14,6 +14,7 @@ import com.sonson.zettaiexplorer.ui.AppLink
 import com.sonson.zettaiexplorer.ui.AppRoot
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
+import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
@@ -84,6 +85,8 @@ class MainActivity : ComponentActivity() {
                                     container.settings.homeLayout,
                                     container.homeCounter,
                                     container.sectionFolders.folders,
+                                    container.archiveRunner,
+                                    container.archiveTracker,
                                 )
                             }
                         },
@@ -152,6 +155,7 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
+                        newArchive = { path -> ArchiveViewModel(File(path), container.archiveRunner, container.archiveTracker) },
                         newSongTagEdit = { path -> SongTagEditViewModel(path, container.songTags, container.coverImage::prepare) },
                         newSongTagBatch = { paths -> SongTagBatchViewModel(paths, container.songTagBatch, container.coverImage::prepare) },
                         newBatchRename = { entries -> BatchRenameViewModel(entries, container.fileOperations, container.appScope, Dispatchers.IO) },

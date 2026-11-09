@@ -62,6 +62,11 @@ import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.data.files.VolumeTrash
 import com.sonson.zettaiexplorer.domain.trashCutoff
 import com.sonson.zettaiexplorer.work.WorkPasteRunner
+import com.sonson.zettaiexplorer.work.WorkArchiveRunner
+import com.sonson.zettaiexplorer.data.archive.ArchiveExecutor
+import com.sonson.zettaiexplorer.data.archive.ArchiveJobStore
+import com.sonson.zettaiexplorer.data.archive.ArchiveRunner
+import com.sonson.zettaiexplorer.data.archive.ArchiveTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -160,6 +165,12 @@ class AppContainer(context: Context) {
     val pasteJobStore = PasteJobStore(File(context.filesDir, "jobs"))
     val pasteExecutor = PasteExecutor(fileOperations, pasteJobStore, operationTracker)
     val pasteRunner: PasteRunner = WorkPasteRunner(context, pasteJobStore, operationTracker)
+
+    // Background extraction and zip: same idea, its own tracker (one archive job at a time, next to the paste).
+    val archiveTracker = ArchiveTracker()
+    val archiveJobStore = ArchiveJobStore(File(context.filesDir, "archive-jobs"))
+    val archiveExecutor = ArchiveExecutor(archiveJobStore, archiveTracker)
+    val archiveRunner: ArchiveRunner = WorkArchiveRunner(context, archiveJobStore, archiveTracker)
 }
 
 class ZettaiExplorerApp : Application(), SingletonImageLoader.Factory {

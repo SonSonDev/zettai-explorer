@@ -24,6 +24,8 @@ import com.sonson.zettaiexplorer.ui.player.PlayerScreen
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesScreen
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
+import com.sonson.zettaiexplorer.ui.archive.ArchiveScreen
+import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerScreen
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
@@ -106,6 +108,9 @@ sealed interface Screen : NavKey {
     @Serializable data class PdfViewer(val path: String) : Screen
     @Serializable data class HtmlViewer(val path: String) : Screen
 
+    /** An archive opened like a read-only folder (browse, extract). */
+    @Serializable data class Archive(val path: String) : Screen
+
     /**
      * The form that edits the tags of the song at [path] (title, artist, album...), opened from the music library and the player.
      * [session] is new at each opening, so a second edit of the same song starts a fresh form instead of finding the saved one.
@@ -167,6 +172,7 @@ fun AppRoot(
     newVideoEditor: (String) -> VideoEditorViewModel,
     newDuplicates: (String) -> DuplicatesViewModel,
     newHtmlViewer: () -> HtmlViewerViewModel,
+    newArchive: (String) -> ArchiveViewModel,
     newSongTagEdit: (String) -> SongTagEditViewModel,
     newSongTagBatch: (List<String>) -> SongTagBatchViewModel,
     newBatchRename: (List<FileEntry>) -> BatchRenameViewModel,
@@ -284,6 +290,7 @@ fun AppRoot(
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenHtml = { path -> backStack.add(Screen.HtmlViewer(path)) },
+                    onOpenArchive = { path -> backStack.add(Screen.Archive(path)) },
                     // The queue is the audio of the list the file was tapped in, read now; the service keeps it after this screen goes.
                     onOpenAudio = { path ->
                         val shown = (browserState.listing as? Listing.Content)?.entries.orEmpty()
@@ -391,6 +398,15 @@ fun AppRoot(
             entry<Screen.HtmlViewer> { key ->
                 val html: HtmlViewerViewModel = viewModel(factory = viewModelFactory { initializer { newHtmlViewer() } })
                 HtmlViewerScreen(path = key.path, viewModel = html, onBack = ::pop)
+            }
+            entry<Screen.Archive> { key ->
+                val archive: ArchiveViewModel = viewModel(key = key.path, factory = viewModelFactory { initializer { newArchive(key.path) } })
+                ArchiveScreen(
+                    name = File(key.path).name,
+                    viewModel = archive,
+                    onBack = ::pop,
+                    onShowFolder = { path -> follow(AppLink.OpenFolder(path)) },
+                )
             }
             entry<Screen.Rules> {
                 // Confirming a run goes back to the explorer, where the paste shows its banner and asks about clashes.

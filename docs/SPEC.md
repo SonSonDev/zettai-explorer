@@ -64,7 +64,7 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
 ## F2 — Selection and file operations
 Status: `in progress` (checks and gaps: `docs/CHECKS.md`)
 - Long-press a row to start a selection; a tap then toggles. Top bar shows the count and "All"; back or the close
-  icon leaves the mode. Bottom bar: Cut, Copy, Rename, Share on the left, Delete alone on the right.
+  icon leaves the mode. Bottom bar: Cut, Copy, Rename, Zip (in a folder, see F14), Share on the left, Delete alone on the right.
 - Cut/Copy fills a clipboard and leaves selection mode; the user browses normally; a bottom bar offers
   "Paste here" (disabled with a hint in the folder the files come from, or inside a copied folder) and Cancel.
   Moving a file = long-press, Cut, navigate, Paste here (4 actions plus the navigation).
@@ -311,11 +311,15 @@ A tap on a `.md` or `.markdown` file (in the explorer, a result list, a search, 
 - **Plain text**: a button in the bar (`</>`, then a page icon to come back) shows the file's text as it is, in a monospace face; a file that is not UTF-8 is read as Latin-1. A file over 4 MB is shown as plain text only (it is not parsed).
 - Read-only: no editing, no search inside the page, no table of contents, no tile on the home page and no shortcut chip yet (a Markdown file is found by browsing or by name).
 
-## F14 — Archives (browse and extract)
-Status: `planned` (decided 2026-11-08, nothing built; see DECISIONS)
-- A tap on an archive opens it like a read-only folder (names, sizes, dates, sub-folders); a selection can be extracted, all or part, to a folder, in the background with progress and Cancel like the paste (F2), under a `.part` name, never outside the destination (no `../`), name clashes asked like the paste.
-- Formats: zip with the platform, then 7z, tar, gz, bz2, xz (Apache Commons Compress) and rar read-only (junrar), in two later slices.
-- Not doing: creating archives, password-protected archives (a clear message), multi-volume archives, an archive inside an archive.
+## F14 — Archives (browse, extract, zip)
+Status: `in progress` (slice 2, zip, is `done` on 2026-11-08; checks: `docs/CHECKS.md`. Slice 3, the other formats, is `planned`)
+- **Browse**: a tap on a `.zip` opens it on its own page, like a read-only folder: the entries directly in the folder shown (folders first, then by name), with size and date, and the folders that only a deeper entry implies (many zips hold no entry for a folder). A tap on a folder goes in (the path shows under the bar), Back climbs one folder then closes. A zip made by Windows tools with `\` in its names reads fine. Names that would climb out of the archive (`..`) are never shown. Not on the page: the side panel (it is a full-screen page like the viewers).
+- **Pick**: a long press picks an item, a tap then picks or drops (a tap on a file picks it, as there is nothing to open), "All" picks what the folder shows, the cross or Back leaves the pick. The bar offers **Extract**; the top bar offers **Extract all** when nothing is picked.
+- **Extract** always goes to a **new folder next to the archive**, named after it without the extension ("holiday.zip" gives "holiday", "holiday (1)" when that is taken): nothing is ever overwritten and there is no destination to type. A picked item lands at the top of that folder under its own name, its content below it. It runs in the background (WorkManager foreground service, notification with progress and Cancel, like the paste) and goes on when the page is closed; the page shows the progress banner with Cancel and, at the end, a message "n files extracted to "name"" with **Show the folder**. The folder is built under a hidden `.name.part` name and renamed when complete: a stop, a full disk or a crash leaves no half-extracted folder. An entry that would land outside the folder is refused and counted ("n items skipped"); an entry that is damaged or protected by a password (the platform cannot tell them apart: the CRC is checked as it is read) is skipped too, the others are extracted. Dates are kept. The free space is checked first.
+- **Zip** (selection bar of the explorer, in a folder, not in a list of results): zips the picked files and folders into a new `.zip` in the folder being browsed, named after the item (or after the folder when several are picked), "name (1).zip" when taken. Folders go in with their content, each item under its own name at the top, dates kept; links to folders are skipped; a file that cannot be read is skipped and counted. Same background job, notification, banner, Cancel and rule (a hidden `.name.zip.part`, renamed when complete) as the extraction. The originals are never touched. The folder is read again when the zip is done.
+- One archive job at a time (a second tap does nothing while one runs); it may run next to a paste.
+- Formats still to come (slice 3): 7z, tar, gz, bz2, xz (Apache Commons Compress) and rar read-only (junrar). Until then those files still open with another app.
+- Not doing: creating anything but zip, password-protected archives (reported as skipped), multi-volume archives, an archive inside an archive (it extracts as a file), choosing the destination, opening a file of the archive without extracting it, adding to or deleting from an archive, a tile on the home page.
 
 ## F7 — Private vault (phase 3)
 Status: `planned` (set aside by the developer on 2026-10-26; nothing is built. Two models were discussed, see DECISIONS.md)

@@ -24,7 +24,7 @@ data class TypeTints(
         FileType.Video -> video
         FileType.Audio -> audio
         FileType.Pdf, FileType.Html, FileType.Markdown -> document
-        FileType.Apk -> apk
+        FileType.Apk, FileType.Archive -> apk
         FileType.Other -> other
     }
 }
@@ -42,5 +42,6 @@ fun FileType.glyph(): ImageVector = when (this) {
     FileType.Apk -> Glyphs.Apk
     FileType.Html -> Glyphs.Html
     FileType.Markdown -> Glyphs.File
+    FileType.Archive -> Glyphs.Archive
     FileType.Other -> Glyphs.File
 }

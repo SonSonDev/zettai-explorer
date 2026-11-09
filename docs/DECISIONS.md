@@ -2,6 +2,16 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-08 — Zip: browse, extract and create (slice 2 of the archives)
+- Asked by the developer: "can we zip?" (creating), added to slice 2 on top of browse and extract (over a separate slice 4, and over zipping without browsing). Creation is **zip only**, with the platform's `ZipOutputStream` (no library).
+- **Extract to a new folder next to the archive, named after it** (over asking a destination, over extracting into the current folder): no destination to choose, nothing can be overwritten (the name gets "(1)"), no name-clash questions, and the folder is built under a hidden `.name.part` name then renamed, so a stop or a crash leaves nothing half-done. A destination picker can come later if wanted.
+- **A page of its own for the archive** (`Screen.Archive`), not the explorer browsing inside the archive: the explorer is built on real `java.io.File` paths everywhere (favourites, tags, selection, paste); a virtual file layer would touch all of it.
+- **One extractor for every format**: a format only walks its entries (`ArchiveFormat.read`); the safety rules live once in `ArchiveExtractor`. Slice 3 adds formats by adding a reader and one line in `archiveFormatOf`.
+- **Zip slip**: an entry is refused if its path has a `..` step or resolves outside the folder (checked on canonical paths, so a symbolic link cannot help); it is reported ("n items skipped"), the rest is extracted.
+- **Damaged or password-protected**: the platform's `ZipFile` cannot tell, and does not check CRCs, so the content is checked as it is read and such an entry fails cleanly (it would otherwise be written as garbage). Reported as skipped.
+- **Its own tracker and runner** (`ArchiveTracker`, `ArchiveRunner`, `ArchiveWorker`) rather than widening the paste's (`OperationTracker`, `PasteOutcome`, `ClipboardMode`), which are tied to cut and copy; the explorer shows one banner for whichever runs. An archive job may run next to a paste; two archive jobs do not.
+- Measured: nothing beyond the checks in `docs/CHECKS.md` (no timing of large archives).
+
 ## 2026-11-08 — Markdown viewer and archives: scope and libraries
 - Asked by the developer: support for `.md` files and for archives (zip, rar, 7z, etc.). Chosen one question at a time: **archives** = browse like a read-only folder and extract (over extract-only, and over also creating archives); **Markdown** = a rendered read-only viewer with a plain-text switch (over adding an editor, and over plain text only); **formats** = zip, 7z, tar and its gz/bz2/xz forms, and rar (over leaving rar out, and over zip only). Built in three slices: (1) Markdown, (2) zip browse and extract with the platform's `java.util.zip` and no dependency, (3) the other formats.
 - **Library added (slice 1): `org.commonmark:commonmark` 0.32.0, with `commonmark-ext-gfm-tables` and `commonmark-ext-gfm-strikethrough`** (Atlassian's commonmark-java; BSD-2-Clause; released 2026-11-01, latest on Maven Central, checked 2026-11-08). Pure Java, no transitive dependency. Chosen over writing a parser and over a Markdown Compose renderer (heavier, a new look to maintain). Autolinks (`commonmark-ext-autolink`) left out: it needs another library.

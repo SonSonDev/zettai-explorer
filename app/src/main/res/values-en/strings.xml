@@ -152,6 +152,7 @@
     <string name="rules_title">Rules</string>
     <string name="badge_html">HTML</string>
     <string name="badge_markdown">MD</string>
+    <string name="badge_archive">ZIP</string>
     <string name="markdown_show_source">Show plain text</string>
     <string name="markdown_show_rendered">Show rendered page</string>
     <string name="html_network_turn_on">Allow the network for this page</string>
@@ -509,4 +510,31 @@
     <string name="settings_home_move_up">Move up</string>
     <string name="settings_home_move_down">Move down</string>
     <string name="home_free_space">%1$s free</string>
+
+    <!-- Archives (zip) -->
+    <string name="notif_archive_extract">Extracting</string>
+    <string name="notif_archive_zip">Creating the zip</string>
+    <plurals name="archive_extracted">
+        <item quantity="one">%1$d file extracted to “%2$s”</item>
+        <item quantity="other">%1$d files extracted to “%2$s”</item>
+    </plurals>
+    <string name="archive_zipped">Zip created: %1$s</string>
+    <plurals name="archive_skipped">
+        <item quantity="one">%1$d item skipped</item>
+        <item quantity="other">%1$d items skipped</item>
+    </plurals>
+    <string name="archive_cancelled">Cancelled, nothing was created.</string>
+    <string name="archive_no_space">Not enough room to extract this archive.</string>
+    <string name="archive_unreadable">This archive cannot be read: it is damaged or its format is not supported.</string>
+    <string name="archive_failed">The operation failed, nothing was created.</string>
+    <string name="archive_title">Archive</string>
+    <string name="archive_empty">This archive is empty.</string>
+    <string name="archive_folder_empty">This folder is empty.</string>
+    <string name="archive_extract_all">Extract all</string>
+    <string name="archive_extract_selection">Extract</string>
+    <string name="archive_extract_hint">Files are extracted into a new folder next to the archive.</string>
+    <string name="archive_show_folder">Show the folder</string>
+    <string name="archive_loading">Reading the archive…</string>
+    <string name="archive_up">Parent folder in the archive</string>
+    <string name="action_zip">Zip</string>
 </resources>

@@ -1,7 +1,7 @@
 package com.sonson.zettaiexplorer.domain
 
 /** Coarse kind of a file, used for icons, sorting and (later) choosing a viewer. */
-enum class FileType { Folder, Image, Gif, Video, Audio, Pdf, Apk, Html, Markdown, Other }
+enum class FileType { Folder, Image, Gif, Video, Audio, Pdf, Apk, Html, Markdown, Archive, Other }
 
 data class FileEntry(
     val path: String,
@@ -32,6 +32,7 @@ fun fileTypeOf(name: String, isDirectory: Boolean): FileType {
         "apk" -> FileType.Apk
         "html", "htm" -> FileType.Html
         "md", "markdown" -> FileType.Markdown
+        "zip" -> FileType.Archive
         else -> FileType.Other
     }
 }

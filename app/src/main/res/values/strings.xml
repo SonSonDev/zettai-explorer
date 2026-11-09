@@ -152,6 +152,7 @@
     <string name="rules_title">Règles</string>
     <string name="badge_html">HTML</string>
     <string name="badge_markdown">MD</string>
+    <string name="badge_archive">ZIP</string>
     <string name="markdown_show_source">Voir le texte brut</string>
     <string name="markdown_show_rendered">Voir le rendu</string>
     <string name="html_network_turn_on">Autoriser le réseau pour cette page</string>
@@ -510,4 +511,31 @@
     <string name="settings_home_move_up">Monter</string>
     <string name="settings_home_move_down">Descendre</string>
     <string name="home_free_space">%1$s libres</string>
+
+    <!-- Archives (zip) -->
+    <string name="notif_archive_extract">Extraction en cours</string>
+    <string name="notif_archive_zip">Création du zip</string>
+    <plurals name="archive_extracted">
+        <item quantity="one">%1$d fichier extrait dans « %2$s »</item>
+        <item quantity="other">%1$d fichiers extraits dans « %2$s »</item>
+    </plurals>
+    <string name="archive_zipped">Zip créé : %1$s</string>
+    <plurals name="archive_skipped">
+        <item quantity="one">%1$d élément ignoré</item>
+        <item quantity="other">%1$d éléments ignorés</item>
+    </plurals>
+    <string name="archive_cancelled">Annulé, rien n’a été créé.</string>
+    <string name="archive_no_space">Pas assez de place pour extraire cette archive.</string>
+    <string name="archive_unreadable">Cette archive ne peut pas être lue : elle est abîmée ou son format n’est pas pris en charge.</string>
+    <string name="archive_failed">L’opération a échoué, rien n’a été créé.</string>
+    <string name="archive_title">Archive</string>
+    <string name="archive_empty">Cette archive est vide.</string>
+    <string name="archive_folder_empty">Ce dossier est vide.</string>
+    <string name="archive_extract_all">Tout extraire</string>
+    <string name="archive_extract_selection">Extraire</string>
+    <string name="archive_extract_hint">Les fichiers sont extraits dans un nouveau dossier à côté de l’archive.</string>
+    <string name="archive_show_folder">Voir le dossier</string>
+    <string name="archive_loading">Lecture de l’archive…</string>
+    <string name="archive_up">Dossier parent dans l’archive</string>
+    <string name="action_zip">Zipper</string>
 </resources>

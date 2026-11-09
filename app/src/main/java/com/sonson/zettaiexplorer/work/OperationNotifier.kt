@@ -12,7 +12,10 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkManager
 import com.sonson.zettaiexplorer.MainActivity
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.data.archive.ArchiveKind
+import com.sonson.zettaiexplorer.data.archive.ArchiveResult
 import com.sonson.zettaiexplorer.data.video.ExportKind
+import com.sonson.zettaiexplorer.ui.archive.archiveMessage
 import com.sonson.zettaiexplorer.ui.AppLink
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.data.files.PasteOutcome
@@ -23,6 +26,8 @@ import java.util.UUID
 private const val ChannelId = "operations"
 private const val ProgressNotificationId = 1001
 private const val DoneNotificationId = 1002
+private const val ArchiveProgressNotificationId = 1003
+private const val ArchiveDoneNotificationId = 1004
 private const val VideoNotificationBase = 20_000
 
 /** Progress and completion notifications of a background paste. Posting is silently dropped without the permission. */
@@ -115,6 +120,44 @@ class OperationNotifier(private val context: Context) {
     private fun progressId(workId: UUID) = VideoNotificationBase + (workId.hashCode() and 0xFFFF)
 
     private fun doneId(workId: UUID) = VideoNotificationBase + 0x10000 + (workId.hashCode() and 0xFFFF)
+
+    /** The ongoing notification of an extraction or a zip, with a Cancel action. [progress] null = not started yet. */
+    fun archiveForeground(workId: UUID, kind: ArchiveKind, progress: Progress?): ForegroundInfo {
+        val title = context.getString(if (kind == ArchiveKind.Zip) R.string.notif_archive_zip else R.string.notif_archive_extract)
+        val cancel = WorkManager.getInstance(context).createCancelPendingIntent(workId)
+        val builder = NotificationCompat.Builder(context, ChannelId)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle(title)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .addAction(0, context.getString(R.string.action_cancel), cancel)
+        if (progress != null && progress.total > 0) {
+            val done = progress.done.coerceAtMost(progress.total)
+            builder.setContentText(context.getString(R.string.notif_progress, done, progress.total, progress.current))
+            builder.setProgress(progress.total, done, false)
+        } else {
+            builder.setProgress(0, 0, true)
+        }
+        return ForegroundInfo(ArchiveProgressNotificationId, builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+    }
+
+    fun updateArchiveProgress(workId: UUID, kind: ArchiveKind, progress: Progress) {
+        manager.notify(ArchiveProgressNotificationId, archiveForeground(workId, kind, progress).notification)
+    }
+
+    /** The result of an archive job, left in the shade: a tap opens the folder holding the new folder or zip (nothing to open when nothing was made). */
+    fun archiveFinished(result: ArchiveResult) {
+        val builder = NotificationCompat.Builder(context, ChannelId)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle(context.getString(if (result.kind == ArchiveKind.Zip) R.string.notif_archive_zip else R.string.notif_archive_extract))
+            .setContentText(archiveMessage(context, result))
+            .setAutoCancel(true)
+        result.output?.let { output ->
+            val folder = if (result.kind == ArchiveKind.Extract) output else File(output).parent.orEmpty()
+            builder.setContentIntent(open(AppLink.OpenFolder(folder), UUID.nameUUIDFromBytes(output.toByteArray()), 0))
+        }
+        manager.notify(ArchiveDoneNotificationId, builder.build())
+    }
 
     /** Refreshes the ongoing notification in place (same id as the foreground one). */
     fun updateProgress(workId: UUID, mode: ClipboardMode, progress: Progress) {

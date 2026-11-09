@@ -139,6 +139,9 @@ sealed interface BrowserEvent {
     data class FavouriteMissing(val path: String) : BrowserEvent
     data class PasteCancelled(val done: Int, val total: Int) : BrowserEvent
     data class Pasted(val mode: ClipboardMode, val result: PasteResult) : BrowserEvent
+
+    /** An archive job (a zip made here, or an extraction started in an archive screen) ended. */
+    data class ArchiveFinished(val result: com.sonson.zettaiexplorer.data.archive.ArchiveResult) : BrowserEvent
 }
 
 /**

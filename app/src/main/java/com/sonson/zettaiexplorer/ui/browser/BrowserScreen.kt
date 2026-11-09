@@ -50,6 +50,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.archive.archiveMessage
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
@@ -100,6 +101,7 @@ data class BrowserActions(
     val onPaste: () -> Unit = {},
     val onCancelPaste: () -> Unit = {},
     val onCancelOperation: () -> Unit = {},
+    val onZip: () -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
     val onDismissDelete: () -> Unit = {},
     val onResolveConflict: (ConflictDecision) -> Unit = {},
@@ -122,6 +124,7 @@ fun BrowserScreen(
     onOpenMedia: (String) -> Unit,
     onOpenPdf: (String) -> Unit,
     onOpenHtml: (String) -> Unit,
+    onOpenArchive: (String) -> Unit,
     onOpenAudio: (String) -> Unit,
     miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit,
     onOpenTrash: () -> Unit,
@@ -165,6 +168,7 @@ fun BrowserScreen(
                     FileType.Image, FileType.Gif, FileType.Video -> onOpenMedia(entry.path)
                     FileType.Pdf -> onOpenPdf(entry.path)
                     FileType.Html, FileType.Markdown -> onOpenHtml(entry.path)
+                    FileType.Archive -> onOpenArchive(entry.path)
                     FileType.Audio -> onOpenAudio(entry.path)
                     FileType.Apk, FileType.Other ->
                         if (!openWithExternalApp(context, File(entry.path))) {
@@ -241,6 +245,7 @@ fun BrowserScreen(
             },
             onCancelPaste = viewModel::cancelClipboard,
             onCancelOperation = viewModel::cancelOperation,
+            onZip = viewModel::zip,
             onConfirmDelete = viewModel::deleteSelection,
             onDismissDelete = viewModel::dismissDelete,
             onResolveConflict = viewModel::resolveConflict,
@@ -258,6 +263,7 @@ private fun selectedFiles(state: BrowserState): List<FileEntry> =
 @Composable
 private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState) {
     val resources = LocalResources.current
+    val context = LocalContext.current
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -277,6 +283,7 @@ private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.removeFavourite(event.path)
                 }
+                is BrowserEvent.ArchiveFinished -> host.showSnackbar(archiveMessage(context, event.result))
                 is BrowserEvent.Pasted -> {
                     val r = event.result
                     val message = if (r.failures.isEmpty()) {
@@ -334,6 +341,7 @@ private fun BrowserScaffold(
                         onCopy = actions.onCopy,
                         onRename = actions.onRename,
                         onShowFolder = if (state.inResults) actions.onShowFolder else null,
+                        onZip = if (state.inResults) null else actions.onZip,
                         canShowFolder = state.selection.size == 1,
                         onShare = actions.onShare,
                         onDelete = actions.onDelete,

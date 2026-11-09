@@ -281,6 +281,15 @@ object Glyphs {
         }
     }
 
+    /** A closed box with a zip line down its front: an archive. */
+    val Archive: ImageVector by lazy {
+        glyph("Archive") {
+            moveTo(5.5f, 3.5f); horizontalLineTo(18.5f); verticalLineTo(20.5f); horizontalLineTo(5.5f); close()
+            moveTo(12f, 3.5f); verticalLineTo(8f)
+            moveTo(10f, 8f); horizontalLineTo(14f); verticalLineTo(13f); horizontalLineTo(10f); close()
+        }
+    }
+
     val StarOutline: ImageVector by lazy {
         glyph("StarOutline") {
             moveTo(12f, 3.8f); lineTo(14.5f, 9.1f); lineTo(20.3f, 9.8f); lineTo(16f, 13.8f); lineTo(17.1f, 19.5f)
