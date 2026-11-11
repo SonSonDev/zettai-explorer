@@ -133,6 +133,9 @@ data class BrowserState(
         }
     }
 
+    /** How many of the selected items carry [name]. */
+    fun tagCarrying(name: String): Int = selection.count { name in tags[it].orEmpty() }
+
     /** Every tag in use, sorted ignoring case. */
     val allTags: List<String> get() = tags.values.flatten().distinct().sortedBy { it.lowercase() }
 

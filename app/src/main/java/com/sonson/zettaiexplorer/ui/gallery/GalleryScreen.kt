@@ -188,7 +188,7 @@ fun GalleryScreen(
             onRetry = viewModel::refresh,
         ),
     )
-    if (state.tagging) TagDialog(state.allTags, state::tagCheck, viewModel::toggleTag, viewModel::createTag, viewModel::closeTagDialog)
+    if (state.tagging) TagDialog(state.allTags, state::tagCheck, viewModel::toggleTag, viewModel::createTag, viewModel::closeTagDialog, state.selection.size, state::tagCarrying)
     GalleryDialogs(state, collectionActions)
 }
 

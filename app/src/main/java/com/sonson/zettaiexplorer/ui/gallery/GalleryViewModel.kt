@@ -110,6 +110,9 @@ data class GalleryState(
     /** The collection open in the timeline, when it still exists. */
     val openCollection: GalleryCollection? get() = collection?.let { id -> collections.firstOrNull { it.id == id } }
 
+    /** How many of the selected items carry [name]. */
+    fun tagCarrying(name: String): Int = selection.count { path -> tags[path].orEmpty().any { sameTag(it, name) } }
+
     /** Every tag in use, sorted ignoring case. */
     val allTags: List<String> get() = tags.values.flatten().distinct().sortedBy { it.lowercase() }
 

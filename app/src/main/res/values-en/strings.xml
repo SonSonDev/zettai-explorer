@@ -172,10 +172,10 @@
     <string name="favourite_remove">Remove</string>
     <string name="action_tags">Tags</string>
     <string name="tags_title">Tags</string>
-    <string name="tags_new_hint">New tag</string>
-    <string name="tags_add">Add</string>
+    <string name="tags_filter_hint">Filter or create a tag</string>
+    <string name="tags_create">Create \"%1$s\"</string>
     <string name="tags_done">Done</string>
-    <string name="tags_none">No tags yet. Type a name below.</string>
+    <string name="tags_none">No tags yet. Type a name above.</string>
     <string name="rules_title">Rules</string>
     <string name="badge_html">HTML</string>
     <string name="badge_markdown">MD</string>

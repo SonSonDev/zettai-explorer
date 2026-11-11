@@ -218,8 +218,7 @@ Status: `done` (favourites, tags and sort rules)
   move made by a sort rule, and the upgrade of a real version 1 install (the stars survived). Not checked: a card volume, a
   cut across volumes through the UI (the callback is unit-tested), a process kill between a move and the update of its star
   (the star would then show as not found), no star mark on the rows themselves.
-- Tags (`done`): a "#" button in the selection bar opens a dialog listing every tag in use, checked when all selected items
-  carry it, dashed when only some do; a tap adds or removes it on the whole selection; a field creates a new tag. A tag is a
+- Tags (`done`): the Tags action (in the selection bar's More menu) opens a **panel from the bottom** (since 2026-11-12, shared by the explorer, the Gallery and the media viewer) with one field, "Filter or create a tag": typing filters the tags in use (ignoring case and accents), and when no tag has exactly that name a first row `Create "x"` makes it and puts it on the whole selection (the keyboard's Done key does the same, and the field then empties). With no tag at all the keyboard opens by itself; otherwise it stays closed so ticking comes first. Every tag in use is a row on the explorer's look, checked when all selected items carry it, dashed when only some do, and, with several items selected, with how many carry it ("3/5"); a tap adds or removes it on the whole selection; "Done" closes. A tag is a
   single word (spaces become "-", a leading "#" is dropped, at most 40 characters); "Été" and "ete" are the same tag and keep
   the first spelling. Closing the dialog leaves selection mode. Tags appear after the details in list rows ("#voyage"). In the
   search field a word starting with "#" is a tag: `#voyage` lists the items under the current folder (or in a type view, of

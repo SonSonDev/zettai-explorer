@@ -172,10 +172,10 @@
     <string name="favourite_remove">Retirer</string>
     <string name="action_tags">Étiquettes</string>
     <string name="tags_title">Étiquettes</string>
-    <string name="tags_new_hint">Nouvelle étiquette</string>
-    <string name="tags_add">Ajouter</string>
+    <string name="tags_filter_hint">Filtrer ou créer une étiquette</string>
+    <string name="tags_create">Créer « %1$s »</string>
     <string name="tags_done">Terminé</string>
-    <string name="tags_none">Aucune étiquette pour l’instant. Tape un nom ci-dessous.</string>
+    <string name="tags_none">Aucune étiquette pour l’instant. Tape un nom ci-dessus.</string>
     <string name="rules_title">Règles</string>
     <string name="badge_html">HTML</string>
     <string name="badge_markdown">MD</string>
