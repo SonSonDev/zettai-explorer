@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.collections.CollectionStore
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
+import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.TrashedItem
@@ -84,6 +85,8 @@ data class GalleryState(
     val dialog: GalleryDialog? = null,
     /** The folder picker, open while a folder is being added to the collection being managed. */
     val picker: PickerState? = null,
+    /** The folder picker is open to choose where the selection goes: moved ([ClipboardMode.Cut]) or copied. Null when it serves a collection. */
+    val transfer: ClipboardMode? = null,
     /** The media shown (those of [folder] or [collection] when one is open), newest first. */
     val entries: List<FileEntry> = emptyList(),
     val groups: List<DayGroup> = emptyList(),
@@ -138,6 +141,12 @@ sealed interface GalleryEvent {
 
     /** The selected folders were added to the collection named [name]. */
     data class AddedToCollection(val name: String) : GalleryEvent
+
+    /** [paths] are to be moved or copied into [destination]: the explorer does it (it asks about name clashes and shows the progress). */
+    data class Transfer(val paths: List<String>, val destination: File, val mode: ClipboardMode) : GalleryEvent
+
+    /** A move was asked into the folder the items are already in: nothing to do. */
+    data object AlreadyThere : GalleryEvent
 }
 
 /**
@@ -297,6 +306,30 @@ class GalleryViewModel(
         val paths = _state.value.selection.toList()
         if (paths.isEmpty()) return
         operationScope.launch { tagStore.add(paths, typed) }
+    }
+
+    /** Opens the folder picker to choose where the selected items go ([mode] Cut moves them, Copy copies them). */
+    fun requestTransfer(mode: ClipboardMode) {
+        if (_state.value.selection.isEmpty()) return
+        _state.update { it.copy(transfer = mode) }
+        collections.openPicker()
+    }
+
+    fun cancelTransfer() {
+        _state.update { it.copy(transfer = null) }
+        collections.closePicker()
+    }
+
+    /** The folder shown in the picker is the destination: hands the selection over and leaves selection mode. Nothing from the list of storages. */
+    fun confirmTransfer() {
+        val current = _state.value
+        val mode = current.transfer ?: return
+        val destination = current.picker?.dir ?: return
+        // A file already in the destination has nothing to move; a copy into its own folder makes a duplicate, as in the explorer.
+        val paths = current.selection.toList().filter { mode == ClipboardMode.Copy || File(it).parentFile?.path != destination.path }
+        _state.update { it.copy(transfer = null, selection = emptySet()) }
+        collections.closePicker()
+        viewModelScope.launch { _events.send(if (paths.isEmpty()) GalleryEvent.AlreadyThere else GalleryEvent.Transfer(paths, destination, mode)) }
     }
 
     /** Asks before anything is deleted: the dialog's confirm button calls [deleteSelection]. */

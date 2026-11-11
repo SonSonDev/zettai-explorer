@@ -84,6 +84,13 @@
     <string name="goto_title">Aller à un chemin</string>
     <string name="goto_hint">Chemin (ex. DCIM/Camera)</string>
     <string name="goto_open">Ouvrir</string>
+    <string name="action_move_to">Déplacer vers…</string>
+    <string name="action_copy_to">Copier vers…</string>
+    <string name="transfer_move_title">Déplacer vers</string>
+    <string name="transfer_move_here">Déplacer ici</string>
+    <string name="transfer_copy_title">Copier vers</string>
+    <string name="transfer_copy_here">Copier ici</string>
+    <string name="gallery_already_there">Déjà dans ce dossier.</string>
     <string name="action_properties">Propriétés</string>
     <string name="properties_title">Propriétés</string>
     <string name="properties_name">Nom</string>

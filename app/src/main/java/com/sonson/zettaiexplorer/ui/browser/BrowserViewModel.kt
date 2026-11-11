@@ -264,6 +264,9 @@ class BrowserViewModel(
     fun dismissRule() = ruleSaving.dismiss()
 
     /** Moves [paths] into [destination] (a confirmed rule run): the paste flow, clashes asked, in the background. */
+    /** Copies [paths] into [destination] through the explorer's paste (clashes asked, background job); the Gallery's "Copy to". */
+    fun copyInto(paths: List<String>, destination: File) = pasteFlow.pasteInto(Clipboard(paths, ClipboardMode.Copy), destination)
+
     fun moveInto(paths: List<String>, destination: File) = pasteFlow.pasteInto(Clipboard(paths, ClipboardMode.Cut), destination)
 
     // --- tags ---

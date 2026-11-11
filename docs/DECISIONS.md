@@ -2,6 +2,12 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-12 — Move to / Copy to in the Gallery
+- Last gap of the audit (copy or move from the Gallery). Asked: after the folder is chosen, **go to the explorer** (over staying in the Gallery). The explorer already settles name clashes, runs the job in WorkManager and shows the progress and Cancel; the Gallery has none of that, and duplicating it would mean two codes to keep in step. Cost: each batch leaves the Gallery (Back returns to where it was opened). Staying in the Gallery can come later by showing the explorer's clash question and banner there.
+- The folder picker of the settings page is reused (its words are passed in: title, "Move here"/"Copy here"); the same picker still serves a collection, told apart by `GalleryState.transfer`. The explorer's `moveInto` (made for the sort rules) gained `copyInto`.
+- A move into the folder the files already lie in is dropped before it reaches the paste: it would otherwise ask "Replace / Keep both / Skip" for every file against itself. A copy is kept (the explorer duplicates it as "name (1)").
+- The actions are in the More menu of the Gallery's bar, not in the bar itself: the same rule as the explorer's (see the entry on the More menu).
+
 ## 2026-11-11 — Go to path
 - Last small gap of the audit. In the overflow menu, shown everywhere. Rules: the same as the excluded-folder path (absolute with a leading "/", no `.` or `..` steps, inside a mounted storage), with three differences: a storage root is allowed, "/sdcard" is read as the internal storage (the name people type), and a relative path starts at the **volume root** (consistent with the sort rules' destination), not at the folder shown: simple to say and predictable, at the price of a surprise from inside a sub-folder. Changeable later if wanted.
 - A pure function (`resolveGoToPath`, own file) rather than widening `resolveExcludedFolder`, whose "not a whole storage" rule is the opposite of what is wanted here. A file path is "not found" for now: opening the parent and selecting the file is possible later.

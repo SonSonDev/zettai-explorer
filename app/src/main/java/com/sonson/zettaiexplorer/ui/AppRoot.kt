@@ -26,6 +26,7 @@ import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
 import com.sonson.zettaiexplorer.ui.archive.ArchiveScreen
 import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
+import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerScreen
 import com.sonson.zettaiexplorer.ui.text.TextViewerScreen
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
@@ -337,7 +338,17 @@ fun AppRoot(
                 }
             }
             entry<Screen.Gallery> {
-                GalleryScreen(viewModel = gallery, onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) }, onBack = ::pop)
+                GalleryScreen(
+                    viewModel = gallery,
+                    onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) },
+                    onBack = ::pop,
+                    // Back to the explorer, on the destination, where the paste asks about clashes and shows its progress banner.
+                    onTransfer = { paths, destination, mode ->
+                        pop()
+                        browser.open(destination)
+                        if (mode == ClipboardMode.Cut) browser.moveInto(paths, destination) else browser.copyInto(paths, destination)
+                    },
+                )
             }
             entry<Screen.Music> {
                 AudioLibraryScreen(

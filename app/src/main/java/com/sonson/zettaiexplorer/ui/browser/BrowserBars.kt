@@ -95,6 +95,9 @@ fun SelectionBar(
     canProperties: Boolean = false,
     /** Puts the full path of every selected item on the clipboard; null where paths mean nothing to show (the Gallery). */
     onCopyPath: (() -> Unit)? = null,
+    /** Move or copy the selection to a folder chosen from a picker; null where Cut and Copy are in the bar (the explorer). */
+    onMoveTo: (() -> Unit)? = null,
+    onCopyTo: (() -> Unit)? = null,
 ) {
     val grey = MaterialTheme.colorScheme.onSurface
     Surface(tonalElevation = 3.dp) {
@@ -127,6 +130,8 @@ fun SelectionBar(
                     onProperties = onProperties,
                     canProperties = canProperties,
                     onCopyPath = onCopyPath,
+                    onMoveTo = onMoveTo,
+                    onCopyTo = onCopyTo,
                 )
             }
             BarAction(Glyphs.Trash, R.string.action_delete, MaterialTheme.colorScheme.error, onClick = onDelete)
@@ -146,11 +151,15 @@ private fun MoreActions(
     onProperties: (() -> Unit)?,
     canProperties: Boolean,
     onCopyPath: (() -> Unit)?,
+    onMoveTo: (() -> Unit)?,
+    onCopyTo: (() -> Unit)?,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
         BarAction(Icons.Default.MoreVert, R.string.action_more, tint, onClick = { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onMoveTo != null) MoreItem(Glyphs.Cut, R.string.action_move_to) { open = false; onMoveTo() }
+            if (onCopyTo != null) MoreItem(Glyphs.Copy, R.string.action_copy_to) { open = false; onCopyTo() }
             if (onZip != null) MoreItem(Glyphs.Archive, R.string.action_zip) { open = false; onZip() }
             MoreItem(Glyphs.Tag, R.string.action_tags) { open = false; onTags() }
             if (onCopyPath != null) MoreItem(Glyphs.Copy, R.string.action_copy_path) { open = false; onCopyPath() }

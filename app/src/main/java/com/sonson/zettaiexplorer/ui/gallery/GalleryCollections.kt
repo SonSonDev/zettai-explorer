@@ -50,6 +50,7 @@ import coil3.compose.AsyncImage
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.CollectionSummary
 import com.sonson.zettaiexplorer.domain.GalleryCollection
+import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.ui.settings.FolderPickerDialog
 import com.sonson.zettaiexplorer.ui.settings.PickerTexts
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
@@ -79,6 +80,10 @@ data class CollectionActions(
     val onPickerToggle: () -> Unit = {},
     val onPickerClose: () -> Unit = {},
 )
+
+// A move or a copy marks nothing and has no "remove" (the strings are the collection's, never shown).
+private val MovePickerTexts = PickerTexts(R.string.transfer_move_title, R.string.collections_picker_mark, R.string.transfer_move_here, R.string.collections_picker_remove)
+private val CopyPickerTexts = PickerTexts(R.string.transfer_copy_title, R.string.collections_picker_mark, R.string.transfer_copy_here, R.string.collections_picker_remove)
 
 private val CollectionPickerTexts = PickerTexts(
     R.string.collections_picker_title,
@@ -191,7 +196,11 @@ internal fun GalleryDialogs(state: GalleryState, actions: CollectionActions) {
             onUp = actions.onPickerUp,
             onToggle = actions.onPickerToggle,
             onClose = actions.onPickerClose,
-            texts = CollectionPickerTexts,
+            texts = when (state.transfer) {
+                ClipboardMode.Cut -> MovePickerTexts
+                ClipboardMode.Copy -> CopyPickerTexts
+                null -> CollectionPickerTexts
+            },
         )
     }
 }

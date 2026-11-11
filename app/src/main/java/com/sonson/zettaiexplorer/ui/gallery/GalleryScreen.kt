@@ -53,6 +53,7 @@ import com.sonson.zettaiexplorer.ui.browser.SelectionBar
 import com.sonson.zettaiexplorer.ui.browser.TagDialog
 import com.sonson.zettaiexplorer.ui.browser.TwoPaneMinWidthDp
 import com.sonson.zettaiexplorer.ui.browser.shareFiles
+import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import java.io.File
 import kotlinx.coroutines.launch
@@ -79,12 +80,20 @@ data class GalleryActions(
     val onCreateTag: (String) -> Unit = {},
     val onCloseTags: () -> Unit = {},
     val onDelete: () -> Unit = {},
+    val onMoveTo: () -> Unit = {},
+    val onCopyTo: () -> Unit = {},
     val onRetry: () -> Unit = {},
 )
 
 /** The Gallery's timeline: every photo, GIF and video, newest first, under one header per day. */
 @Composable
-fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, onBack: () -> Unit) {
+fun GalleryScreen(
+    viewModel: GalleryViewModel,
+    onOpenMedia: (String) -> Unit,
+    onBack: () -> Unit,
+    /** Move or copy [paths] into a folder: the explorer takes over (see [GalleryEvent.Transfer]). */
+    onTransfer: (List<String>, File, ClipboardMode) -> Unit = { _, _, _ -> },
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -112,6 +121,8 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
                 is GalleryEvent.DeleteFailed ->
                     snackbar.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, event.count, event.count))
                 is GalleryEvent.AddedToCollection -> snackbar.showSnackbar(resources.getString(R.string.collections_added, event.name))
+                is GalleryEvent.Transfer -> onTransfer(event.paths, event.destination, event.mode)
+                GalleryEvent.AlreadyThere -> snackbar.showSnackbar(resources.getString(R.string.gallery_already_there))
             }
         }
     }
@@ -136,8 +147,9 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
         onPickFolder = collections::openPicker,
         onPickerOpen = collections::pickerOpen,
         onPickerUp = collections::pickerUp,
-        onPickerToggle = collections::pickerToggleCurrent,
-        onPickerClose = collections::closePicker,
+        // The same picker serves a collection and a move or a copy: what its action and its closing do depends on which one asked.
+        onPickerToggle = if (state.transfer != null) viewModel::confirmTransfer else collections::pickerToggleCurrent,
+        onPickerClose = if (state.transfer != null) viewModel::cancelTransfer else collections::closePicker,
     )
     GalleryContent(
         state = state,
@@ -168,6 +180,8 @@ fun GalleryScreen(viewModel: GalleryViewModel, onOpenMedia: (String) -> Unit, on
             onCreateTag = viewModel::createTag,
             onCloseTags = viewModel::closeTagDialog,
             onDelete = viewModel::requestDelete,
+            onMoveTo = { viewModel.requestTransfer(ClipboardMode.Cut) },
+            onCopyTo = { viewModel.requestTransfer(ClipboardMode.Copy) },
             onRetry = viewModel::refresh,
         ),
     )
@@ -255,6 +269,8 @@ internal fun GalleryContent(
                     onRename = {},
                     onShare = actions.onShare,
                     onDelete = actions.onDelete,
+                    onMoveTo = actions.onMoveTo,
+                    onCopyTo = actions.onCopyTo,
                     clipboardActions = false,
                 )
             }
