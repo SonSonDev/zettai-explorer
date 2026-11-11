@@ -39,8 +39,14 @@
     <string name="paste_done">Terminé : %1$d · ignorés : %2$d</string>
     <string name="paste_failed">Terminé : %1$d · ignorés : %2$d · échecs : %3$d</string>
     <string name="conflict_title">« %1$s » existe déjà</string>
-    <string name="conflict_apply_all">Appliquer aux suivants</string>
-    <string name="conflict_replace">Remplacer (l\'ancien va dans la corbeille)</string>
+    <string name="conflict_replace">Remplacer</string>
+    <string name="conflict_replace_hint">L\'ancien va dans la corbeille</string>
+    <string name="conflict_keep_both_hint">Le nouveau reçoit « (1) » dans son nom</string>
+    <string name="conflict_skip_hint">L\'existant reste tel quel</string>
+    <string name="conflict_existing">Existant</string>
+    <string name="conflict_new">Nouveau</string>
+    <string name="conflict_newer">plus récent</string>
+    <string name="conflict_folder">Dossier</string>
     <string name="conflict_keep_both">Garder les deux</string>
     <string name="conflict_skip">Ignorer</string>
     <string name="delete_confirm_body">Ils seront placés dans la corbeille et pourront être restaurés.</string>

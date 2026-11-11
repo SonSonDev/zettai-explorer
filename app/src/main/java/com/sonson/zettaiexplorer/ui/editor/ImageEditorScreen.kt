@@ -31,7 +31,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.DangerButton
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.data.images.SaveFailure
@@ -164,8 +164,8 @@ fun ImageEditorScreen(viewModel: ImageEditorViewModel, onClose: () -> Unit, onDo
             onDismissRequest = { askDiscard = false },
             title = { Text(stringResource(R.string.editor_discard_title)) },
             text = { Text(stringResource(R.string.editor_discard_body)) },
-            confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.editor_discard_confirm), color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.editor_discard_keep)) } },
+            confirmButton = { DangerButton(onClick = onClose) { Text(stringResource(R.string.editor_discard_confirm)) } },
+            dismissButton = { QuietButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.editor_discard_keep)) } },
         )
     }
 }

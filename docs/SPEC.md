@@ -70,8 +70,10 @@ Status: `in progress` (checks and gaps: `docs/CHECKS.md`)
   "Paste here" (disabled with a hint in the folder the files come from, or inside a copied folder) and Cancel.
   Moving a file = long-press, Cut, navigate, Paste here (4 actions plus the navigation).
 - Name clashes are settled before anything starts, because the paste then runs in the background: "Paste here"
-  checks the destination and asks once per clash: Replace (the old file goes to the trash first), Keep both
-  ("name (1).ext"), Skip, with "Apply to the rest". Dismissing counts as Skip. Copying into the same folder
+  checks the destination and asks once per clash (since 2026-11-12 the question shows the two files, "Existing" and "New", each with its size
+  and date and the newer one marked, then three choices that each say what they do, none of them red: **Keep both** "The new one gets (1) in
+  its name", **Skip** "The existing one stays as it is", **Replace** "The old one goes to the trash"; "Apply to the other clash" or "to the n
+  other clashes" is offered only when others are waiting, and a folder shows "Folder" instead of a size). Dismissing counts as Skip. Copying into the same folder
   duplicates without asking. A name that appeared after the questions (no decision) is kept both, never overwritten.
 - Cross-volume move = copy, verify (size and file count), then delete the source; a failed copy leaves the source and
   removes the partial result. Files are written under a hidden ".part" name and renamed when complete.

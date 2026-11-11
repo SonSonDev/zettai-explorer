@@ -37,7 +37,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +58,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
+import com.sonson.zettaiexplorer.ui.theme.DangerButton
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.data.audio.SongTagFailure
 import com.sonson.zettaiexplorer.domain.SongTagField
@@ -93,8 +94,8 @@ fun SongTagEditScreen(viewModel: SongTagEditViewModel, onSaved: (path: String, t
             onDismissRequest = { askDiscard = false },
             title = { Text(stringResource(R.string.editor_discard_title)) },
             text = { Text(stringResource(R.string.songtags_discard_body)) },
-            confirmButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.editor_discard_confirm), color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.editor_discard_keep)) } },
+            confirmButton = { DangerButton(onClick = onBack) { Text(stringResource(R.string.editor_discard_confirm)) } },
+            dismissButton = { QuietButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.editor_discard_keep)) } },
         )
     }
 }

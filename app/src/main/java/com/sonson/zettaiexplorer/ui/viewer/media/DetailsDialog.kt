@@ -9,7 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -17,6 +16,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.domain.MediaDetails
 import com.sonson.zettaiexplorer.domain.formatCoordinates
 import java.io.File
@@ -53,6 +53,6 @@ internal fun DetailsDialog(details: MediaDetails, onClose: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.details_close)) } },
+        confirmButton = { QuietButton(onClick = onClose) { Text(stringResource(R.string.details_close)) } },
     )
 }

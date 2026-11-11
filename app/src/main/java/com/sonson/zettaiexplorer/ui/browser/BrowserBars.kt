@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
@@ -56,7 +55,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalContext
+import com.sonson.zettaiexplorer.data.files.FileFacts
+import com.sonson.zettaiexplorer.ui.theme.styledRow
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.DangerButton
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
@@ -268,36 +273,76 @@ fun ProgressBanner(progress: Progress, onCancel: () -> Unit) {
     }
 }
 
-/** A name clash during a paste. Dismissing counts as "Skip" so the operation never stays blocked. */
+/**
+ * A name clash during a paste, asked once per clash before anything starts. The two files are shown side by side (size and date, the newer
+ * one marked) so the choice is informed, then three choices that each say what they do; none is red, because Replace sends the old file to
+ * the trash and loses nothing. "Apply to the others" is offered only when others are waiting. Dismissing counts as "Skip" so the operation
+ * never stays blocked.
+ */
 @Composable
-fun ConflictDialog(name: String, onDecision: (ConflictDecision) -> Unit) {
+fun ConflictDialog(prompt: ConflictPrompt, onDecision: (ConflictDecision) -> Unit) {
     var applyToAll by remember { mutableStateOf(false) }
-    fun decide(choice: ConflictChoice) = onDecision(ConflictDecision(choice, applyToAll))
+    fun decide(choice: ConflictChoice) = onDecision(ConflictDecision(choice, applyToAll && prompt.others > 0))
+    val existingIsNewer = (prompt.existing?.modifiedMillis ?: 0L) > (prompt.incoming?.modifiedMillis ?: 0L)
+    val incomingIsNewer = (prompt.incoming?.modifiedMillis ?: 0L) > (prompt.existing?.modifiedMillis ?: 0L)
     AlertDialog(
         onDismissRequest = { decide(ConflictChoice.Skip) },
-        title = { Text(stringResource(R.string.conflict_title, name)) },
+        title = { Text(stringResource(R.string.conflict_title, prompt.name)) },
         text = {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = BarButtonHeight),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = applyToAll, onCheckedChange = { applyToAll = it })
-                Text(stringResource(R.string.conflict_apply_all))
-            }
-        },
-        confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                TextButton(onClick = { decide(ConflictChoice.KeepBoth) }) {
-                    Text(stringResource(R.string.conflict_keep_both))
+            Column {
+                FactsRow(R.string.conflict_existing, prompt.existing, newer = existingIsNewer)
+                FactsRow(R.string.conflict_new, prompt.incoming, newer = incomingIsNewer)
+                Spacer(Modifier.height(12.dp))
+                ChoiceRow(R.string.conflict_keep_both, R.string.conflict_keep_both_hint) { decide(ConflictChoice.KeepBoth) }
+                ChoiceRow(R.string.conflict_skip, R.string.conflict_skip_hint) { decide(ConflictChoice.Skip) }
+                ChoiceRow(R.string.conflict_replace, R.string.conflict_replace_hint) { decide(ConflictChoice.Replace) }
+                if (prompt.others > 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = BarButtonHeight).clickable(role = Role.Checkbox) { applyToAll = !applyToAll },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = applyToAll, onCheckedChange = null)
+                        Text(
+                            pluralStringResource(R.plurals.conflict_apply_others, prompt.others, prompt.others),
+                            modifier = Modifier.padding(start = 12.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
-                TextButton(onClick = { decide(ConflictChoice.Skip) }) { Text(stringResource(R.string.conflict_skip)) }
-                TextButton(
-                    onClick = { decide(ConflictChoice.Replace) },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.conflict_replace)) }
             }
         },
+        confirmButton = {},
     )
+}
+
+/** One of the two files of a clash: its label, its size and date, and a mark on the newer one. */
+@Composable
+private fun FactsRow(label: Int, facts: FileFacts?, newer: Boolean) {
+    val context = LocalContext.current
+    val date = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+        Column(Modifier.width(80.dp)) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (newer) Text(stringResource(R.string.conflict_newer), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        }
+        val text = when {
+            facts == null -> "\u2014"
+            facts.isDirectory -> stringResource(R.string.conflict_folder) + " \u00b7 " + date.format(java.util.Date(facts.modifiedMillis))
+            else -> android.text.format.Formatter.formatFileSize(context, facts.sizeBytes) + " \u00b7 " + date.format(java.util.Date(facts.modifiedMillis))
+        }
+        // A dialog's text is the muted colour by default; the facts and the choices are what the user reads and presses, so the ink.
+        Text(text, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** A choice of the clash question: what it is called and what it does, on the explorer's own row look. */
+@Composable
+private fun ChoiceRow(title: Int, hint: Int, onClick: () -> Unit) {
+    Column(Modifier.styledRow(selected = false).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp), verticalArrangement = Arrangement.Center) {
+        Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+        Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable
@@ -307,12 +352,9 @@ fun DeleteDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
         title = { Text(pluralStringResource(R.plurals.delete_confirm_title, count, count)) },
         text = { Text(stringResource(R.string.delete_confirm_body)) },
         confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(R.string.action_delete)) }
+            DangerButton(onClick = onConfirm) { Text(stringResource(R.string.action_delete)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -355,9 +397,9 @@ fun RenameDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = canConfirm) { Text(stringResource(R.string.action_rename)) }
+            PrimaryButton(onClick = onConfirm, enabled = canConfirm) { Text(stringResource(R.string.action_rename)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -393,9 +435,9 @@ fun NewFolderDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = canConfirm) { Text(stringResource(R.string.new_folder_create)) }
+            PrimaryButton(onClick = onConfirm, enabled = canConfirm) { Text(stringResource(R.string.new_folder_create)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -431,9 +473,9 @@ fun GoToPathDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = canConfirm) { Text(stringResource(R.string.goto_open)) }
+            PrimaryButton(onClick = onConfirm, enabled = canConfirm) { Text(stringResource(R.string.goto_open)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 

@@ -4,6 +4,7 @@ import androidx.compose.ui.state.ToggleableState
 import com.sonson.zettaiexplorer.data.files.Clipboard
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
+import com.sonson.zettaiexplorer.data.files.FileFacts
 import com.sonson.zettaiexplorer.data.files.PasteResult
 import com.sonson.zettaiexplorer.data.files.Progress
 import com.sonson.zettaiexplorer.data.files.TrashedItem
@@ -31,7 +32,15 @@ sealed interface Listing {
 }
 
 /** A name clash waiting for the user; the paste is suspended until [reply] is completed. */
-data class ConflictPrompt(val name: String, val reply: CompletableDeferred<ConflictDecision>)
+data class ConflictPrompt(
+    val name: String,
+    val reply: CompletableDeferred<ConflictDecision>,
+    /** The file already in the destination and the one being pasted; null when one of them could not be read. */
+    val existing: FileFacts? = null,
+    val incoming: FileFacts? = null,
+    /** How many more clashes will be asked after this one ("apply to the others" only makes sense above zero). */
+    val others: Int = 0,
+)
 
 /** The rename dialog: [problem] is shown under the field; null means the typed [name] looks fine. */
 data class RenamePrompt(val path: String, val originalName: String, val name: String, val problem: NameProblem? = null)

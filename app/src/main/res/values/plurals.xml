@@ -75,4 +75,9 @@
         <item quantity="many">%d dossiers</item>
         <item quantity="other">%d dossiers</item>
     </plurals>
+    <plurals name="conflict_apply_others">
+        <item quantity="one">Appliquer à l\'autre conflit</item>
+        <item quantity="many">Appliquer aux %d autres conflits</item>
+        <item quantity="other">Appliquer aux %d autres conflits</item>
+    </plurals>
 </resources>

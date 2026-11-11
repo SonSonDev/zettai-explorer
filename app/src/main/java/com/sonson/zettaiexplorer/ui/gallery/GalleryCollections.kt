@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
 import com.sonson.zettaiexplorer.domain.CollectionSummary
 import com.sonson.zettaiexplorer.domain.GalleryCollection
@@ -182,11 +184,11 @@ internal fun GalleryDialogs(state: GalleryState, actions: CollectionActions) {
             title = { Text(stringResource(R.string.collections_delete_title)) },
             text = { Text(stringResource(R.string.collections_delete_body)) },
             confirmButton = {
-                TextButton(onClick = { actions.onConfirmDelete(dialog.id) }) {
+                PrimaryButton(onClick = { actions.onConfirmDelete(dialog.id) }) {
                     Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = actions.onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { QuietButton(onClick = actions.onDismiss) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
     val managed = (state.dialog as? GalleryDialog.Manage)?.id?.let { id -> state.collections.firstOrNull { it.id == id } }
@@ -225,8 +227,8 @@ private fun NameDialog(title: Int, initial: String, confirm: Int, onConfirm: (St
                 singleLine = true,
             )
         },
-        confirmButton = { TextButton(onClick = { onConfirm(typed) }, enabled = typed.isNotBlank()) { Text(stringResource(confirm)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        confirmButton = { PrimaryButton(onClick = { onConfirm(typed) }, enabled = typed.isNotBlank()) { Text(stringResource(confirm)) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -270,7 +272,7 @@ private fun AddToCollectionDialog(collections: List<GalleryCollection>, actions:
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = actions.onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { QuietButton(onClick = actions.onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -332,6 +334,6 @@ private fun ManageDialog(collection: GalleryCollection, renameRefused: Boolean, 
                 }
             }
         },
-        confirmButton = { TextButton(onClick = actions.onDismiss) { Text(stringResource(R.string.collections_close)) } },
+        confirmButton = { QuietButton(onClick = actions.onDismiss) { Text(stringResource(R.string.collections_close)) } },
     )
 }

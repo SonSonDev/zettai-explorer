@@ -439,7 +439,7 @@ private fun BrowserScaffold(
     }
     state.ruleDraft?.let { RuleDialog(it, actions.onRuleName, actions.onRuleDestination, actions.onConfirmRule, actions.onDismissRule) }
     if (state.tagging) TagDialog(state.allTags, state::tagCheck, actions.onToggleTag, actions.onCreateTag, actions.onCloseTags)
-    state.conflict?.let { ConflictDialog(it.name, actions.onResolveConflict) }
+    state.conflict?.let { ConflictDialog(it, actions.onResolveConflict) }
     state.rename?.let { RenameDialog(it, actions.onRenameText, actions.onConfirmRename, actions.onDismissRename) }
     state.properties?.let { PropertiesDialog(it, actions.onDismissProperties) }
     state.goTo?.let { GoToPathDialog(it, actions.onGoToPathText, actions.onConfirmGoToPath, actions.onDismissGoToPath) }

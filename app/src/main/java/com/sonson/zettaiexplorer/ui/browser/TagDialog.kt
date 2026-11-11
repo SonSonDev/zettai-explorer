@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 
 /**
  * Tags of the selection: every tag in use with a check (all selected items carry it), a dash (some do) or nothing; a tap
@@ -81,6 +82,6 @@ fun TagDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.tags_done)) } },
+        confirmButton = { PrimaryButton(onClick = onDone) { Text(stringResource(R.string.tags_done)) } },
     )
 }

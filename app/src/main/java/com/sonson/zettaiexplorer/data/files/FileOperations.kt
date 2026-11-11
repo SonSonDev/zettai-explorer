@@ -42,6 +42,9 @@ sealed interface RenameResult {
     data object Failed : RenameResult
 }
 
+/** What a name-clash question shows about a file: its size (a folder has none worth showing) and its date. */
+data class FileFacts(val sizeBytes: Long, val modifiedMillis: Long, val isDirectory: Boolean)
+
 sealed interface CreateFolderResult {
     data class Created(val path: String) : CreateFolderResult
     data class Invalid(val problem: NameProblem) : CreateFolderResult
@@ -213,6 +216,12 @@ class FileOperations(
             target.mkdir() -> CreateFolderResult.Created(target.path)
             else -> CreateFolderResult.Failed
         }
+    }
+
+    /** The facts of the file or folder at [path], or null when it is gone. */
+    suspend fun facts(path: String): FileFacts? = withContext(io) {
+        val file = File(path)
+        if (file.exists()) FileFacts(file.length(), file.lastModified(), file.isDirectory) else null
     }
 
     /** Makes sure [dir] exists as a folder (creating it and its parents). False when something else is in the way. */

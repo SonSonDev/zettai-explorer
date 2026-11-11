@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -22,7 +21,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
+import com.sonson.zettaiexplorer.ui.theme.DangerButton
 import com.sonson.zettaiexplorer.data.rules.RulePreview
 import com.sonson.zettaiexplorer.domain.SortRule
 import com.sonson.zettaiexplorer.ui.browser.label
@@ -80,7 +81,7 @@ fun RulesScreen(viewModel: RulesViewModel, onRun: (List<String>, File) -> Unit, 
             title = { Text(preview.rule.name) },
             text = { Box(Modifier.fillMaxWidth().heightIn(min = 64.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = viewModel::dismissPreview) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { QuietButton(onClick = viewModel::dismissPreview) { Text(stringResource(R.string.action_cancel)) } },
         )
         is RunPreview.Ready -> PreviewDialog(
             preview = preview.preview,
@@ -98,12 +99,9 @@ fun RulesScreen(viewModel: RulesViewModel, onRun: (List<String>, File) -> Unit, 
             title = { Text(stringResource(R.string.rule_delete_title, rule.name)) },
             text = { Text(stringResource(R.string.rule_delete_body)) },
             confirmButton = {
-                TextButton(
-                    onClick = viewModel::confirmDelete,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.action_delete)) }
+                DangerButton(onClick = viewModel::confirmDelete) { Text(stringResource(R.string.action_delete)) }
             },
-            dismissButton = { TextButton(onClick = viewModel::dismissDelete) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { QuietButton(onClick = viewModel::dismissDelete) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
@@ -153,8 +151,8 @@ private fun PreviewDialog(preview: RulePreview, busy: Boolean, onConfirm: () -> 
             }
         },
         confirmButton = {
-            if (count > 0) TextButton(onClick = onConfirm, enabled = !busy) { Text(stringResource(R.string.rule_move)) }
+            if (count > 0) PrimaryButton(onClick = onConfirm, enabled = !busy) { Text(stringResource(R.string.rule_move)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

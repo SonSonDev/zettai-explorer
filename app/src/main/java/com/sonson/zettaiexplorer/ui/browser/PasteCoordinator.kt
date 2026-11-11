@@ -63,8 +63,9 @@ internal class PasteCoordinator(
             }
             val decisions = linkedMapOf<String, ConflictChoice>()
             var forAll: ConflictChoice? = null
-            for (name in operations.findConflicts(clipboard, destination)) {
-                val choice = forAll ?: ask(name).let { decision ->
+            val clashes = operations.findConflicts(clipboard, destination)
+            for ((index, name) in clashes.withIndex()) {
+                val choice = forAll ?: ask(name, clipboard, destination, others = clashes.size - index - 1).let { decision ->
                     if (decision.applyToAll) forAll = decision.choice
                     decision.choice
                 }
@@ -80,9 +81,11 @@ internal class PasteCoordinator(
         state.value.conflict?.reply?.complete(decision)
     }
 
-    private suspend fun ask(name: String): ConflictDecision {
+    private suspend fun ask(name: String, clipboard: Clipboard, destination: File, others: Int): ConflictDecision {
+        val existing = operations.facts(File(destination, name).path)
+        val incoming = clipboard.paths.firstOrNull { File(it).name == name }?.let { operations.facts(it) }
         val reply = CompletableDeferred<ConflictDecision>()
-        state.update { it.copy(conflict = ConflictPrompt(name, reply)) }
+        state.update { it.copy(conflict = ConflictPrompt(name, reply, existing, incoming, others)) }
         return try {
             reply.await()
         } finally {

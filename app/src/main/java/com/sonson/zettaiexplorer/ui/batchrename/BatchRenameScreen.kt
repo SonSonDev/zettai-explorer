@@ -33,7 +33,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +46,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.domain.BatchItem
 import com.sonson.zettaiexplorer.domain.BatchPlan
@@ -89,7 +89,7 @@ fun BatchRenameScreen(viewModel: BatchRenameViewModel, onClose: (changed: Boolea
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { onClose(phase.renamed > 0) }) { Text(stringResource(R.string.batch_done_close)) } },
+            confirmButton = { QuietButton(onClick = { onClose(phase.renamed > 0) }) { Text(stringResource(R.string.batch_done_close)) } },
         )
     }
 }

@@ -39,8 +39,14 @@
     <string name="paste_done">Done: %1$d · skipped: %2$d</string>
     <string name="paste_failed">Done: %1$d · skipped: %2$d · failed: %3$d</string>
     <string name="conflict_title">\"%1$s\" already exists</string>
-    <string name="conflict_apply_all">Apply to the rest</string>
-    <string name="conflict_replace">Replace (the old one goes to the trash)</string>
+    <string name="conflict_replace">Replace</string>
+    <string name="conflict_replace_hint">The old one goes to the trash</string>
+    <string name="conflict_keep_both_hint">The new one gets "(1)" in its name</string>
+    <string name="conflict_skip_hint">The existing one stays as it is</string>
+    <string name="conflict_existing">Existing</string>
+    <string name="conflict_new">New</string>
+    <string name="conflict_newer">newer</string>
+    <string name="conflict_folder">Folder</string>
     <string name="conflict_keep_both">Keep both</string>
     <string name="conflict_skip">Skip</string>
     <string name="delete_confirm_body">They will be moved to the trash and can be restored.</string>

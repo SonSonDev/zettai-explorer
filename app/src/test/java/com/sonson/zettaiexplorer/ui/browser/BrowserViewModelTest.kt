@@ -615,6 +615,10 @@ class BrowserViewModelTest {
         vm.paste()
         assertEquals("a.txt", vm.state.value.conflict?.name)
         assertEquals("old", File(tmp.root, "dst/a.txt").readText()) // nothing happened yet
+        // The question shows both files, and no other clash waits behind this one.
+        assertEquals(3L, vm.state.value.conflict?.existing?.sizeBytes)
+        assertEquals(3L, vm.state.value.conflict?.incoming?.sizeBytes)
+        assertEquals(0, vm.state.value.conflict?.others)
 
         vm.resolveConflict(ConflictDecision(ConflictChoice.KeepBoth))
         vm.events.first()
@@ -638,6 +642,7 @@ class BrowserViewModelTest {
 
         vm.paste()
         assertEquals("a.txt", vm.state.value.conflict?.name)
+        assertEquals(1, vm.state.value.conflict?.others) // "apply to the other clash" is offered
         vm.resolveConflict(ConflictDecision(ConflictChoice.Replace, applyToAll = true))
         vm.events.first()
 

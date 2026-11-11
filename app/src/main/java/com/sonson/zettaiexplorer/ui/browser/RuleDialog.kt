@@ -5,11 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 
 /** Save the current search as a sort rule: a name, and the destination folder typed relative to the volume. */
 @Composable
@@ -42,10 +43,10 @@ fun RuleDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = draft.name.isNotBlank() && draft.destination.isNotBlank()) {
+            PrimaryButton(onClick = onConfirm, enabled = draft.name.isNotBlank() && draft.destination.isNotBlank()) {
                 Text(stringResource(R.string.rule_save_confirm))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
