@@ -1,5 +1,19 @@
 package com.sonson.zettaiexplorer.ui.viewer.media
 
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import com.sonson.zettaiexplorer.domain.ControlsHideMillis
+import com.sonson.zettaiexplorer.domain.HoldSpeed
+import com.sonson.zettaiexplorer.domain.fitAfterPinch
+import com.sonson.zettaiexplorer.domain.levelAfterDrag
+import com.sonson.zettaiexplorer.domain.levelPercent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -13,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -70,6 +85,9 @@ private val OverlayDelete = Color(0xFFFFB4A2)
 
 private const val SkipFlashMillis = 700L
 
+/** The brightness or volume indicator stays this long after the last change. */
+private const val LevelFlashMillis = 900L
+
 /**
  * One full-screen viewer for the images, GIFs and videos of the folder or view it was opened from: swipe to go from one to the next,
  * whatever their kind. A tap shows or hides the bars. Images zoom (pinch, double tap). A video plays when its page settles, with a seek
@@ -102,6 +120,12 @@ fun MediaViewerScreen(
     var chromeVisible by remember { mutableStateOf(true) }
     var skipFlash by remember { mutableStateOf<SkipFlash?>(null) }
     var flashCount by remember { mutableLongStateOf(0L) }
+    var levelFlash by remember { mutableStateOf<LevelFlash?>(null) }
+    var dragStartLevel by remember { mutableFloatStateOf(0f) }
+    // Anything the user touches in the controls bumps this, so they do not hide under a finger; a menu that is open keeps them too.
+    var touchCount by remember { mutableIntStateOf(0) }
+    var sheetOpen by remember { mutableStateOf(false) }
+    val levels = rememberDeviceLevels()
 
     // The video that was playing survives a rotation: where it was and whether it was playing.
     var resumePath by rememberSaveable { mutableStateOf<String?>(null) }
@@ -125,6 +149,19 @@ fun MediaViewerScreen(
             resumePath = current.path.takeIf { current.type == FileType.Video }
             resumeMs = player.player.currentPosition
             resumePlaying = player.playingWhenStopped ?: player.player.playWhenReady
+        }
+    }
+    // While a video plays and nothing is touched the controls go away, so the picture is all there is; paused, they stay.
+    LaunchedEffect(chromeVisible, player.isPlaying, current.type, touchCount, sheetOpen) {
+        if (chromeVisible && player.isPlaying && current.type == FileType.Video && !sheetOpen) {
+            delay(ControlsHideMillis)
+            chromeVisible = false
+        }
+    }
+    LaunchedEffect(levelFlash) {
+        if (levelFlash != null) {
+            delay(LevelFlashMillis)
+            levelFlash = null
         }
     }
     LaunchedEffect(skipFlash) {
@@ -175,12 +212,26 @@ fun MediaViewerScreen(
                     file = File(entry.path),
                     active = page == settled,
                     player = player,
-                    onTap = { chromeVisible = !chromeVisible },
-                    onDoubleTap = { forward ->
-                        player.skip(if (forward) SkipMillis else -SkipMillis)
-                        flashCount += 1
-                        skipFlash = SkipFlash(forward, flashCount)
-                    },
+                    gestures = VideoGestures(
+                        onTap = {
+                            chromeVisible = !chromeVisible
+                            touchCount++
+                        },
+                        onDoubleTap = { forward ->
+                            player.skip(if (forward) SkipMillis else -SkipMillis)
+                            flashCount += 1
+                            skipFlash = SkipFlash(forward, flashCount)
+                        },
+                        onHold = player::boost,
+                        onDragStart = { left -> dragStartLevel = if (left) levels.brightness() else levels.volume() },
+                        onDrag = { left, up ->
+                            val level = levelAfterDrag(dragStartLevel, up)
+                            if (left) levels.setBrightness(level) else levels.setVolume(level)
+                            levelFlash = LevelFlash(brightness = left, percent = levelPercent(level))
+                        },
+                        onDragEnd = {},
+                        onPinch = { ratio -> fitAfterPinch(ratio)?.let { player.fit = it } },
+                    ),
                 )
             } else {
                 // A picture edited in place changes its date: the page is built again and loads the new pixels.
@@ -190,58 +241,51 @@ fun MediaViewerScreen(
             }
         }
         SkipFlashOverlay(skipFlash)
-        AnimatedVisibility(
-            visible = chromeVisible,
-            enter = fadeIn(tween(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenMillis)),
-            exit = fadeOut(tween(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenExitMillis)),
-            modifier = Modifier.align(Alignment.TopCenter),
-        ) {
+        LevelFlashOverlay(levelFlash)
+        HoldSpeedOverlay(visible = player.boosting, speed = HoldSpeed)
+        val isVideo = current.type == FileType.Video
+        val fade = tween<Float>(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenMillis)
+        val fadeOutSpec = tween<Float>(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenExitMillis)
+        AnimatedVisibility(visible = chromeVisible, enter = fadeIn(fade), exit = fadeOut(fadeOutSpec), modifier = Modifier.align(Alignment.TopCenter)) {
             TopBar(current.name, settled + 1, entries.size, onBack, onDetails = { viewModel.openDetails(current) })
         }
-        AnimatedVisibility(
-            visible = chromeVisible,
-            enter = fadeIn(tween(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenMillis)),
-            exit = fadeOut(tween(com.sonson.zettaiexplorer.ui.theme.Motion.ScreenExitMillis)),
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
+        // While the bar is hidden, a hairline along the bottom edge says how far the video is.
+        if (isVideo && !chromeVisible) ProgressHairline(player, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        // One bar at the bottom: a video's play button and seek bar, and the button that opens every action.
+        AnimatedVisibility(visible = chromeVisible, enter = fadeIn(fade), exit = fadeOut(fadeOutSpec), modifier = Modifier.align(Alignment.BottomCenter)) {
             Column(Modifier.fillMaxWidth().background(OverlayShade).navigationBarsPadding()) {
-                if (current.type == FileType.Video) {
-                    VideoControls(
-                        player = player,
-                        hasPrevious = settled > 0,
-                        hasNext = settled < entries.lastIndex,
-                        onPrevious = { scope.launch { pagerState.animateScrollToPage(settled - 1) } },
-                        onNext = { scope.launch { pagerState.animateScrollToPage(settled + 1) } },
-                    )
-                }
-                ActionBar(
-                    canEdit = current.type == FileType.Image || current.type == FileType.Video,
-                    canCapture = current.type == FileType.Video,
-                    onCapture = { viewModel.captureFrame(current.path, player.player.currentPosition) },
-                    // The player is stopped first: it would keep playing behind the editor, and hold the video decoder the editor's own player needs.
-                    onEdit = {
-                        player.clear()
-                        onEdit(current.path)
-                    },
-                    starred = current.path in state.favourites,
-                    onFavourite = { viewModel.toggleFavourite(current.path) },
-                    onTags = { viewModel.openTags(current.path) },
-                    onShare = {
-                        if (!shareFiles(context, listOf(File(current.path)))) {
-                            scope.launch { snackbar.showSnackbar(resources.getString(R.string.share_failed)) }
-                        }
-                    },
-                    onRename = { viewModel.requestRename(current.path) },
-                    onDelete = { viewModel.requestDelete(current.path) },
-                )
+                ViewerBottomBar(player = if (isVideo) player else null, onTouch = { touchCount++ }, onMore = { sheetOpen = true })
             }
         }
         SnackbarHost(
             snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (chromeVisible) 132.dp else 16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (chromeVisible) 72.dp else 16.dp),
         )
     }
 
+    if (sheetOpen) {
+        ViewerActionsSheet(
+            player = if (current.type == FileType.Video) player else null,
+            canEdit = current.type == FileType.Image || current.type == FileType.Video,
+            starred = current.path in state.favourites,
+            onDismiss = { sheetOpen = false },
+            onFavourite = { viewModel.toggleFavourite(current.path) },
+            onTags = { viewModel.openTags(current.path) },
+            onShare = {
+                if (!shareFiles(context, listOf(File(current.path)))) {
+                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.share_failed)) }
+                }
+            },
+            onCapture = { viewModel.captureFrame(current.path, player.player.currentPosition) },
+            // The player is stopped first: it would keep playing behind the editor, and hold the video decoder the editor's own player needs.
+            onEdit = {
+                player.clear()
+                onEdit(current.path)
+            },
+            onRename = { viewModel.requestRename(current.path) },
+            onDelete = { viewModel.requestDelete(current.path) },
+        )
+    }
     state.tagging?.let { path ->
         TagDialog(
             allTags = state.allTags,
@@ -271,35 +315,5 @@ private fun TopBar(name: String, position: Int, total: Int, onBack: () -> Unit, 
         IconButton(onClick = onDetails) {
             Icon(Glyphs.Info, contentDescription = stringResource(R.string.viewer_details), tint = Color.White)
         }
-    }
-}
-
-/** What can be done to the file on screen, in the selection bar's own look: an icon over a short label. */
-@Composable
-private fun ActionBar(
-    canEdit: Boolean,
-    canCapture: Boolean,
-    onCapture: () -> Unit,
-    onEdit: () -> Unit,
-    starred: Boolean,
-    onFavourite: () -> Unit,
-    onTags: () -> Unit,
-    onShare: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        BarAction(
-            icon = if (starred) Icons.Default.Star else Glyphs.StarOutline,
-            label = R.string.action_favourite,
-            tint = if (starred) Color(0xFF8FB0CC) else Color.White,
-            onClick = onFavourite,
-        )
-        BarAction(Glyphs.Tag, R.string.action_tags, Color.White, onClick = onTags)
-        BarAction(Glyphs.Share, R.string.action_share, Color.White, onClick = onShare)
-        if (canCapture) BarAction(Glyphs.Frame, R.string.action_capture_frame, Color.White, onClick = onCapture)
-        if (canEdit) BarAction(Glyphs.Crop, R.string.action_edit, Color.White, onClick = onEdit)
-        BarAction(Glyphs.Pencil, R.string.action_rename, Color.White, onClick = onRename)
-        BarAction(Glyphs.Trash, R.string.action_delete, OverlayDelete, onClick = onDelete)
     }
 }

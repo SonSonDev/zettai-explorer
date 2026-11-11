@@ -280,6 +280,12 @@
     <string name="picker_recent">Récents</string>
     <string name="picker_close">Fermer</string>
     <string name="picker_excluded_mark">exclu</string>
+    <string name="video_speed">Vitesse</string>
+    <string name="video_picture">Image</string>
+    <string name="video_fit">Ajuster</string>
+    <string name="video_fill">Remplir</string>
+    <string name="level_brightness">Luminosité %1$d %%</string>
+    <string name="level_volume">Volume %1$d %%</string>
     <string name="video_previous">Précédent</string>
     <string name="video_next">Suivant</string>
     <string name="video_skip_forward">+%1$d s</string>

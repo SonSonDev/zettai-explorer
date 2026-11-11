@@ -22,6 +22,8 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
+import com.sonson.zettaiexplorer.domain.HoldSpeed
+import com.sonson.zettaiexplorer.domain.VideoFit
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -43,6 +45,17 @@ class MediaPlayerState internal constructor(val player: ExoPlayer) {
         internal set
     var failed by mutableStateOf(false)
         internal set
+
+    /** The speed the user chose (kept from one video to the next while the viewer is open). */
+    var speed by mutableFloatStateOf(1f)
+        internal set
+
+    /** Whether a finger held on the picture is playing it faster than [speed] right now. */
+    var boosting by mutableStateOf(false)
+        internal set
+
+    /** How the picture fills the screen; one choice for every video of the viewer. */
+    var fit by mutableStateOf(VideoFit.Fit)
 
     /**
      * Whether the video was set to play when the screen stopped, null while the screen is started. Stopping pauses the player, and a
@@ -68,8 +81,21 @@ class MediaPlayerState internal constructor(val player: ExoPlayer) {
         player.clearMediaItems()
         isPlaying = false
         failed = false
+        boost(false)
         positionMs = 0L
         durationMs = 0L
+    }
+
+    fun setSpeed(value: Float) {
+        speed = value
+        if (!boosting) player.setPlaybackSpeed(value)
+    }
+
+    /** Plays at [HoldSpeed] while a finger is held on the picture, then goes back to the chosen speed. */
+    fun boost(on: Boolean) {
+        if (boosting == on) return
+        boosting = on
+        player.setPlaybackSpeed(if (on) HoldSpeed else speed)
     }
 
     fun togglePlay() {
