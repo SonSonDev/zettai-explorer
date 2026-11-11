@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -356,7 +357,8 @@ private fun ManageCollectionPage(collection: GalleryCollection, renameRefused: B
                     )
                 },
             ) { padding ->
-                LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(Modifier.widthIn(max = 640.dp).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                     item(key = "name") {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
@@ -410,6 +412,7 @@ private fun ManageCollectionPage(collection: GalleryCollection, renameRefused: B
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                         ) { Text(stringResource(R.string.collections_delete)) }
                     }
+                }
                 }
             }
         }
