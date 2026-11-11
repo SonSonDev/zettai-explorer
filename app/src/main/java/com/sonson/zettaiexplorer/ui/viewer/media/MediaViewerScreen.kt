@@ -1,5 +1,9 @@
 package com.sonson.zettaiexplorer.ui.viewer.media
 
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.material.icons.filled.MoreVert
@@ -126,6 +130,27 @@ fun MediaViewerScreen(
     var touchCount by remember { mutableIntStateOf(0) }
     var sheetOpen by remember { mutableStateOf(false) }
     val levels = rememberDeviceLevels()
+
+    // The system bars follow the controls: a tap that hides the controls hides the status and navigation bars too, so nothing lies over
+    // the picture; a swipe from the edge shows them for a moment (transient), and they are given back when the viewer closes.
+    val view = LocalView.current
+    val insets = remember(view) { view.context.findActivity()?.window?.let { WindowCompat.getInsetsController(it, view) } }
+    LaunchedEffect(insets, chromeVisible) {
+        insets?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (chromeVisible) insets?.show(WindowInsetsCompat.Type.systemBars()) else insets?.hide(WindowInsetsCompat.Type.systemBars())
+    }
+    // The viewer is black: the icons of the bars must be light on it (the theme's are dark on the paper-coloured pages).
+    DisposableEffect(insets) {
+        val lightStatus = insets?.isAppearanceLightStatusBars
+        val lightNavigation = insets?.isAppearanceLightNavigationBars
+        insets?.isAppearanceLightStatusBars = false
+        insets?.isAppearanceLightNavigationBars = false
+        onDispose {
+            insets?.show(WindowInsetsCompat.Type.systemBars())
+            if (lightStatus != null) insets.isAppearanceLightStatusBars = lightStatus
+            if (lightNavigation != null) insets.isAppearanceLightNavigationBars = lightNavigation
+        }
+    }
 
     // The video that was playing survives a rotation: where it was and whether it was playing.
     var resumePath by rememberSaveable { mutableStateOf<String?>(null) }
