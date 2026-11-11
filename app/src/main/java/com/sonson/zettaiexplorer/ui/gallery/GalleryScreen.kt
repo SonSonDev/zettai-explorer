@@ -115,7 +115,7 @@ fun GalleryScreen(
             else -> viewModel.closeCollection()
         }
     }
-    if (state.confirmDelete) DeleteDialog(state.selection.size, viewModel::deleteSelection, viewModel::dismissDelete)
+    if (state.confirmDelete) DeleteDialog(state.selection.size, viewModel::deleteSelection, viewModel::dismissDelete, sizeBytes = state.entries.filter { it.path in state.selection }.sumOf { it.sizeBytes })
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {

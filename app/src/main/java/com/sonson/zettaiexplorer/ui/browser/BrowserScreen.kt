@@ -278,6 +278,12 @@ fun BrowserScreen(
     )
 }
 
+/** The room the selection takes, or null when it holds a folder (its size needs a walk of its tree, which a question must not wait for). */
+private fun selectedBytes(state: BrowserState): Long? {
+    val selected = (state.listing as? Listing.Content)?.entries.orEmpty().filter { it.path in state.selection }
+    return if (selected.isEmpty() || selected.any { it.type == FileType.Folder }) null else selected.sumOf { it.sizeBytes }
+}
+
 /** Selected entries that are plain files (folders cannot be shared). */
 private fun selectedFiles(state: BrowserState): List<FileEntry> =
     (state.listing as? Listing.Content)?.entries.orEmpty()
@@ -445,7 +451,7 @@ private fun BrowserScaffold(
     state.goTo?.let { GoToPathDialog(it, actions.onGoToPathText, actions.onConfirmGoToPath, actions.onDismissGoToPath) }
     state.newFolder?.let { NewFolderDialog(it, actions.onNewFolderText, actions.onConfirmNewFolder, actions.onDismissNewFolder) }
     if (state.confirmDelete) {
-        DeleteDialog(state.selection.size, actions.onConfirmDelete, actions.onDismissDelete)
+        DeleteDialog(state.selection.size, actions.onConfirmDelete, actions.onDismissDelete, sizeBytes = selectedBytes(state))
     }
 }
 

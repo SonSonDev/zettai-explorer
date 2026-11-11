@@ -29,6 +29,7 @@
     <string name="action_cut">Cut</string>
     <string name="action_copy">Copy</string>
     <string name="action_delete">Delete</string>
+    <string name="action_move_to_trash">Move to the trash</string>
     <string name="action_paste_here">Paste here</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_undo">Undo</string>
@@ -50,6 +51,7 @@
     <string name="conflict_keep_both">Keep both</string>
     <string name="conflict_skip">Skip</string>
     <string name="delete_confirm_body">They will be moved to the trash and can be restored.</string>
+    <string name="delete_confirm_body_size">%1$s. You can restore them from the Trash.</string>
 
     <string name="trash_title">Trash</string>
     <string name="trash_empty">The trash is empty.</string>

@@ -49,8 +49,8 @@
         <item quantity="other">Delete %d items permanently?</item>
     </plurals>
     <plurals name="delete_confirm_title">
-        <item quantity="one">Delete %d item?</item>
-        <item quantity="other">Delete %d items?</item>
+        <item quantity="one">Move %d item to the trash?</item>
+        <item quantity="other">Move %d items to the trash?</item>
     </plurals>
     <plurals name="properties_files">
         <item quantity="one">%d file</item>

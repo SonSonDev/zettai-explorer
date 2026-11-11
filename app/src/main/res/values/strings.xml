@@ -29,6 +29,7 @@
     <string name="action_cut">Couper</string>
     <string name="action_copy">Copier</string>
     <string name="action_delete">Supprimer</string>
+    <string name="action_move_to_trash">Mettre à la corbeille</string>
     <string name="action_paste_here">Coller ici</string>
     <string name="action_cancel">Annuler</string>
     <string name="action_undo">Annuler</string>
@@ -50,6 +51,7 @@
     <string name="conflict_keep_both">Garder les deux</string>
     <string name="conflict_skip">Ignorer</string>
     <string name="delete_confirm_body">Ils seront placés dans la corbeille et pourront être restaurés.</string>
+    <string name="delete_confirm_body_size">%1$s. Ils pourront être restaurés depuis la corbeille.</string>
 
     <string name="trash_title">Corbeille</string>
     <string name="trash_empty">La corbeille est vide.</string>

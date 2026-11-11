@@ -345,14 +345,23 @@ private fun ChoiceRow(title: Int, hint: Int, onClick: () -> Unit) {
     }
 }
 
+/**
+ * The question before items go to the trash. It says what will happen (the items go to the trash, they are not erased), how many and,
+ * when the selection holds files only, how much room they take ([sizeBytes]); a folder's size is not known without a walk, so with one
+ * in the selection no size is given.
+ */
 @Composable
-fun DeleteDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun DeleteDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit, sizeBytes: Long? = null) {
+    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(pluralStringResource(R.plurals.delete_confirm_title, count, count)) },
-        text = { Text(stringResource(R.string.delete_confirm_body)) },
+        text = {
+            val body = if (sizeBytes != null) stringResource(R.string.delete_confirm_body_size, android.text.format.Formatter.formatFileSize(context, sizeBytes)) else stringResource(R.string.delete_confirm_body)
+            Text(body, color = MaterialTheme.colorScheme.onSurface)
+        },
         confirmButton = {
-            DangerButton(onClick = onConfirm) { Text(stringResource(R.string.action_delete)) }
+            DangerButton(onClick = onConfirm) { Text(stringResource(R.string.action_move_to_trash)) }
         },
         dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )

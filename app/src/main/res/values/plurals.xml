@@ -61,9 +61,9 @@
         <item quantity="other">Supprimer définitivement %d éléments ?</item>
     </plurals>
     <plurals name="delete_confirm_title">
-        <item quantity="one">Supprimer %d élément ?</item>
-        <item quantity="many">Supprimer %d éléments ?</item>
-        <item quantity="other">Supprimer %d éléments ?</item>
+        <item quantity="one">Mettre %d élément à la corbeille ?</item>
+        <item quantity="many">Mettre %d éléments à la corbeille ?</item>
+        <item quantity="other">Mettre %d éléments à la corbeille ?</item>
     </plurals>
     <plurals name="properties_files">
         <item quantity="one">%d fichier</item>

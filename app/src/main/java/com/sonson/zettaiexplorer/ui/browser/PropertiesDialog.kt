@@ -1,6 +1,9 @@
 package com.sonson.zettaiexplorer.ui.browser
 
 import android.text.format.Formatter
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -48,13 +51,28 @@ fun PropertiesDialog(info: PropertiesInfo, onClose: () -> Unit) {
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.properties_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                rows.forEach { (label, value) ->
-                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(value, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(bottom = 10.dp))
-                }
-            }
+            LabelValueRows(rows)
         },
         confirmButton = { QuietButton(onClick = onClose) { Text(stringResource(R.string.details_close)) } },
     )
+}
+
+/**
+ * What a file or a folder says about itself, as rows: a small label over its value, a hairline between rows, the values selectable so a
+ * path or a size can be copied. Shared by the explorer's properties and the media viewer's details. A dialog's text is the muted colour by
+ * default, so the values set the ink themselves.
+ */
+@Composable
+internal fun LabelValueRows(rows: List<Pair<Int, String>>) {
+    SelectionContainer {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            rows.forEachIndexed { index, (label, value) ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
+                if (index < rows.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+    }
 }

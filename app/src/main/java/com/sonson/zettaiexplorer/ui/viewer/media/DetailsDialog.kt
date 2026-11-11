@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.browser.LabelValueRows
 import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.domain.MediaDetails
 import com.sonson.zettaiexplorer.domain.formatCoordinates
@@ -46,12 +47,7 @@ internal fun DetailsDialog(details: MediaDetails, onClose: () -> Unit) {
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.viewer_details)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                rows.forEach { (label, value) ->
-                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(value, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(bottom = 10.dp))
-                }
-            }
+            LabelValueRows(rows)
         },
         confirmButton = { QuietButton(onClick = onClose) { Text(stringResource(R.string.details_close)) } },
     )
