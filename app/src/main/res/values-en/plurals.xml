@@ -64,4 +64,8 @@
         <item quantity="one">Apply to the other clash</item>
         <item quantity="other">Apply to the %d other clashes</item>
     </plurals>
+    <plurals name="collections_folders_title">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
 </resources>

@@ -80,4 +80,9 @@
         <item quantity="many">Appliquer aux %d autres conflits</item>
         <item quantity="other">Appliquer aux %d autres conflits</item>
     </plurals>
+    <plurals name="collections_folders_title">
+        <item quantity="one">%d dossier</item>
+        <item quantity="many">%d dossiers</item>
+        <item quantity="other">%d dossiers</item>
+    </plurals>
 </resources>
