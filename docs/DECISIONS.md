@@ -2,6 +2,12 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-12 — Video resume: automatic, long videos, kept across launches
+- Asked by the developer among three behaviours; chosen: automatic (no question), for videos of 2 minutes or more, remembered between launches (the others: only while the viewer is open, or a "Resume at 12:34?" prompt).
+- Rules in `domain/VideoResume.kt` (9 unit tests): remembered between 10 s and 95 % of the length, restarts 3 s earlier, 50 videos kept newest first. Stored as one string preference (`video_resume`, lines `ms<TAB>path`) in the existing settings file: no new library, no database change (a table would have needed a migration for a list this small). A path with a line break is not kept.
+- Saved when a video page goes away, when the viewer closes and on `ON_STOP`, through the application scope. Known limit: keyed by path, so a rename or a move forgets the place; a process killed while the video plays keeps the place of the last save, not the last second.
+- **Not verified on screen**: no playback on the emulator (see the previous entry); only the pure rules are tested.
+
 ## 2026-11-12 — The video player: an empty picture, one bar, a sheet, gestures
 - Asked by the developer ("improve the layout of the video player", then "declutter and add nice features, propose"). A survey of current players (MX Player and VLC for gestures, Media3 1.10 and 1.11 for the building blocks) fed a first proposal; the first build (a play disc in the middle, a seek row with speed and fit chips, five visible actions, a column on the right in landscape) was **rejected by the developer**: "not a fan of controls in the middle of the video", "all the buttons directly visible, not a fan". The retained direction, chosen among three: one thin bottom bar plus a sheet of actions (the other was "gestures first, almost no button").
 - **Added the same day** (the developer saw the status bar over the picture when the controls were hidden): the system bars are hidden and shown with the controls (`WindowInsetsControllerCompat`, transient bars by swipe, restored on exit), and their icons are set light while the viewer is open. Alternatives not kept: hiding only the status bar, a translucent scrim under it.

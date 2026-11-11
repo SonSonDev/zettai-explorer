@@ -9,6 +9,7 @@ import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.images.MediaDetailsReader
 import com.sonson.zettaiexplorer.data.video.FrameGrabbing
+import com.sonson.zettaiexplorer.data.settings.SettingsStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
@@ -16,6 +17,8 @@ import com.sonson.zettaiexplorer.domain.MediaDetails
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.checkName
 import com.sonson.zettaiexplorer.domain.frameFileName
+import com.sonson.zettaiexplorer.domain.resumePointFor
+import com.sonson.zettaiexplorer.domain.resumeStartMs
 import com.sonson.zettaiexplorer.domain.fileTypeOf
 import com.sonson.zettaiexplorer.domain.uniqueName
 import com.sonson.zettaiexplorer.ui.browser.RenamePrompt
@@ -79,6 +82,8 @@ class MediaViewerViewModel(
     /** Told when a picture was rewritten in place (an edit undone), so cached copies of it are dropped. */
     private val onPictureRewritten: () -> Unit = {},
     private val detailsReader: MediaDetailsReader = MediaDetailsReader(Dispatchers.IO),
+    /** Where long videos were left; null (tests) remembers nothing. */
+    private val settings: SettingsStore? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MediaViewerState())
     val state: StateFlow<MediaViewerState> = _state.asStateFlow()
@@ -107,6 +112,18 @@ class MediaViewerViewModel(
      * sits beside it in the Gallery. Written under a hidden ".part" name and renamed when complete, on the application scope so it finishes if the
      * screen is closed.
      */
+    /** Where the video at [path] restarts: a few seconds before where it was left, or 0 for a short, new or finished one. */
+    suspend fun resumeStart(path: String): Long = settings?.videoResume(path)?.let(::resumeStartMs) ?: 0L
+
+    /** Remembers where the video at [path] was left (or forgets it if it is short, barely started or finished); on the application scope so it lands when the screen closes. */
+    fun rememberPosition(path: String, positionMs: Long, durationMs: Long) {
+        val store = settings ?: return
+        val point = resumePointFor(positionMs, durationMs)
+        // A video that never loaded (duration 0) says nothing about where it was left.
+        if (durationMs <= 0L) return
+        operationScope.launch { store.setVideoResume(path, point) }
+    }
+
     fun captureFrame(video: String, positionMs: Long) {
         operationScope.launch {
             val source = File(video)

@@ -65,6 +65,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.FileType
@@ -164,10 +166,21 @@ fun MediaViewerScreen(
     LaunchedEffect(current.path) {
         if (current.type == FileType.Video) {
             val resuming = resumePath == current.path
-            player.play(current.path, if (resuming) resumeMs else 0L, autoplay = if (resuming) resumePlaying else true)
+            // After a rotation the video is where it was; otherwise a long video restarts where it was left in an earlier visit.
+            val start = if (resuming) resumeMs else viewModel.resumeStart(current.path)
+            player.play(current.path, start, autoplay = if (resuming) resumePlaying else true)
         } else {
             player.clear()
         }
+    }
+    // Where a long video is left is remembered when its page goes away, when the screen closes and when the app goes to the background.
+    DisposableEffect(current.path) {
+        val path = current.path
+        val isVideo = current.type == FileType.Video
+        onDispose { if (isVideo) viewModel.rememberPosition(path, player.player.currentPosition, player.durationMs) }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (current.type == FileType.Video) viewModel.rememberPosition(current.path, player.player.currentPosition, player.durationMs)
     }
     DisposableEffect(player) {
         onDispose {

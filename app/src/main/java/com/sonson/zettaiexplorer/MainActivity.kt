@@ -176,7 +176,7 @@ class MainActivity : ComponentActivity() {
                         newMediaViewer = { entries ->
                             MediaViewerViewModel(
                                 container.fileOperations, container.favourites, container.tags, container.appScope, container.frameGrabber, container.mediaIndex,
-                                container.forgetPictures, container.mediaDetails,
+                                container.forgetPictures, container.mediaDetails, container.settings,
                             )
                                 .also { it.open(entries) }
                         },

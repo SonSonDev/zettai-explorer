@@ -13,8 +13,12 @@ import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.SortKey
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.ThemeChoice
+import com.sonson.zettaiexplorer.domain.decodeResumes
+import com.sonson.zettaiexplorer.domain.encodeResumes
 import com.sonson.zettaiexplorer.domain.enumOrDefault
+import com.sonson.zettaiexplorer.domain.withResume
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 const val MaxRecentDestinations = 3
@@ -32,6 +36,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val sortKeyKey = stringPreferencesKey("sort_key")
     private val sortDescendingKey = booleanPreferencesKey("sort_descending")
     private val gridViewKey = booleanPreferencesKey("grid_view")
+    private val videoResumeKey = stringPreferencesKey("video_resume")
 
     val appearance: Flow<Appearance> = dataStore.data.map { prefs ->
         val defaults = Appearance()
@@ -98,6 +103,14 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     }
 
     private fun decodeRecent(stored: String?): List<String> = stored.orEmpty().split('\n').filter { it.isNotBlank() }
+
+    /** Where the video at [path] was left, if it is remembered (see `VideoResume.kt`). */
+    suspend fun videoResume(path: String): Long? = decodeResumes(dataStore.data.first()[videoResumeKey]).firstOrNull { it.first == path }?.second
+
+    /** Remembers [path] at [pointMs], or forgets it when [pointMs] is null. */
+    suspend fun setVideoResume(path: String, pointMs: Long?) {
+        dataStore.edit { it[videoResumeKey] = encodeResumes(withResume(decodeResumes(it[videoResumeKey]), path, pointMs)) }
+    }
 
     /** Which entries the home page, the drawer and the tablet pane show, and in what order (the default until the user changes it). */
     val homeLayout: Flow<HomeLayout> = dataStore.data.map { HomeLayout.decode(it[homeOrderKey], it[homeHiddenKey]) }
