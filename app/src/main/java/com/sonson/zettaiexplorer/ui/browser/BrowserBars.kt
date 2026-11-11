@@ -47,6 +47,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -386,6 +387,50 @@ fun NewFolderDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+/** Type a path to open: relative to the volume being browsed, or absolute ("/sdcard/DCIM", the path of a card). */
+@Composable
+fun GoToPathDialog(
+    prompt: GoToPrompt,
+    onTextChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var field by remember { mutableStateOf(TextFieldValue("")) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val canConfirm = prompt.text.isNotBlank()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.goto_title)) },
+        text = {
+            OutlinedTextField(
+                value = field,
+                onValueChange = {
+                    field = it
+                    onTextChange(it.text)
+                },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                singleLine = true,
+                label = { Text(stringResource(R.string.goto_hint)) },
+                isError = prompt.problem != null,
+                supportingText = prompt.problem?.let { { Text(stringResource(it.message())) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { if (canConfirm) onConfirm() }),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = canConfirm) { Text(stringResource(R.string.goto_open)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+private fun GoToProblem.message(): Int = when (this) {
+    GoToProblem.Invalid -> R.string.excluded_err_invalid
+    GoToProblem.Outside -> R.string.excluded_err_outside
+    GoToProblem.NotAFolder -> R.string.excluded_err_missing
 }
 
 private fun NameProblem.message(): Int = when (this) {

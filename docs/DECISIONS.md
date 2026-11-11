@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-11 — Go to path
+- Last small gap of the audit. In the overflow menu, shown everywhere. Rules: the same as the excluded-folder path (absolute with a leading "/", no `.` or `..` steps, inside a mounted storage), with three differences: a storage root is allowed, "/sdcard" is read as the internal storage (the name people type), and a relative path starts at the **volume root** (consistent with the sort rules' destination), not at the folder shown: simple to say and predictable, at the price of a surprise from inside a sub-folder. Changeable later if wanted.
+- A pure function (`resolveGoToPath`, own file) rather than widening `resolveExcludedFolder`, whose "not a whole storage" rule is the opposite of what is wanted here. A file path is "not found" for now: opening the parent and selecting the file is possible later.
+
 ## 2026-11-11 — A text viewer, native, first 1 MiB
 - Found missing in the audit (a `.txt`, `.json` or `.log` left the app). Asked: **a native Compose screen** (over reusing the HTML/Markdown WebView screen, which already has a plain-text mode: it would drag in the network button and a heavier view, and look less like the app).
 - **Only the first 1 MiB is read**, with a banner when there is more: a log of gigabytes must never fill the memory, and a screenful never needs it. Reading past it (paging, tail of a log) can come later if wanted.

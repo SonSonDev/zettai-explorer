@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -90,7 +91,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
         TopAppBar(
             title = { Text(stringResource(R.string.home_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             actions = {
-                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder)
+                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onGoToPath)
             },
         )
         return
@@ -123,7 +124,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
             SortMenu(state.sort, actions.onSort)
-            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder)
+            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onGoToPath)
         },
     )
 }
@@ -243,6 +244,7 @@ private fun OptionsMenu(
     onOpenSettings: () -> Unit,
     onRefresh: () -> Unit,
     onNewFolder: () -> Unit,
+    onGoToPath: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var toolsOpen by remember { mutableStateOf(false) }
@@ -265,6 +267,15 @@ private fun OptionsMenu(
                 },
             )
         }
+        // Opens a folder named by its path: from anywhere, the home page and the lists of results included.
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.goto_title)) },
+            leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)) },
+            onClick = {
+                onGoToPath()
+                close()
+            },
+        )
         // Reads the folder again, for what changed while the app was open (an export that has just finished, a download).
         DropdownMenuItem(
             text = { Text(stringResource(R.string.action_refresh)) },

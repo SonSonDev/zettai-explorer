@@ -39,6 +39,12 @@ data class RenamePrompt(val path: String, val originalName: String, val name: St
 /** The "New folder" dialog: [problem] is shown under the field; null means the typed [name] looks fine. */
 data class NewFolderPrompt(val name: String = "", val problem: NameProblem? = null)
 
+/** Why a typed path cannot be opened. */
+enum class GoToProblem { Invalid, Outside, NotAFolder }
+
+/** The "Go to path" dialog: [problem] is shown under the field. */
+data class GoToPrompt(val text: String = "", val problem: GoToProblem? = null)
+
 /** The properties dialog of [entry]; [size] is null while a folder's tree is still being measured. */
 data class PropertiesInfo(val entry: FileEntry, val size: TreeSize? = null)
 
@@ -86,6 +92,7 @@ data class BrowserState(
     val confirmDelete: Boolean = false,
     val rename: RenamePrompt? = null,
     val newFolder: NewFolderPrompt? = null,
+    val goTo: GoToPrompt? = null,
     val properties: PropertiesInfo? = null,
     /** Tablet folder tree: which folders are open, and the sub-folders listed so far for each. */
     val treeExpanded: Set<String> = emptySet(),

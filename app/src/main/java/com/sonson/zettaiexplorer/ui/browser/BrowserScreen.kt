@@ -96,6 +96,10 @@ data class BrowserActions(
     val onRenameText: (String) -> Unit = {},
     val onConfirmRename: () -> Unit = {},
     val onDismissRename: () -> Unit = {},
+    val onGoToPath: () -> Unit = {},
+    val onGoToPathText: (String) -> Unit = {},
+    val onConfirmGoToPath: () -> Unit = {},
+    val onDismissGoToPath: () -> Unit = {},
     val onCopyPath: () -> Unit = {},
     val onProperties: () -> Unit = {},
     val onDismissProperties: () -> Unit = {},
@@ -235,6 +239,10 @@ fun BrowserScreen(
             onRenameText = viewModel::setRenameText,
             onConfirmRename = viewModel::confirmRename,
             onDismissRename = viewModel::dismissRename,
+            onGoToPath = viewModel::requestGoToPath,
+            onGoToPathText = viewModel::setGoToPathText,
+            onConfirmGoToPath = viewModel::confirmGoToPath,
+            onDismissGoToPath = viewModel::dismissGoToPath,
             onCopyPath = { copyToClipboard(context, state.selectedPathsInListOrder.joinToString("\n")) },
             onProperties = viewModel::requestProperties,
             onDismissProperties = viewModel::dismissProperties,
@@ -434,6 +442,7 @@ private fun BrowserScaffold(
     state.conflict?.let { ConflictDialog(it.name, actions.onResolveConflict) }
     state.rename?.let { RenameDialog(it, actions.onRenameText, actions.onConfirmRename, actions.onDismissRename) }
     state.properties?.let { PropertiesDialog(it, actions.onDismissProperties) }
+    state.goTo?.let { GoToPathDialog(it, actions.onGoToPathText, actions.onConfirmGoToPath, actions.onDismissGoToPath) }
     state.newFolder?.let { NewFolderDialog(it, actions.onNewFolderText, actions.onConfirmNewFolder, actions.onDismissNewFolder) }
     if (state.confirmDelete) {
         DeleteDialog(state.selection.size, actions.onConfirmDelete, actions.onDismissDelete)

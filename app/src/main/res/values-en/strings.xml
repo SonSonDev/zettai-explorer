@@ -81,6 +81,9 @@
     <string name="rename_error_taken">A file already has this name.</string>
     <string name="rename_failed">Could not rename this file.</string>
     <string name="action_copy_path">Copy path</string>
+    <string name="goto_title">Go to path</string>
+    <string name="goto_hint">Path (e.g. DCIM/Camera)</string>
+    <string name="goto_open">Open</string>
     <string name="action_properties">Properties</string>
     <string name="properties_title">Properties</string>
     <string name="properties_name">Name</string>
