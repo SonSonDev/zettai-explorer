@@ -37,7 +37,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   type, by name, or both (a name search also returns matching folders). The ViewModel (`BrowserState.searchOpen`, `query`,
   `searchActive`, `inResults`) scans the folder being browsed for a name search, every volume for a type view, after a 250 ms
   wait that a new keystroke cancels; `SearchTopBar` in `BrowserTopBar` holds the field.
-- `domain/StorageRoot` (a mounted volume: path, label, primary) and `volumeOf` (which volume holds a file).
+- `domain/StorageRoot` (a mounted volume: path, label, primary) and `volumeOf` (which volume holds a file). `domain/FolderPicker.pickerSteps` (the picker's path-bar steps), `domain/TagName.filterTags` / `canCreateTag` (the tags panel's filter and "Create" rule) and `domain/SelectionSize.selectedBytes` (the size in the delete question) were pulled out of their screens on 2026-11-12 and are unit-tested.
   `data/files/VolumeSource` (mounted volumes) with `AndroidVolumeSource` (`StorageManager`, mounted volumes only, primary
   first). `data/files/VolumeTrash` = one `TrashStore` per volume root (`<root>/.trash`), routing by the file's volume, with
   ids shared across volumes; `FileOperations` uses it. `FileSource.scan` takes a list of roots.

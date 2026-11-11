@@ -40,8 +40,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
-import com.sonson.zettaiexplorer.domain.normalize
-import com.sonson.zettaiexplorer.domain.sameTag
+import com.sonson.zettaiexplorer.domain.canCreateTag
+import com.sonson.zettaiexplorer.domain.filterTags
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
 import com.sonson.zettaiexplorer.ui.theme.ModalSheet
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
@@ -66,8 +66,8 @@ fun TagDialog(
 ) {
     var typed by remember { mutableStateOf("") }
     val query = typed.trim()
-    val shown = if (query.isEmpty()) allTags else allTags.filter { normalize(it).contains(normalize(query)) }
-    val canCreate = query.isNotEmpty() && allTags.none { sameTag(it, query) }
+    val shown = filterTags(allTags, query)
+    val canCreate = canCreateTag(allTags, query)
     fun create() {
         onCreate(typed)
         typed = ""

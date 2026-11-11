@@ -27,4 +27,22 @@ class TagNameTest {
         assertTrue(sameTag("Été", "ete"))
         assertFalse(sameTag("ete", "etes"))
     }
+
+    private val inUse = listOf("Été", "voyage", "famille")
+
+    @Test
+    fun theFilterIgnoresCaseAndAccentsAndKeepsEverythingWhenEmpty() {
+        assertEquals(listOf("Été"), filterTags(inUse, " ete "))
+        assertEquals(listOf("voyage"), filterTags(inUse, "OYA"))
+        assertEquals(inUse, filterTags(inUse, "  "))
+        assertEquals(emptyList<String>(), filterTags(inUse, "zzz"))
+    }
+
+    @Test
+    fun aTagCanBeCreatedOnlyWhenNoneHasTheSameSpelling() {
+        assertTrue(canCreateTag(inUse, "montagne"))
+        assertFalse(canCreateTag(inUse, "ETE"))
+        assertFalse(canCreateTag(inUse, "   "))
+        assertTrue(canCreateTag(inUse, "voyag"))
+    }
 }

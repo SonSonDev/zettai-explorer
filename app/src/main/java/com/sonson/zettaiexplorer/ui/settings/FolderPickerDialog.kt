@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.StorageRoot
+import com.sonson.zettaiexplorer.domain.pickerSteps
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
@@ -240,14 +241,7 @@ private fun Breadcrumb(dir: File?, volumes: List<StorageRoot>, onOpen: (File) ->
             return@Row
         }
         val root = volumes.firstOrNull { dir == it.dir || dir.startsWith(it.dir) }
-        val steps = buildList {
-            var step: File? = dir
-            while (step != null && (root == null || step != root.dir)) {
-                add(step)
-                step = step.parentFile
-            }
-            if (root != null) add(root.dir)
-        }.reversed()
+        val steps = pickerSteps(dir, volumes.map { it.dir })
         steps.forEachIndexed { index, step ->
             if (index > 0) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))

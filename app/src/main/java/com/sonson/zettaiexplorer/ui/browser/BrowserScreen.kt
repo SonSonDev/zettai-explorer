@@ -57,6 +57,7 @@ import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.HomeEntry
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.TypeFilter
+import com.sonson.zettaiexplorer.domain.selectedBytes
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -278,11 +279,8 @@ fun BrowserScreen(
     )
 }
 
-/** The room the selection takes, or null when it holds a folder (its size needs a walk of its tree, which a question must not wait for). */
-private fun selectedBytes(state: BrowserState): Long? {
-    val selected = (state.listing as? Listing.Content)?.entries.orEmpty().filter { it.path in state.selection }
-    return if (selected.isEmpty() || selected.any { it.type == FileType.Folder }) null else selected.sumOf { it.sizeBytes }
-}
+private fun selectedBytes(state: BrowserState): Long? =
+    selectedBytes((state.listing as? Listing.Content)?.entries.orEmpty(), state.selection)
 
 /** Selected entries that are plain files (folders cannot be shared). */
 private fun selectedFiles(state: BrowserState): List<FileEntry> =
