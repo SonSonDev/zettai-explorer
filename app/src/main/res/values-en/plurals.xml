@@ -52,4 +52,12 @@
         <item quantity="one">Delete %d item?</item>
         <item quantity="other">Delete %d items?</item>
     </plurals>
+    <plurals name="properties_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <plurals name="properties_folders">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
 </resources>

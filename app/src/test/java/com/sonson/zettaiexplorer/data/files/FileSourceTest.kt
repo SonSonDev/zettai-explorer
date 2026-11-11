@@ -223,4 +223,24 @@ class FileSourceTest {
 
         assertEquals(listOf("holiday-a.jpg", "holiday-b.jpg"), names)
     }
+
+    @Test
+    fun measureOfAFileIsItsOwnSize() = runTest {
+        val file = File(tmp.root, "a.bin").apply { writeText("12345") }
+
+        assertEquals(TreeSize(5L, files = 1, folders = 0), FileSource(kotlinx.coroutines.Dispatchers.Unconfined).measure(file))
+    }
+
+    @Test
+    fun measureOfAFolderCountsTheWholeTreeHiddenFilesIncluded() = runTest {
+        File(tmp.root, "a/b").mkdirs()
+        File(tmp.root, "one.txt").writeText("12")
+        File(tmp.root, "a/.hidden").writeText("123")
+        File(tmp.root, "a/b/deep.txt").writeText("1234")
+        File(tmp.root, "empty").mkdir()
+
+        val size = FileSource(kotlinx.coroutines.Dispatchers.Unconfined).measure(tmp.root)
+
+        assertEquals(TreeSize(9L, files = 3, folders = 3), size)
+    }
 }

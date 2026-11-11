@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-11 — Properties of a file or folder in the explorer
+- Found missing in the same audit. Asked: where to put it; chosen **an action in the selection bar** (over a long press, over the top-bar menu, which could only cover the folder shown), enabled for one item like Rename.
+- A folder's size is measured by walking its tree (`FileSource.measure`), off the main thread, **after** the dialog opens, and cancelled when it closes: a big folder must not freeze the screen. It counts what is really on disk (hidden files and `.trash` included) and skips symbolic links (loops); unlike the media viewer's details, which read the media index.
+
 ## 2026-11-11 — The explorer keeps its sort and list/grid choice
 - Found missing while auditing file-manager basics (see the New folder entry): both reset at every launch. Now stored in the settings file (`sort_key`, `sort_descending`, `grid_view`), **one global choice** (over one per folder: a per-folder memory needs a table and a clean-up when folders move; it can come later if wanted).
 - Read once at start (`BrowseViewPrefs`, a small holder so tests keep their defaults), written on each change.

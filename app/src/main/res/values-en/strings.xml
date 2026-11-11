@@ -79,6 +79,11 @@
     <string name="rename_error_long">This name is too long.</string>
     <string name="rename_error_taken">A file already has this name.</string>
     <string name="rename_failed">Could not rename this file.</string>
+    <string name="action_properties">Properties</string>
+    <string name="properties_title">Properties</string>
+    <string name="properties_name">Name</string>
+    <string name="properties_contents">Contents</string>
+    <string name="properties_calculating">Calculating…</string>
     <string name="new_folder_title">New folder</string>
     <string name="new_folder_hint">Folder name</string>
     <string name="new_folder_create">Create</string>

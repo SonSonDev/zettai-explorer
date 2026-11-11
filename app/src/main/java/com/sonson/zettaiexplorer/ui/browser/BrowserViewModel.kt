@@ -114,6 +114,7 @@ class BrowserViewModel(
     private val tree = FolderTreeLoader(_state, source, viewModelScope)
     private val renaming = RenameCoordinator(_state, _events, operations, operationScope) { load() }
     private val newFolders = NewFolderCoordinator(_state, _events, operations, operationScope) { load() }
+    private val propertiesFlow = PropertiesCoordinator(_state, source, viewModelScope)
     private val deleting = DeleteCoordinator(_state, _events, operations, operationScope) { load() }
 
     private var loadJob: Job? = null
@@ -434,6 +435,10 @@ class BrowserViewModel(
     fun dismissRename() = renaming.dismiss()
 
     fun confirmRename() = renaming.confirm()
+
+    fun requestProperties() = propertiesFlow.request()
+
+    fun dismissProperties() = propertiesFlow.dismiss()
 
     fun requestNewFolder() = newFolders.request()
 

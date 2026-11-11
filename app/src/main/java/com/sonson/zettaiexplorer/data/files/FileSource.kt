@@ -20,6 +20,9 @@ sealed interface ListResult {
     data object Unreadable : ListResult
 }
 
+/** The size of a file or of a whole folder tree: bytes, then how many files and sub-folders it holds (a file holds none). */
+data class TreeSize(val sizeBytes: Long, val files: Int, val folders: Int)
+
 /** What a scan has found so far; the last snapshot has [done] = true. */
 data class ScanSnapshot(val entries: List<FileEntry>, val done: Boolean)
 
@@ -39,6 +42,33 @@ class FileSource(private val io: CoroutineDispatcher) {
                 .filter { showHidden || !it.name.startsWith('.') }
                 .map { it.toEntry() },
         )
+    }
+
+    /**
+     * The real size of [root] and what it holds: a file is itself; a folder is its whole tree (hidden files and the trash
+     * included, since they take room). Symbolic links are not followed or counted, so a loop cannot trap the walk.
+     * Unreadable folders count as empty. Cancelling the caller stops the walk.
+     */
+    suspend fun measure(root: File): TreeSize = withContext(io) {
+        if (!root.isDirectory) return@withContext TreeSize(root.length(), files = 1, folders = 0)
+        var bytes = 0L
+        var files = 0
+        var folders = 0
+        val pending = ArrayDeque<File>().apply { add(root) }
+        while (pending.isNotEmpty()) {
+            currentCoroutineContext().ensureActive()
+            for (child in pending.removeLast().listFiles().orEmpty()) {
+                if (Files.isSymbolicLink(child.toPath())) continue
+                if (child.isDirectory) {
+                    folders++
+                    pending.add(child)
+                } else {
+                    files++
+                    bytes += child.length()
+                }
+            }
+        }
+        TreeSize(bytes, files, folders)
     }
 
     /** The entries for [paths], in the same order. A path that no longer exists comes back as a [FileEntry.missing] one. */

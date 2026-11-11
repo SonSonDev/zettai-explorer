@@ -7,6 +7,7 @@ import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.data.files.PasteResult
 import com.sonson.zettaiexplorer.data.files.Progress
 import com.sonson.zettaiexplorer.data.files.TrashedItem
+import com.sonson.zettaiexplorer.data.files.TreeSize
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.HomeCounts
 import com.sonson.zettaiexplorer.domain.HomeLayout
@@ -37,6 +38,9 @@ data class RenamePrompt(val path: String, val originalName: String, val name: St
 
 /** The "New folder" dialog: [problem] is shown under the field; null means the typed [name] looks fine. */
 data class NewFolderPrompt(val name: String = "", val problem: NameProblem? = null)
+
+/** The properties dialog of [entry]; [size] is null while a folder's tree is still being measured. */
+data class PropertiesInfo(val entry: FileEntry, val size: TreeSize? = null)
 
 enum class ViewMode { List, Grid }
 
@@ -82,6 +86,7 @@ data class BrowserState(
     val confirmDelete: Boolean = false,
     val rename: RenamePrompt? = null,
     val newFolder: NewFolderPrompt? = null,
+    val properties: PropertiesInfo? = null,
     /** Tablet folder tree: which folders are open, and the sub-folders listed so far for each. */
     val treeExpanded: Set<String> = emptySet(),
     val treeChildren: Map<String, List<File>> = emptyMap(),

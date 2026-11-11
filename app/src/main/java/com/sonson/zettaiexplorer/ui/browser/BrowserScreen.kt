@@ -96,6 +96,8 @@ data class BrowserActions(
     val onRenameText: (String) -> Unit = {},
     val onConfirmRename: () -> Unit = {},
     val onDismissRename: () -> Unit = {},
+    val onProperties: () -> Unit = {},
+    val onDismissProperties: () -> Unit = {},
     val onNewFolder: () -> Unit = {},
     val onNewFolderText: (String) -> Unit = {},
     val onConfirmNewFolder: () -> Unit = {},
@@ -230,6 +232,8 @@ fun BrowserScreen(
             onRenameText = viewModel::setRenameText,
             onConfirmRename = viewModel::confirmRename,
             onDismissRename = viewModel::dismissRename,
+            onProperties = viewModel::requestProperties,
+            onDismissProperties = viewModel::dismissProperties,
             onNewFolder = viewModel::requestNewFolder,
             onNewFolderText = viewModel::setNewFolderText,
             onConfirmNewFolder = viewModel::confirmNewFolder,
@@ -353,6 +357,8 @@ private fun BrowserScaffold(
                         onZip = if (state.inResults) null else actions.onZip,
                         canShowFolder = state.selection.size == 1,
                         onShare = actions.onShare,
+                        onProperties = actions.onProperties,
+                        canProperties = state.selection.size == 1,
                         onDelete = actions.onDelete,
                     )
                     clipboard != null -> PasteBar(
@@ -422,6 +428,7 @@ private fun BrowserScaffold(
     if (state.tagging) TagDialog(state.allTags, state::tagCheck, actions.onToggleTag, actions.onCreateTag, actions.onCloseTags)
     state.conflict?.let { ConflictDialog(it.name, actions.onResolveConflict) }
     state.rename?.let { RenameDialog(it, actions.onRenameText, actions.onConfirmRename, actions.onDismissRename) }
+    state.properties?.let { PropertiesDialog(it, actions.onDismissProperties) }
     state.newFolder?.let { NewFolderDialog(it, actions.onNewFolderText, actions.onConfirmNewFolder, actions.onDismissNewFolder) }
     if (state.confirmDelete) {
         DeleteDialog(state.selection.size, actions.onConfirmDelete, actions.onDismissDelete)

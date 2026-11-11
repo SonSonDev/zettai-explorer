@@ -65,4 +65,14 @@
         <item quantity="many">Supprimer %d éléments ?</item>
         <item quantity="other">Supprimer %d éléments ?</item>
     </plurals>
+    <plurals name="properties_files">
+        <item quantity="one">%d fichier</item>
+        <item quantity="many">%d fichiers</item>
+        <item quantity="other">%d fichiers</item>
+    </plurals>
+    <plurals name="properties_folders">
+        <item quantity="one">%d dossier</item>
+        <item quantity="many">%d dossiers</item>
+        <item quantity="other">%d dossiers</item>
+    </plurals>
 </resources>

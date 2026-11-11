@@ -85,6 +85,9 @@ fun SelectionBar(
     canShowFolder: Boolean = false,
     /** Zips the selection into the folder being browsed; null where there is no such folder (a list of results, the Gallery). */
     onZip: (() -> Unit)? = null,
+    /** Opens the properties of the one item selected; null where there is no such dialog (the Gallery). */
+    onProperties: (() -> Unit)? = null,
+    canProperties: Boolean = false,
 ) {
     val grey = MaterialTheme.colorScheme.onSurface
     Surface(tonalElevation = 3.dp) {
@@ -112,6 +115,7 @@ fun SelectionBar(
                     onClick = onFavourite,
                 )
                 BarAction(Glyphs.Tag, R.string.action_tags, grey, onClick = onTags)
+                if (onProperties != null) BarAction(Glyphs.Info, R.string.action_properties, grey, enabled = canProperties, onClick = onProperties)
             }
             BarAction(Glyphs.Trash, R.string.action_delete, MaterialTheme.colorScheme.error, onClick = onDelete)
         }
