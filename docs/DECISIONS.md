@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-11 — A "More" menu in the explorer's selection bar
+- Problem seen on an emulator: with Properties added, the bar had eight actions, scrolled on a phone and hid Tags and Properties past the right edge with no hint. Asked; chosen **a "More" menu** (over a scroll hint, which leaves actions hidden and keeps the bar growing, and over two rows, which costs screen height).
+- Kept visible: Cut, Copy, Rename, Share, Favourite, Delete (and "Folder" in a list of results). In More: Zip, Tags, Properties. The same bar is the Gallery's, so its Tags moved into More too (one rule for both). Room is left for future actions (copy path).
+
 ## 2026-11-11 — Properties of a file or folder in the explorer
 - Found missing in the same audit. Asked: where to put it; chosen **an action in the selection bar** (over a long press, over the top-bar menu, which could only cover the folder shown), enabled for one item like Rename.
 - A folder's size is measured by walking its tree (`FileSource.measure`), off the main thread, **after** the dialog opens, and cancelled when it closes: a big folder must not freeze the screen. It counts what is really on disk (hidden files and `.trash` included) and skips symbolic links (loops); unlike the media viewer's details, which read the media index.

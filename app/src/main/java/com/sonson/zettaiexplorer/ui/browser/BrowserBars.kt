@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,8 +22,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -104,7 +108,6 @@ fun SelectionBar(
                     BarAction(Glyphs.Cut, R.string.action_cut, grey, onClick = onCut)
                     BarAction(Glyphs.Copy, R.string.action_copy, grey, onClick = onCopy)
                     BarAction(Glyphs.Pencil, R.string.action_rename, grey, enabled = canRename, onClick = onRename)
-                    if (onZip != null) BarAction(Glyphs.Archive, R.string.action_zip, grey, onClick = onZip)
                 }
                 if (onShowFolder != null) BarAction(Glyphs.Folder, R.string.action_show_folder, grey, enabled = canShowFolder, onClick = onShowFolder)
                 BarAction(Glyphs.Share, R.string.action_share, grey, enabled = canShare, onClick = onShare)
@@ -114,12 +117,50 @@ fun SelectionBar(
                     tint = if (starred) MaterialTheme.colorScheme.primary else grey,
                     onClick = onFavourite,
                 )
-                BarAction(Glyphs.Tag, R.string.action_tags, grey, onClick = onTags)
-                if (onProperties != null) BarAction(Glyphs.Info, R.string.action_properties, grey, enabled = canProperties, onClick = onProperties)
+                MoreActions(
+                    tint = grey,
+                    onZip = if (clipboardActions) onZip else null,
+                    onTags = onTags,
+                    onProperties = onProperties,
+                    canProperties = canProperties,
+                )
             }
             BarAction(Glyphs.Trash, R.string.action_delete, MaterialTheme.colorScheme.error, onClick = onDelete)
         }
     }
+}
+
+/**
+ * The actions used less often, behind one "More" button so the bar always fits a phone and nothing hides past its edge: Zip (where a
+ * folder is being browsed), Tags and Properties (one item at a time).
+ */
+@Composable
+private fun MoreActions(
+    tint: Color,
+    onZip: (() -> Unit)?,
+    onTags: () -> Unit,
+    onProperties: (() -> Unit)?,
+    canProperties: Boolean,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        BarAction(Icons.Default.MoreVert, R.string.action_more, tint, onClick = { open = true })
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onZip != null) MoreItem(Glyphs.Archive, R.string.action_zip) { open = false; onZip() }
+            MoreItem(Glyphs.Tag, R.string.action_tags) { open = false; onTags() }
+            if (onProperties != null) MoreItem(Glyphs.Info, R.string.action_properties, enabled = canProperties) { open = false; onProperties() }
+        }
+    }
+}
+
+@Composable
+private fun MoreItem(icon: ImageVector, label: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(label)) },
+        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp)) },
+        enabled = enabled,
+        onClick = onClick,
+    )
 }
 
 /** One action of the bar: an icon over a short label, at least 56 by 56 dp. A disabled one is dimmed. */
