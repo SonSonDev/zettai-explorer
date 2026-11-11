@@ -19,6 +19,7 @@ import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.GalleryFilter
 import com.sonson.zettaiexplorer.domain.GalleryView
 import com.sonson.zettaiexplorer.domain.IndexedMedia
+import com.sonson.zettaiexplorer.domain.StorageRoot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,12 +58,12 @@ class GalleryCollectionsViewModelTest {
     private fun media(path: String, taken: Long, type: FileType = FileType.Image) =
         IndexedMedia(path, path.substringAfterLast('/'), type, 1L, taken)
 
-    private fun loaded(vararg items: IndexedMedia): GalleryViewModel {
+    private fun loaded(vararg items: IndexedMedia, volumes: FakeVolumes = FakeVolumes(tmp.root)): GalleryViewModel {
         val favourites = FavouriteStore(FakeFavouriteDao())
         val operations = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(tmp.root) }), onMoved = favourites::moved)
         val vm = GalleryViewModel(
             FakeIndex(items.toList()), ExclusionStore(FakeExcludedFolderDao()), favourites, TagStore(FakeItemTagDao()), operations,
-            store, FakeVolumes(tmp.root), FileSource(Dispatchers.Unconfined), SettingsStore(InMemoryPreferences()),
+            store, volumes, FileSource(Dispatchers.Unconfined), SettingsStore(InMemoryPreferences()),
             CoroutineScope(Dispatchers.Unconfined), dispatcher,
             zone = { ZoneOffset.UTC }, exists = { true },
         )
@@ -70,11 +71,12 @@ class GalleryCollectionsViewModelTest {
         return vm
     }
 
-    private fun screenshots() = loaded(
+    private fun screenshots(volumes: FakeVolumes = FakeVolumes(tmp.root)) = loaded(
         media("/s/DCIM/Screenshots/a.jpg", 30),
         media("/s/DCIM/Screenshots/deep/b.jpg", 20),
         media("/s/RetroArch/screenshots/c.jpg", 10),
         media("/s/Camera/d.jpg", 40),
+        volumes = volumes,
     )
 
     private fun paths(vm: GalleryViewModel) = vm.state.value.entries.map { it.path }
@@ -258,7 +260,8 @@ class GalleryCollectionsViewModelTest {
     @Test
     fun thePickerOnTheListOfStoragesAddsNothing() = runTest {
         val id = store.createOrAdd("Screens", emptyList())!!
-        val vm = screenshots()
+        // Two storages, so that the picker does open on their list (with one it opens inside it).
+        val vm = screenshots(FakeVolumes(listOf(StorageRoot(tmp.root.path, null, true), StorageRoot(File(tmp.root, "card").path, "SD", false))))
         vm.collections.openManage(id)
 
         vm.collections.openPicker()

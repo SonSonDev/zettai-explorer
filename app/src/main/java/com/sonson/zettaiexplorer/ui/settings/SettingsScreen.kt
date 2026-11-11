@@ -173,9 +173,9 @@ internal fun FolderPickerHost(viewModel: SettingsViewModel) {
         marked = marked.toSet(),
         texts = texts,
         onOpen = viewModel::pickerOpen,
-        onUp = viewModel::pickerUp,
         onToggle = viewModel::pickerToggleCurrent,
         onClose = viewModel::closePicker,
+        onStorages = viewModel::pickerStorages,
     )
 }
 

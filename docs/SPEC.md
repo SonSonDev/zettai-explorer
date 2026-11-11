@@ -267,8 +267,7 @@ Status: `done` (checks and gaps: `docs/CHECKS.md`)
   a sort rule (so a rule never moves what lies in one). Never by browsing: an excluded folder can always be opened. An exclusion only
   prunes what lies strictly below the folder a scan starts from, so a search started inside an excluded folder (or from it) is not
   cut short. A folder that is itself a result of a name search is left out too when excluded.
-- To choose a folder without typing, "Choose a folder..." opens a small picker: the mounted storages first, then the sub-folders of the
-  folder shown (hidden ones left out, sorted by name), "Parent folder" to go up (back to the storages from a storage root); the
+- To choose a folder without typing, "Choose a folder..." opens a **panel from the bottom** (since 2026-11-12; the same picker serves the settings, the Gallery's collections and its "Move to" / "Copy to"): the path as tappable steps ("Internal storage › Pictures"; a drive icon goes back to the list of storages when there are several), the sub-folders of the folder shown as rows with a folder icon and a chevron (hidden ones left out, sorted by name, a tap goes in), and a fixed footer with "Close" and the one action. With a single storage the panel opens inside it (a list of one is skipped); with several it opens on their list. The panel keeps its height whatever the folder holds. The
   action under the list excludes the folder being shown, or stops excluding it when it already is, and folders already excluded are
   marked "excluded". Nothing can be excluded from the list of storages. The picker stays open so several folders can be chosen.
 - To exclude a folder by typing, enter its path in the field of the section: relative to the internal storage ("DCIM/Cache"), or absolute for a

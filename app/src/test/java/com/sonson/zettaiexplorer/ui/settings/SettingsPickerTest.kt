@@ -95,9 +95,33 @@ class SettingsPickerTest {
         vm.pickerUp()
         assertEquals(tmp.root, vm.picker.value?.dir)
 
+        // With a single storage there is no list to go back to: Up from its root stays in it.
         vm.pickerUp()
+        assertEquals(tmp.root, vm.picker.value?.dir)
+    }
+
+    @Test
+    fun withSeveralStoragesUpFromARootGoesBackToTheirList() {
+        val second = File(tmp.root, "card").also { it.mkdirs() }
+        val vm = viewModel(FakeVolumes(listOf(StorageRoot(tmp.root.path, null, true), StorageRoot(second.path, "SDCARD", false))))
+        vm.openPicker()
+        vm.pickerOpen(second)
+
+        vm.pickerUp()
+
         assertNull(vm.picker.value?.dir)
-        assertEquals(listOf(tmp.root.path), vm.picker.value?.folders?.map { it.path })
+        assertEquals(listOf(tmp.root.path, second.path), vm.picker.value?.folders?.map { it.path })
+    }
+
+    @Test
+    fun openingWithASingleStorageGoesStraightInsideIt() {
+        folder("DCIM")
+        val vm = viewModel()
+
+        vm.openPicker()
+
+        assertEquals(tmp.root, vm.picker.value?.dir)
+        assertEquals(listOf("DCIM"), names(vm))
     }
 
     @Test
@@ -116,7 +140,8 @@ class SettingsPickerTest {
 
     @Test
     fun theActionDoesNothingOnTheListOfStorages() {
-        val vm = viewModel()
+        val second = File(tmp.root, "card")
+        val vm = viewModel(FakeVolumes(listOf(StorageRoot(tmp.root.path, null, true), StorageRoot(second.path, "SDCARD", false))))
         vm.openPicker()
 
         vm.pickerToggleCurrent()

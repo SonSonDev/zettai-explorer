@@ -82,8 +82,8 @@ data class CollectionActions(
 )
 
 // A move or a copy marks nothing and has no "remove" (the strings are the collection's, never shown).
-private val MovePickerTexts = PickerTexts(R.string.transfer_move_title, R.string.collections_picker_mark, R.string.transfer_move_here, R.string.collections_picker_remove)
-private val CopyPickerTexts = PickerTexts(R.string.transfer_copy_title, R.string.collections_picker_mark, R.string.transfer_copy_here, R.string.collections_picker_remove)
+private val MovePickerTexts = PickerTexts(R.string.transfer_move_title, R.string.collections_picker_mark, R.string.transfer_move_here, R.string.collections_picker_remove, named = true)
+private val CopyPickerTexts = PickerTexts(R.string.transfer_copy_title, R.string.collections_picker_mark, R.string.transfer_copy_here, R.string.collections_picker_remove, named = true)
 
 private val CollectionPickerTexts = PickerTexts(
     R.string.collections_picker_title,
@@ -193,9 +193,9 @@ internal fun GalleryDialogs(state: GalleryState, actions: CollectionActions) {
             state = picker,
             marked = managed?.folders.orEmpty().toSet(),
             onOpen = actions.onPickerOpen,
-            onUp = actions.onPickerUp,
             onToggle = actions.onPickerToggle,
             onClose = actions.onPickerClose,
+            onStorages = actions.onPickFolder,
             texts = when (state.transfer) {
                 ClipboardMode.Cut -> MovePickerTexts
                 ClipboardMode.Copy -> CopyPickerTexts

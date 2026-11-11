@@ -33,9 +33,13 @@ class FolderPickerModel(
     private val _state = MutableStateFlow<PickerState?>(null)
     val state: StateFlow<PickerState?> = _state.asStateFlow()
 
-    /** Opens the picker on the list of mounted storages. */
+    /** Opens the picker on the list of mounted storages; with only one, inside it (a list of one is a useless first step). */
     fun open() {
-        scope.launch { _state.value = storagesState() }
+        scope.launch {
+            val storages = storagesState()
+            val only = storages.volumes.singleOrNull()
+            if (only != null) openFolder(only.dir) else _state.value = storages
+        }
     }
 
     fun close() {

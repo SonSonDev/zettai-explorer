@@ -160,6 +160,9 @@ class SettingsViewModel(
     /** One level up, or back to the list of storages from a storage root. */
     fun pickerUp() = pickerModel.up()
 
+    /** Back to the list of storages (several volumes only). */
+    fun pickerStorages() = pickerModel.open()
+
     /** Adds the folder being shown to what the picker chooses, or takes it out when it already is. Nothing from the list of storages. */
     fun pickerToggleCurrent() {
         val dir = picker.value?.dir ?: return

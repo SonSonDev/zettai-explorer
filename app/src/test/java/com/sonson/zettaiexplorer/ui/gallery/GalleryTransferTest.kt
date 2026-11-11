@@ -18,6 +18,7 @@ import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.IndexedMedia
+import com.sonson.zettaiexplorer.domain.StorageRoot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -67,13 +68,13 @@ class GalleryTransferTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun gallery(): GalleryViewModel {
+    private fun gallery(volumes: FakeVolumes = FakeVolumes(tmp.root)): GalleryViewModel {
         val favourites = FavouriteStore(FakeFavouriteDao())
         val operations = FileOperations(Dispatchers.Unconfined, VolumeTrash({ listOf(tmp.root) }), onMoved = favourites::moved)
         val items = listOf(a, b).mapIndexed { i, path -> IndexedMedia(path, File(path).name, FileType.Image, 1L, 10L - i) }
         return GalleryViewModel(
             FakeIndex(items), ExclusionStore(FakeExcludedFolderDao()), favourites, TagStore(FakeItemTagDao()), operations,
-            CollectionStore(FakeCollectionDao()), FakeVolumes(tmp.root), FileSource(Dispatchers.Unconfined),
+            CollectionStore(FakeCollectionDao()), volumes, FileSource(Dispatchers.Unconfined),
             SettingsStore(InMemoryPreferences()), CoroutineScope(Dispatchers.Unconfined), dispatcher,
             zone = { ZoneOffset.UTC }, exists = { true },
         ).also { it.refresh() }
@@ -100,7 +101,7 @@ class GalleryTransferTest {
 
     @Test
     fun copyingKeepsTheModeAndNothingHappensWithoutAFolder() = runTest {
-        val vm = gallery()
+        val vm = gallery(FakeVolumes(listOf(StorageRoot(tmp.root.path, null, true), StorageRoot(File(tmp.root, "card").path, "SD", false))))
         vm.toggleSelection(a)
         vm.requestTransfer(ClipboardMode.Copy)
 
