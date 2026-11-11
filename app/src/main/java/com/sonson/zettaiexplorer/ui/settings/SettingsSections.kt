@@ -21,7 +21,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
 import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.FontChoice
 import com.sonson.zettaiexplorer.domain.ThemeChoice
@@ -126,7 +126,7 @@ internal fun ExclusionAdd(form: ExclusionForm, onType: (String) -> Unit, onAdd: 
             supportingText = { form.problem?.let { Text(stringResource(it.message())) } },
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onAdd, enabled = form.typed.isNotBlank(), modifier = Modifier.padding(top = 8.dp)) {
+        SecondaryButton(onClick = onAdd, enabled = form.typed.isNotBlank(), modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(R.string.excluded_add))
         }
     }

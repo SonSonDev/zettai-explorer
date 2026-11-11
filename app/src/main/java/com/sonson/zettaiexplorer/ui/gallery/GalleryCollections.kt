@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
 import com.sonson.zettaiexplorer.domain.CollectionSummary
 import com.sonson.zettaiexplorer.domain.GalleryCollection
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
@@ -104,7 +104,7 @@ internal fun CollectionGrid(summaries: List<CollectionSummary>, bottomInset: Dp,
         verticalArrangement = Arrangement.spacedBy(style.gridSpacing * 3),
     ) {
         item(key = "new", span = { GridItemSpan(maxLineSpan) }) {
-            FilledTonalButton(onClick = actions.onNewCollection, modifier = Modifier.heightIn(min = 48.dp)) {
+            SecondaryButton(onClick = actions.onNewCollection, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.collections_new))
             }
         }

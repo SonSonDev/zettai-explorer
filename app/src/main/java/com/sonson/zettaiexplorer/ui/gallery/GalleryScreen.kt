@@ -23,7 +23,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +42,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
+import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
 import com.sonson.zettaiexplorer.domain.GalleryDensity
 import com.sonson.zettaiexplorer.domain.GalleryFilter
 import com.sonson.zettaiexplorer.domain.GalleryLayout
@@ -219,7 +220,7 @@ internal fun GalleryContent(
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_selection))
                         }
                     },
-                    actions = { TextButton(onClick = actions.onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
+                    actions = { QuietButton(onClick = actions.onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
                 )
             } else {
                 val openCollection = state.openCollection
@@ -320,6 +321,6 @@ internal fun Message(text: Int, icon: ImageVector, actionLabel: Int?, onAction: 
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(48.dp))
         Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
-        if (actionLabel != null) TextButton(onClick = onAction) { Text(stringResource(actionLabel)) }
+        if (actionLabel != null) SecondaryButton(onClick = onAction) { Text(stringResource(actionLabel)) }
     }
 }

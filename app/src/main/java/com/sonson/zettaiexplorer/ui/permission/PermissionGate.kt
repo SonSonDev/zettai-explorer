@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +25,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 
 /**
@@ -65,7 +65,7 @@ fun PermissionContent(onGrant: () -> Unit) {
     ) {
         Text(stringResource(R.string.permission_title), style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.permission_body), style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = onGrant) { Text(stringResource(R.string.permission_grant)) }
+        PrimaryButton(onClick = onGrant) { Text(stringResource(R.string.permission_grant)) }
     }
 }
 

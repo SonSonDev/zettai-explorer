@@ -28,7 +28,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +43,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.domain.DuplicateFile
 import com.sonson.zettaiexplorer.domain.DuplicateGroup
 import com.sonson.zettaiexplorer.domain.folder
@@ -117,7 +117,7 @@ internal fun DuplicatesContent(state: DuplicatesState, snackbar: SnackbarHostSta
                     }
                 },
                 actions = {
-                    TextButton(onClick = actions.onKeepOldest, enabled = state.groups.isNotEmpty()) {
+                    QuietButton(onClick = actions.onKeepOldest, enabled = state.groups.isNotEmpty()) {
                         Text(stringResource(R.string.duplicates_keep_oldest))
                     }
                 },

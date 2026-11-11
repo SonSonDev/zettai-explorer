@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
 import com.sonson.zettaiexplorer.domain.CollectionSummary
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.GalleryFolder
@@ -118,7 +118,7 @@ private fun folderSubtitle(folder: GalleryFolder): String {
 private fun CollectionList(state: GalleryState, bottomInset: Dp, collectionActions: CollectionActions) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset + 16.dp)) {
         item(key = "new") {
-            FilledTonalButton(
+            SecondaryButton(
                 onClick = collectionActions.onNewCollection,
                 modifier = Modifier.fillMaxWidth().padding(12.dp).heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.collections_new)) }

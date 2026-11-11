@@ -12,9 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
+import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 
 /**
@@ -52,10 +52,10 @@ fun CoverRow(
             if (preparing) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            OutlinedButton(onClick = onPick, enabled = !busy) {
+            SecondaryButton(onClick = onPick, enabled = !busy) {
                 Text(stringResource(if (cover == null && !mixed) R.string.songtags_cover_add else R.string.songtags_cover_change))
             }
-            if (cover != null || mixed) TextButton(onClick = onRemove, enabled = !busy) { Text(stringResource(R.string.songtags_cover_remove)) }
+            if (cover != null || mixed) QuietButton(onClick = onRemove, enabled = !busy) { Text(stringResource(R.string.songtags_cover_remove)) }
             if (mixed) {
                 Text(stringResource(R.string.songtags_cover_mixed), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }

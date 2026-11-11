@@ -20,14 +20,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,6 +49,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
 import com.sonson.zettaiexplorer.data.audio.BatchFailure
 import com.sonson.zettaiexplorer.data.audio.SongTagFailure
 import com.sonson.zettaiexplorer.domain.BatchField
@@ -139,15 +139,15 @@ fun SongTagBatchContent(
         bottomBar = {
             when (state) {
                 is SongTagBatchState.Editing -> BottomBar {
-                    Button(onClick = onApply, enabled = state.changed && !state.preparingCover, modifier = Modifier.widthIn(max = FormWidth).fillMaxWidth()) {
+                    PrimaryButton(onClick = onApply, enabled = state.changed && !state.preparingCover, modifier = Modifier.widthIn(max = FormWidth).fillMaxWidth()) {
                         Text(stringResource(R.string.songtags_batch_apply, state.count))
                     }
                 }
                 is SongTagBatchState.Done -> BottomBar {
-                    Button(onClick = onClose, modifier = Modifier.widthIn(max = FormWidth).fillMaxWidth()) { Text(stringResource(R.string.songtags_batch_close)) }
+                    PrimaryButton(onClick = onClose, modifier = Modifier.widthIn(max = FormWidth).fillMaxWidth()) { Text(stringResource(R.string.songtags_batch_close)) }
                 }
                 is SongTagBatchState.Running -> BottomBar {
-                    OutlinedButton(onClick = onStop, enabled = !state.stopping, modifier = Modifier.widthIn(max = FormWidth).fillMaxWidth()) {
+                    SecondaryButton(onClick = onStop, enabled = !state.stopping, modifier = Modifier.widthIn(max = FormWidth).fillMaxWidth()) {
                         Text(stringResource(if (state.stopping) R.string.songtags_batch_stopping else R.string.songtags_batch_stop))
                     }
                 }

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.material3.OutlinedButton
 import coil3.compose.AsyncImage
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -29,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -61,6 +59,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.data.audio.SongTagFailure
 import com.sonson.zettaiexplorer.domain.SongTagField
 import com.sonson.zettaiexplorer.domain.SongTags
@@ -252,7 +251,7 @@ private fun SaveBar(state: SongTagEditState.Editing, onSave: () -> Unit) {
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
-            Button(onClick = onSave, enabled = state.changed && !state.saving, modifier = Modifier.widthIn(max = FormWidth).fillMaxWidth()) {
+            PrimaryButton(onClick = onSave, enabled = state.changed && !state.saving, modifier = Modifier.widthIn(max = FormWidth).fillMaxWidth()) {
                 if (state.saving) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                     Text(stringResource(R.string.songtags_saving), modifier = Modifier.padding(start = 8.dp))

@@ -13,7 +13,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.domain.ColorAdjust
 import com.sonson.zettaiexplorer.domain.CropAspect
 import com.sonson.zettaiexplorer.domain.HideStyle
@@ -114,7 +114,7 @@ internal fun LightOptions(state: EditorState, actions: EditorActions) {
         AdjustSlider(R.string.editor_brightness, adjust.brightness, { actions.onDragAdjust(adjust.copy(brightness = it)) }, actions.onEndAdjust)
         AdjustSlider(R.string.editor_contrast, adjust.contrast, { actions.onDragAdjust(adjust.copy(contrast = it)) }, actions.onEndAdjust)
         AdjustSlider(R.string.editor_saturation, adjust.saturation, { actions.onDragAdjust(adjust.copy(saturation = it)) }, actions.onEndAdjust)
-        TextButton(onClick = actions.onResetAdjust, enabled = !state.edit.adjust.isNeutral, modifier = Modifier.align(Alignment.End)) {
+        QuietButton(onClick = actions.onResetAdjust, enabled = !state.edit.adjust.isNeutral, modifier = Modifier.align(Alignment.End)) {
             Text(stringResource(R.string.editor_reset))
         }
     }

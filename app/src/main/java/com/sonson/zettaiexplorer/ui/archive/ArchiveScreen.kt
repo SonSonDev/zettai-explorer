@@ -28,7 +28,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +46,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.data.files.Progress
 import com.sonson.zettaiexplorer.domain.ArchiveRow
 import com.sonson.zettaiexplorer.domain.FileEntry
@@ -125,7 +125,7 @@ fun ArchiveContent(
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_selection))
                         }
                     },
-                    actions = { TextButton(onClick = onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
+                    actions = { QuietButton(onClick = onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
                 )
             } else {
                 TopAppBar(
@@ -136,7 +136,7 @@ fun ArchiveContent(
                         }
                     },
                     actions = {
-                        TextButton(onClick = onExtractAll, enabled = !state.working && state.entryCount > 0) {
+                        QuietButton(onClick = onExtractAll, enabled = !state.working && state.entryCount > 0) {
                             Text(stringResource(R.string.archive_extract_all))
                         }
                     },

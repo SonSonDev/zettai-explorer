@@ -24,18 +24,15 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +53,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
+import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
 import com.sonson.zettaiexplorer.domain.AudioAlbum
 import com.sonson.zettaiexplorer.domain.AudioArtist
 import com.sonson.zettaiexplorer.domain.AudioFolder
@@ -134,7 +134,7 @@ fun AudioLibraryContent(
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_selection))
                         }
                     },
-                    actions = { TextButton(onClick = onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
+                    actions = { QuietButton(onClick = onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
                 )
             } else {
                 TopAppBar(
@@ -238,7 +238,7 @@ private fun SongList(
 private fun SelectionBar(count: Int, onEdit: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.Center) {
-            Button(onClick = onEdit, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(), enabled = count > 0) {
+            PrimaryButton(onClick = onEdit, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(), enabled = count > 0) {
                 Icon(Glyphs.Pencil, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.songtags_title), modifier = Modifier.padding(start = 8.dp))
             }
@@ -255,11 +255,11 @@ private fun selectedPaths(state: AudioLibraryState): List<String> {
 @Composable
 private fun PlayRow(songs: List<IndexedAudio>, actions: AudioLibraryActions) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { actions.onPlay(songs, 0, false) }, modifier = Modifier.weight(1f)) {
+        PrimaryButton(onClick = { actions.onPlay(songs, 0, false) }, modifier = Modifier.weight(1f)) {
             Icon(Glyphs.Play, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.audio_play), modifier = Modifier.padding(start = 8.dp))
         }
-        OutlinedButton(onClick = { actions.onPlay(songs, songs.indices.random(), true) }, modifier = Modifier.weight(1f)) {
+        SecondaryButton(onClick = { actions.onPlay(songs, songs.indices.random(), true) }, modifier = Modifier.weight(1f)) {
             Icon(Glyphs.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.audio_shuffle), modifier = Modifier.padding(start = 8.dp))
         }
@@ -404,6 +404,6 @@ private fun Message(text: Int, icon: ImageVector, action: Int, onAction: () -> U
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
-        TextButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(action)) }
+        SecondaryButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(action)) }
     }
 }

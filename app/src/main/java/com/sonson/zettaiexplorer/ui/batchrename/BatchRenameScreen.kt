@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -48,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.domain.BatchItem
 import com.sonson.zettaiexplorer.domain.BatchPlan
 import com.sonson.zettaiexplorer.domain.BatchProblem
@@ -136,7 +136,7 @@ private fun ApplyBar(state: BatchRenameState, onApply: () -> Unit) {
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
-            Button(onClick = onApply, enabled = state.canApply, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            PrimaryButton(onClick = onApply, enabled = state.canApply, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(pluralStringResource(R.plurals.batch_apply, state.plan.changeCount, state.plan.changeCount))
             }
         }

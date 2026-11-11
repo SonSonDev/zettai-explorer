@@ -32,7 +32,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +49,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
 import com.sonson.zettaiexplorer.ui.archive.archiveMessage
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.domain.FileEntry
@@ -460,6 +460,6 @@ private fun Message(text: String, actionLabel: String?, onAction: () -> Unit, ic
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(48.dp))
         }
         Text(text, style = MaterialTheme.typography.bodyLarge)
-        if (actionLabel != null) TextButton(onClick = onAction) { Text(actionLabel) }
+        if (actionLabel != null) SecondaryButton(onClick = onAction) { Text(actionLabel) }
     }
 }

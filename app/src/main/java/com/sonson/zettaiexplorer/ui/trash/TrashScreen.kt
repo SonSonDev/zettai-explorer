@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.data.files.TrashEntry
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.TrashRetentionDays
@@ -130,7 +131,7 @@ fun TrashContent(
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_selection))
                         }
                     },
-                    actions = { TextButton(onClick = onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
+                    actions = { QuietButton(onClick = onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
                 )
             } else {
                 TopAppBar(
@@ -141,8 +142,9 @@ fun TrashContent(
                         }
                     },
                     actions = {
-                        TextButton(onClick = onEmpty, enabled = !state.entries.isNullOrEmpty()) {
-                            Text(stringResource(R.string.action_empty_trash))
+                        // A bar holds quiet text actions: a framed button would overflow it. The error colour still says it is destructive.
+                        QuietButton(onClick = onEmpty, enabled = !state.entries.isNullOrEmpty()) {
+                            Text(stringResource(R.string.action_empty_trash), color = if (state.entries.isNullOrEmpty()) Color.Unspecified else MaterialTheme.colorScheme.error)
                         }
                     },
                 )

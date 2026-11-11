@@ -24,7 +24,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.data.video.ExportEntry
 import com.sonson.zettaiexplorer.data.video.ExportKind
 import com.sonson.zettaiexplorer.data.video.ExportStatus
@@ -65,7 +65,7 @@ fun ExportsScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = viewModel::clearFinished, enabled = items.any { it.status.isOver }) {
+                    QuietButton(onClick = viewModel::clearFinished, enabled = items.any { it.status.isOver }) {
                         Text(stringResource(R.string.exports_clear))
                     }
                 },

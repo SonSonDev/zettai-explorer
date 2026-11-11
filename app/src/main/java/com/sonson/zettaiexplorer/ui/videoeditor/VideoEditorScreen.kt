@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -72,6 +71,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.domain.CropAspect
 import com.sonson.zettaiexplorer.domain.CropRect
 import com.sonson.zettaiexplorer.domain.GifFpsChoices
@@ -421,7 +422,7 @@ private fun CropOptions(state: VideoEditorState, viewModel: VideoEditorViewModel
                 modifier = Modifier.weight(1f),
             )
         }
-        TextButton(onClick = viewModel::resetCrop, enabled = state.edit.crop != CropRect.Full) { Text(stringResource(R.string.editor_reset)) }
+        QuietButton(onClick = viewModel::resetCrop, enabled = state.edit.crop != CropRect.Full) { Text(stringResource(R.string.editor_reset)) }
     }
 }
 
@@ -468,7 +469,7 @@ private fun GifOptions(state: VideoEditorState, viewModel: VideoEditorViewModel)
 @Composable
 private fun GifSaveRow(state: VideoEditorState, viewModel: VideoEditorViewModel) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
-        Button(onClick = viewModel::saveCopy, enabled = state.savable, modifier = Modifier.heightIn(min = 48.dp)) {
+        PrimaryButton(onClick = viewModel::saveCopy, enabled = state.savable, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.video_editor_create_gif))
         }
     }
@@ -532,9 +533,9 @@ private fun SizeChips(state: VideoEditorState, viewModel: VideoEditorViewModel) 
 @Composable
 private fun SaveRow(state: VideoEditorState, viewModel: VideoEditorViewModel) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = viewModel::replaceOriginal, enabled = state.savable) { Text(stringResource(R.string.editor_replace)) }
+        QuietButton(onClick = viewModel::replaceOriginal, enabled = state.savable) { Text(stringResource(R.string.editor_replace)) }
         Box(Modifier.weight(1f))
-        Button(onClick = viewModel::saveCopy, enabled = state.savable, modifier = Modifier.heightIn(min = 48.dp)) {
+        PrimaryButton(onClick = viewModel::saveCopy, enabled = state.savable, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.video_editor_export_copy))
         }
     }

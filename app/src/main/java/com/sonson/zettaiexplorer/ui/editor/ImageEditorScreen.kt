@@ -20,7 +20,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -60,6 +59,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.data.images.SaveFailure
 import com.sonson.zettaiexplorer.domain.ColorAdjust
 import com.sonson.zettaiexplorer.domain.CropAspect
@@ -312,9 +313,9 @@ private fun SaveRow(state: EditorState, actions: EditorActions) {
         }
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = actions.onReplace, enabled = canSave) { Text(stringResource(R.string.editor_replace)) }
+        QuietButton(onClick = actions.onReplace, enabled = canSave) { Text(stringResource(R.string.editor_replace)) }
         Box(Modifier.weight(1f))
-        Button(onClick = actions.onSaveCopy, enabled = canSave, modifier = Modifier.heightIn(min = 48.dp)) {
+        PrimaryButton(onClick = actions.onSaveCopy, enabled = canSave, modifier = Modifier.heightIn(min = 48.dp)) {
             if (state.saving) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 Text(stringResource(R.string.editor_saving), modifier = Modifier.padding(start = 8.dp))

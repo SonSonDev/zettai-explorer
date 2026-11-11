@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -58,6 +57,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.data.files.ConflictChoice
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
@@ -234,10 +235,10 @@ fun PasteBar(
                     )
                 }
             }
-            TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+            QuietButton(onClick = onCancel, modifier = Modifier.heightIn(min = BarButtonHeight)) {
                 Text(stringResource(R.string.action_cancel))
             }
-            Button(onClick = onPaste, enabled = canPaste && !busy, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+            PrimaryButton(onClick = onPaste, enabled = canPaste && !busy, modifier = Modifier.heightIn(min = BarButtonHeight)) {
                 Text(stringResource(R.string.action_paste_here))
             }
         }
@@ -256,7 +257,7 @@ fun ProgressBanner(progress: Progress, onCancel: () -> Unit) {
                 overflow = TextOverflow.MiddleEllipsis,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = BarButtonHeight)) {
+            QuietButton(onClick = onCancel, modifier = Modifier.heightIn(min = BarButtonHeight)) {
                 Text(stringResource(R.string.action_cancel))
             }
         }

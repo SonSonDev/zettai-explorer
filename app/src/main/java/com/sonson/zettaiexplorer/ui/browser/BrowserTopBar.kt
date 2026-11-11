@@ -36,7 +36,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +58,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.domain.SortKey
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
@@ -77,7 +77,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
                 }
             },
             actions = {
-                TextButton(onClick = actions.onSelectAll) { Text(stringResource(R.string.action_select_all)) }
+                QuietButton(onClick = actions.onSelectAll) { Text(stringResource(R.string.action_select_all)) }
             },
         )
         return
