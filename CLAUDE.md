@@ -11,14 +11,14 @@
 ## Stack (checked 2026-10-24, versions re-checked 2026-11-12: all current except three patches, see DECISIONS.md — re-check online before upgrading or adding anything)
 - Kotlin 2.4.21, AGP 9.5.1 (upgraded 2026-11-08, version checked that day on Google Maven; Gradle 9.8.2; the Gradle daemon is pinned to JetBrains JDK 25 by `gradle/gradle-daemon-jvm.properties`), Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`.
 - Jetpack Compose (BOM 2026.09.00 = Compose UI 1.12.1; material3 version resolved by the BOM), Material 3 as theme base,
-  `material-icons-core`, single `Activity`, Lifecycle 2.11.0, `ViewModel` + `StateFlow`, Navigation 3 (1.2.0, saved
+  `material-icons-core`, single `Activity`, Lifecycle 2.11.0, `ViewModel` + `StateFlow`, Navigation 3 (1.2.1, saved
   `rememberNavBackStack` of `@Serializable` keys), Coil 3.6.3 (compose, gif, video), Media3 1.11.1 (`exoplayer`, `ui-compose`; `@UnstableApi` opt-in
   limited to the video screen).
 - WorkManager 2.12.0 (background copy/move, added 2026-10-24, version checked that day).
 - Media3 Session 1.11.1 (`media3-session`, audio player service and media notification; added 2026-10-26, version checked that day; Apache-2.0).
 - jaudiotagger-kt 1.0.0 (`io.github.darkstar085:jaudiotagger-kt`, writes audio tags; Maven Central, LGPL-2.1; a young Kotlin port of jaudiotagger 3.0.2, so used only behind `AudioTagEditor` and on a working copy; added 2026-10-31, version checked that day).
 - Media3 Transformer 1.11.1 (`media3-transformer`, video editor export; added 2026-10-25, version checked that day; Apache-2.0).
-- Room 3.0.3 (`androidx.room3`, KSP 2.3.12, sqlite-bundled 2.7.1; added 2026-10-25 with favourites; versions checked that day).
+- Room 3.0.3 (`androidx.room3`, KSP 2.3.13, sqlite-bundled 2.7.1; added 2026-10-25 with favourites; versions checked that day).
 - kotlinx.serialization 1.12.0 (JSON, with its compiler plugin at the Kotlin version; added 2026-10-25 for the data export and import; versions checked that day).
 - DataStore Preferences 1.3.0 (settings; added 2026-10-25, version checked that day). Bundled font: Zen Kaku Gothic New, Latin subset, OFL
   (`res/font`, licence in `docs/licenses`). `PdfRenderer` is a platform API.
