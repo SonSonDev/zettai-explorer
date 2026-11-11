@@ -68,6 +68,7 @@ class BrowserViewModelTest {
         volumes: FakeVolumes = FakeVolumes(tmp.root),
         counter: (suspend () -> HomeCounts)? = null,
         layout: Flow<HomeLayout> = flowOf(HomeLayout.Default),
+        viewPrefs: BrowseViewPrefs = BrowseViewPrefs.None,
     ): BrowserViewModel {
         val trash = VolumeTrash({ volumes.roots.map { it.dir } })
         val operations = FileOperations(Dispatchers.Unconfined, trash)
@@ -88,6 +89,7 @@ class BrowserViewModelTest {
             io = Dispatchers.Unconfined,
             homeLayout = layout,
             homeCounter = counter?.let { count -> HomeCountSource { count() } },
+            viewPrefs = viewPrefs,
         )
     }
 
@@ -121,6 +123,31 @@ class BrowserViewModelTest {
     @Test
     fun upAtRootDoesNothing() {
         assertFalse(viewModel().up())
+    }
+
+    @Test
+    fun theSavedSortAndViewAreAppliedAtStartAndNewChoicesAreSaved() {
+        file("b.txt", "bb")
+        file("a.txt", "a")
+        val savedSorts = mutableListOf<SortOrder>()
+        val savedGrid = mutableListOf<Boolean>()
+        val prefs = BrowseViewPrefs(
+            sort = flowOf(SortOrder(SortKey.Size, descending = true)),
+            grid = flowOf(true),
+            saveSort = { savedSorts += it },
+            saveGrid = { savedGrid += it },
+        )
+
+        val vm = viewModel(viewPrefs = prefs)
+
+        assertEquals(SortOrder(SortKey.Size, descending = true), vm.state.value.sort)
+        assertEquals(ViewMode.Grid, vm.state.value.viewMode)
+        assertEquals(listOf("b.txt", "a.txt"), names(vm))
+
+        vm.toggleViewMode()
+        vm.setSort(SortOrder(SortKey.Name))
+        assertEquals(listOf(false), savedGrid)
+        assertEquals(listOf(SortOrder(SortKey.Name)), savedSorts)
     }
 
     @Test

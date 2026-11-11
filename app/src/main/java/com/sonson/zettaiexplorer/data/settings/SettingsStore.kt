@@ -10,6 +10,8 @@ import com.sonson.zettaiexplorer.domain.FontChoice
 import com.sonson.zettaiexplorer.domain.GalleryDensity
 import com.sonson.zettaiexplorer.domain.GalleryLayout
 import com.sonson.zettaiexplorer.domain.HomeLayout
+import com.sonson.zettaiexplorer.domain.SortKey
+import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.ThemeChoice
 import com.sonson.zettaiexplorer.domain.enumOrDefault
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +26,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val htmlNetworkKey = booleanPreferencesKey("html_network")
     private val homeOrderKey = stringPreferencesKey("home_order")
     private val homeHiddenKey = stringPreferencesKey("home_hidden")
+    private val sortKeyKey = stringPreferencesKey("sort_key")
+    private val sortDescendingKey = booleanPreferencesKey("sort_descending")
+    private val gridViewKey = booleanPreferencesKey("grid_view")
 
     val appearance: Flow<Appearance> = dataStore.data.map { prefs ->
         val defaults = Appearance()
@@ -58,6 +63,24 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setGalleryDensity(choice: GalleryDensity) {
         dataStore.edit { it[galleryDensityKey] = choice.name }
+    }
+
+    /** How the explorer sorts and shows a folder (name ascending, as a list, until the user changes it). */
+    val sortOrder: Flow<SortOrder> = dataStore.data.map {
+        SortOrder(enumOrDefault(it[sortKeyKey], SortKey.Name), it[sortDescendingKey] ?: false)
+    }
+
+    val gridView: Flow<Boolean> = dataStore.data.map { it[gridViewKey] ?: false }
+
+    suspend fun setSortOrder(order: SortOrder) {
+        dataStore.edit {
+            it[sortKeyKey] = order.key.name
+            it[sortDescendingKey] = order.descending
+        }
+    }
+
+    suspend fun setGridView(grid: Boolean) {
+        dataStore.edit { it[gridViewKey] = grid }
     }
 
     /** Which entries the home page, the drawer and the tablet pane show, and in what order (the default until the user changes it). */

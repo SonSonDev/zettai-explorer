@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-11 — The explorer keeps its sort and list/grid choice
+- Found missing while auditing file-manager basics (see the New folder entry): both reset at every launch. Now stored in the settings file (`sort_key`, `sort_descending`, `grid_view`), **one global choice** (over one per folder: a per-folder memory needs a table and a clean-up when folders move; it can come later if wanted).
+- Read once at start (`BrowseViewPrefs`, a small holder so tests keep their defaults), written on each change.
+
 ## 2026-11-11 — New folder from the overflow menu
 - Asked by the developer: "I want to be able to create a new folder". The entry **"New folder" sits at the top of the overflow menu** (over a floating button, over a top-bar icon: no permanent element on screen, and the top bar is already full on a phone). It is shown only in a real folder, not on the home page nor in a list of results (nothing to create into).
 - `FileOperations.createFolder` makes one folder directly in the browsed folder with `mkdir`: never overwrites or merges (a taken name, file or folder, is refused as "Taken"), same name rules as a rename (`checkName`). No sub-path ("a/b") is accepted.

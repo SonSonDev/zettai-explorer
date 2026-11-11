@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -81,6 +82,8 @@ class BrowserViewModel(
     /** Zip and the end of any archive job; null (tests) leaves them out. */
     archiveRunner: ArchiveRunner? = null,
     private val archiveTracker: ArchiveTracker? = null,
+    /** The sort order and list/grid choice kept across launches; the default (tests) keeps nothing. */
+    private val viewPrefs: BrowseViewPrefs = BrowseViewPrefs.None,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -119,6 +122,13 @@ class BrowserViewModel(
 
     init {
         load()
+        viewModelScope.launch {
+            // Read once: later changes come from this screen, so there is nothing to follow.
+            val sort = viewPrefs.sort.first()
+            val grid = viewPrefs.grid.first()
+            _state.update { it.copy(sort = sort, viewMode = if (grid) ViewMode.Grid else ViewMode.List) }
+            load()
+        }
         refreshVolumes()
         refreshHome()
         viewModelScope.launch { homeLayout.collect { layout -> _state.update { it.copy(homeLayout = layout) } } }
@@ -316,6 +326,7 @@ class BrowserViewModel(
 
     fun setSort(order: SortOrder) {
         _state.update { it.copy(sort = order) }
+        viewModelScope.launch { viewPrefs.saveSort(order) }
         load()
     }
 
@@ -324,8 +335,10 @@ class BrowserViewModel(
         load()
     }
 
-    fun toggleViewMode() = _state.update {
-        it.copy(viewMode = if (it.viewMode == ViewMode.List) ViewMode.Grid else ViewMode.List)
+    fun toggleViewMode() {
+        val mode = if (_state.value.viewMode == ViewMode.List) ViewMode.Grid else ViewMode.List
+        _state.update { it.copy(viewMode = mode) }
+        viewModelScope.launch { viewPrefs.saveGrid(mode == ViewMode.Grid) }
     }
 
     fun refresh() {

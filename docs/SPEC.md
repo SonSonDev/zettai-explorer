@@ -39,8 +39,7 @@ first rows after about 2 s and finished after about 4 s, found all 30,000 images
   and closed, a slow drag released before half-way (closes) and past it (opens), and the open drawer in dark mode. Not checked: rotation.
 - Path bar under the top bar: the steps from the root of the current volume to the current folder; a tap on a step opens that
   folder (the last step is the current folder). Scrolls to the deepest step on a narrow screen.
-- List or grid is chosen in the overflow menu (menu, "Grid view"), kept while navigating but not across app launches
-  (not stored; the settings storage exists since F5, but keeping it is not decided). The grid fits as many columns as the cell size allows; each cell is a square thumbnail
+- List or grid is chosen in the overflow menu (menu, "Grid view"), kept while navigating **and across app launches** (since 2026-11-11, with the sort key and direction; one choice for every folder and view, stored in the settings file; unit-tested, not yet checked on a device). The grid fits as many columns as the cell size allows; each cell is a square thumbnail
   (type label for other files) with the name on up to two lines.
 - Tablet (window at least 720 dp wide): two panes under the top bar. Left (280 dp): "Home" and the shortcuts (the same list as the drawer and the home page, see F12), then the folder
   tree from the storage root (folders only, by name ignoring case, hidden ones only when shown). A tap on a folder name

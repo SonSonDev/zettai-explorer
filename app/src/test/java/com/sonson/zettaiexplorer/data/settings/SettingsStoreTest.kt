@@ -6,6 +6,8 @@ import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.FontChoice
 import com.sonson.zettaiexplorer.domain.GalleryDensity
 import com.sonson.zettaiexplorer.domain.GalleryLayout
+import com.sonson.zettaiexplorer.domain.SortKey
+import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.ThemeChoice
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -32,6 +34,19 @@ class SettingsStoreTest {
 
         store.setFont(FontChoice.System)
         assertEquals(Appearance(ThemeChoice.Sober, FontChoice.System), store.appearance.first())
+    }
+
+    @Test
+    fun theExplorerSortAndViewDefaultThenAreKept() = runBlocking {
+        val data = InMemoryPreferences()
+        assertEquals(SortOrder(), SettingsStore(data).sortOrder.first())
+        assertEquals(false, SettingsStore(data).gridView.first())
+
+        SettingsStore(data).setSortOrder(SortOrder(SortKey.Modified, descending = true))
+        SettingsStore(data).setGridView(true)
+
+        assertEquals(SortOrder(SortKey.Modified, descending = true), SettingsStore(data).sortOrder.first())
+        assertEquals(true, SettingsStore(data).gridView.first())
     }
 
     @Test

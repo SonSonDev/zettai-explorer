@@ -24,6 +24,7 @@ import com.sonson.zettaiexplorer.ui.audio.SongTagBatchViewModel
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameViewModel
 import com.sonson.zettaiexplorer.ui.audio.SongTagEditViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
+import com.sonson.zettaiexplorer.ui.browser.BrowseViewPrefs
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.permission.PermissionGate
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
@@ -87,6 +88,12 @@ class MainActivity : ComponentActivity() {
                                     container.sectionFolders.folders,
                                     container.archiveRunner,
                                     container.archiveTracker,
+                                    BrowseViewPrefs(
+                                        container.settings.sortOrder,
+                                        container.settings.gridView,
+                                        container.settings::setSortOrder,
+                                        container.settings::setGridView,
+                                    ),
                                 )
                             }
                         },
