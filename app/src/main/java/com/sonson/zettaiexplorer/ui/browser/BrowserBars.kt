@@ -300,6 +300,44 @@ fun RenameDialog(
     )
 }
 
+/** Name a new folder in the folder being browsed. The confirm button stays off until the name passes the pure checks. */
+@Composable
+fun NewFolderDialog(
+    prompt: NewFolderPrompt,
+    onTextChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var field by remember { mutableStateOf(TextFieldValue("")) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val canConfirm = prompt.name.isNotBlank() && prompt.problem == null
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.new_folder_title)) },
+        text = {
+            OutlinedTextField(
+                value = field,
+                onValueChange = {
+                    field = it
+                    onTextChange(it.text)
+                },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                singleLine = true,
+                label = { Text(stringResource(R.string.new_folder_hint)) },
+                isError = prompt.problem != null && prompt.name.isNotBlank(),
+                supportingText = prompt.problem?.takeIf { prompt.name.isNotBlank() }?.let { { Text(stringResource(it.message())) } },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (canConfirm) onConfirm() }),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = canConfirm) { Text(stringResource(R.string.new_folder_create)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
 private fun NameProblem.message(): Int = when (this) {
     NameProblem.Empty -> R.string.rename_error_empty
     NameProblem.Unchanged -> R.string.rename_error_empty

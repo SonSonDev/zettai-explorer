@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-11 — New folder from the overflow menu
+- Asked by the developer: "I want to be able to create a new folder". The entry **"New folder" sits at the top of the overflow menu** (over a floating button, over a top-bar icon: no permanent element on screen, and the top bar is already full on a phone). It is shown only in a real folder, not on the home page nor in a list of results (nothing to create into).
+- `FileOperations.createFolder` makes one folder directly in the browsed folder with `mkdir`: never overwrites or merges (a taken name, file or folder, is refused as "Taken"), same name rules as a rename (`checkName`). No sub-path ("a/b") is accepted.
+
 ## 2026-11-08 — Zip: browse, extract and create (slice 2 of the archives)
 - Asked by the developer: "can we zip?" (creating), added to slice 2 on top of browse and extract (over a separate slice 4, and over zipping without browsing). Creation is **zip only**, with the platform's `ZipOutputStream` (no library).
 - **Extract to a new folder next to the archive, named after it** (over asking a destination, over extracting into the current folder): no destination to choose, nothing can be overwritten (the name gets "(1)"), no name-clash questions, and the folder is built under a hidden `.name.part` name then renamed, so a stop or a crash leaves nothing half-done. A destination picker can come later if wanted.

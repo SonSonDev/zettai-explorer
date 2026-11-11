@@ -79,6 +79,10 @@
     <string name="rename_error_long">Ce nom est trop long.</string>
     <string name="rename_error_taken">Un fichier porte déjà ce nom.</string>
     <string name="rename_failed">Impossible de renommer ce fichier.</string>
+    <string name="new_folder_title">Nouveau dossier</string>
+    <string name="new_folder_hint">Nom du dossier</string>
+    <string name="new_folder_create">Créer</string>
+    <string name="new_folder_failed">Impossible de créer ce dossier.</string>
     <plurals name="batch_title">
         <item quantity="one">Renommer %d élément</item>
         <item quantity="other">Renommer %d éléments</item>

@@ -42,6 +42,12 @@ sealed interface RenameResult {
     data object Failed : RenameResult
 }
 
+sealed interface CreateFolderResult {
+    data class Created(val path: String) : CreateFolderResult
+    data class Invalid(val problem: NameProblem) : CreateFolderResult
+    data object Failed : CreateFolderResult
+}
+
 /**
  * The only code that mutates user files. Rules, in order of importance:
  * - never lose data: a cross-volume move copies, verifies, and only then deletes the source;
@@ -195,6 +201,17 @@ class FileOperations(
             RenameResult.Renamed(target.path)
         } else {
             RenameResult.Failed
+        }
+    }
+
+    /** Creates the folder [name] directly inside [parent]. Never touches an existing entry: a taken name is [NameProblem.Taken]. */
+    suspend fun createFolder(parent: File, name: String): CreateFolderResult = withContext(io) {
+        checkName(name, "")?.let { return@withContext CreateFolderResult.Invalid(it) }
+        val target = File(parent, name)
+        when {
+            target.exists() -> CreateFolderResult.Invalid(NameProblem.Taken)
+            target.mkdir() -> CreateFolderResult.Created(target.path)
+            else -> CreateFolderResult.Failed
         }
     }
 

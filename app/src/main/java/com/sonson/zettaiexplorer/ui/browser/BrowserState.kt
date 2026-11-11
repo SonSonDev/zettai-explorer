@@ -35,6 +35,9 @@ data class ConflictPrompt(val name: String, val reply: CompletableDeferred<Confl
 /** The rename dialog: [problem] is shown under the field; null means the typed [name] looks fine. */
 data class RenamePrompt(val path: String, val originalName: String, val name: String, val problem: NameProblem? = null)
 
+/** The "New folder" dialog: [problem] is shown under the field; null means the typed [name] looks fine. */
+data class NewFolderPrompt(val name: String = "", val problem: NameProblem? = null)
+
 enum class ViewMode { List, Grid }
 
 data class BrowserState(
@@ -78,6 +81,7 @@ data class BrowserState(
     val conflict: ConflictPrompt? = null,
     val confirmDelete: Boolean = false,
     val rename: RenamePrompt? = null,
+    val newFolder: NewFolderPrompt? = null,
     /** Tablet folder tree: which folders are open, and the sub-folders listed so far for each. */
     val treeExpanded: Set<String> = emptySet(),
     val treeChildren: Map<String, List<File>> = emptyMap(),
@@ -131,6 +135,7 @@ val BrowserState.rootLabel: String? get() = roots.firstOrNull { it.path == root.
 sealed interface BrowserEvent {
     data class DeleteFailed(val count: Int) : BrowserEvent
     data object RenameFailed : BrowserEvent
+    data object NewFolderFailed : BrowserEvent
     /** A rule's destination folder could not be created (or is a file). */
     data class DestinationUnavailable(val path: String) : BrowserEvent
     /** A sort rule was saved from the search. */

@@ -90,7 +90,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
         TopAppBar(
             title = { Text(stringResource(R.string.home_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             actions = {
-                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh)
+                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder)
             },
         )
         return
@@ -123,7 +123,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
             SortMenu(state.sort, actions.onSort)
-            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh)
+            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder)
         },
     )
 }
@@ -242,6 +242,7 @@ private fun OptionsMenu(
     onOpenDuplicates: () -> Unit,
     onOpenSettings: () -> Unit,
     onRefresh: () -> Unit,
+    onNewFolder: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var toolsOpen by remember { mutableStateOf(false) }
@@ -253,6 +254,17 @@ private fun OptionsMenu(
         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options))
     }
     DropdownMenu(expanded = expanded, onDismissRequest = ::close) {
+        // A folder can only be made in a real folder: not on the home page, not in a list of results.
+        if (!state.home && !state.inResults) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.new_folder_title)) },
+                leadingIcon = { MenuIcon(Glyphs.Folder) },
+                onClick = {
+                    onNewFolder()
+                    close()
+                },
+            )
+        }
         // Reads the folder again, for what changed while the app was open (an export that has just finished, a download).
         DropdownMenuItem(
             text = { Text(stringResource(R.string.action_refresh)) },

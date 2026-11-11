@@ -288,6 +288,33 @@ class FileOperationsTest {
     }
 
     @Test
+    fun createFolderMakesAnEmptyFolderInsideTheParent() = runTest {
+        val result = ops.createFolder(root, "Trip")
+
+        assertEquals(CreateFolderResult.Created(File(root, "Trip").path), result)
+        assertTrue(File(root, "Trip").isDirectory)
+    }
+
+    @Test
+    fun createFolderRefusesATakenNameAndTouchesNothing() = runTest {
+        val existingFile = file("Trip", "keep")
+        assertEquals(CreateFolderResult.Invalid(NameProblem.Taken), ops.createFolder(root, "Trip"))
+        assertEquals("keep", existingFile.readText())
+
+        File(root, "Docs").mkdir()
+        file("Docs/a.txt", "1")
+        assertEquals(CreateFolderResult.Invalid(NameProblem.Taken), ops.createFolder(root, "Docs"))
+        assertEquals("1", File(root, "Docs/a.txt").readText())
+    }
+
+    @Test
+    fun createFolderRejectsInvalidNames() = runTest {
+        assertEquals(CreateFolderResult.Invalid(NameProblem.Empty), ops.createFolder(root, " "))
+        assertEquals(CreateFolderResult.Invalid(NameProblem.InvalidChars), ops.createFolder(root, "a/b"))
+        assertEquals(CreateFolderResult.Invalid(NameProblem.ReservedDots), ops.createFolder(root, ".."))
+    }
+
+    @Test
     fun renameOfAMissingFileReportsIt() = runTest {
         assertEquals(RenameResult.SourceMissing, ops.rename(File(root, "gone.txt").path, "x.txt"))
     }

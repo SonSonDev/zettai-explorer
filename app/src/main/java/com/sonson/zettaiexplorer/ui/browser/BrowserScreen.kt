@@ -96,6 +96,10 @@ data class BrowserActions(
     val onRenameText: (String) -> Unit = {},
     val onConfirmRename: () -> Unit = {},
     val onDismissRename: () -> Unit = {},
+    val onNewFolder: () -> Unit = {},
+    val onNewFolderText: (String) -> Unit = {},
+    val onConfirmNewFolder: () -> Unit = {},
+    val onDismissNewFolder: () -> Unit = {},
     val onShare: () -> Unit = {},
     val onDelete: () -> Unit = {},
     val onPaste: () -> Unit = {},
@@ -226,6 +230,10 @@ fun BrowserScreen(
             onRenameText = viewModel::setRenameText,
             onConfirmRename = viewModel::confirmRename,
             onDismissRename = viewModel::dismissRename,
+            onNewFolder = viewModel::requestNewFolder,
+            onNewFolderText = viewModel::setNewFolderText,
+            onConfirmNewFolder = viewModel::confirmNewFolder,
+            onDismissNewFolder = viewModel::dismissNewFolder,
             onShare = {
                 val files = selectedFiles(state).map { File(it.path) }
                 if (!shareFiles(context, files)) {
@@ -272,6 +280,7 @@ private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState
                 is BrowserEvent.PasteCancelled ->
                     host.showSnackbar(resources.getString(R.string.paste_cancelled, event.done, event.total))
                 BrowserEvent.RenameFailed -> host.showSnackbar(resources.getString(R.string.rename_failed))
+                BrowserEvent.NewFolderFailed -> host.showSnackbar(resources.getString(R.string.new_folder_failed))
                 is BrowserEvent.RuleSaved -> host.showSnackbar(resources.getString(R.string.rule_saved, event.name))
                 is BrowserEvent.DestinationUnavailable ->
                     host.showSnackbar(resources.getString(R.string.rule_destination_failed, event.path))
@@ -413,6 +422,7 @@ private fun BrowserScaffold(
     if (state.tagging) TagDialog(state.allTags, state::tagCheck, actions.onToggleTag, actions.onCreateTag, actions.onCloseTags)
     state.conflict?.let { ConflictDialog(it.name, actions.onResolveConflict) }
     state.rename?.let { RenameDialog(it, actions.onRenameText, actions.onConfirmRename, actions.onDismissRename) }
+    state.newFolder?.let { NewFolderDialog(it, actions.onNewFolderText, actions.onConfirmNewFolder, actions.onDismissNewFolder) }
     if (state.confirmDelete) {
         DeleteDialog(state.selection.size, actions.onConfirmDelete, actions.onDismissDelete)
     }
