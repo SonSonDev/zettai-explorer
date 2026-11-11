@@ -80,6 +80,7 @@
     <string name="rename_error_long">This name is too long.</string>
     <string name="rename_error_taken">A file already has this name.</string>
     <string name="rename_failed">Could not rename this file.</string>
+    <string name="action_copy_path">Copy path</string>
     <string name="action_properties">Properties</string>
     <string name="properties_title">Properties</string>
     <string name="properties_name">Name</string>

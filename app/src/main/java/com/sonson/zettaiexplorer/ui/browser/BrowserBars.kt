@@ -92,6 +92,8 @@ fun SelectionBar(
     /** Opens the properties of the one item selected; null where there is no such dialog (the Gallery). */
     onProperties: (() -> Unit)? = null,
     canProperties: Boolean = false,
+    /** Puts the full path of every selected item on the clipboard; null where paths mean nothing to show (the Gallery). */
+    onCopyPath: (() -> Unit)? = null,
 ) {
     val grey = MaterialTheme.colorScheme.onSurface
     Surface(tonalElevation = 3.dp) {
@@ -123,6 +125,7 @@ fun SelectionBar(
                     onTags = onTags,
                     onProperties = onProperties,
                     canProperties = canProperties,
+                    onCopyPath = onCopyPath,
                 )
             }
             BarAction(Glyphs.Trash, R.string.action_delete, MaterialTheme.colorScheme.error, onClick = onDelete)
@@ -141,6 +144,7 @@ private fun MoreActions(
     onTags: () -> Unit,
     onProperties: (() -> Unit)?,
     canProperties: Boolean,
+    onCopyPath: (() -> Unit)?,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -148,6 +152,7 @@ private fun MoreActions(
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (onZip != null) MoreItem(Glyphs.Archive, R.string.action_zip) { open = false; onZip() }
             MoreItem(Glyphs.Tag, R.string.action_tags) { open = false; onTags() }
+            if (onCopyPath != null) MoreItem(Glyphs.Copy, R.string.action_copy_path) { open = false; onCopyPath() }
             if (onProperties != null) MoreItem(Glyphs.Info, R.string.action_properties, enabled = canProperties) { open = false; onProperties() }
         }
     }

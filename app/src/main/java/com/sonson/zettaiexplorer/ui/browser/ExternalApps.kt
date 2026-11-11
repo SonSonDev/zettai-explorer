@@ -34,6 +34,12 @@ fun openWithExternalApp(context: Context, file: File): Boolean {
     }
 }
 
+/** Puts [text] on the system clipboard. Android 13 and later show their own confirmation, so the app adds none. */
+fun copyToClipboard(context: Context, text: String) {
+    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText(null, text))
+}
+
 /** Opens the system share sheet for [files] (plain files only). Returns false when nothing can receive them. */
 fun shareFiles(context: Context, files: List<File>): Boolean {
     if (files.isEmpty()) return false

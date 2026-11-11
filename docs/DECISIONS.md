@@ -2,6 +2,9 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-11 — Copy path
+- Found missing in the same audit; goes in the selection bar's More menu. Works on one or many items (one path per line, list order, not tap order); the full absolute path as the file system knows it. No app message or snackbar: the system shows its own confirmation on Android 13+ (`minSdk` 34), so a second one would be noise. Not offered in the Gallery.
+
 ## 2026-11-11 — A "More" menu in the explorer's selection bar
 - Problem seen on an emulator: with Properties added, the bar had eight actions, scrolled on a phone and hid Tags and Properties past the right edge with no hint. Asked; chosen **a "More" menu** (over a scroll hint, which leaves actions hidden and keeps the bar growing, and over two rows, which costs screen height).
 - Kept visible: Cut, Copy, Rename, Share, Favourite, Delete (and "Folder" in a list of results). In More: Zip, Tags, Properties. The same bar is the Gallery's, so its Tags moved into More too (one rule for both). Room is left for future actions (copy path).

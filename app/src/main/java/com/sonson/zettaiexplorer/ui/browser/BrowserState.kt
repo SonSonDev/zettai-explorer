@@ -130,6 +130,13 @@ data class BrowserState(
     val inResults: Boolean get() = inTypeView || favouritesView || searchActive
 }
 
+/** The selected paths in the order of the list on screen (a selection is a set, so its own order is the order of the taps). */
+val BrowserState.selectedPathsInListOrder: List<String>
+    get() {
+        val shown = (listing as? Listing.Content)?.entries.orEmpty().map { it.path }.filter { it in selection }
+        return shown + selection.filter { it !in shown }
+    }
+
 /** The internal storage's root, where the Downloads shortcut points even while another volume is browsed. */
 val BrowserState.primaryDir: File get() = roots.firstOrNull { it.primary }?.dir ?: root
 

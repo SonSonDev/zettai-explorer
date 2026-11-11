@@ -151,6 +151,19 @@ class BrowserViewModelTest {
     }
 
     @Test
+    fun selectedPathsComeInTheOrderOfTheList() {
+        val a = file("a.txt")
+        val b = file("b.txt")
+        val vm = viewModel()
+        vm.open(tmp.root)
+
+        vm.toggleSelection(b.path)
+        vm.toggleSelection(a.path)
+
+        assertEquals(listOf(a.path, b.path), vm.state.value.selectedPathsInListOrder)
+    }
+
+    @Test
     fun changingSortReordersTheListing() {
         file("a", "1")
         file("b", "12345")
