@@ -15,6 +15,9 @@ class FileTypeTest {
         assertEquals(FileType.Html, fileTypeOf("old.htm", false))
         assertEquals(FileType.Markdown, fileTypeOf("README.MD", false))
         assertEquals(FileType.Markdown, fileTypeOf("notes.markdown", false))
+        assertEquals(FileType.Text, fileTypeOf("server.LOG", false))
+        assertEquals(FileType.Text, fileTypeOf("data.json", false))
+        assertEquals(FileType.Other, fileTypeOf("noextension", false))
     }
 
     @Test

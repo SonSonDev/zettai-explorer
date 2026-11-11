@@ -163,6 +163,11 @@
     <string name="rules_title">Rules</string>
     <string name="badge_html">HTML</string>
     <string name="badge_markdown">MD</string>
+    <string name="badge_text">TXT</string>
+    <string name="text_viewer_truncated">Showing the first %1$s of %2$s.</string>
+    <string name="text_viewer_binary">This file does not look like text.</string>
+    <string name="text_viewer_unreadable">This file cannot be read.</string>
+    <string name="text_viewer_empty">This file is empty.</string>
     <string name="badge_archive">ZIP</string>
     <string name="markdown_show_source">Show plain text</string>
     <string name="markdown_show_rendered">Show rendered page</string>

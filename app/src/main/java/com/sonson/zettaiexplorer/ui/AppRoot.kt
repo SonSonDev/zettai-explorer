@@ -27,6 +27,7 @@ import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
 import com.sonson.zettaiexplorer.ui.archive.ArchiveScreen
 import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerScreen
+import com.sonson.zettaiexplorer.ui.text.TextViewerScreen
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorScreen
@@ -107,6 +108,9 @@ sealed interface Screen : NavKey {
     @Serializable data class VideoEditor(val path: String, val session: Long) : Screen
     @Serializable data class PdfViewer(val path: String) : Screen
     @Serializable data class HtmlViewer(val path: String) : Screen
+
+    /** A plain text file (notes, logs, JSON, source code) shown read-only by the app. */
+    @Serializable data class TextViewer(val path: String) : Screen
 
     /** An archive opened like a read-only folder (browse, extract). */
     @Serializable data class Archive(val path: String) : Screen
@@ -289,6 +293,7 @@ fun AppRoot(
                     viewModel = browser,
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
+                    onOpenText = { path -> backStack.add(Screen.TextViewer(path)) },
                     onOpenHtml = { path -> backStack.add(Screen.HtmlViewer(path)) },
                     onOpenArchive = { path -> backStack.add(Screen.Archive(path)) },
                     // The queue is the audio of the list the file was tapped in, read now; the service keeps it after this screen goes.
@@ -395,6 +400,7 @@ fun AppRoot(
                 )
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
+            entry<Screen.TextViewer> { key -> TextViewerScreen(path = key.path, onBack = ::pop) }
             entry<Screen.HtmlViewer> { key ->
                 val html: HtmlViewerViewModel = viewModel(factory = viewModelFactory { initializer { newHtmlViewer() } })
                 HtmlViewerScreen(path = key.path, viewModel = html, onBack = ::pop)

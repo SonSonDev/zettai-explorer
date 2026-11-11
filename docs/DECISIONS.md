@@ -2,6 +2,12 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-11 — A text viewer, native, first 1 MiB
+- Found missing in the audit (a `.txt`, `.json` or `.log` left the app). Asked: **a native Compose screen** (over reusing the HTML/Markdown WebView screen, which already has a plain-text mode: it would drag in the network button and a heavier view, and look less like the app).
+- **Only the first 1 MiB is read**, with a banner when there is more: a log of gigabytes must never fill the memory, and a screenful never needs it. Reading past it (paging, tail of a log) can come later if wanted.
+- **Which files**: a list of extensions (notes, data, configuration, source code), not content sniffing; a file with a zero byte is refused as not text. Names with no extension (`LICENSE`, `Makefile`) still go to "Open with".
+- Latin-1 fallback (as the Markdown viewer's plain text) when the bytes are not valid UTF-8; the character cut by the 1 MiB limit is dropped rather than turning a UTF-8 file into Latin-1.
+
 ## 2026-11-11 — Copy path
 - Found missing in the same audit; goes in the selection bar's More menu. Works on one or many items (one path per line, list order, not tap order); the full absolute path as the file system knows it. No app message or snackbar: the system shows its own confirmation on Android 13+ (`minSdk` 34), so a second one would be noise. Not offered in the Gallery.
 

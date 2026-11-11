@@ -130,6 +130,7 @@ fun BrowserScreen(
     viewModel: BrowserViewModel,
     onOpenMedia: (String) -> Unit,
     onOpenPdf: (String) -> Unit,
+    onOpenText: (String) -> Unit,
     onOpenHtml: (String) -> Unit,
     onOpenArchive: (String) -> Unit,
     onOpenAudio: (String) -> Unit,
@@ -174,6 +175,7 @@ fun BrowserScreen(
                     FileType.Folder -> viewModel.open(File(entry.path))
                     FileType.Image, FileType.Gif, FileType.Video -> onOpenMedia(entry.path)
                     FileType.Pdf -> onOpenPdf(entry.path)
+                    FileType.Text -> onOpenText(entry.path)
                     FileType.Html, FileType.Markdown -> onOpenHtml(entry.path)
                     FileType.Archive -> onOpenArchive(entry.path)
                     FileType.Audio -> onOpenAudio(entry.path)

@@ -238,6 +238,7 @@ internal fun FileType.badgeLabel(): Int = when (this) {
     FileType.Apk -> R.string.badge_apk
     FileType.Html -> R.string.badge_html
     FileType.Markdown -> R.string.badge_markdown
+    FileType.Text -> R.string.badge_text
     FileType.Archive -> R.string.badge_archive
     FileType.Other -> R.string.badge_other
 }

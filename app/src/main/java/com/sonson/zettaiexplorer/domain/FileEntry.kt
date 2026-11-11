@@ -1,7 +1,7 @@
 package com.sonson.zettaiexplorer.domain
 
 /** Coarse kind of a file, used for icons, sorting and (later) choosing a viewer. */
-enum class FileType { Folder, Image, Gif, Video, Audio, Pdf, Apk, Html, Markdown, Archive, Other }
+enum class FileType { Folder, Image, Gif, Video, Audio, Pdf, Apk, Html, Markdown, Text, Archive, Other }
 
 data class FileEntry(
     val path: String,
@@ -19,6 +19,11 @@ data class FileEntry(
 
 private val imageExtensions = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "bmp")
 private val videoExtensions = setOf("mp4", "mkv", "webm", "mov", "3gp", "avi", "m4v")
+/** Plain text the app shows itself (see the text viewer): notes, logs, data and configuration files, source code. */
+private val textExtensions = setOf(
+    "txt", "log", "json", "xml", "csv", "tsv", "yaml", "yml", "toml", "ini", "conf", "cfg", "properties", "srt", "vtt", "nfo",
+    "sql", "sh", "bat", "diff", "patch", "gradle", "kt", "kts", "java", "py", "js", "ts", "css", "c", "h", "cpp", "rs", "go", "tex",
+)
 private val audioExtensions = setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "wma", "amr", "mid", "midi")
 
 fun fileTypeOf(name: String, isDirectory: Boolean): FileType {
@@ -32,6 +37,7 @@ fun fileTypeOf(name: String, isDirectory: Boolean): FileType {
         "apk" -> FileType.Apk
         "html", "htm" -> FileType.Html
         "md", "markdown" -> FileType.Markdown
+        in textExtensions -> FileType.Text
         "zip" -> FileType.Archive
         else -> FileType.Other
     }

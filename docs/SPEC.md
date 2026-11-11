@@ -113,7 +113,7 @@ folders in the trash through the UI (unit-tested), a very large trash)
 ## F4 — Viewers (image, GIF, video, PDF)
 Status: `done` (checks and gaps: `docs/CHECKS.md`)
 - Image/GIF/video: see F4b. PDF via `PdfRenderer`: paged rendering, no search/forms.
-- APK and other types: shown with type icon. A tap hands the file to another app (ACTION_VIEW through the
+- Plain text files open in the text viewer (F15). APK and other types: shown with type icon. A tap hands the file to another app (ACTION_VIEW through the
   FileProvider): the system installer for an APK (the system asks once to allow "install unknown apps" for this
   app), whatever is installed for other types (the system lists the candidates). With no candidate, a message says
   so. Checked on an API 36 emulator: a .txt file opens the "Open with" list; an APK reaches the system installer,
@@ -312,6 +312,13 @@ A tap on a `.md` or `.markdown` file (in the explorer, a result list, a search, 
 - **Files it refers to**: a picture or a link written relative to the file is served from **its folder and the folders below it, never from outside** (same rule as F10); a link to another `.md` of the folder opens that one rendered; an `http(s)` link opens in the browser; Back goes back through the pages followed, then closes. A web picture loads only when the network is allowed: it is the same choice as for HTML pages (the globe in the bar, and Settings "HTML pages"), off by default.
 - **Plain text**: a button in the bar (`</>`, then a page icon to come back) shows the file's text as it is, in a monospace face; a file that is not UTF-8 is read as Latin-1. A file over 4 MB is shown as plain text only (it is not parsed).
 - Read-only: no editing, no search inside the page, no table of contents, no tile on the home page and no shortcut chip yet (a Markdown file is found by browsing or by name).
+
+## F15 — Text viewer
+Status: `done` (2026-11-11; the reading rules are unit-tested; checked on an emulator, debug build: a UTF-8 file with accents and a blank line, a Latin-1 file, a one-line JSON, an empty file, a file with a zero byte, a 2.2 MB log. Not checked: a very long single line, a tablet, a 200 % font, dark mode)
+A tap on a plain text file (`txt`, `log`, `json`, `xml`, `csv`, `tsv`, `yaml`, `yml`, `toml`, `ini`, `conf`, `cfg`, `properties`, `srt`, `vtt`, `nfo`, `sql`, `sh`, `bat`, `diff`, `patch`, `gradle`, `kt`, `kts`, `java`, `py`, `js`, `ts`, `css`, `c`, `h`, `cpp`, `rs`, `go`, `tex`; any case) opens it on its own page, read-only, instead of handing it to another app. Such a file has the "TXT" badge and the document colour. `md` and `html` keep their own viewers; any other extension still goes to "Open with".
+- **Reading**: the first **1 MiB** only, read off the main thread (a banner, "Showing the first 1.05 MB of 2.20 MB.", says when the file goes on). UTF-8 when the bytes are valid UTF-8, else Latin-1 (never replacement characters); a character cut in two by the limit is dropped and does not turn the file into Latin-1. Lines end with LF, CR LF or CR; a line over 4000 characters is shown in pieces (one huge minified line would be one huge text layout).
+- **Display**: a monospace face, the phone's font scale and light or dark mode, lines wrapped, a vertical list, the text **selectable** (a long press then the system's copy). A file with a zero byte in its first 8 KB is not shown ("This file does not look like text."); an empty file and an unreadable one say so.
+- Not doing: editing, search inside the file, line numbers, horizontal scrolling, reading past 1 MiB, syntax colours, a button to open it elsewhere.
 
 ## F14 — Archives (browse, extract, zip)
 Status: `in progress` (slice 2, zip, is `done` on 2026-11-08; checks: `docs/CHECKS.md`. Slice 3, the other formats, is `planned`)
