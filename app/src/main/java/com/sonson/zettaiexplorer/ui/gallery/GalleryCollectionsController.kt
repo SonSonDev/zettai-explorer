@@ -132,7 +132,6 @@ internal class GalleryCollectionsController(
 
     fun pickerOpen(folder: File) = picker.openFolder(folder)
 
-    fun pickerUp() = picker.up()
 
     fun pickerCreateFolder(name: String) = picker.createFolder(name)
 

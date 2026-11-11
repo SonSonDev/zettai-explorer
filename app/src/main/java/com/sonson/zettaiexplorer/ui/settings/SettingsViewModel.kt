@@ -158,7 +158,6 @@ class SettingsViewModel(
     fun pickerOpen(folder: File) = pickerModel.openFolder(folder)
 
     /** One level up, or back to the list of storages from a storage root. */
-    fun pickerUp() = pickerModel.up()
 
     /** Back to the list of storages (several volumes only). */
     fun pickerStorages() = pickerModel.open()

@@ -274,7 +274,6 @@
     <string name="picker_choose">Choose a folder…</string>
     <string name="picker_title">Choose a folder</string>
     <string name="picker_storages">Storages</string>
-    <string name="picker_up">Parent folder</string>
     <string name="picker_empty">No sub-folder.</string>
     <string name="picker_exclude">Exclude this folder</string>
     <string name="picker_include">Stop excluding this folder</string>
@@ -562,7 +561,6 @@
     <string name="archive_no_space">Not enough room to extract this archive.</string>
     <string name="archive_unreadable">This archive cannot be read: it is damaged or its format is not supported.</string>
     <string name="archive_failed">The operation failed, nothing was created.</string>
-    <string name="archive_title">Archive</string>
     <string name="archive_empty">This archive is empty.</string>
     <string name="archive_folder_empty">This folder is empty.</string>
     <string name="archive_extract_all">Extract all</string>
@@ -570,6 +568,5 @@
     <string name="archive_extract_hint">Files are extracted into a new folder next to the archive.</string>
     <string name="archive_show_folder">Show the folder</string>
     <string name="archive_loading">Reading the archive…</string>
-    <string name="archive_up">Parent folder in the archive</string>
     <string name="action_zip">Zip</string>
 </resources>

@@ -274,7 +274,6 @@
     <string name="picker_choose">Choisir un dossier…</string>
     <string name="picker_title">Choisir un dossier</string>
     <string name="picker_storages">Stockages</string>
-    <string name="picker_up">Dossier parent</string>
     <string name="picker_empty">Aucun sous-dossier.</string>
     <string name="picker_exclude">Exclure ce dossier</string>
     <string name="picker_include">Ne plus exclure ce dossier</string>
@@ -563,7 +562,6 @@
     <string name="archive_no_space">Pas assez de place pour extraire cette archive.</string>
     <string name="archive_unreadable">Cette archive ne peut pas être lue : elle est abîmée ou son format n’est pas pris en charge.</string>
     <string name="archive_failed">L’opération a échoué, rien n’a été créé.</string>
-    <string name="archive_title">Archive</string>
     <string name="archive_empty">Cette archive est vide.</string>
     <string name="archive_folder_empty">Ce dossier est vide.</string>
     <string name="archive_extract_all">Tout extraire</string>
@@ -571,6 +569,5 @@
     <string name="archive_extract_hint">Les fichiers sont extraits dans un nouveau dossier à côté de l’archive.</string>
     <string name="archive_show_folder">Voir le dossier</string>
     <string name="archive_loading">Lecture de l’archive…</string>
-    <string name="archive_up">Dossier parent dans l’archive</string>
     <string name="action_zip">Zipper</string>
 </resources>

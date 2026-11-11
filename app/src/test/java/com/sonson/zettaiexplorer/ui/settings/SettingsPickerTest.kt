@@ -9,7 +9,6 @@ import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.settings.InMemoryPreferences
 import com.sonson.zettaiexplorer.data.settings.SettingsStore
 import com.sonson.zettaiexplorer.domain.StorageRoot
-import com.sonson.zettaiexplorer.domain.parentInPicker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -83,37 +82,6 @@ class SettingsPickerTest {
     }
 
     @Test
-    fun upGoesToTheParentThenBackToTheStorages() {
-        folder("A/B")
-        val vm = viewModel()
-        vm.openPicker()
-        vm.pickerOpen(File(tmp.root, "A/B"))
-
-        vm.pickerUp()
-        assertEquals(File(tmp.root, "A"), vm.picker.value?.dir)
-
-        vm.pickerUp()
-        assertEquals(tmp.root, vm.picker.value?.dir)
-
-        // With a single storage there is no list to go back to: Up from its root stays in it.
-        vm.pickerUp()
-        assertEquals(tmp.root, vm.picker.value?.dir)
-    }
-
-    @Test
-    fun withSeveralStoragesUpFromARootGoesBackToTheirList() {
-        val second = File(tmp.root, "card").also { it.mkdirs() }
-        val vm = viewModel(FakeVolumes(listOf(StorageRoot(tmp.root.path, null, true), StorageRoot(second.path, "SDCARD", false))))
-        vm.openPicker()
-        vm.pickerOpen(second)
-
-        vm.pickerUp()
-
-        assertNull(vm.picker.value?.dir)
-        assertEquals(listOf(tmp.root.path, second.path), vm.picker.value?.folders?.map { it.path })
-    }
-
-    @Test
     fun openingWithASingleStorageGoesStraightInsideIt() {
         folder("DCIM")
         val vm = viewModel()
@@ -157,18 +125,5 @@ class SettingsPickerTest {
         vm.closePicker()
 
         assertNull(vm.picker.value)
-    }
-
-    @Test
-    fun theParentRuleStopsAtAStorageRoot() {
-        val root = File("/storage/emulated/0")
-        val card = File("/storage/1234-ABCD")
-        val volumes = listOf(root, card)
-
-        assertEquals(File("/storage/emulated/0/DCIM"), parentInPicker(File("/storage/emulated/0/DCIM/Cache"), volumes))
-        assertEquals(root, parentInPicker(File("/storage/emulated/0/DCIM"), volumes))
-        assertNull(parentInPicker(root, volumes))
-        assertNull(parentInPicker(card, volumes))
-        assertNull(parentInPicker(File("/somewhere/else"), volumes))
     }
 }

@@ -102,7 +102,6 @@ data class CollectionActions(
     val onDismiss: () -> Unit = {},
     val onPickFolder: () -> Unit = {},
     val onPickerOpen: (File) -> Unit = {},
-    val onPickerUp: () -> Unit = {},
     val onPickerToggle: () -> Unit = {},
     val onPickerClose: () -> Unit = {},
     val onPickerCreateFolder: (String) -> Unit = {},

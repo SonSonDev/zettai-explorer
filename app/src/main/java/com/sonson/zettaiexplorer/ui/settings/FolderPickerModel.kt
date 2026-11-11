@@ -6,7 +6,6 @@ import com.sonson.zettaiexplorer.data.files.ListResult
 import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.StorageRoot
-import com.sonson.zettaiexplorer.domain.parentInPicker
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,14 +85,6 @@ class FolderPickerModel(
 
     /** The name is being edited again: whatever was said about the last one no longer applies. */
     fun clearCreateProblem() = _state.update { it?.copy(createProblem = null, createFailed = false) }
-
-    /** One level up, or back to the list of storages from a storage root. */
-    fun up() {
-        val current = _state.value ?: return
-        val dir = current.dir ?: return
-        val parent = parentInPicker(dir, current.volumes.map { it.dir })
-        if (parent == null) open() else openFolder(parent)
-    }
 
     private suspend fun storagesState(): PickerState {
         val roots = withContext(io) { volumes.roots() }
