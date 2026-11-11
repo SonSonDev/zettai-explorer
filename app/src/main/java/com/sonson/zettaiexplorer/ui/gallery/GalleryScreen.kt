@@ -151,6 +151,8 @@ fun GalleryScreen(
         // The same picker serves a collection and a move or a copy: what its action and its closing do depends on which one asked.
         onPickerToggle = if (state.transfer != null) viewModel::confirmTransfer else collections::pickerToggleCurrent,
         onPickerClose = if (state.transfer != null) viewModel::cancelTransfer else collections::closePicker,
+        onPickerCreateFolder = collections::pickerCreateFolder,
+        onPickerCreateEdited = collections::pickerCreateEdited,
     )
     GalleryContent(
         state = state,

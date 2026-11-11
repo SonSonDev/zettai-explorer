@@ -79,6 +79,8 @@ data class CollectionActions(
     val onPickerUp: () -> Unit = {},
     val onPickerToggle: () -> Unit = {},
     val onPickerClose: () -> Unit = {},
+    val onPickerCreateFolder: (String) -> Unit = {},
+    val onPickerCreateEdited: () -> Unit = {},
 )
 
 // A move or a copy marks nothing and has no "remove" (the strings are the collection's, never shown).
@@ -196,6 +198,9 @@ internal fun GalleryDialogs(state: GalleryState, actions: CollectionActions) {
             onToggle = actions.onPickerToggle,
             onClose = actions.onPickerClose,
             onStorages = actions.onPickFolder,
+            recents = if (state.transfer != null) state.recentDestinations else emptyList(),
+            onCreateFolder = actions.onPickerCreateFolder,
+            onCreateEdited = actions.onPickerCreateEdited,
             texts = when (state.transfer) {
                 ClipboardMode.Cut -> MovePickerTexts
                 ClipboardMode.Copy -> CopyPickerTexts

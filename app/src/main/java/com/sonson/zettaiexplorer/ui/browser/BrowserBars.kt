@@ -443,7 +443,7 @@ private fun GoToProblem.message(): Int = when (this) {
     GoToProblem.NotAFolder -> R.string.excluded_err_missing
 }
 
-private fun NameProblem.message(): Int = when (this) {
+internal fun NameProblem.message(): Int = when (this) {
     NameProblem.Empty -> R.string.rename_error_empty
     NameProblem.Unchanged -> R.string.rename_error_empty
     NameProblem.InvalidChars -> R.string.rename_error_chars

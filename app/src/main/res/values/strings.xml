@@ -270,6 +270,7 @@
     <string name="picker_empty">Aucun sous-dossier.</string>
     <string name="picker_exclude">Exclure ce dossier</string>
     <string name="picker_include">Ne plus exclure ce dossier</string>
+    <string name="picker_recent">Récents</string>
     <string name="picker_close">Fermer</string>
     <string name="picker_excluded_mark">exclu</string>
     <string name="video_previous">Précédent</string>

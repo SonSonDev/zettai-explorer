@@ -17,6 +17,8 @@ import com.sonson.zettaiexplorer.domain.enumOrDefault
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+const val MaxRecentDestinations = 3
+
 /** The user's settings, kept in a small preferences file: the appearance and how the Gallery lays its pictures out. */
 class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val themeKey = stringPreferencesKey("theme")
@@ -26,6 +28,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val htmlNetworkKey = booleanPreferencesKey("html_network")
     private val homeOrderKey = stringPreferencesKey("home_order")
     private val homeHiddenKey = stringPreferencesKey("home_hidden")
+    private val recentDestinationsKey = stringPreferencesKey("recent_destinations")
     private val sortKeyKey = stringPreferencesKey("sort_key")
     private val sortDescendingKey = booleanPreferencesKey("sort_descending")
     private val gridViewKey = booleanPreferencesKey("grid_view")
@@ -82,6 +85,19 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     suspend fun setGridView(grid: Boolean) {
         dataStore.edit { it[gridViewKey] = grid }
     }
+
+    /** The last folders a move or a copy was sent to, newest first (at most [MaxRecentDestinations]). */
+    val recentDestinations: Flow<List<String>> = dataStore.data.map { decodeRecent(it[recentDestinationsKey]) }
+
+    /** [path] becomes the newest destination; one already there moves to the front instead of appearing twice. */
+    suspend fun addRecentDestination(path: String) {
+        dataStore.edit {
+            val updated = (listOf(path) + decodeRecent(it[recentDestinationsKey]).filter { other -> other != path }).take(MaxRecentDestinations)
+            it[recentDestinationsKey] = updated.joinToString("\n")
+        }
+    }
+
+    private fun decodeRecent(stored: String?): List<String> = stored.orEmpty().split('\n').filter { it.isNotBlank() }
 
     /** Which entries the home page, the drawer and the tablet pane show, and in what order (the default until the user changes it). */
     val homeLayout: Flow<HomeLayout> = dataStore.data.map { HomeLayout.decode(it[homeOrderKey], it[homeHiddenKey]) }

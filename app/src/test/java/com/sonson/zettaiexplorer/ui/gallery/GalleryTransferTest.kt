@@ -18,6 +18,7 @@ import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.IndexedMedia
+import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -142,6 +144,37 @@ class GalleryTransferTest {
         assertNull(vm.state.value.picker)
         assertNull(vm.state.value.transfer)
         assertEquals(setOf(a), vm.state.value.selection) // the selection is kept: the user may choose again
+    }
+
+    @Test
+    fun aFolderMadeInThePickerIsEnteredAndARefusedNameIsExplained() = runTest {
+        val vm = gallery()
+        vm.toggleSelection(a)
+        vm.requestTransfer(ClipboardMode.Cut)
+        vm.collections.pickerOpen(destination)
+
+        vm.collections.pickerCreateFolder("Trip")
+        assertEquals(File(destination, "Trip"), vm.state.value.picker?.dir)
+        assertTrue(File(destination, "Trip").isDirectory)
+
+        vm.collections.pickerOpen(destination)
+        vm.collections.pickerCreateFolder("Trip")
+        assertEquals(NameProblem.Taken, vm.state.value.picker?.createProblem)
+        assertEquals(destination, vm.state.value.picker?.dir) // nothing changed
+
+        vm.collections.pickerCreateEdited()
+        assertNull(vm.state.value.picker?.createProblem)
+    }
+
+    @Test
+    fun theDestinationOfATransferBecomesTheNewestShortcut() = runTest {
+        val vm = gallery()
+        vm.toggleSelection(a)
+        vm.requestTransfer(ClipboardMode.Copy)
+        vm.collections.pickerOpen(destination)
+        vm.confirmTransfer()
+
+        assertEquals(listOf(destination.path), vm.state.value.recentDestinations)
     }
 
     @Test

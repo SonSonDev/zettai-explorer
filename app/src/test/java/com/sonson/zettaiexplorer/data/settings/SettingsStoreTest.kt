@@ -37,6 +37,16 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun theRecentDestinationsAreNewestFirstWithoutDuplicatesAndLimitedToThree() = runBlocking {
+        val store = SettingsStore(InMemoryPreferences())
+        assertEquals(emptyList<String>(), store.recentDestinations.first())
+
+        listOf("/a", "/b", "/c", "/a", "/d").forEach { store.addRecentDestination(it) }
+
+        assertEquals(listOf("/d", "/a", "/c"), store.recentDestinations.first())
+    }
+
+    @Test
     fun theExplorerSortAndViewDefaultThenAreKept() = runBlocking {
         val data = InMemoryPreferences()
         assertEquals(SortOrder(), SettingsStore(data).sortOrder.first())

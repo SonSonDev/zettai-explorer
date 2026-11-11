@@ -87,6 +87,8 @@ data class GalleryState(
     val picker: PickerState? = null,
     /** The folder picker is open to choose where the selection goes: moved ([ClipboardMode.Cut]) or copied. Null when it serves a collection. */
     val transfer: ClipboardMode? = null,
+    /** The last folders a move or a copy went to, newest first, those that still exist: shortcuts in the picker. */
+    val recentDestinations: List<String> = emptyList(),
     /** The media shown (those of [folder] or [collection] when one is open), newest first. */
     val entries: List<FileEntry> = emptyList(),
     val groups: List<DayGroup> = emptyList(),
@@ -188,7 +190,7 @@ class GalleryViewModel(
         state = _state,
         events = _events,
         store = collectionStore,
-        picker = FolderPickerModel(volumes, fileSource, viewModelScope, dispatcher),
+        picker = FolderPickerModel(volumes, fileSource, viewModelScope, dispatcher, makeFolder = operations::createFolder),
         scope = viewModelScope,
         operationScope = operationScope,
         republish = { viewModelScope.launch { publish() } },
@@ -201,6 +203,12 @@ class GalleryViewModel(
                 sections = folders
                 scope = folders.scope(FolderSection.Gallery, paths)
                 publish()
+            }
+        }
+        viewModelScope.launch {
+            settings.recentDestinations.collect { paths ->
+                val existing = withContext(dispatcher) { paths.filter { File(it).isDirectory } }
+                _state.update { it.copy(recentDestinations = existing) }
             }
         }
         viewModelScope.launch { settings.galleryLayout.collect { layout -> _state.update { it.copy(layout = layout) } } }
@@ -329,6 +337,7 @@ class GalleryViewModel(
         val paths = current.selection.toList().filter { mode == ClipboardMode.Copy || File(it).parentFile?.path != destination.path }
         _state.update { it.copy(transfer = null, selection = emptySet()) }
         collections.closePicker()
+        operationScope.launch { settings.addRecentDestination(destination.path) }
         viewModelScope.launch { _events.send(if (paths.isEmpty()) GalleryEvent.AlreadyThere else GalleryEvent.Transfer(paths, destination, mode)) }
     }
 

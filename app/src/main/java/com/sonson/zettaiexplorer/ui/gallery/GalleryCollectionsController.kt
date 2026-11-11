@@ -134,6 +134,10 @@ internal class GalleryCollectionsController(
 
     fun pickerUp() = picker.up()
 
+    fun pickerCreateFolder(name: String) = picker.createFolder(name)
+
+    fun pickerCreateEdited() = picker.clearCreateProblem()
+
     /** Adds the folder being shown to the managed collection, or takes it out when it is already there. Nothing from the storages list. */
     fun pickerToggleCurrent() {
         val current = state.value

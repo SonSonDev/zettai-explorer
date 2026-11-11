@@ -40,6 +40,23 @@ import com.sonson.zettaiexplorer.ui.theme.ModalSheet
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.ui.theme.styledRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import com.sonson.zettaiexplorer.ui.browser.message
+import com.sonson.zettaiexplorer.ui.theme.FieldActionButton
 import java.io.File
 
 /**
@@ -59,7 +76,8 @@ val IncludePickerTexts = PickerTexts(R.string.picker_title, R.string.picker_incl
  * sub-folders of the folder shown as rows with a chevron (a tap goes in), and under them the one action, which names its target when
  * [PickerTexts.named]. With several volumes it opens on their list, otherwise inside the only one. The panel keeps its height whatever the
  * folder holds, so the action never moves under the finger. Folders already chosen ([marked]) carry a mark; nothing is chosen from the list
- * of storages. [onStorages] (several volumes only) goes back to that list.
+ * of storages. [onStorages] (several volumes only) goes back to that list. [recents] are shortcuts to the last destinations. With
+ * [onCreateFolder] a "+" at the end of the path makes a folder inside the one shown and goes into it.
  */
 @Composable
 fun FolderPickerDialog(
@@ -70,15 +88,29 @@ fun FolderPickerDialog(
     onClose: () -> Unit,
     texts: PickerTexts = ExcludePickerTexts,
     onStorages: (() -> Unit)? = null,
+    recents: List<String> = emptyList(),
+    onCreateFolder: ((String) -> Unit)? = null,
+    onCreateEdited: () -> Unit = {},
 ) {
     val dir = state.dir
+    // The creation form replaces the footer; it closes by itself once the folder is made and the picker has moved into it.
+    var creating by remember { mutableStateOf(false) }
+    LaunchedEffect(dir) { creating = false }
     ModalSheet(onDismiss = onClose) {
         Text(
             stringResource(texts.title),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-        Breadcrumb(dir, state.volumes, onOpen, if (state.volumes.size > 1) onStorages else null)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Breadcrumb(dir, state.volumes, onOpen, if (state.volumes.size > 1) onStorages else null) }
+            if (onCreateFolder != null && dir != null && !creating) {
+                IconButton(onClick = { creating = true }) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.new_folder_title))
+                }
+            }
+        }
+        if (recents.isNotEmpty()) RecentChips(recents, onOpen)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(0.6f)) {
             if (dir == null) {
@@ -103,22 +135,88 @@ fun FolderPickerDialog(
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            QuietButton(onClick = onClose) { Text(stringResource(R.string.picker_close)) }
-            Spacer(Modifier.weight(1f))
-            if (dir != null) {
-                val label = stringResource(if (dir.path in marked) texts.remove else texts.add)
-                // A storage's root is named by the storage ("Internal storage"), not by its folder on disk (which is "0").
-                val volume = state.volumes.firstOrNull { it.dir == dir }
-                val target = if (volume != null) volume.label ?: stringResource(R.string.storage_root) else dir.name
-                PrimaryButton(onClick = onToggle) {
-                    Text(if (texts.named) "$label · $target" else label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (creating && onCreateFolder != null) {
+            NewFolderForm(state, onCreateFolder, onCreateEdited, onCancel = { creating = false })
+        } else {
+            Row(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                QuietButton(onClick = onClose) { Text(stringResource(R.string.picker_close)) }
+                Spacer(Modifier.weight(1f))
+                if (dir != null) {
+                    val label = stringResource(if (dir.path in marked) texts.remove else texts.add)
+                    // A storage's root is named by the storage ("Internal storage"), not by its folder on disk (which is "0").
+                    val volume = state.volumes.firstOrNull { it.dir == dir }
+                    val target = if (volume != null) volume.label ?: stringResource(R.string.storage_root) else dir.name
+                    PrimaryButton(onClick = onToggle) {
+                        Text(if (texts.named) "$label \u00b7 $target" else label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
+        }
+    }
+}
+
+/** The name of the folder to make, with its "+" button attached; the reason a name was refused is written under the field. */
+@Composable
+private fun NewFolderForm(state: PickerState, onCreate: (String) -> Unit, onEdited: () -> Unit, onCancel: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val problem = state.createProblem
+    val failed = state.createFailed
+    val canCreate = name.isNotBlank()
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    onEdited()
+                },
+                modifier = Modifier.weight(1f).focusRequester(focus),
+                singleLine = true,
+                label = { Text(stringResource(R.string.new_folder_hint)) },
+                isError = problem != null || failed,
+                supportingText = when {
+                    problem != null -> ({ Text(stringResource(problem.message())) })
+                    failed -> ({ Text(stringResource(R.string.new_folder_failed)) })
+                    else -> null
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (canCreate) onCreate(name) }),
+            )
+            // Level with the field, not with its supporting text.
+            FieldActionButton(
+                onClick = { onCreate(name) },
+                icon = Icons.Default.Add,
+                contentDescription = stringResource(R.string.new_folder_create),
+                enabled = canCreate,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        QuietButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
+    }
+}
+
+/** The last destinations as chips, newest first: one tap puts the picker inside that folder. */
+@Composable
+private fun RecentChips(paths: List<String>, onOpen: (File) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.picker_recent), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        paths.forEach { path ->
+            FilterChip(
+                selected = false,
+                onClick = { onOpen(File(path)) },
+                label = { Text(File(path).name, maxLines = 1) },
+                leadingIcon = { Icon(Glyphs.Folder, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            )
         }
     }
 }

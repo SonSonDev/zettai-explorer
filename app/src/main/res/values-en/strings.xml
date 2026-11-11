@@ -270,6 +270,7 @@
     <string name="picker_empty">No sub-folder.</string>
     <string name="picker_exclude">Exclude this folder</string>
     <string name="picker_include">Stop excluding this folder</string>
+    <string name="picker_recent">Recent</string>
     <string name="picker_close">Close</string>
     <string name="picker_excluded_mark">excluded</string>
     <string name="video_previous">Previous</string>
