@@ -28,6 +28,8 @@ import com.sonson.zettaiexplorer.ui.archive.ArchiveScreen
 import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerScreen
+import com.sonson.zettaiexplorer.ui.text.TextEditScreen
+import com.sonson.zettaiexplorer.ui.text.TextEditViewModel
 import com.sonson.zettaiexplorer.ui.text.TextViewerScreen
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
@@ -113,6 +115,9 @@ sealed interface Screen : NavKey {
     /** A plain text file (notes, logs, JSON, source code) shown read-only by the app. */
     @Serializable data class TextViewer(val path: String) : Screen
 
+    /** A file edited as text, any extension (only when it fits the viewer's limit). [fromViewer]: the text viewer is just below on the stack. */
+    @Serializable data class TextEdit(val path: String, val fromViewer: Boolean = false) : Screen
+
     /** An archive opened like a read-only folder (browse, extract). */
     @Serializable data class Archive(val path: String) : Screen
 
@@ -178,6 +183,7 @@ fun AppRoot(
     newDuplicates: (String) -> DuplicatesViewModel,
     newHtmlViewer: () -> HtmlViewerViewModel,
     newArchive: (String) -> ArchiveViewModel,
+    newTextEdit: (String) -> TextEditViewModel,
     newSongTagEdit: (String) -> SongTagEditViewModel,
     newSongTagBatch: (List<String>) -> SongTagBatchViewModel,
     newBatchRename: (List<FileEntry>) -> BatchRenameViewModel,
@@ -295,6 +301,7 @@ fun AppRoot(
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenText = { path -> backStack.add(Screen.TextViewer(path)) },
+                    onEditText = { path -> backStack.add(Screen.TextEdit(path)) },
                     onOpenHtml = { path -> backStack.add(Screen.HtmlViewer(path)) },
                     onOpenArchive = { path -> backStack.add(Screen.Archive(path)) },
                     // The queue is the audio of the list the file was tapped in, read now; the service keeps it after this screen goes.
@@ -411,7 +418,25 @@ fun AppRoot(
                 )
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
-            entry<Screen.TextViewer> { key -> TextViewerScreen(path = key.path, onBack = ::pop) }
+            entry<Screen.TextViewer> { key ->
+                TextViewerScreen(path = key.path, onEdit = { backStack.add(Screen.TextEdit(key.path, fromViewer = true)) }, onBack = ::pop)
+            }
+            entry<Screen.TextEdit> { key ->
+                val edit: TextEditViewModel = viewModel(key = "textedit:${key.path}", factory = viewModelFactory { initializer { newTextEdit(key.path) } })
+                TextEditScreen(
+                    path = key.path,
+                    viewModel = edit,
+                    // The viewer under the editor still shows the old text: replace it with a fresh one.
+                    onSaved = {
+                        pop()
+                        if (key.fromViewer) {
+                            pop()
+                            backStack.add(Screen.TextViewer(key.path))
+                        }
+                    },
+                    onBack = ::pop,
+                )
+            }
             entry<Screen.HtmlViewer> { key ->
                 val html: HtmlViewerViewModel = viewModel(factory = viewModelFactory { initializer { newHtmlViewer() } })
                 HtmlViewerScreen(path = key.path, viewModel = html, onBack = ::pop)

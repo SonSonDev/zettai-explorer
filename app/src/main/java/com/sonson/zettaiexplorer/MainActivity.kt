@@ -23,6 +23,7 @@ import com.sonson.zettaiexplorer.ui.audio.AudioLibraryViewModel
 import com.sonson.zettaiexplorer.ui.audio.SongTagBatchViewModel
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameViewModel
 import com.sonson.zettaiexplorer.ui.audio.SongTagEditViewModel
+import com.sonson.zettaiexplorer.ui.text.TextEditViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.browser.BrowseViewPrefs
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
@@ -163,7 +164,8 @@ class MainActivity : ComponentActivity() {
                         },
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
                         newArchive = { path -> ArchiveViewModel(File(path), container.archiveRunner, container.archiveTracker) },
-                        newSongTagEdit = { path -> SongTagEditViewModel(path, container.songTags, container.coverImage::prepare) },
+                        newTextEdit = { path -> TextEditViewModel(path, container.textEditor) },
+                        newSongTagEdit ={ path -> SongTagEditViewModel(path, container.songTags, container.coverImage::prepare) },
                         newSongTagBatch = { paths -> SongTagBatchViewModel(paths, container.songTagBatch, container.coverImage::prepare) },
                         newBatchRename = { entries -> BatchRenameViewModel(entries, container.fileOperations, container.appScope, Dispatchers.IO) },
                         player = container.player,

@@ -315,6 +315,25 @@ class FileOperationsTest {
     }
 
     @Test
+    fun createFileMakesAnEmptyFileWithAnyExtension() = runTest {
+        for (name in listOf("notes.txt", ".env", "Makefile", "data.foo")) {
+            assertEquals(CreateFolderResult.Created(File(root, name).path), ops.createFile(root, name))
+            assertTrue(File(root, name).isFile)
+            assertEquals(0L, File(root, name).length())
+        }
+    }
+
+    @Test
+    fun createFileNeverOverwritesAnExistingEntry() = runTest {
+        val existing = file("a.txt", "keep")
+        File(root, "Docs").mkdir()
+        assertEquals(CreateFolderResult.Invalid(NameProblem.Taken), ops.createFile(root, "a.txt"))
+        assertEquals(CreateFolderResult.Invalid(NameProblem.Taken), ops.createFile(root, "Docs"))
+        assertEquals("keep", existing.readText())
+        assertEquals(CreateFolderResult.Invalid(NameProblem.InvalidChars), ops.createFile(root, "a/b.txt"))
+    }
+
+    @Test
     fun renameOfAMissingFileReportsIt() = runTest {
         assertEquals(RenameResult.SourceMissing, ops.rename(File(root, "gone.txt").path, "x.txt"))
     }

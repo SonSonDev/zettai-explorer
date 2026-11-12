@@ -33,17 +33,18 @@ import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.data.text.MaxPreviewBytes
 import com.sonson.zettaiexplorer.data.text.TextPreview
 import com.sonson.zettaiexplorer.data.text.readTextPreview
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * A plain text file, read-only: the start of the file (see [readTextPreview]) in a monospace face that follows the phone's font scale and
+ * A plain text file, read-only (the pencil opens [TextEditScreen] when the file is whole): the start of the file (see [readTextPreview]) in a monospace face that follows the phone's font scale and
  * light or dark mode, lines wrapped, text selectable so it can be copied.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TextViewerScreen(path: String, onBack: () -> Unit) {
+fun TextViewerScreen(path: String, onEdit: () -> Unit, onBack: () -> Unit) {
     // Null while the file is being read (off the main thread: it can be a megabyte).
     val preview by produceState<TextPreview?>(initialValue = null, path) {
         value = withContext(Dispatchers.IO) { readTextPreview(File(path)) }
@@ -55,6 +56,15 @@ fun TextViewerScreen(path: String, onBack: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
+                    }
+                },
+                actions = {
+                    // Only a file read to its end can be edited: rewriting a cut text would lose the rest.
+                    val shown = preview
+                    if (shown is TextPreview.Lines && !shown.truncated) {
+                        IconButton(onClick = onEdit) {
+                            Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.text_edit_action))
+                        }
                     }
                 },
             )

@@ -107,6 +107,9 @@
     <string name="new_folder_title">Nouveau dossier</string>
     <string name="new_folder_hint">Nom du dossier</string>
     <string name="new_folder_create">Créer</string>
+    <string name="new_file_title">Nouveau fichier</string>
+    <string name="new_file_hint">Nom du fichier (avec son extension)</string>
+    <string name="action_edit_text">Modifier comme texte</string>
     <string name="new_folder_failed">Impossible de créer ce dossier.</string>
     <plurals name="batch_title">
         <item quantity="one">Renommer %d élément</item>
@@ -186,6 +189,15 @@
     <string name="text_viewer_binary">Ce fichier ne ressemble pas à du texte.</string>
     <string name="text_viewer_unreadable">Impossible de lire ce fichier.</string>
     <string name="text_viewer_empty">Ce fichier est vide.</string>
+    <string name="text_edit_action">Modifier le texte</string>
+    <string name="text_edit_save">Enregistrer</string>
+    <string name="text_edit_too_big">Ce fichier dépasse 1 Mo : il ne peut pas être modifié ici.</string>
+    <string name="text_edit_discard_body">Les modifications saisies ne seront pas enregistrées.</string>
+    <string name="text_edit_error_missing">Le fichier n\'existe plus.</string>
+    <string name="text_edit_error_write">Impossible d\'écrire le fichier. Il n\'a pas été modifié.</string>
+    <string name="text_edit_error_encoding">Ce fichier est en Latin-1 et ne peut pas contenir certains caractères saisis.</string>
+    <string name="text_edit_error_verify">La vérification a échoué. Le fichier n\'a pas été modifié.</string>
+    <string name="text_edit_error_trash">L\'ancien fichier n\'a pas pu aller à la corbeille. Il n\'a pas été modifié.</string>
     <string name="badge_archive">ZIP</string>
     <string name="markdown_show_source">Voir le texte brut</string>
     <string name="markdown_show_rendered">Voir le rendu</string>

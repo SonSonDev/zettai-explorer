@@ -2,6 +2,16 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-12 — New file, and editing any extension as text
+- Asked by the developer ("create files and edit them whatever the extension"). Chosen (asked) for the entry point: an **"Edit as text" action in the selection bar's More menu**, one file at a time. Rejected: sniffing the content on a tap (changes what a tap does and reads every unknown file), an editable list of extensions (a settings page for an occasional need).
+- Decided without asking: "New file" reuses the New folder dialog and coordinator (`NewFolderPrompt.file`), so one set of name rules; the new empty file opens in the editor at once; saving over an **empty** original skips the trash (an empty file is not worth restoring).
+- Not doing: templates, creating from the Gallery or a result list, a file picked by content type.
+
+## 2026-11-12 — Text files can be edited (≤ 1 MiB)
+- Asked by the developer. Chosen (asked): editing only when the file is read whole (≤ 1 MiB); larger files stay read-only (alternatives rejected: 5 MiB limit, no limit: a Compose text field gets slow and a cut file would lose its end).
+- Decided without asking (conventional): same safe save as the song tags (hidden `.name.part`, read back, old version to the trash, so each save leaves one restorable copy in the Trash for 30 days); charset kept (UTF-8 or Latin-1; a Latin-1 file refuses characters it cannot hold instead of silently switching to UTF-8); the first line break (LF, CR LF, CR) is written back everywhere, so a file with mixed breaks is normalised; unsaved changes asked on Back.
+- Not doing: search, undo history beyond the field's own, syntax colours, line numbers, big files. Checked by 8 unit tests of the pure parts and on an emulator (see CHECKS.md); not checked: a Latin-1 file, a file over 1 MiB through the UI, a failed save, a card volume, tablet.
+
 ## 2026-11-12 — Video resume: automatic, long videos, kept across launches
 - Asked by the developer among three behaviours; chosen: automatic (no question), for videos of 2 minutes or more, remembered between launches (the others: only while the viewer is open, or a "Resume at 12:34?" prompt).
 - Rules in `domain/VideoResume.kt` (9 unit tests): remembered between 10 s and 95 % of the length, restarts 3 s earlier, 50 videos kept newest first. Stored as one string preference (`video_resume`, lines `ms<TAB>path`) in the existing settings file: no new library, no database change (a table would have needed a migration for a list this small). A path with a line break is not kept.

@@ -17,10 +17,11 @@ internal class NewFolderCoordinator(
     private val operationScope: CoroutineScope,
     private val reload: () -> Unit,
 ) {
-    fun request() {
+    /** [file] asks for an empty file instead of a folder: same dialog, same name rules, any extension. */
+    fun request(file: Boolean = false) {
         // Only a real folder can receive one: not the home, not a list of results.
         if (state.value.home || state.value.inResults) return
-        state.update { it.copy(newFolder = NewFolderPrompt()) }
+        state.update { it.copy(newFolder = NewFolderPrompt(file = file)) }
     }
 
     fun setText(text: String) = state.update { current ->
@@ -36,10 +37,12 @@ internal class NewFolderCoordinator(
         if (checkName(name, "") != null) return
         val parent = state.value.dir
         operationScope.launch {
-            when (val result = operations.createFolder(parent, name)) {
+            val result = if (prompt.file) operations.createFile(parent, name) else operations.createFolder(parent, name)
+            when (result) {
                 is CreateFolderResult.Created -> {
                     state.update { it.copy(newFolder = null) }
                     reload()
+                    if (prompt.file) events.send(BrowserEvent.NewFileCreated(result.path))
                 }
                 is CreateFolderResult.Invalid ->
                     state.update { current -> current.copy(newFolder = current.newFolder?.copy(problem = result.problem)) }

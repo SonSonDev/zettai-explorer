@@ -187,7 +187,7 @@ fun RenameDialog(
     )
 }
 
-/** Name a new folder in the folder being browsed. The confirm button stays off until the name passes the pure checks. */
+/** Name a new folder (or, with [NewFolderPrompt.file], an empty file) in the folder being browsed. The confirm button stays off until the name passes the pure checks. */
 @Composable
 fun NewFolderDialog(
     prompt: NewFolderPrompt,
@@ -201,7 +201,7 @@ fun NewFolderDialog(
     val canConfirm = prompt.name.isNotBlank() && prompt.problem == null
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.new_folder_title)) },
+        title = { Text(stringResource(if (prompt.file) R.string.new_file_title else R.string.new_folder_title)) },
         text = {
             OutlinedTextField(
                 value = field,
@@ -211,7 +211,7 @@ fun NewFolderDialog(
                 },
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 singleLine = true,
-                label = { Text(stringResource(R.string.new_folder_hint)) },
+                label = { Text(stringResource(if (prompt.file) R.string.new_file_hint else R.string.new_folder_hint)) },
                 isError = prompt.problem != null && prompt.name.isNotBlank(),
                 supportingText = prompt.problem?.takeIf { prompt.name.isNotBlank() }?.let { { Text(stringResource(it.message())) } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

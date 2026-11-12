@@ -105,6 +105,8 @@ data class BrowserActions(
     val onProperties: () -> Unit = {},
     val onDismissProperties: () -> Unit = {},
     val onNewFolder: () -> Unit = {},
+    val onNewFile: () -> Unit = {},
+    val onEditText: () -> Unit = {},
     val onNewFolderText: (String) -> Unit = {},
     val onConfirmNewFolder: () -> Unit = {},
     val onDismissNewFolder: () -> Unit = {},
@@ -136,6 +138,8 @@ fun BrowserScreen(
     onOpenMedia: (String) -> Unit,
     onOpenPdf: (String) -> Unit,
     onOpenText: (String) -> Unit,
+    /** Opens the text editor on a file whatever its extension (a new empty file, or "Edit as text"). */
+    onEditText: (String) -> Unit,
     onOpenHtml: (String) -> Unit,
     onOpenArchive: (String) -> Unit,
     onOpenAudio: (String) -> Unit,
@@ -161,7 +165,7 @@ fun BrowserScreen(
     }
     // Back leaves selection mode, then goes to the parent folder, then to the home page; on the home the system handles it.
     BackHandler(enabled = !state.home) { viewModel.up() }
-    BrowserMessages(viewModel, snackbarHost)
+    BrowserMessages(viewModel, snackbarHost, onEditText)
     // A card or a USB drive may have been plugged in or removed while the app was away.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshVolumes()
@@ -248,6 +252,8 @@ fun BrowserScreen(
             onProperties = viewModel::requestProperties,
             onDismissProperties = viewModel::dismissProperties,
             onNewFolder = viewModel::requestNewFolder,
+            onNewFile = viewModel::requestNewFile,
+            onEditText = { selectedFiles(state).singleOrNull()?.let { onEditText(it.path) } },
             onNewFolderText = viewModel::setNewFolderText,
             onConfirmNewFolder = viewModel::confirmNewFolder,
             onDismissNewFolder = viewModel::dismissNewFolder,
@@ -289,7 +295,7 @@ private fun selectedFiles(state: BrowserState): List<FileEntry> =
 
 /** Turns one-shot events into snackbars. */
 @Composable
-private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState) {
+private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState, onEditText: (String) -> Unit) {
     val resources = LocalResources.current
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
@@ -301,6 +307,7 @@ private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState
                     host.showSnackbar(resources.getString(R.string.paste_cancelled, event.done, event.total))
                 BrowserEvent.RenameFailed -> host.showSnackbar(resources.getString(R.string.rename_failed))
                 BrowserEvent.NewFolderFailed -> host.showSnackbar(resources.getString(R.string.new_folder_failed))
+                is BrowserEvent.NewFileCreated -> onEditText(event.path)
                 is BrowserEvent.RuleSaved -> host.showSnackbar(resources.getString(R.string.rule_saved, event.name))
                 is BrowserEvent.DestinationUnavailable ->
                     host.showSnackbar(resources.getString(R.string.rule_destination_failed, event.path))
@@ -376,6 +383,8 @@ private fun BrowserScaffold(
                         onCopyPath = actions.onCopyPath,
                         onProperties = actions.onProperties,
                         canProperties = state.selection.size == 1,
+                        onEditText = actions.onEditText,
+                        canEditText = state.selection.size == 1 && selectedFiles(state).size == 1,
                         onDelete = actions.onDelete,
                     )
                     clipboard != null -> PasteBar(

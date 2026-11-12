@@ -78,6 +78,9 @@ fun SelectionBar(
     /** Move or copy the selection to a folder chosen from a picker; null where Cut and Copy are in the bar (the explorer). */
     onMoveTo: (() -> Unit)? = null,
     onCopyTo: (() -> Unit)? = null,
+    /** Opens the one file selected in the text editor whatever its extension; null where there is no editor entry (the Gallery). */
+    onEditText: (() -> Unit)? = null,
+    canEditText: Boolean = false,
 ) {
     val grey = MaterialTheme.colorScheme.onSurface
     Surface(tonalElevation = 3.dp) {
@@ -112,6 +115,8 @@ fun SelectionBar(
                     onCopyPath = onCopyPath,
                     onMoveTo = onMoveTo,
                     onCopyTo = onCopyTo,
+                    onEditText = onEditText,
+                    canEditText = canEditText,
                 )
             }
             BarAction(Glyphs.Trash, R.string.action_delete, MaterialTheme.colorScheme.error, onClick = onDelete)
@@ -133,6 +138,8 @@ private fun MoreActions(
     onCopyPath: (() -> Unit)?,
     onMoveTo: (() -> Unit)?,
     onCopyTo: (() -> Unit)?,
+    onEditText: (() -> Unit)?,
+    canEditText: Boolean,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -141,6 +148,7 @@ private fun MoreActions(
             if (onMoveTo != null) MoreItem(Glyphs.Cut, R.string.action_move_to) { open = false; onMoveTo() }
             if (onCopyTo != null) MoreItem(Glyphs.Copy, R.string.action_copy_to) { open = false; onCopyTo() }
             if (onZip != null) MoreItem(Glyphs.Archive, R.string.action_zip) { open = false; onZip() }
+            if (onEditText != null) MoreItem(Glyphs.Pencil, R.string.action_edit_text, enabled = canEditText) { open = false; onEditText() }
             MoreItem(Glyphs.Tag, R.string.action_tags) { open = false; onTags() }
             if (onCopyPath != null) MoreItem(Glyphs.Copy, R.string.action_copy_path) { open = false; onCopyPath() }
             if (onProperties != null) MoreItem(Glyphs.Info, R.string.action_properties, enabled = canProperties) { open = false; onProperties() }

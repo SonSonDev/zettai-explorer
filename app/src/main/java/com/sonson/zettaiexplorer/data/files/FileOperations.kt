@@ -218,6 +218,22 @@ class FileOperations(
         }
     }
 
+    /** Creates the empty file [name] directly inside [parent], any extension. Never touches an existing entry: a taken name is [NameProblem.Taken]. */
+    suspend fun createFile(parent: File, name: String): CreateFolderResult = withContext(io) {
+        checkName(name, "")?.let { return@withContext CreateFolderResult.Invalid(it) }
+        val target = File(parent, name)
+        try {
+            // createNewFile is atomic: it fails instead of overwriting when the name appeared meanwhile.
+            when {
+                target.exists() -> CreateFolderResult.Invalid(NameProblem.Taken)
+                target.createNewFile() -> CreateFolderResult.Created(target.path)
+                else -> CreateFolderResult.Invalid(NameProblem.Taken)
+            }
+        } catch (_: java.io.IOException) {
+            CreateFolderResult.Failed
+        }
+    }
+
     /** The facts of the file or folder at [path], or null when it is gone. */
     suspend fun facts(path: String): FileFacts? = withContext(io) {
         val file = File(path)

@@ -107,6 +107,9 @@
     <string name="new_folder_title">New folder</string>
     <string name="new_folder_hint">Folder name</string>
     <string name="new_folder_create">Create</string>
+    <string name="new_file_title">New file</string>
+    <string name="new_file_hint">File name (with its extension)</string>
+    <string name="action_edit_text">Edit as text</string>
     <string name="new_folder_failed">Could not create this folder.</string>
     <plurals name="batch_title">
         <item quantity="one">Rename %d item</item>
@@ -186,6 +189,15 @@
     <string name="text_viewer_binary">This file does not look like text.</string>
     <string name="text_viewer_unreadable">This file cannot be read.</string>
     <string name="text_viewer_empty">This file is empty.</string>
+    <string name="text_edit_action">Edit text</string>
+    <string name="text_edit_save">Save</string>
+    <string name="text_edit_too_big">This file is over 1 MB: it cannot be edited here.</string>
+    <string name="text_edit_discard_body">The changes you typed will not be saved.</string>
+    <string name="text_edit_error_missing">The file no longer exists.</string>
+    <string name="text_edit_error_write">The file could not be written. It was not changed.</string>
+    <string name="text_edit_error_encoding">This file is Latin-1 and cannot hold some of the characters typed.</string>
+    <string name="text_edit_error_verify">The check failed. The file was not changed.</string>
+    <string name="text_edit_error_trash">The old file could not go to the trash. It was not changed.</string>
     <string name="badge_archive">ZIP</string>
     <string name="markdown_show_source">Show plain text</string>
     <string name="markdown_show_rendered">Show rendered page</string>

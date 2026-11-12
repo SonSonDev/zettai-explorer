@@ -46,7 +46,7 @@ data class ConflictPrompt(
 data class RenamePrompt(val path: String, val originalName: String, val name: String, val problem: NameProblem? = null)
 
 /** The "New folder" dialog: [problem] is shown under the field; null means the typed [name] looks fine. */
-data class NewFolderPrompt(val name: String = "", val problem: NameProblem? = null)
+data class NewFolderPrompt(val name: String = "", val problem: NameProblem? = null, val file: Boolean = false)
 
 /** Why a typed path cannot be opened. */
 enum class GoToProblem { Invalid, Outside, NotAFolder }
@@ -167,6 +167,9 @@ sealed interface BrowserEvent {
     data class DeleteFailed(val count: Int) : BrowserEvent
     data object RenameFailed : BrowserEvent
     data object NewFolderFailed : BrowserEvent
+
+    /** A new empty file was made: the screen opens it in the text editor. */
+    data class NewFileCreated(val path: String) : BrowserEvent
     /** A rule's destination folder could not be created (or is a file). */
     data class DestinationUnavailable(val path: String) : BrowserEvent
     /** A sort rule was saved from the search. */

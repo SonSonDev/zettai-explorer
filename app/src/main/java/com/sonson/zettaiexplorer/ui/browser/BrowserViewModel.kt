@@ -454,6 +454,8 @@ class BrowserViewModel(
 
     fun requestNewFolder() = newFolders.request()
 
+    fun requestNewFile() = newFolders.request(file = true)
+
     fun setNewFolderText(text: String) = newFolders.setText(text)
 
     fun dismissNewFolder() = newFolders.dismiss()
