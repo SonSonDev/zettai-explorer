@@ -19,7 +19,7 @@
 - jaudiotagger-kt 1.0.1 (`io.github.darkstar085:jaudiotagger-kt`, writes audio tags; Maven Central, LGPL-2.1; a young Kotlin port of jaudiotagger 3.0.2, so used only behind `AudioTagEditor` and on a working copy; added 2026-10-31, version checked that day).
 - Media3 Transformer 1.11.1 (`media3-transformer`, video editor export; added 2026-10-25, version checked that day; Apache-2.0).
 - Room 3.0.3 (`androidx.room3`, KSP 2.3.14, sqlite-bundled 2.7.1; added 2026-10-25 with favourites; versions checked that day).
-- kotlinx.serialization 1.12.0 (JSON, with its compiler plugin at the Kotlin version; added 2026-10-25 for the data export and import; versions checked that day).
+- kotlinx.serialization 1.13.0 (JSON, with its compiler plugin at the Kotlin version; added 2026-10-25 for the data export and import; versions checked that day).
 - DataStore Preferences 1.3.0 (settings; added 2026-10-25, version checked that day). Bundled font: Zen Kaku Gothic New, Latin subset, OFL
   (`res/font`, licence in `docs/licenses`). `PdfRenderer` is a platform API.
 - `androidx.webkit` 1.18.0 (`WebViewAssetLoader` for the HTML viewer; Google, Apache-2.0; added 2026-10-26, version checked that day: latest stable, released 2026-10-21).
