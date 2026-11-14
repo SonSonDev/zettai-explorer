@@ -123,4 +123,15 @@ class TerminalViewModelTest {
         assertTrue(model.state.value.lines.isEmpty())
         assertEquals(start.path, model.state.value.dir)
     }
+
+    @Test
+    fun theCommandsRunCanBeRecalledNewestFirst() {
+        val model = TerminalViewModel(FakeShell { flow { emit(ShellEvent.Exit(0)) } }, temp.newFolder("s"))
+        model.submit("ls")
+        model.submit("cd ..")
+
+        assertEquals("cd ..", model.olderCommand())
+        assertEquals("ls", model.olderCommand())
+        assertEquals("cd ..", model.newerCommand())
+    }
 }

@@ -34,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -56,6 +58,8 @@ fun TerminalScreen(viewModel: TerminalViewModel, onBack: () -> Unit) {
     TerminalContent(
         state = state,
         onSubmit = viewModel::submit,
+        onOlder = viewModel::olderCommand,
+        onNewer = viewModel::newerCommand,
         onStop = viewModel::stop,
         onClear = viewModel::clear,
         onBack = onBack,
@@ -67,11 +71,15 @@ fun TerminalScreen(viewModel: TerminalViewModel, onBack: () -> Unit) {
 fun TerminalContent(
     state: TerminalState,
     onSubmit: (String) -> Unit,
+    onOlder: () -> String?,
+    onNewer: () -> String?,
     onStop: () -> Unit,
     onClear: () -> Unit,
     onBack: () -> Unit,
 ) {
     var input by remember { mutableStateOf("") }
+    val olderLabel = stringResource(R.string.terminal_older)
+    val newerLabel = stringResource(R.string.terminal_newer)
     val listState = rememberLazyListState()
     // The newest line stays in view while the output grows.
     LaunchedEffect(state.lines.lastOrNull()?.id) {
@@ -119,7 +127,6 @@ fun TerminalContent(
                     value = input,
                     onValueChange = { input = it },
                     modifier = Modifier.weight(1f),
-                    enabled = !state.running,
                     singleLine = true,
                     placeholder = { Text(stringResource(R.string.terminal_hint)) },
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
@@ -130,6 +137,17 @@ fun TerminalContent(
                         imeAction = ImeAction.Send,
                     ),
                     keyboardActions = KeyboardActions(onSend = { send() }),
+                    // Recall a command run before in this session, inside the field so it keeps the width; the field keeps what was typed when there is nothing to recall.
+                    trailingIcon = {
+                        Row {
+                            IconButton(onClick = { onOlder()?.let { input = it } }) {
+                                Text("↑", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = olderLabel })
+                            }
+                            IconButton(onClick = { onNewer()?.let { input = it } }) {
+                                Text("↓", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = newerLabel })
+                            }
+                        }
+                    },
                 )
                 // The one button is "Stop" while a command runs and "Run" otherwise.
                 if (state.running) {
@@ -181,11 +199,11 @@ private val previewState = TerminalState(
 @Preview(showBackground = true)
 @Composable
 private fun TerminalPreview() {
-    ZettaiExplorerTheme(darkTheme = false) { TerminalContent(previewState, {}, {}, {}, {}) }
+    ZettaiExplorerTheme(darkTheme = false) { TerminalContent(previewState, {}, { null }, { null }, {}, {}, {}) }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun TerminalDarkPreview() {
-    ZettaiExplorerTheme(darkTheme = true) { TerminalContent(previewState, {}, {}, {}, {}) }
+    ZettaiExplorerTheme(darkTheme = true) { TerminalContent(previewState, {}, { null }, { null }, {}, {}, {}) }
 }

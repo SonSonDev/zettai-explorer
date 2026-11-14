@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.terminal.Shell
 import com.sonson.zettaiexplorer.data.terminal.ShellEvent
+import com.sonson.zettaiexplorer.domain.CommandHistory
 import com.sonson.zettaiexplorer.domain.parseCd
 import com.sonson.zettaiexplorer.domain.resolveCd
 import com.sonson.zettaiexplorer.domain.stripAnsi
@@ -37,12 +38,14 @@ class TerminalViewModel(
     private val _state = MutableStateFlow(TerminalState(dir = start.path))
     val state: StateFlow<TerminalState> = _state.asStateFlow()
 
+    private val history = CommandHistory()
     private var nextId = 0L
     private var job: Job? = null
 
     fun submit(line: String) {
         val text = line.trim()
         if (text.isEmpty() || _state.value.running) return
+        history.add(text)
         val dir = File(_state.value.dir)
         // The full path, not the last name: at the storage root that name is just "0".
         append(LineKind.Command, "${dir.path} $ $text")
@@ -67,6 +70,12 @@ class TerminalViewModel(
             }
         }
     }
+
+    /** The previous command line, for the field, or null when there is none. */
+    fun olderCommand(): String? = history.older()
+
+    /** The next command line (empty past the newest), or null when none is being recalled. */
+    fun newerCommand(): String? = history.newer()
 
     /** Stops the running command. */
     fun stop() {

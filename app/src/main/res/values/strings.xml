@@ -594,4 +594,6 @@
     <string name="terminal_send">Exécuter</string>
     <string name="terminal_stop">Arrêter</string>
     <string name="terminal_clear">Effacer</string>
+    <string name="terminal_older">Commande précédente</string>
+    <string name="terminal_newer">Commande suivante</string>
 </resources>

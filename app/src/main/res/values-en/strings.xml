@@ -593,4 +593,6 @@
     <string name="terminal_send">Run</string>
     <string name="terminal_stop">Stop</string>
     <string name="terminal_clear">Clear</string>
+    <string name="terminal_older">Previous command</string>
+    <string name="terminal_newer">Next command</string>
 </resources>
