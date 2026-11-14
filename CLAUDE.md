@@ -24,7 +24,7 @@
   (`res/font`, licence in `docs/licenses`). `PdfRenderer` is a platform API.
 - `androidx.webkit` 1.18.0 (`WebViewAssetLoader` for the HTML viewer; Google, Apache-2.0; added 2026-10-26, version checked that day: latest stable, released 2026-10-21).
 - commonmark-java 0.32.0 (`org.commonmark:commonmark` + `commonmark-ext-gfm-tables` and `-gfm-strikethrough`; renders `.md` files in the Markdown viewer; BSD-2-Clause; added 2026-11-08, version checked that day).
-- No analytics, no DI framework (manual `AppContainer`). The `INTERNET` permission exists only for the pages of the HTML viewer (blocked unless the user allows it in Settings); the app's own code makes no network call.
+- No analytics, no DI framework (manual `AppContainer`). The `INTERNET` permission serves the pages of the HTML viewer (blocked unless the user allows it in Settings) and, since the terminal (2026-11-14), the commands the user types there; the app's own code makes no network call.
 - **Library policy**: anything not listed needs approval. Before adding: latest stable version, maintenance, publisher,
   licence; prefer AndroidX / Kotlin / Google; no new Maven repository; say what was added and why; log it in
   `DECISIONS.md`.

@@ -7,7 +7,7 @@
 - **Ambition / tier**: T1 personal tool, solo, personal APK (not on Play).
 - **Scale**: phones + tablets, `minSdk` 34 (Android 14+), up to tens of thousands of files per folder tree; long-lived
   personal tool.
-- **Constraints**: all-files access (`MANAGE_EXTERNAL_STORAGE`) accepted, so no Play distribution; no network call by the app itself (the HTML viewer can let a page use the network, off by default, see DECISIONS.md 2026-10-26); no
+- **Constraints**: all-files access (`MANAGE_EXTERNAL_STORAGE`) accepted, so no Play distribution; no network call by the app's own code (the HTML viewer can let a page use the network, off by default, see DECISIONS.md 2026-10-26; the terminal runs what the user types with the app's rights, so such a command can reach the network, see DECISIONS.md 2026-11-14); no
   analytics; fr + en; light/dark/auto; UI must be restylable (several interface styles over time).
 - **Non-goals**: cloud sync, network protocols (FTP/SMB), OCR, PDF text search/forms, Play release,
   Shizuku / `Android/data` access, foldable postures.
