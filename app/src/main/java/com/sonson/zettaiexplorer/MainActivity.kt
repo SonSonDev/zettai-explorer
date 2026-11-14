@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sonson.zettaiexplorer.ui.AppLink
 import com.sonson.zettaiexplorer.ui.AppRoot
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
+import com.sonson.zettaiexplorer.ui.terminal.TerminalViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
 import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
@@ -172,6 +173,7 @@ class MainActivity : ComponentActivity() {
                         newDuplicates = { path ->
                             DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)
                         },
+                        newTerminal = { path -> TerminalViewModel(container.shell, File(path)) },
                         newVideoEditor = { path ->
                             VideoEditorViewModel(path, { file -> container.mediaDetails.read(file, FileType.Video) }, container.videoStarter, container.videoStrip)
                         },

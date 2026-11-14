@@ -588,4 +588,10 @@
     <string name="archive_show_folder">Voir le dossier</string>
     <string name="archive_loading">Lecture de l’archive…</string>
     <string name="action_zip">Zipper</string>
+    <string name="terminal_title">Terminal</string>
+    <string name="terminal_hint">Commande</string>
+    <string name="terminal_empty">Un shell Android, sans terminal complet : les commandes simples (ls, cat, mv, grep…) marchent, pas les programmes plein écran. « cd » change de dossier. Attention : « rm » ne passe pas par la corbeille.</string>
+    <string name="terminal_send">Exécuter</string>
+    <string name="terminal_stop">Arrêter</string>
+    <string name="terminal_clear">Effacer</string>
 </resources>

@@ -91,7 +91,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
         TopAppBar(
             title = { Text(stringResource(R.string.home_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             actions = {
-                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath)
+                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenTerminal, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath)
             },
         )
         return
@@ -124,7 +124,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
             SortMenu(state.sort, actions.onSort)
-            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath)
+            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenTerminal, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath)
         },
     )
 }
@@ -241,6 +241,7 @@ private fun OptionsMenu(
     onOpenRules: () -> Unit,
     onOpenExports: () -> Unit,
     onOpenDuplicates: () -> Unit,
+    onOpenTerminal: () -> Unit,
     onOpenSettings: () -> Unit,
     onRefresh: () -> Unit,
     onNewFolder: () -> Unit,
@@ -335,6 +336,16 @@ private fun OptionsMenu(
                 leadingIcon = { MenuIcon(Glyphs.Funnel) },
                 onClick = {
                     onOpenRules()
+                    close()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.terminal_title)) },
+                modifier = Modifier.padding(start = FoldIndent),
+                leadingIcon = { MenuIcon(Glyphs.Terminal) },
+                enabled = !state.inResults,
+                onClick = {
+                    onOpenTerminal()
                     close()
                 },
             )

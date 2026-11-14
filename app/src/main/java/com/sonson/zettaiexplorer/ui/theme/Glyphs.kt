@@ -180,6 +180,14 @@ object Glyphs {
         }
     }
 
+    /** A prompt chevron over a cursor line: the terminal. */
+    val Terminal: ImageVector by lazy {
+        glyph("Terminal") {
+            moveTo(4f, 7f); lineTo(10f, 12f); lineTo(4f, 17f)
+            moveTo(12f, 18f); lineTo(20f, 18f)
+        }
+    }
+
     val Refresh: ImageVector by lazy {
         glyph("Refresh") {
             moveTo(19f, 12f)

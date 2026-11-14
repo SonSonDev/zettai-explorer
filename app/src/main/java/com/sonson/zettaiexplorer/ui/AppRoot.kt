@@ -24,6 +24,8 @@ import com.sonson.zettaiexplorer.ui.player.PlayerScreen
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesScreen
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
+import com.sonson.zettaiexplorer.ui.terminal.TerminalScreen
+import com.sonson.zettaiexplorer.ui.terminal.TerminalViewModel
 import com.sonson.zettaiexplorer.ui.archive.ArchiveScreen
 import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
@@ -137,6 +139,9 @@ sealed interface Screen : NavKey {
     @Serializable data object Player : Screen
     @Serializable data object Exports : Screen
 
+    /** The terminal, starting in the folder [path]; [session] is new at each opening so a second one starts with an empty log. */
+    @Serializable data class Terminal(val path: String, val session: Long) : Screen
+
     /** The search for identical files under [path]; [session] is new at each opening so a second search starts afresh. */
     @Serializable data class Duplicates(val path: String, val session: Long) : Screen
     @Serializable data object Trash : Screen
@@ -181,6 +186,7 @@ fun AppRoot(
     newImageEditor: (String) -> ImageEditorViewModel,
     newVideoEditor: (String) -> VideoEditorViewModel,
     newDuplicates: (String) -> DuplicatesViewModel,
+    newTerminal: (String) -> TerminalViewModel,
     newHtmlViewer: () -> HtmlViewerViewModel,
     newArchive: (String) -> ArchiveViewModel,
     newTextEdit: (String) -> TextEditViewModel,
@@ -318,6 +324,7 @@ fun AppRoot(
                     onOpenRules = { backStack.add(Screen.Rules) },
                     onOpenExports = { backStack.add(Screen.Exports) },
                     onOpenDuplicates = { path -> backStack.add(Screen.Duplicates(path, System.nanoTime())) },
+                    onOpenTerminal = { path -> backStack.add(Screen.Terminal(path, System.nanoTime())) },
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onOpenGallery = { backStack.add(Screen.Gallery) },
                     onOpenMusic = { backStack.add(Screen.Music) },
@@ -481,6 +488,13 @@ fun AppRoot(
                     onOpenFile = { path -> follow(AppLink.OpenFile(path)) },
                     onOpenFolder = { path -> follow(AppLink.OpenFolder(path)) },
                 )
+            }
+            entry<Screen.Terminal> { key ->
+                val terminal: TerminalViewModel = viewModel(
+                    key = "terminal:${key.session}",
+                    factory = viewModelFactory { initializer { newTerminal(key.path) } },
+                )
+                TerminalScreen(viewModel = terminal, onBack = ::pop)
             }
             entry<Screen.Duplicates> { key ->
                 val duplicates: DuplicatesViewModel = viewModel(

@@ -68,6 +68,8 @@ import com.sonson.zettaiexplorer.data.archive.ArchiveJobStore
 import com.sonson.zettaiexplorer.data.archive.ArchiveRunner
 import com.sonson.zettaiexplorer.data.archive.ArchiveTracker
 import kotlinx.coroutines.CoroutineScope
+import com.sonson.zettaiexplorer.data.terminal.AndroidShell
+import com.sonson.zettaiexplorer.data.terminal.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -109,6 +111,8 @@ class AppContainer(context: Context) {
     val mediaDetails = MediaDetailsReader(Dispatchers.IO)
     val frameGrabber = FrameGrabber(Dispatchers.IO)
     val videoStrip: VideoStrip = MediaVideoStrip(Dispatchers.IO)
+    /** The terminal page's shell: HOME and TMPDIR in the app's private folders, so a command has somewhere to write. */
+    val shell: Shell = AndroidShell(Dispatchers.IO, mapOf("HOME" to context.filesDir.path, "TMPDIR" to context.cacheDir.path))
     val duplicateFinder = DuplicateFinder(Dispatchers.IO)
     val videoExporter = VideoExporter(appContext)
     val gifExporter = GifExporter(Dispatchers.IO)

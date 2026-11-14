@@ -587,4 +587,10 @@
     <string name="archive_show_folder">Show the folder</string>
     <string name="archive_loading">Reading the archive…</string>
     <string name="action_zip">Zip</string>
+    <string name="terminal_title">Terminal</string>
+    <string name="terminal_hint">Command</string>
+    <string name="terminal_empty">An Android shell, not a full terminal: simple commands (ls, cat, mv, grep…) work, full-screen programs do not. "cd" changes the folder. Careful: "rm" does not go through the trash.</string>
+    <string name="terminal_send">Run</string>
+    <string name="terminal_stop">Stop</string>
+    <string name="terminal_clear">Clear</string>
 </resources>
