@@ -201,8 +201,9 @@ fun AppRoot(
     val browserState by browser.state.collectAsStateWithLifecycle()
 
     // Leaving the trash may have restored files into the folder being browsed: reload it.
+    // The explorer at the bottom is never removed: a second tap on a Back arrow while the page is still sliding out would empty the stack, which NavDisplay refuses (crash).
     fun pop() {
-        if (backStack.removeLastOrNull() == Screen.Trash) browser.refresh()
+        if (backStack.size > 1 && backStack.removeLastOrNull() == Screen.Trash) browser.refresh()
     }
 
     // A notification or the list of exports sends the app to a file, a folder, or the list.

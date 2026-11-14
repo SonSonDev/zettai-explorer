@@ -20,7 +20,7 @@ android {
         applicationId = "com.sonson.zettaiexplorer"
         minSdk = 34
         targetSdk = 37
-        versionCode = 14
+        versionCode = 15
         versionName = "0.5.0"
     }
 
