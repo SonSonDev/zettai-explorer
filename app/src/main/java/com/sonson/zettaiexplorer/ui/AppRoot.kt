@@ -493,6 +493,7 @@ fun AppRoot(
                         // A video has its own editor.
                         backStack.add(if (fileTypeOf(File(path).name, false) == FileType.Video) Screen.VideoEditor(path, session) else Screen.ImageEditor(path, session))
                     },
+                    onProcessImages = { path, options -> browser.processImages(listOf(path), options) },
                     edits = remember(editOutcomes) { editOutcomes.receiveAsFlow() },
                 )
             }

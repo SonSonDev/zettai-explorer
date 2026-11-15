@@ -608,6 +608,7 @@
     <string name="imagebatch_format_png">PNG</string>
     <string name="imagebatch_format_webp">WebP</string>
     <string name="imagebatch_no_location">Remove the location (JPEG)</string>
+    <string name="imagebatch_started">Copying: a notification says when it is done.</string>
     <string name="imagebatch_confirm">Create the copies</string>
     <string name="action_zip">Zip</string>
     <string name="terminal_title">Terminal</string>

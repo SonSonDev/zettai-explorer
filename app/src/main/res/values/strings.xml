@@ -611,6 +611,7 @@
     <string name="imagebatch_format_png">PNG</string>
     <string name="imagebatch_format_webp">WebP</string>
     <string name="imagebatch_no_location">Retirer la position (JPEG)</string>
+    <string name="imagebatch_started">Copie en cours : une notification dit quand c’est fini.</string>
     <string name="imagebatch_confirm">Créer les copies</string>
     <string name="action_zip">Zipper</string>
     <string name="terminal_title">Terminal</string>

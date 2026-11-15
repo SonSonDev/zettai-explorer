@@ -106,6 +106,8 @@ fun MediaViewerScreen(
     startPath: String,
     onBack: () -> Unit,
     onEdit: (String) -> Unit = {},
+    /** Copy the picture [String] with the batch options: the explorer's background job runs it. */
+    onProcessImages: (String, com.sonson.zettaiexplorer.domain.ImageBatchOptions) -> Unit = { _, _ -> },
     edits: Flow<EditOutcome> = emptyFlow(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -301,6 +303,7 @@ fun MediaViewerScreen(
         )
     }
 
+    var batchFor by rememberSaveable { mutableStateOf<String?>(null) }
     if (sheetOpen) {
         ViewerActionsSheet(
             player = if (current.type == FileType.Video) player else null,
@@ -320,8 +323,21 @@ fun MediaViewerScreen(
                 player.clear()
                 onEdit(current.path)
             },
+            onProcess = if (current.type == FileType.Image) ({ batchFor = current.path }) else null,
             onRename = { viewModel.requestRename(current.path) },
             onDelete = { viewModel.requestDelete(current.path) },
+        )
+    }
+    batchFor?.let { path ->
+        val started = stringResource(R.string.imagebatch_started)
+        com.sonson.zettaiexplorer.ui.browser.ImageBatchDialog(
+            count = 1,
+            onConfirm = { options ->
+                batchFor = null
+                onProcessImages(path, options)
+                scope.launch { snackbar.showSnackbar(started) }
+            },
+            onDismiss = { batchFor = null },
         )
     }
     state.tagging?.let { path ->

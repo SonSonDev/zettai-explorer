@@ -49,6 +49,8 @@ fun ViewerActionsSheet(
     onShare: () -> Unit,
     onCapture: () -> Unit,
     onEdit: () -> Unit,
+    /** Opens the picture batch dialog for this picture; null for anything that is not a still picture. */
+    onProcess: (() -> Unit)?,
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -75,6 +77,7 @@ fun ViewerActionsSheet(
             ActionRow(Glyphs.Share, R.string.action_share, onClick = pick(onShare))
             if (player != null) ActionRow(Glyphs.Frame, R.string.action_capture_frame, onClick = pick(onCapture))
             if (canEdit) ActionRow(Glyphs.Crop, R.string.action_edit, onClick = pick(onEdit))
+            if (onProcess != null) ActionRow(Glyphs.Resize, R.string.action_process_images, onClick = pick(onProcess))
             ActionRow(Glyphs.Pencil, R.string.action_rename, onClick = pick(onRename))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             ActionRow(Glyphs.Trash, R.string.action_delete, color = MaterialTheme.colorScheme.error, onClick = pick(onDelete))
