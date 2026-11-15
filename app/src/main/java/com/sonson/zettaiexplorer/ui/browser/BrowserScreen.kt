@@ -169,7 +169,7 @@ fun BrowserScreen(
         viewModel.paste()
     }
     // Back leaves selection mode, then goes to the parent folder, then to the home page; on the home the system handles it.
-    BackHandler(enabled = !state.home) { viewModel.up() }
+    BackHandler(enabled = !state.home || state.hasTabs) { viewModel.up() }
     BrowserMessages(viewModel, snackbarHost, onEditText)
     // A card or a USB drive may have been plugged in or removed while the app was away.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {

@@ -1,5 +1,7 @@
 # Checks and known gaps
 
+**Folder tabs (F12), 2026-11-15, API 36 emulator (debug)**: "New tab" in the menu opened a second tab at the home and the strip appeared (dark theme, 1080x2400); the Videos tile in tab 2 titled it "Videos" while tab 1 stayed on the home; a long press and Copy in the Videos tab, then a switch to tab 1 and the Downloads tile, showed "Copy 1 item / Paste here" (the clipboard is shared; not pasted). Found and fixed: Back on the home of a two-tab window left the app because the `BackHandler` was off on the home; it now closes the tab and the strip goes away with the last second tab. Not checked: light theme, a 200 % font, the tablet, the "+" in the strip, closing a tab with its cross, many tabs (sideways scroll), rotation, a paste started in another tab than the one that copied.
+
 **Names of copies, 2026-10-26, API 36 emulator (debug)**: a 2x export without sound saved as `clip-2x-muted.mp4`, a rotated photo as `photo-rotate.jpg`. The other tags, the collision " (1)" and the GIF name are unit-tested only. Not checked: a copy of a file that already carries tags, a very long name, the release build.
 
 **Lists refreshed when an export ends, 2026-10-25, API 36 emulator (debug)**: a 2x export started, the explorer's folder list left on screen showing one file, and 25 seconds later "clip (1).mp4" had appeared with no touch. Not checked: the Gallery (same call), a GIF export, a folder other than the one on screen.
