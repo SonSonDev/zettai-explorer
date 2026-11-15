@@ -27,6 +27,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -83,6 +84,8 @@ data class GalleryActions(
     val onDelete: () -> Unit = {},
     val onMoveTo: () -> Unit = {},
     val onCopyTo: () -> Unit = {},
+    /** Copies the selected pictures with the batch options chosen in the dialog; the Gallery stays open (the notification says when it ends). */
+    val onProcessImages: (com.sonson.zettaiexplorer.domain.ImageBatchOptions) -> Unit = {},
     val onRetry: () -> Unit = {},
 )
 
@@ -94,6 +97,8 @@ fun GalleryScreen(
     onBack: () -> Unit,
     /** Move or copy [paths] into a folder: the explorer takes over (see [GalleryEvent.Transfer]). */
     onTransfer: (List<String>, File, ClipboardMode) -> Unit = { _, _, _ -> },
+    /** Copy [paths] with the batch options: the explorer's background job runs it. */
+    onProcessImages: (List<String>, com.sonson.zettaiexplorer.domain.ImageBatchOptions) -> Unit = { _, _ -> },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -184,6 +189,10 @@ fun GalleryScreen(
             onDelete = viewModel::requestDelete,
             onMoveTo = { viewModel.requestTransfer(ClipboardMode.Cut) },
             onCopyTo = { viewModel.requestTransfer(ClipboardMode.Copy) },
+            onProcessImages = { options ->
+                onProcessImages(state.entries.filter { it.path in state.selection }.map { it.path }, options)
+                viewModel.clearSelection()
+            },
             onRetry = viewModel::refresh,
         ),
     )
@@ -202,6 +211,7 @@ internal fun GalleryContent(
     wide: Boolean = false,
 ) {
     val sideBySide = wide && state.view != GalleryView.Timeline
+    var batchDialog by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             if (state.selectingFolders) {
@@ -274,7 +284,18 @@ internal fun GalleryContent(
                     onMoveTo = actions.onMoveTo,
                     onCopyTo = actions.onCopyTo,
                     clipboardActions = false,
+                    onProcessImages = { batchDialog = true },
+                    canProcessImages = state.entries.filter { it.path in state.selection }.let { picked ->
+                        picked.isNotEmpty() && picked.size == state.selection.size && picked.all { it.type == com.sonson.zettaiexplorer.domain.FileType.Image }
+                    },
                 )
+                if (batchDialog) {
+                    com.sonson.zettaiexplorer.ui.browser.ImageBatchDialog(
+                        state.selection.size,
+                        { options -> batchDialog = false; actions.onProcessImages(options) },
+                        { batchDialog = false },
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },

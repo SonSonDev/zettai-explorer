@@ -571,6 +571,13 @@
         <item quantity="one">%1$d fichier extrait dans « %2$s »</item>
         <item quantity="other">%1$d fichiers extraits dans « %2$s »</item>
     </plurals>
+    <string name="notif_archive_images">Copies d’images en cours</string>
+    <plurals name="archive_images_done">
+        <item quantity="one">%1$d image copiée à côté de l’original</item>
+        <item quantity="many">%1$d images copiées à côté des originales</item>
+        <item quantity="other">%1$d images copiées à côté des originales</item>
+    </plurals>
+    <string name="archive_images_stopped">Arrêté : %1$d images copiées sur %2$d.</string>
     <string name="archive_zipped">Zip créé : %1$s</string>
     <plurals name="archive_skipped">
         <item quantity="one">%1$d élément ignoré</item>
@@ -587,6 +594,24 @@
     <string name="archive_extract_hint">Les fichiers sont extraits dans un nouveau dossier à côté de l’archive.</string>
     <string name="archive_show_folder">Voir le dossier</string>
     <string name="archive_loading">Lecture de l’archive…</string>
+    <string name="action_process_images">Traiter les images…</string>
+    <plurals name="imagebatch_title">
+        <item quantity="one">Copier %1$d image</item>
+        <item quantity="many">Copier %1$d images</item>
+        <item quantity="other">Copier %1$d images</item>
+    </plurals>
+    <string name="imagebatch_hint">Des copies sont créées à côté des originales, qui ne sont pas modifiées.</string>
+    <string name="imagebatch_size">Taille</string>
+    <string name="imagebatch_original">Taille d’origine</string>
+    <string name="imagebatch_percent">%1$d %%</string>
+    <string name="imagebatch_pixels">%1$d px</string>
+    <string name="imagebatch_format">Format</string>
+    <string name="imagebatch_format_keep">Inchangé</string>
+    <string name="imagebatch_format_jpeg">JPEG</string>
+    <string name="imagebatch_format_png">PNG</string>
+    <string name="imagebatch_format_webp">WebP</string>
+    <string name="imagebatch_no_location">Retirer la position (JPEG)</string>
+    <string name="imagebatch_confirm">Créer les copies</string>
     <string name="action_zip">Zipper</string>
     <string name="terminal_title">Terminal</string>
     <string name="terminal_hint">Commande</string>

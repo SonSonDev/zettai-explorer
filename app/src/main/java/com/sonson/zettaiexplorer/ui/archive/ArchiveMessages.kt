@@ -14,6 +14,7 @@ fun archiveMessage(context: Context, result: ArchiveResult): String = when (resu
         val main = when (result.kind) {
             ArchiveKind.Extract -> context.resources.getQuantityString(R.plurals.archive_extracted, result.done, result.done, output.name)
             ArchiveKind.Zip -> context.getString(R.string.archive_zipped, output.name)
+            ArchiveKind.Images -> context.resources.getQuantityString(R.plurals.archive_images_done, result.done, result.done)
         }
         if (result.failures.isEmpty()) {
             main
@@ -21,7 +22,8 @@ fun archiveMessage(context: Context, result: ArchiveResult): String = when (resu
             main + " · " + context.resources.getQuantityString(R.plurals.archive_skipped, result.failures.size, result.failures.size)
         }
     }
-    ArchiveEnd.Cancelled -> context.getString(R.string.archive_cancelled)
+    ArchiveEnd.Cancelled ->
+        if (result.kind == ArchiveKind.Images) context.getString(R.string.archive_images_stopped, result.done, result.total) else context.getString(R.string.archive_cancelled)
     ArchiveEnd.NoSpace -> context.getString(R.string.archive_no_space)
     ArchiveEnd.Unreadable -> context.getString(R.string.archive_unreadable)
     ArchiveEnd.Failed -> context.getString(R.string.archive_failed)

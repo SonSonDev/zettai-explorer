@@ -288,6 +288,7 @@ fun AppRoot(
                     viewModel = gallery,
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) },
                     onBack = ::pop,
+                    onProcessImages = { paths, options -> browser.processImages(paths, options) },
                     // Back to the explorer, on the destination, where the paste asks about clashes and shows its progress banner.
                     onTransfer = { paths, destination, mode ->
                         pop()

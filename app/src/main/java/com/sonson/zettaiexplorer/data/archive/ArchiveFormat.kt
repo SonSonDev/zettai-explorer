@@ -29,7 +29,8 @@ fun ArchiveFormat.list(archive: File): List<ArchiveEntry> {
 /** How a finished or stopped archive job ended. */
 enum class ArchiveEnd { Completed, Cancelled, NoSpace, Unreadable, Failed }
 
-enum class ArchiveKind { Extract, Zip }
+/** The job kinds sharing the background runner, its notification and its banner: an extraction, a zip, and a batch of picture copies. */
+enum class ArchiveKind { Extract, Zip, Images }
 
 /** Why one item was left out. */
 enum class ArchiveFailure { Unsafe, Damaged, Unreadable, WriteFailed }

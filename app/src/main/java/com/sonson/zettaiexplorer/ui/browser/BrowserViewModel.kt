@@ -421,6 +421,12 @@ class BrowserViewModel(
 
     fun zip() = archiveFlow?.zip()
 
+    /** Copies the selected pictures with [options], next to their originals, in the background. */
+    fun processImages(options: com.sonson.zettaiexplorer.domain.ImageBatchOptions) = archiveFlow?.imagesOfSelection(options)
+
+    /** The same for pictures chosen elsewhere (the Gallery). */
+    fun processImages(paths: List<String>, options: com.sonson.zettaiexplorer.domain.ImageBatchOptions) = archiveFlow?.images(paths, options)
+
     fun resolveConflict(decision: ConflictDecision) = pasteFlow.resolveConflict(decision)
 
     // --- delete (asks first, then to the trash) ---

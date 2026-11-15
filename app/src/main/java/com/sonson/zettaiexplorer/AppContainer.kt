@@ -26,6 +26,7 @@ import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.home.HomeCounter
 import com.sonson.zettaiexplorer.data.home.MediaStoreFilePathIndex
+import com.sonson.zettaiexplorer.data.images.ImageBatchProcessor
 import com.sonson.zettaiexplorer.data.images.ImageEditor
 import com.sonson.zettaiexplorer.data.images.MediaDetailsReader
 import com.sonson.zettaiexplorer.data.files.DuplicateFinder
@@ -176,7 +177,7 @@ class AppContainer(context: Context) {
     // Background extraction and zip: same idea, its own tracker (one archive job at a time, next to the paste).
     val archiveTracker = ArchiveTracker()
     val archiveJobStore = ArchiveJobStore(File(context.filesDir, "archive-jobs"))
-    val archiveExecutor = ArchiveExecutor(archiveJobStore, archiveTracker)
+    val archiveExecutor = ArchiveExecutor(archiveJobStore, archiveTracker, images = ImageBatchProcessor(imageEditor))
     val archiveRunner: ArchiveRunner = WorkArchiveRunner(context, archiveJobStore, archiveTracker)
 }
 

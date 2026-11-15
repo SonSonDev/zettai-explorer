@@ -4,6 +4,8 @@ import com.sonson.zettaiexplorer.data.archive.ArchiveJob
 import com.sonson.zettaiexplorer.data.archive.ArchiveKind
 import com.sonson.zettaiexplorer.data.archive.ArchiveRunner
 import com.sonson.zettaiexplorer.data.archive.ArchiveTracker
+import com.sonson.zettaiexplorer.domain.ImageBatchOptions
+import com.sonson.zettaiexplorer.domain.isBatchImage
 import com.sonson.zettaiexplorer.domain.zipName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -41,6 +43,23 @@ internal class ArchiveCoordinator(
         val sources = current.selection.toList()
         val name = zipName(sources.map(::File), current.dir)
         runner.start(ArchiveJob(UUID.randomUUID().toString(), ArchiveKind.Zip, current.dir.path, name, sources))
+        state.update { it.copy(selection = emptySet()) }
+    }
+
+    /**
+     * Starts a batch of picture copies for [paths] (only still pictures are taken, in the order given), each written next to its original.
+     * Does nothing while another job runs or when [options] ask for nothing.
+     */
+    fun images(paths: List<String>, options: ImageBatchOptions) {
+        val pictures = paths.filter { isBatchImage(File(it).name) }
+        if (pictures.isEmpty() || options.isNoop || tracker.busy) return
+        runner.start(ArchiveJob(UUID.randomUUID().toString(), ArchiveKind.Images, "", "", pictures, images = options))
+    }
+
+    /** The batch of the explorer's selection; the selection ends. */
+    fun imagesOfSelection(options: ImageBatchOptions) {
+        val current = state.value
+        images(current.selectedPathsInListOrder, options)
         state.update { it.copy(selection = emptySet()) }
     }
 

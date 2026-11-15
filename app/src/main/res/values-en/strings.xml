@@ -570,6 +570,12 @@
         <item quantity="one">%1$d file extracted to “%2$s”</item>
         <item quantity="other">%1$d files extracted to “%2$s”</item>
     </plurals>
+    <string name="notif_archive_images">Copying pictures</string>
+    <plurals name="archive_images_done">
+        <item quantity="one">%1$d picture copied next to its original</item>
+        <item quantity="other">%1$d pictures copied next to their originals</item>
+    </plurals>
+    <string name="archive_images_stopped">Stopped: %1$d of %2$d pictures copied.</string>
     <string name="archive_zipped">Zip created: %1$s</string>
     <plurals name="archive_skipped">
         <item quantity="one">%1$d item skipped</item>
@@ -586,6 +592,23 @@
     <string name="archive_extract_hint">Files are extracted into a new folder next to the archive.</string>
     <string name="archive_show_folder">Show the folder</string>
     <string name="archive_loading">Reading the archive…</string>
+    <string name="action_process_images">Process pictures…</string>
+    <plurals name="imagebatch_title">
+        <item quantity="one">Copy %1$d picture</item>
+        <item quantity="other">Copy %1$d pictures</item>
+    </plurals>
+    <string name="imagebatch_hint">Copies are made next to the originals, which are not changed.</string>
+    <string name="imagebatch_size">Size</string>
+    <string name="imagebatch_original">Original size</string>
+    <string name="imagebatch_percent">%1$d %%</string>
+    <string name="imagebatch_pixels">%1$d px</string>
+    <string name="imagebatch_format">Format</string>
+    <string name="imagebatch_format_keep">Unchanged</string>
+    <string name="imagebatch_format_jpeg">JPEG</string>
+    <string name="imagebatch_format_png">PNG</string>
+    <string name="imagebatch_format_webp">WebP</string>
+    <string name="imagebatch_no_location">Remove the location (JPEG)</string>
+    <string name="imagebatch_confirm">Create the copies</string>
     <string name="action_zip">Zip</string>
     <string name="terminal_title">Terminal</string>
     <string name="terminal_hint">Command</string>

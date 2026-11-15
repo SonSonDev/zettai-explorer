@@ -35,7 +35,9 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,6 +121,8 @@ data class BrowserActions(
     val onCancelPaste: () -> Unit = {},
     val onCancelOperation: () -> Unit = {},
     val onZip: () -> Unit = {},
+    /** Copies the selected pictures with the batch options chosen in the dialog (see [ImageBatchDialog]). */
+    val onProcessImages: (com.sonson.zettaiexplorer.domain.ImageBatchOptions) -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
     val onDismissDelete: () -> Unit = {},
     val onResolveConflict: (ConflictDecision) -> Unit = {},
@@ -289,6 +293,7 @@ fun BrowserScreen(
             onCancelPaste = viewModel::cancelClipboard,
             onCancelOperation = viewModel::cancelOperation,
             onZip = viewModel::zip,
+            onProcessImages = { options -> viewModel.processImages(options) },
             onConfirmDelete = viewModel::deleteSelection,
             onDismissDelete = viewModel::dismissDelete,
             onResolveConflict = viewModel::resolveConflict,
@@ -370,6 +375,7 @@ private fun BrowserScaffold(
     snackbarHost: SnackbarHostState,
     miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit,
 ) {
+    var batchDialog by remember { mutableStateOf(false) }
     Scaffold(
         topBar = { BrowserTopBar(state, actions) },
         snackbarHost = { SnackbarHost(snackbarHost) },
@@ -397,6 +403,8 @@ private fun BrowserScaffold(
                         canProperties = state.selection.size == 1,
                         onEditText = actions.onEditText,
                         canEditText = state.selection.size == 1 && selectedFiles(state).size == 1,
+                        onProcessImages = { batchDialog = true },
+                        canProcessImages = selectedFiles(state).let { files -> files.isNotEmpty() && files.size == state.selection.size && files.all { it.type == FileType.Image } },
                         onDelete = actions.onDelete,
                     )
                     clipboard != null -> PasteBar(
@@ -462,6 +470,9 @@ private fun BrowserScaffold(
                 }
             }
         }
+    }
+    if (batchDialog && state.selecting) {
+        ImageBatchDialog(state.selection.size, { options -> batchDialog = false; actions.onProcessImages(options) }, { batchDialog = false })
     }
     state.ruleDraft?.let { RuleDialog(it, actions.onRuleName, actions.onRuleDestination, actions.onConfirmRule, actions.onDismissRule) }
     if (state.tagging) TagDialog(state.allTags, state::tagCheck, actions.onToggleTag, actions.onCreateTag, actions.onCloseTags, state.selection.size, state::tagCarrying)

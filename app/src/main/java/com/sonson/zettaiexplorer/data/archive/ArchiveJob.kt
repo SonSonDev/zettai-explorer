@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.data.archive
 
+import com.sonson.zettaiexplorer.domain.ImageBatchOptions
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -7,7 +8,8 @@ import java.io.File
 /**
  * Everything a background archive job needs, so it can run without the screen that started it. An [ArchiveKind.Extract] job reads [archive] and
  * extracts [sources] (paths inside it, empty = all) into a new folder [name] in [destinationParent]. A [ArchiveKind.Zip] job zips the files
- * and folders [sources] into a new file [name] in [destinationParent].
+ * and folders [sources] into a new file [name] in [destinationParent]. An [ArchiveKind.Images] job writes a copy of each picture of [sources] next
+ * to it with [images] ([destinationParent] and [name] are unused).
  */
 @Serializable
 data class ArchiveJob(
@@ -17,6 +19,7 @@ data class ArchiveJob(
     val name: String,
     val sources: List<String>,
     val archive: String? = null,
+    val images: ImageBatchOptions? = null,
 )
 
 /** Jobs on disk (`<id>.json`, written atomically), so the worker can read what the screen asked for. */

@@ -123,7 +123,7 @@ class OperationNotifier(private val context: Context) {
 
     /** The ongoing notification of an extraction or a zip, with a Cancel action. [progress] null = not started yet. */
     fun archiveForeground(workId: UUID, kind: ArchiveKind, progress: Progress?): ForegroundInfo {
-        val title = context.getString(if (kind == ArchiveKind.Zip) R.string.notif_archive_zip else R.string.notif_archive_extract)
+        val title = context.getString(archiveTitle(kind))
         val cancel = WorkManager.getInstance(context).createCancelPendingIntent(workId)
         val builder = NotificationCompat.Builder(context, ChannelId)
             .setSmallIcon(android.R.drawable.stat_sys_download)
@@ -141,6 +141,12 @@ class OperationNotifier(private val context: Context) {
         return ForegroundInfo(ArchiveProgressNotificationId, builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
 
+    private fun archiveTitle(kind: ArchiveKind): Int = when (kind) {
+        ArchiveKind.Zip -> R.string.notif_archive_zip
+        ArchiveKind.Extract -> R.string.notif_archive_extract
+        ArchiveKind.Images -> R.string.notif_archive_images
+    }
+
     fun updateArchiveProgress(workId: UUID, kind: ArchiveKind, progress: Progress) {
         manager.notify(ArchiveProgressNotificationId, archiveForeground(workId, kind, progress).notification)
     }
@@ -149,11 +155,11 @@ class OperationNotifier(private val context: Context) {
     fun archiveFinished(result: ArchiveResult) {
         val builder = NotificationCompat.Builder(context, ChannelId)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(context.getString(if (result.kind == ArchiveKind.Zip) R.string.notif_archive_zip else R.string.notif_archive_extract))
+            .setContentTitle(context.getString(archiveTitle(result.kind)))
             .setContentText(archiveMessage(context, result))
             .setAutoCancel(true)
         result.output?.let { output ->
-            val folder = if (result.kind == ArchiveKind.Extract) output else File(output).parent.orEmpty()
+            val folder = if (result.kind == ArchiveKind.Extract) output else File(output).parent.orEmpty() // a zip or a picture copy: the folder holding it
             builder.setContentIntent(open(AppLink.OpenFolder(folder), UUID.nameUUIDFromBytes(output.toByteArray()), 0))
         }
         manager.notify(ArchiveDoneNotificationId, builder.build())

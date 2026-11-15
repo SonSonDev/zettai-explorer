@@ -81,6 +81,9 @@ fun SelectionBar(
     /** Opens the one file selected in the text editor whatever its extension; null where there is no editor entry (the Gallery). */
     onEditText: (() -> Unit)? = null,
     canEditText: Boolean = false,
+    /** Opens the picture batch dialog; null where there is none. Enabled only when the selection holds nothing but still pictures. */
+    onProcessImages: (() -> Unit)? = null,
+    canProcessImages: Boolean = false,
 ) {
     val grey = MaterialTheme.colorScheme.onSurface
     Surface(tonalElevation = 3.dp) {
@@ -117,6 +120,8 @@ fun SelectionBar(
                     onCopyTo = onCopyTo,
                     onEditText = onEditText,
                     canEditText = canEditText,
+                    onProcessImages = onProcessImages,
+                    canProcessImages = canProcessImages,
                 )
             }
             BarAction(Glyphs.Trash, R.string.action_delete, MaterialTheme.colorScheme.error, onClick = onDelete)
@@ -140,6 +145,8 @@ private fun MoreActions(
     onCopyTo: (() -> Unit)?,
     onEditText: (() -> Unit)?,
     canEditText: Boolean,
+    onProcessImages: (() -> Unit)?,
+    canProcessImages: Boolean,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -149,6 +156,7 @@ private fun MoreActions(
             if (onCopyTo != null) MoreItem(Glyphs.Copy, R.string.action_copy_to) { open = false; onCopyTo() }
             if (onZip != null) MoreItem(Glyphs.Archive, R.string.action_zip) { open = false; onZip() }
             if (onEditText != null) MoreItem(Glyphs.Pencil, R.string.action_edit_text, enabled = canEditText) { open = false; onEditText() }
+            if (onProcessImages != null) MoreItem(Glyphs.Resize, R.string.action_process_images, enabled = canProcessImages) { open = false; onProcessImages() }
             MoreItem(Glyphs.Tag, R.string.action_tags) { open = false; onTags() }
             if (onCopyPath != null) MoreItem(Glyphs.Copy, R.string.action_copy_path) { open = false; onCopyPath() }
             if (onProperties != null) MoreItem(Glyphs.Info, R.string.action_properties, enabled = canProperties) { open = false; onProperties() }

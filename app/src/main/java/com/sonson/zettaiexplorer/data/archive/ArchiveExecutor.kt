@@ -1,6 +1,8 @@
 package com.sonson.zettaiexplorer.data.archive
 
 import com.sonson.zettaiexplorer.data.files.Progress
+import com.sonson.zettaiexplorer.data.images.ImageBatchProcessor
+import com.sonson.zettaiexplorer.domain.ImageBatchOptions
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -17,6 +19,7 @@ class ArchiveExecutor(
     private val store: ArchiveJobStore,
     private val tracker: ArchiveTracker,
     private val writer: ZipWriter = ZipWriter(),
+    private val images: ImageBatchProcessor? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     suspend fun run(job: ArchiveJob, onProgress: (Progress) -> Unit = {}): ArchiveResult = withContext(dispatcher) {
@@ -30,6 +33,7 @@ class ArchiveExecutor(
             when (job.kind) {
                 ArchiveKind.Zip -> writer.create(job.sources.map(::File), File(job.destinationParent), job.name, stopped, report)
                 ArchiveKind.Extract -> extract(job, stopped, report)
+                ArchiveKind.Images -> pictures(job, stopped, report)
             }
         } catch (e: CancellationException) {
             throw e
@@ -40,6 +44,11 @@ class ArchiveExecutor(
         store.delete(job.id)
         tracker.finish(result)
         result
+    }
+
+    private suspend fun pictures(job: ArchiveJob, stopped: () -> Boolean, report: (Progress) -> Unit): ArchiveResult {
+        val processor = images ?: return failed(job)
+        return processor.process(job.sources, job.images ?: ImageBatchOptions(), stopped, report)
     }
 
     private fun extract(job: ArchiveJob, stopped: () -> Boolean, report: (Progress) -> Unit): ArchiveResult {
