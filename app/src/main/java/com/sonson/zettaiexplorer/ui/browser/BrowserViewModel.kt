@@ -117,6 +117,7 @@ class BrowserViewModel(
     private val goToPath = GoToPathCoordinator(_state, viewModelScope, io) { open(it) }
     private val propertiesFlow = PropertiesCoordinator(_state, source, viewModelScope)
     private val deleting = DeleteCoordinator(_state, _events, operations, operationScope) { load() }
+    private val tabs = TabCoordinator(_state, startRoot, { searchJob?.cancel() }, { load() }, { refreshHome() })
 
     private var loadJob: Job? = null
     private var searchJob: Job? = null
@@ -231,29 +232,11 @@ class BrowserViewModel(
 
     // --- tabs ---
 
-    /** Opens a new tab at the home (the clipboard and the paste progress are shared by every tab). */
-    fun newTab() {
-        searchJob?.cancel()
-        _state.update { it.newTab(startRoot) }
-        load()
-        refreshHome()
-    }
+    fun newTab() = tabs.open()
 
-    fun selectTab(index: Int) = switchTab { it.selectTab(index) }
+    fun selectTab(index: Int) = tabs.select(index)
 
-    fun closeTab(index: Int) = switchTab { it.closeTab(index) }
-
-    private fun switchTab(change: (BrowserState) -> BrowserState) {
-        searchJob?.cancel()
-        val before = _state.value
-        val after = change(before)
-        if (after == before) return
-        _state.value = after
-        if (before.activeTab != after.activeTab || before.tabs.size != after.tabs.size) {
-            load()
-            if (after.home) refreshHome()
-        }
-    }
+    fun closeTab(index: Int) = tabs.close(index)
 
     /** Counts what each tile holds (the media index, the database, the trash); the tiles fill in as soon as it is done. */
     fun refreshHome() {
