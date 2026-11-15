@@ -8,7 +8,7 @@
 - Target: Android phones + tablets, personal APK (not on Google Play). `minSdk` 34. Test device is also a daily phone: see *Safety*.
 - Tier: **T1** personal tool (see `docs/archive/DECISIONS-2026.md`, entry "Tier T1, minSdk 34, phone + tablet").
 
-## Stack (checked 2026-10-24, versions re-checked 2026-11-12: all current except three patches, see DECISIONS.md — re-check online before upgrading or adding anything)
+## Stack (checked 2026-10-24, versions re-checked 2026-11-15: all current, see DECISIONS.md — re-check online before upgrading or adding anything)
 - Kotlin 2.4.21, AGP 9.5.1 (upgraded 2026-11-08, version checked that day on Google Maven; Gradle 9.9.1 since 2026-11-15; the Gradle daemon is pinned to JetBrains JDK 25 by `gradle/gradle-daemon-jvm.properties`), Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`.
 - Jetpack Compose (BOM 2026.09.00 = Compose UI 1.12.1; material3 version resolved by the BOM), Material 3 as theme base,
   `material-icons-core`, single `Activity`, Lifecycle 2.11.0, `ViewModel` + `StateFlow`, Navigation 3 (1.2.1, saved
