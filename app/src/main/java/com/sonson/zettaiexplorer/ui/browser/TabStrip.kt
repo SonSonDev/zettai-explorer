@@ -2,7 +2,6 @@ package com.sonson.zettaiexplorer.ui.browser
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -20,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,8 +38,11 @@ import com.sonson.zettaiexplorer.R
 fun TabStrip(state: BrowserState, onSelect: (Int) -> Unit, onClose: (Int) -> Unit, onNew: () -> Unit) {
     val views = state.tabViews
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-            views.forEachIndexed { index, view ->
+        val listState = rememberLazyListState()
+        // Keeps the active tab in view: a new tab opens past the edge, and a switch can come from Back closing one.
+        LaunchedEffect(state.activeTab, views.size) { listState.animateScrollToItem(state.activeTab) }
+        LazyRow(Modifier.weight(1f), state = listState) {
+            itemsIndexed(views) { index, view ->
                 val active = index == state.activeTab
                 val title = view.title(state)
                 Row(
