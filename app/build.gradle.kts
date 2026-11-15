@@ -67,6 +67,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.webkit)
     implementation(libs.commonmark)
+    implementation(libs.commons.compress)
+    implementation(libs.xz)
     implementation(libs.commonmark.ext.tables)
     implementation(libs.commonmark.ext.strikethrough)
     implementation(libs.androidx.work.runtime)

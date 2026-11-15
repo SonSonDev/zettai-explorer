@@ -2,6 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-15 — Archives, slice 3: 7z, tar, gz, bz2, xz with Apache Commons Compress; no rar
+- Libraries (versions checked on Maven Central that day): `org.apache.commons:commons-compress` 1.28.0 (Apache-2.0, Apache Software Foundation; released 2025-07-29) and `org.tukaani:xz` 1.12 (0BSD; needed by Compress for 7z LZMA and xz). Approved by the developer, one question. **rar rejected**: junrar 8.1.2 would add the restrictive UnRar licence and `slf4j-api`; a rar still opens with another app.
+- Design: each format only walks its entries (`CompressFormats.kt`), so the extractor's safety rules are unchanged. A failure while an entry's content is read becomes a `ZipException` (the extractor already reports it as a damaged entry). Tar links and device files are unsafe entries. Memory: dictionaries above 96 MiB are refused (`MemoryLimitKiB`), chosen without measuring as a heap-safe bound for the default (non-large) heap. Known gap: a single `.gz`/`.bz2`/`.xz` has no declared size, so a decompression bomb is not caught by the free-space check (the same holds for a zip that lies about its sizes).
+- Checked: 11 unit tests (7z, tar, tgz, tar.bz2, tar.xz, single gz/bz2/xz, zip-slip, symlink, truncated gzip, junk), R8 release build compiles, a `tar.gz` made on an emulator browsed and extracted. Not checked: a real 7z or xz on a device, a release APK smoke test.
+
 ## 2026-11-15 — Folder tabs: one ViewModel, the live fields are the active tab
 - Why: the clipboard and paste progress must be shared, and ~15 coordinators are bound to one `BrowserState`; a list of per-tab `TabView` snapshots swapped into the live state touches none of them (a ViewModel per tab would have needed a shared clipboard and re-wiring each coordinator). Back on a tab's home closes the tab (browser habit, chosen without asking). Tabs are not persisted.
 

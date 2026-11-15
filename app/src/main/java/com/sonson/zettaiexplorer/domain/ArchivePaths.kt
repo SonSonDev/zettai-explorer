@@ -99,3 +99,6 @@ fun zipName(sources: List<File>, parent: File): String {
         ?: parent.name.ifEmpty { "archive" }
     return "$base.zip"
 }
+
+/** The extensions of the archives the app opens (the file type "archive"); `archiveFormatOf` in the data layer picks the reader. */
+val archiveExtensions = setOf("zip", "7z", "tar", "tgz", "tbz2", "txz", "gz", "bz2", "xz")

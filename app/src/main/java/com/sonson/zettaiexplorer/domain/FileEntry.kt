@@ -38,7 +38,7 @@ fun fileTypeOf(name: String, isDirectory: Boolean): FileType {
         "html", "htm" -> FileType.Html
         "md", "markdown" -> FileType.Markdown
         in textExtensions -> FileType.Text
-        "zip" -> FileType.Archive
+        in archiveExtensions -> FileType.Archive
         else -> FileType.Other
     }
 }

@@ -19,9 +19,13 @@ datastore = "1.3.0"
 webkit = "1.18.0"
 jaudiotagger = "1.0.1"
 commonmark = "0.32.0"
+commonsCompress = "1.28.0"
+xz = "1.12"
 
 [libraries]
 commonmark = { group = "org.commonmark", name = "commonmark", version.ref = "commonmark" }
+commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
+xz = { group = "org.tukaani", name = "xz", version.ref = "xz" }
 commonmark-ext-tables = { group = "org.commonmark", name = "commonmark-ext-gfm-tables", version.ref = "commonmark" }
 commonmark-ext-strikethrough = { group = "org.commonmark", name = "commonmark-ext-gfm-strikethrough", version.ref = "commonmark" }
 jaudiotagger-kt = { group = "io.github.darkstar085", name = "jaudiotagger-kt", version.ref = "jaudiotagger" }
