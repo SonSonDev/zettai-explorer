@@ -2,6 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-15 — Storage clean-up page (F17)
+- Asked by the developer (chosen from the backlog, then framed one question at a time): three lists, **large files, APK, screenshots** (over also adding old downloads); one page with three chips in the Tools fold (over three home tiles or stacked sections); large files above a size chosen in four steps, 100 MB by default and kept (over a fixed size or the N biggest); **all** APKs and screenshots by folder name (over APKs older than 30 days or screenshots by file name).
+- Chosen without asking: it scans every volume with the global exclusions only (not the per-view folders, which are about what the views show); the list is sorted biggest first for large files and oldest first for the others; a list is scanned when its chip is first chosen; the selection is dropped when the chip changes; deletion goes to the trash like everywhere else (never permanent) and reuses the shared delete question; `FileSource.scan` was extended (`minSizeBytes`, `accept`) rather than writing a second walker. No new permission or dependency.
+- Checked: 10 unit tests on the view model and the pure part, 2 on the scan; on an emulator the three chips, a 120 MB test file listed, picked and moved to the trash (found in `.trash`). Not checked: a large real volume (walk time), light theme, tablet, a screen reader.
+
 ## 2026-11-15 — Checkpoint after the tabs and the archives (5 commits since the morning's checkpoint)
 - **State**: gates green at the last commit (`testDebugUnitTest`, `lintDebug`; R8 release compiles), no TODO, no secret in Git, no open question, no new permission. Versions checked online that day (Google Maven, Maven Central, services.gradle.org, stable only): all 22 catalogue versions and Gradle 9.9.1 current. Security advisories not searched.
 - **Found and fixed**: `CLAUDE.md` still said "three patches behind" and the SPEC's overflow-menu list lacked "New tab" (both corrected); the Back-on-a-tab's-home bug found on the emulator had no test (`BrowserTabsTest`, 5 tests on the ViewModel, added).

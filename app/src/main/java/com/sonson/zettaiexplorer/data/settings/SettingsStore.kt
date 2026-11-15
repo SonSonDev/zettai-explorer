@@ -4,8 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sonson.zettaiexplorer.domain.Appearance
+import com.sonson.zettaiexplorer.domain.DefaultLargeFileMb
 import com.sonson.zettaiexplorer.domain.FontChoice
 import com.sonson.zettaiexplorer.domain.GalleryDensity
 import com.sonson.zettaiexplorer.domain.GalleryLayout
@@ -28,6 +30,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val themeKey = stringPreferencesKey("theme")
     private val fontKey = stringPreferencesKey("font")
     private val galleryLayoutKey = stringPreferencesKey("gallery_layout")
+    private val cleanupLargeKey = intPreferencesKey("cleanup_large_mb")
     private val galleryDensityKey = stringPreferencesKey("gallery_density")
     private val htmlNetworkKey = booleanPreferencesKey("html_network")
     private val homeOrderKey = stringPreferencesKey("home_order")
@@ -60,6 +63,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setGalleryLayout(choice: GalleryLayout) {
         dataStore.edit { it[galleryLayoutKey] = choice.name }
+    }
+
+    /** The size, in MB, above which the clean-up page lists a file as large. */
+    val cleanupLargeMb: Flow<Int> = dataStore.data.map { it[cleanupLargeKey] ?: DefaultLargeFileMb }
+
+    suspend fun setCleanupLargeMb(megabytes: Int) {
+        dataStore.edit { it[cleanupLargeKey] = megabytes }
     }
 
     /** Whether the pages of the HTML viewer may use the network (off until the user allows it). */

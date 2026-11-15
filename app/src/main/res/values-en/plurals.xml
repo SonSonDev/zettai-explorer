@@ -68,4 +68,12 @@
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
     </plurals>
+    <plurals name="cleanup_selected">
+        <item quantity="one">%1$d file picked · %2$s freed</item>
+        <item quantity="other">%1$d files picked · %2$s freed</item>
+    </plurals>
+    <plurals name="cleanup_deleted">
+        <item quantity="one">%1$d file sent to the trash</item>
+        <item quantity="other">%1$d files sent to the trash</item>
+    </plurals>
 </resources>

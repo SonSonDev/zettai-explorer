@@ -597,4 +597,13 @@
     <string name="terminal_newer">Next command</string>
     <string name="tab_new">New tab</string>
     <string name="tab_close">Close tab %1$s</string>
+    <string name="cleanup_title">Cleanup</string>
+    <string name="cleanup_tab_large">Large files</string>
+    <string name="cleanup_tab_apk">APK</string>
+    <string name="cleanup_tab_screenshots">Screenshots</string>
+    <string name="cleanup_scanning">Searching…</string>
+    <string name="cleanup_empty">Nothing to clean up here.</string>
+    <string name="cleanup_select_all">Select all</string>
+    <string name="cleanup_larger_than">Larger than</string>
+    <string name="cleanup_row_details">%1$s · %2$s · %3$s</string>
 </resources>

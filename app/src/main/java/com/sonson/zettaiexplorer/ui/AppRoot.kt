@@ -21,6 +21,8 @@ import com.sonson.zettaiexplorer.domain.TrackInfo
 import com.sonson.zettaiexplorer.playback.PlayerController
 import com.sonson.zettaiexplorer.ui.player.MiniPlayer
 import com.sonson.zettaiexplorer.ui.player.PlayerScreen
+import com.sonson.zettaiexplorer.ui.cleanup.CleanupScreen
+import com.sonson.zettaiexplorer.ui.cleanup.CleanupViewModel
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesScreen
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
@@ -113,6 +115,7 @@ fun AppRoot(
     newImageEditor: (String) -> ImageEditorViewModel,
     newVideoEditor: (String) -> VideoEditorViewModel,
     newDuplicates: (String) -> DuplicatesViewModel,
+    newCleanup: () -> CleanupViewModel,
     newTerminal: (String) -> TerminalViewModel,
     newHtmlViewer: () -> HtmlViewerViewModel,
     newArchive: (String) -> ArchiveViewModel,
@@ -165,7 +168,7 @@ fun AppRoot(
     val top = backStack.lastOrNull()
     val twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
     val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.Trash || top is Screen.Settings ||
-        top is Screen.Exports || top is Screen.Rules || top is Screen.Duplicates
+        top is Screen.Exports || top is Screen.Rules || top is Screen.Duplicates || top is Screen.Cleanup
     val onBrowser = top is Screen.Browser
 
     // Back to the explorer, closing every page above it; what the trash restored shows when it closes.
@@ -252,6 +255,7 @@ fun AppRoot(
                     onOpenRules = { backStack.add(Screen.Rules) },
                     onOpenExports = { backStack.add(Screen.Exports) },
                     onOpenDuplicates = { path -> backStack.add(Screen.Duplicates(path, System.nanoTime())) },
+                    onOpenCleanup = { backStack.add(Screen.Cleanup) },
                     onOpenTerminal = { path -> backStack.add(Screen.Terminal(path, System.nanoTime())) },
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onOpenGallery = { backStack.add(Screen.Gallery) },
@@ -439,6 +443,19 @@ fun AppRoot(
                     }
                 }
                 DuplicatesScreen(viewModel = duplicates, onBack = ::pop)
+            }
+            entry<Screen.Cleanup> {
+                val cleanup: CleanupViewModel = viewModel(factory = viewModelFactory { initializer { newCleanup() } })
+                // What went to the trash leaves the explorer's folder and the Gallery out of date: they are read again once the screen has closed.
+                DisposableEffect(cleanup) {
+                    onDispose {
+                        if (cleanup.state.value.changed) {
+                            browser.refresh()
+                            gallery.refresh()
+                        }
+                    }
+                }
+                CleanupScreen(viewModel = cleanup, onBack = ::pop)
             }
             entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = ::pop) }
             entry<Screen.Media> { key ->

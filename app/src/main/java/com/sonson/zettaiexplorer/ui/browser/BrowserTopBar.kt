@@ -91,7 +91,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
         TopAppBar(
             title = { Text(stringResource(R.string.home_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             actions = {
-                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenTerminal, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath, actions.onNewTab)
+                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenCleanup, actions.onOpenTerminal, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath, actions.onNewTab)
             },
         )
         return
@@ -124,7 +124,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
             SortMenu(state.sort, actions.onSort)
-            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenTerminal, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath, actions.onNewTab)
+            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenCleanup, actions.onOpenTerminal, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath, actions.onNewTab)
         },
     )
 }
@@ -241,6 +241,7 @@ private fun OptionsMenu(
     onOpenRules: () -> Unit,
     onOpenExports: () -> Unit,
     onOpenDuplicates: () -> Unit,
+    onOpenCleanup: () -> Unit,
     onOpenTerminal: () -> Unit,
     onOpenSettings: () -> Unit,
     onRefresh: () -> Unit,
@@ -336,6 +337,15 @@ private fun OptionsMenu(
                 enabled = !state.inResults && !state.home,
                 onClick = {
                     onOpenDuplicates()
+                    close()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.cleanup_title)) },
+                modifier = Modifier.padding(start = FoldIndent),
+                leadingIcon = { MenuIcon(Glyphs.Drive) },
+                onClick = {
+                    onOpenCleanup()
                     close()
                 },
             )

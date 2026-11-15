@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sonson.zettaiexplorer.ui.AppLink
 import com.sonson.zettaiexplorer.ui.AppRoot
+import com.sonson.zettaiexplorer.ui.cleanup.CleanupViewModel
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.terminal.TerminalViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
@@ -172,6 +173,12 @@ class MainActivity : ComponentActivity() {
                         player = container.player,
                         newDuplicates = { path ->
                             DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)
+                        },
+                        newCleanup = {
+                            CleanupViewModel(
+                                container.fileSource, container.fileOperations, container.volumes, container.exclusions, container.appScope, Dispatchers.IO,
+                                container.settings.cleanupLargeMb, container.settings::setCleanupLargeMb,
+                            )
                         },
                         newTerminal = { path -> TerminalViewModel(container.shell, File(path)) },
                         newVideoEditor = { path ->

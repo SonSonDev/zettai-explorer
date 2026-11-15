@@ -243,4 +243,28 @@ class FileSourceTest {
 
         assertEquals(TreeSize(9L, files = 3, folders = 3), size)
     }
+
+    @Test
+    fun aMinimumSizeScansEveryFileAtLeastThatBig() = runTest {
+        File(tmp.root, "sub").mkdir()
+        File(tmp.root, "small.bin").writeBytes(ByteArray(10))
+        File(tmp.root, "sub/big.bin").writeBytes(ByteArray(100))
+        File(tmp.root, "exact.txt").writeBytes(ByteArray(50))
+
+        val result = FileSource(kotlinx.coroutines.Dispatchers.Unconfined).scan(listOf(tmp.root), null, showHidden = false, minSizeBytes = 50).last()
+
+        assertEquals(setOf("big.bin", "exact.txt"), result.entries.map { it.name }.toSet())
+    }
+
+    @Test
+    fun anAcceptFunctionNarrowsTheScan() = runTest {
+        File(tmp.root, "Screenshots").mkdir()
+        File(tmp.root, "Screenshots/a.png").writeText("x")
+        File(tmp.root, "b.png").writeText("x")
+
+        val result = FileSource(kotlinx.coroutines.Dispatchers.Unconfined)
+            .scan(listOf(tmp.root), TypeFilter.Images, showHidden = false, accept = { it.parentFile?.name == "Screenshots" }).last()
+
+        assertEquals(listOf("a.png"), result.entries.map { it.name })
+    }
 }

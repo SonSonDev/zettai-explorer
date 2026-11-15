@@ -85,4 +85,14 @@
         <item quantity="many">%d dossiers</item>
         <item quantity="other">%d dossiers</item>
     </plurals>
+    <plurals name="cleanup_selected">
+        <item quantity="one">%1$d fichier choisi · %2$s libérés</item>
+        <item quantity="many">%1$d fichiers choisis · %2$s libérés</item>
+        <item quantity="other">%1$d fichiers choisis · %2$s libérés</item>
+    </plurals>
+    <plurals name="cleanup_deleted">
+        <item quantity="one">%1$d fichier mis à la corbeille</item>
+        <item quantity="many">%1$d fichiers mis à la corbeille</item>
+        <item quantity="other">%1$d fichiers mis à la corbeille</item>
+    </plurals>
 </resources>

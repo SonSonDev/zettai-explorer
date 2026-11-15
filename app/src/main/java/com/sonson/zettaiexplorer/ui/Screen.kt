@@ -54,6 +54,7 @@ sealed interface Screen : NavKey {
     /** The audio player's full screen; what it plays is held by the playback service, not by this key. */
     @Serializable data object Player : Screen
     @Serializable data object Exports : Screen
+    @Serializable data object Cleanup : Screen
 
     /** The terminal, starting in the folder [path]; [session] is new at each opening so a second one starts with an empty log. */
     @Serializable data class Terminal(val path: String, val session: Long) : Screen

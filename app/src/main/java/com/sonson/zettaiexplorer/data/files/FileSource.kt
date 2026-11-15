@@ -84,7 +84,8 @@ class FileSource(private val io: CoroutineDispatcher) {
      * with only a [filter], the files of its types; with only a [query], every file and folder whose name matches; with
      * both, the files of those types whose name matches. There is no index: the file system is the truth, so the result
      * is right after any move or delete. Emits growing snapshots about every 400 ms so a big tree shows results while it
-     * is still being walked. Skips the [excluded] folders (full paths, see `exclusionsFor`), symbolic links to folders (loops), unreadable folders, the internal trash, and hidden
+     * is still being walked. [minSizeBytes] keeps only the files of at least that size (it is enough on its own to scan every file) and [accept]
+     * keeps only the files it approves (the clean-up page's screenshots). Skips the [excluded] folders (full paths, see `exclusionsFor`), symbolic links to folders (loops), unreadable folders, the internal trash, and hidden
      * files and folders unless [showHidden]. Cancelling the collector stops the walk.
      */
     fun scan(
@@ -93,8 +94,10 @@ class FileSource(private val io: CoroutineDispatcher) {
         showHidden: Boolean,
         query: SearchQuery? = null,
         excluded: Set<String> = emptySet(),
+        minSizeBytes: Long = 0,
+        accept: (File) -> Boolean = { true },
     ): Flow<ScanSnapshot> = flow {
-        require(filter != null || query != null) { "a scan needs a type filter, a query, or both" }
+        require(filter != null || query != null || minSizeBytes > 0) { "a scan needs a type filter, a query, or a minimum size" }
         val found = ArrayList<FileEntry>()
         val pending = ArrayDeque<File>().apply { addAll(roots) }
         var lastEmit = System.nanoTime()
@@ -109,7 +112,8 @@ class FileSource(private val io: CoroutineDispatcher) {
                     // A folder is a result only of a name search, never of a type filter.
                     if (filter == null && query != null && query.matches(child.name)) found += child.toEntry()
                 } else if ((filter == null || filter.matches(fileTypeOf(child.name, false))) &&
-                    (query == null || query.matches(child.name))
+                    (query == null || query.matches(child.name)) &&
+                    (minSizeBytes <= 0 || child.length() >= minSizeBytes) && accept(child)
                 ) {
                     found += child.toEntry()
                 }

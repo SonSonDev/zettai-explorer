@@ -598,4 +598,13 @@
     <string name="terminal_newer">Commande suivante</string>
     <string name="tab_new">Nouvel onglet</string>
     <string name="tab_close">Fermer l’onglet %1$s</string>
+    <string name="cleanup_title">Nettoyage</string>
+    <string name="cleanup_tab_large">Gros fichiers</string>
+    <string name="cleanup_tab_apk">APK</string>
+    <string name="cleanup_tab_screenshots">Captures d’écran</string>
+    <string name="cleanup_scanning">Recherche en cours…</string>
+    <string name="cleanup_empty">Rien à nettoyer ici.</string>
+    <string name="cleanup_select_all">Tout sélectionner</string>
+    <string name="cleanup_larger_than">Plus de</string>
+    <string name="cleanup_row_details">%1$s · %2$s · %3$s</string>
 </resources>
