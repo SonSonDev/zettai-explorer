@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-15 — Gradle 9.8.2 → 9.9.1
+- Why: 9.9.1 is the current release on services.gradle.org (checked that day); wrapper regenerated with `./gradlew wrapper` and the checksum of the `-bin` zip from the same site.
+- Checked: `./gradlew testDebugUnitTest lintDebug` green. Release build and emulator smoke test not re-run.
+
 ## 2026-11-15 — Checkpoint after the terminal (140 commits, 16 since the last one)
 - **State**: 958 tests and the lint green, no TODO, no secret in Git, no open question, no permission added. Versions checked online that day (Google Maven and Maven Central, stable only): everything current except `ksp` 2.3.13 to 2.3.14 (patch) and `kotlinx-serialization-json` 1.12.0 to 1.13.0 (minor). Security advisories were not searched.
 - **Found and fixed**: tapping a page's Back arrow three times quickly emptied the navigation stack and crashed the app (`pop()` now keeps the explorer, commit `3df7489`); a quick double tap can still close two stacked pages. Docs: `BRIEF.md` and `CLAUDE.md` said the app makes no network call; they now say the terminal's commands can reach the network (the app's own code still does not).
