@@ -2,6 +2,9 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-11-15 — Folder tabs: one ViewModel, the live fields are the active tab
+- Why: the clipboard and paste progress must be shared, and ~15 coordinators are bound to one `BrowserState`; a list of per-tab `TabView` snapshots swapped into the live state touches none of them (a ViewModel per tab would have needed a shared clipboard and re-wiring each coordinator). Back on a tab's home closes the tab (browser habit, chosen without asking). Tabs are not persisted.
+
 ## 2026-11-15 — Gradle 9.8.2 → 9.9.1
 - Why: 9.9.1 is the current release on services.gradle.org (checked that day); wrapper regenerated with `./gradlew wrapper` and the checksum of the `-bin` zip from the same site.
 - Checked: `./gradlew testDebugUnitTest lintDebug` green. Release build and emulator smoke test not re-run.

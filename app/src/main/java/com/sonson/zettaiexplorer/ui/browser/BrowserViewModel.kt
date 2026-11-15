@@ -229,6 +229,32 @@ class BrowserViewModel(
         refreshHome()
     }
 
+    // --- tabs ---
+
+    /** Opens a new tab at the home (the clipboard and the paste progress are shared by every tab). */
+    fun newTab() {
+        searchJob?.cancel()
+        _state.update { it.newTab(startRoot) }
+        load()
+        refreshHome()
+    }
+
+    fun selectTab(index: Int) = switchTab { it.selectTab(index) }
+
+    fun closeTab(index: Int) = switchTab { it.closeTab(index) }
+
+    private fun switchTab(change: (BrowserState) -> BrowserState) {
+        searchJob?.cancel()
+        val before = _state.value
+        val after = change(before)
+        if (after == before) return
+        _state.value = after
+        if (before.activeTab != after.activeTab || before.tabs.size != after.tabs.size) {
+            load()
+            if (after.home) refreshHome()
+        }
+    }
+
     /** Counts what each tile holds (the media index, the database, the trash); the tiles fill in as soon as it is done. */
     fun refreshHome() {
         val counter = homeCounter ?: return
@@ -311,7 +337,12 @@ class BrowserViewModel(
             closeSearch()
             return true
         }
-        if (current.home) return false
+        if (current.home) {
+            // Like a browser: Back on a tab's home closes that tab; on the last tab the app is left.
+            if (!current.hasTabs) return false
+            closeTab(current.activeTab)
+            return true
+        }
         if (current.inTypeView || current.favouritesView) {
             if (current.fromHome) {
                 goHome()

@@ -59,6 +59,23 @@ data class PropertiesInfo(val entry: FileEntry, val size: TreeSize? = null)
 
 enum class ViewMode { List, Grid }
 
+/**
+ * What one tab shows: where it is and which view (home, folder, type, Favourites, search). Only this differs between tabs; the clipboard, the
+ * paste progress, the sort and the database-backed data are shared. Like a browser tab, a new one starts at the home.
+ */
+data class TabView(
+    val dir: File,
+    val root: File,
+    val atRoot: Boolean,
+    val typeFilter: TypeFilter? = null,
+    val favouritesView: Boolean = false,
+    val home: Boolean = true,
+    val fromHome: Boolean = false,
+    val searchOpen: Boolean = false,
+    val query: String = "",
+    val treeExpanded: Set<String> = emptySet(),
+)
+
 data class BrowserState(
     val dir: File,
     val atRoot: Boolean,
@@ -114,7 +131,13 @@ data class BrowserState(
     val homeLayout: HomeLayout = HomeLayout.Default,
     /** The counts on the home's tiles; an entry with no count yet shows none. */
     val homeCounts: HomeCounts = HomeCounts(),
+    /** The other tabs' views, in order; the entry at [activeTab] is stale (the live fields above are the active tab), see [tabViews]. */
+    val tabs: List<TabView> = emptyList(),
+    val activeTab: Int = 0,
 ) {
+    /** The strip shows only from two tabs, so a single tab costs no height. */
+    val hasTabs: Boolean get() = tabs.size >= 2
+
     val selecting: Boolean get() = selection.isNotEmpty()
 
     /** Back leaves this view instead of going to a parent folder. */
@@ -194,4 +217,57 @@ internal fun BrowserState.scanPlan(): Pair<List<File>, Set<String>> {
         return starts to exclusionsFor(starts, excluded)
     }
     return sections.scope(filter.section(), excluded).walk(roots.map { it.dir })
+}
+
+/** The active tab's view, read from the live fields. */
+internal fun BrowserState.currentTab() = TabView(dir, root, atRoot, typeFilter, favouritesView, home, fromHome, searchOpen, query, treeExpanded)
+
+/** Every tab's view, the active one taken from the live fields. Empty when there is a single tab that was never saved. */
+val BrowserState.tabViews: List<TabView>
+    get() = tabs.mapIndexed { index, tab -> if (index == activeTab) currentTab() else tab }
+
+/** Shows [tab] in the live fields; the listing is read again by the caller, and the selection and one-shot reveal are dropped. */
+internal fun BrowserState.showing(tab: TabView) = copy(
+    dir = tab.dir,
+    root = tab.root,
+    atRoot = tab.atRoot,
+    typeFilter = tab.typeFilter,
+    favouritesView = tab.favouritesView,
+    home = tab.home,
+    fromHome = tab.fromHome,
+    searchOpen = tab.searchOpen,
+    query = tab.query,
+    treeExpanded = tab.treeExpanded,
+    selection = emptySet(),
+    reveal = null,
+    tagging = false,
+    listing = Listing.Loading,
+)
+
+/** A new tab: opened at the home, like a browser's new-tab page. */
+internal fun BrowserState.newTab(startRoot: File): BrowserState {
+    val saved = tabViews.ifEmpty { listOf(currentTab()) }
+    val fresh = TabView(dir = startRoot, root = startRoot, atRoot = true, treeExpanded = setOf(startRoot.path))
+    return copy(tabs = saved + fresh, activeTab = saved.size).showing(fresh)
+}
+
+/** Switches to tab [index]; the others keep their view. */
+internal fun BrowserState.selectTab(index: Int): BrowserState {
+    val all = tabViews
+    if (index !in all.indices || index == activeTab) return this
+    return copy(tabs = all, activeTab = index).showing(all[index])
+}
+
+/** Closes tab [index]: the one before it (or the first) becomes active when it was the active one. Leaves one tab at least. */
+internal fun BrowserState.closeTab(index: Int): BrowserState {
+    val all = tabViews
+    if (all.size < 2 || index !in all.indices) return this
+    val remaining = all.filterIndexed { i, _ -> i != index }
+    val next = when {
+        index < activeTab -> activeTab - 1
+        index == activeTab -> (index - 1).coerceAtLeast(0)
+        else -> activeTab
+    }
+    val state = copy(tabs = remaining, activeTab = next)
+    return if (index == activeTab) state.showing(remaining[next]) else state
 }

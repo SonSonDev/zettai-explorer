@@ -596,4 +596,6 @@
     <string name="terminal_clear">Effacer</string>
     <string name="terminal_older">Commande précédente</string>
     <string name="terminal_newer">Commande suivante</string>
+    <string name="tab_new">Nouvel onglet</string>
+    <string name="tab_close">Fermer l’onglet %1$s</string>
 </resources>

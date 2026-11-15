@@ -595,4 +595,6 @@
     <string name="terminal_clear">Clear</string>
     <string name="terminal_older">Previous command</string>
     <string name="terminal_newer">Next command</string>
+    <string name="tab_new">New tab</string>
+    <string name="tab_close">Close tab %1$s</string>
 </resources>

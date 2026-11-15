@@ -98,6 +98,9 @@ data class BrowserActions(
     val onConfirmRename: () -> Unit = {},
     val onDismissRename: () -> Unit = {},
     val onGoToPath: () -> Unit = {},
+    val onNewTab: () -> Unit = {},
+    val onSelectTab: (Int) -> Unit = {},
+    val onCloseTab: (Int) -> Unit = {},
     val onGoToPathText: (String) -> Unit = {},
     val onConfirmGoToPath: () -> Unit = {},
     val onDismissGoToPath: () -> Unit = {},
@@ -248,6 +251,9 @@ fun BrowserScreen(
             onConfirmRename = viewModel::confirmRename,
             onDismissRename = viewModel::dismissRename,
             onGoToPath = viewModel::requestGoToPath,
+            onNewTab = viewModel::newTab,
+            onSelectTab = viewModel::selectTab,
+            onCloseTab = viewModel::closeTab,
             onGoToPathText = viewModel::setGoToPathText,
             onConfirmGoToPath = viewModel::confirmGoToPath,
             onDismissGoToPath = viewModel::dismissGoToPath,
@@ -408,6 +414,7 @@ private fun BrowserScaffold(
                 VerticalDivider()
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
+                if (state.hasTabs) TabStrip(state, actions.onSelectTab, actions.onCloseTab, actions.onNewTab)
                 if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (!state.home && !state.inTypeView && !state.favouritesView) PathBar(state.root, state.dir, state.roots, actions.onNavigate)
                 state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }

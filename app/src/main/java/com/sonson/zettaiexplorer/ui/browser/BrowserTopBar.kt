@@ -91,7 +91,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
         TopAppBar(
             title = { Text(stringResource(R.string.home_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             actions = {
-                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenTerminal, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath)
+                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenTerminal, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath, actions.onNewTab)
             },
         )
         return
@@ -124,7 +124,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
             SortMenu(state.sort, actions.onSort)
-            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenTerminal, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath)
+            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenTerminal, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath, actions.onNewTab)
         },
     )
 }
@@ -247,6 +247,7 @@ private fun OptionsMenu(
     onNewFolder: () -> Unit,
     onNewFile: () -> Unit,
     onGoToPath: () -> Unit,
+    onNewTab: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var toolsOpen by remember { mutableStateOf(false) }
@@ -258,6 +259,14 @@ private fun OptionsMenu(
         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options))
     }
     DropdownMenu(expanded = expanded, onDismissRequest = ::close) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.tab_new)) },
+            leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)) },
+            onClick = {
+                onNewTab()
+                close()
+            },
+        )
         // A folder can only be made in a real folder: not on the home page, not in a list of results.
         if (!state.home && !state.inResults) {
             DropdownMenuItem(
