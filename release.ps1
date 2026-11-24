@@ -34,7 +34,10 @@ if (git tag --list $tag) { Fail "Tag $tag already exists." }
 git fetch origin --quiet
 if ((git rev-list --count 'HEAD..origin/master') -ne '0') { Fail "origin/master has commits that are not here: pull first." }
 
+# No tag yet (first release): git describe fails on stderr, which must not stop the script.
+$ErrorActionPreference = 'Continue'
 $previousTag = git describe --tags --abbrev=0 --match 'v*' 2>$null
+$ErrorActionPreference = 'Stop'
 $logRange = if ($previousTag) { "$previousTag..HEAD" } else { 'HEAD' }
 $notes = (git log $logRange --pretty=format:'- %s') -join "`n"
 if (-not $notes) { Fail "No commit since ${previousTag}: nothing to release." }
