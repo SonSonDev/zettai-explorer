@@ -65,7 +65,7 @@ try {
         $ErrorActionPreference = 'Continue'
         $certs = & $apksigner.FullName verify --print-certs $apk 2>&1 | Out-String
         $ErrorActionPreference = 'Stop'
-        if ($certs -notmatch "Verifies" -and $certs -match "ERROR") { Fail "apksigner does not verify the APK: $certs" }
+        if ($certs -notmatch "certificate SHA-256") { Fail "apksigner does not verify the APK: $certs" }
         Write-Host "Signature checked (same key as the debug builds, so it updates an existing install)."
     } else {
         Write-Host "apksigner not found: signature not checked." -ForegroundColor Yellow
