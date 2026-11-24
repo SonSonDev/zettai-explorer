@@ -103,5 +103,6 @@
 ## Commands (Windows: `gradlew.bat`)
 - Build debug: `./gradlew assembleDebug` · release (R8): `./gradlew assembleRelease`
 - Unit tests: `./gradlew testDebugUnitTest` · Lint: `./gradlew lintDebug`
+- Release on GitHub: `/release <version>` (runs `release.ps1`; version = Git tag, `versionCode` = commit count; signed with `keystore.properties`, never committed; asks before the push).
 - Instrumented tests (emulator only!): `./gradlew assembleDebug assembleDebugAndroidTest`, then
   `adb -s <emulator-serial> install -r -t …` and `adb -s <emulator-serial> shell am instrument -w <test-package>/androidx.test.runner.AndroidJUnitRunner`

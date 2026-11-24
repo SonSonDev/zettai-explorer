@@ -42,3 +42,14 @@ The app asks for all-files access (`MANAGE_EXTERNAL_STORAGE`) at first launch; w
 - `docs/DESIGN.md`: visual direction
 - `docs/DECISIONS.md`: decision log
 - `docs/CHECKS.md`: how each feature was verified
+
+## Release
+
+The app version comes from Git: `versionCode` = number of commits, `versionName` = latest `v*` tag.
+
+```
+.\release.ps1 -Version 1.0             # check and build only
+.\release.ps1 -Version 1.0 -Publish    # tag, push, GitHub release
+```
+
+Needs `gh` logged in and a signing key (`keystore.properties`, never committed). In Claude Code: `/release 1.0`.
