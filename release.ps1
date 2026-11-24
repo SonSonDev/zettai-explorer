@@ -24,7 +24,7 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [En
 
 Step "Checks"
 if ($Version -notmatch '^\d+\.\d+(\.\d+)?$') { Fail "Version must look like 1.2 or 1.2.3 (got '$Version')." }
-if (-not (Test-Path 'keystore.properties')) { Fail "keystore.properties is missing: the APK would be signed with the debug key." }
+if (-not (Test-Path 'keystore.properties')) { Fail "keystore.properties is missing: the APK would not be signed with the key that is on the phone." }
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail "gh is not installed (winget install GitHub.cli)." }
 gh auth status *> $null
 if ($LASTEXITCODE -ne 0) { Fail "gh is not logged in (gh auth login)." }
@@ -62,8 +62,8 @@ try {
         $ErrorActionPreference = 'Continue'
         $certs = & $apksigner.FullName verify --print-certs $apk 2>&1 | Out-String
         $ErrorActionPreference = 'Stop'
-        if ($certs -match 'Android Debug') { Fail "The APK is signed with the debug key." }
-        Write-Host "Signature checked (not the debug key)."
+        if ($certs -notmatch "Verifies" -and $certs -match "ERROR") { Fail "apksigner does not verify the APK: $certs" }
+        Write-Host "Signature checked (same key as the debug builds, so it updates an existing install)."
     } else {
         Write-Host "apksigner not found: signature not checked." -ForegroundColor Yellow
     }

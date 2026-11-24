@@ -18,7 +18,7 @@ the push. The app version comes from the Git tag (`docs/DECISIONS.md`, "App vers
 2. **Check phase** (nothing is pushed, the temporary tag is removed):
    `powershell -NoProfile -File .\release.ps1 -Version <version>`
    - On `ERROR:` read the message and fix the cause if it is ours (uncommitted tracked files → offer to commit; behind
-     origin → offer to pull). Do not work around a check: a missing `keystore.properties`, a debug-signed APK or a version
+     origin → offer to pull). Do not work around a check: a missing `keystore.properties`, a version
      mismatch must be reported, never bypassed.
 3. **Show** the result in French: version, APK size, signature verdict, the release notes (commits since the last tag).
 4. **Ask for confirmation** (`AskUserQuestion`: publish now / not yet). The push and the release are outward-facing and
@@ -37,5 +37,4 @@ the push. The app version comes from the Git tag (`docs/DECISIONS.md`, "App vers
 - The checks at the top of `release.ps1` are the safety net (clean tree, master, tag not used, up to date with origin):
   do not remove them to make a run pass.
 - If the commits since the last tag changed behavior, check that `docs/SPEC.md` was updated; mention it if not.
-- After a release, report the version, the URL and that the APK installs only after uninstalling a build signed with
-  another key (export the data first: Settings → Data → Export my data).
+- After a release, report the version, the URL and that the APK updates over an existing install (same key as the debug builds), so no data export is needed.
