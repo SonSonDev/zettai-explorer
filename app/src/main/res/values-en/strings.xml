@@ -646,8 +646,6 @@
     <string name="comic_unread">Unread</string>
     <string name="comic_read">Read</string>
     <string name="comic_in_progress">In progress, page %1$d of %2$d</string>
-    <string name="tags_all_namespaces">All</string>
-    <string name="tags_search_hint">Find a tag</string>
     <string name="comic_filter_remove">Remove this filter</string>
     <plurals name="comic_take_file_tags">
         <item quantity="one">Take the tag written in the file</item>
@@ -668,4 +666,10 @@
     <string name="appearance_tabs">Section tabs</string>
     <string name="appearance_tabs_panel">In the side panel</string>
     <string name="appearance_tabs_bottom">At the bottom of the screen</string>
+    <plurals name="tags_on_selection"><item quantity="one">On this item</item><item quantity="other">On the %d items</item></plurals>
+    <plurals name="tags_more"><item quantity="one">+ %d more</item><item quantity="other">+ %d more</item></plurals>
+    <string name="tags_others">Others</string>
+    <string name="tags_all_groups">Show every group</string>
+    <string name="tags_remove">Remove</string>
+    <string name="comic_file_offered">Written in the file</string>
 </resources>

@@ -481,7 +481,7 @@ private fun BrowserScaffold(
         ImageBatchDialog(state.selection.size, { options -> batchDialog = false; actions.onProcessImages(options) }, { batchDialog = false })
     }
     state.ruleDraft?.let { RuleDialog(it, actions.onRuleName, actions.onRuleDestination, actions.onConfirmRule, actions.onDismissRule) }
-    if (state.tagging) TagDialog(state.allTags, state::tagCheck, actions.onToggleTag, actions.onCreateTag, actions.onCloseTags, state.selection.size, state::tagCarrying)
+    if (state.tagging) TagDialog(state.allTags, state::tagCheck, actions.onToggleTag, actions.onCreateTag, actions.onCloseTags, state.tags.values, state.selection.size, state::tagCarrying)
     state.conflict?.let { ConflictDialog(it, actions.onResolveConflict) }
     state.rename?.let { RenameDialog(it, actions.onRenameText, actions.onConfirmRename, actions.onDismissRename) }
     state.properties?.let { PropertiesDialog(it, actions.onDismissProperties) }

@@ -1,10 +1,13 @@
 package com.sonson.zettaiexplorer.ui.comics
 
+import androidx.compose.foundation.lazy.items as rowItems
+import androidx.compose.material3.FilterChip
+import com.sonson.zettaiexplorer.ui.browser.GroupTitle
+import com.sonson.zettaiexplorer.ui.browser.TagChips
 import com.sonson.zettaiexplorer.ui.library.SectionMenuButton
 import com.sonson.zettaiexplorer.domain.ComicStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.clickable
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.ui.browser.TagDialog
 import androidx.compose.ui.state.ToggleableState
@@ -33,7 +36,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -117,6 +119,7 @@ fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Uni
                 sheet = Sheet.None
                 viewModel.clearSelection()
             },
+            tagged = content.tags.values,
             selectedCount = content.selection.size,
             carrying = content::carrying,
             header = { fileTags(content, viewModel::takeFileTags, viewModel::createTag) },
@@ -132,17 +135,17 @@ private fun LazyListScope.fileTags(content: ComicLibraryState.Content, onTakeAll
     if (offered.isEmpty()) return
     item(key = "file-tags") {
         val count = offered.values.sumOf { it.size }
-        TextButton(onClick = onTakeAll, modifier = Modifier.padding(horizontal = 16.dp)) {
-            Text(pluralStringResource(R.plurals.comic_take_file_tags, count, count))
-        }
-    }
-    if (content.selection.size == 1) {
-        rowItems(offered.values.single(), key = { "file:$it" }) { tag ->
-            Text(
-                stringResource(R.string.comic_file_tag, tag),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onTake(tag) }.padding(horizontal = 32.dp, vertical = 14.dp),
-            )
+        Column {
+            GroupTitle(stringResource(R.string.comic_file_offered))
+            TagChips {
+                FilterChip(selected = false, onClick = onTakeAll, label = { Text(pluralStringResource(R.plurals.comic_take_file_tags, count, count)) })
+                // One by one only for a single comic: several files propose different things.
+                if (content.selection.size == 1) {
+                    offered.values.single().forEach { tag ->
+                        FilterChip(selected = false, onClick = { onTake(tag) }, label = { Text(stringResource(R.string.comic_file_tag, tag)) })
+                    }
+                }
+            }
         }
     }
 }

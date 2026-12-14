@@ -347,6 +347,7 @@ fun MediaViewerScreen(
             onToggle = viewModel::toggleTag,
             onCreate = viewModel::createTag,
             onDone = viewModel::closeTags,
+            tagged = state.tags.values,
         )
     }
     state.details?.let { DetailsDialog(it, viewModel::closeDetails) }

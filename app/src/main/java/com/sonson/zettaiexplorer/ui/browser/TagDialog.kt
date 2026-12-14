@@ -1,33 +1,34 @@
 package com.sonson.zettaiexplorer.ui.browser
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,29 +39,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.canCreateTag
 import com.sonson.zettaiexplorer.domain.filterTags
 import com.sonson.zettaiexplorer.domain.newTagName
-import com.sonson.zettaiexplorer.domain.tagNamespace
-import com.sonson.zettaiexplorer.domain.tagNamespaces
+import com.sonson.zettaiexplorer.domain.tagGroups
+import com.sonson.zettaiexplorer.domain.tagUsage
 import com.sonson.zettaiexplorer.domain.tagValue
-import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
 import com.sonson.zettaiexplorer.ui.theme.ModalSheet
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
-import com.sonson.zettaiexplorer.ui.theme.styledRow
+
+/** How many tags a group shows before "n more". */
+private const val GroupPreview = 8
 
 /**
- * Tags of the selection, in a panel from the bottom: one field that filters the tags in use as it is typed and, when nothing matches
- * exactly, offers a "Create" row (the keyboard's Done key creates too). Each tag has a check (all selected items carry it), a dash (some
- * do) or nothing, and with several items selected how many carry it ("3/5"); a tap adds or removes it on the whole selection. The caller
- * passes live values, so a change is visible at once; the explorer, the Gallery and the media viewer share this panel. Closing it leaves
- * selection mode, which the caller does.
+ * Tags of the selection, in a panel from the bottom. One field filters the tags in use and, when nothing matches exactly, offers to
+ * create what is typed (the keyboard's Done key does too). What the selection carries comes first: a tap takes it off, or, for a tag
+ * only some items carry ("3/5"), puts it on all of them. Then the tags in use as chips, one group per namespace, the most used first.
+ * A tap on a group's title shows that group alone, and what is then typed is created in it. The caller passes live values, so a change
+ * is visible at once; the explorer, the Gallery, the media viewer and the comics share this panel. Closing it leaves selection mode,
+ * which the caller does.
  */
 @Composable
 fun TagDialog(
@@ -69,63 +77,121 @@ fun TagDialog(
     onToggle: (String) -> Unit,
     onCreate: (String) -> Unit,
     onDone: () -> Unit,
+    /** The tags of every tagged item: the most used are offered first. */
+    tagged: Collection<List<String>>,
     selectedCount: Int = 1,
     carrying: (String) -> Int = { 0 },
-    title: Int = R.string.tags_title,
-    /** Off when the panel only narrows a list: nothing can be made there. */
-    canMake: Boolean = true,
-    /** Replaces the count after a tag, "3/5" by default. */
-    note: ((String) -> String?)? = null,
-    /** Rows of the caller's own, above the tags in use. */
+    /** Rows of the caller's own, between what the selection carries and the tags in use. */
     header: LazyListScope.() -> Unit = {},
 ) {
     var typed by remember { mutableStateOf("") }
-    var chosen by remember { mutableStateOf<String?>(null) }
+    var focused by remember { mutableStateOf<String?>(null) }
+    var expanded by remember { mutableStateOf(emptySet<String>()) }
+    // Counted once: counts that followed each tap would move the chips under the finger.
+    val usage = remember { tagUsage(tagged) }
     val query = typed.trim()
-    val namespaces = tagNamespaces(allTags)
-    // The chip of a namespace that no longer exists is let go.
-    val namespace = chosen?.takeIf { it in namespaces }
-    val shown = filterTags(if (namespace == null) allTags else allTags.filter { tagNamespace(it) == namespace }, query)
-    val made = newTagName(typed, namespace)
-    val canCreate = canMake && made != null && canCreateTag(allTags, made)
+    val groups = tagGroups(filterTags(allTags, query), usage).filter { focused == null || it.namespace == focused }
+    val carried = allTags.filter { checkOf(it) != ToggleableState.Off }
+    val made = newTagName(typed, focused)
+    val canCreate = made != null && canCreateTag(allTags, made)
     fun create() {
         made?.let(onCreate)
         typed = ""
     }
     // With no tag yet the only thing to do is to type one, so the keyboard opens; with tags in use, ticking them comes first.
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (allTags.isEmpty() && canMake) focus.requestFocus() }
+    LaunchedEffect(Unit) { if (allTags.isEmpty()) focus.requestFocus() }
     ModalSheet(onDismiss = onDone) {
         // The sheet grows by the keyboard's height rather than hiding behind it; its list keeps a fixed share of the screen otherwise.
-        Column(Modifier.imePadding().fillMaxHeight(0.7f)) {
+        Column(Modifier.imePadding().fillMaxHeight(0.8f)) {
             Text(
-                stringResource(title),
+                stringResource(R.string.tags_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
             OutlinedTextField(
                 value = typed,
                 onValueChange = { typed = it },
-                label = { Text(stringResource(if (canMake) R.string.tags_filter_hint else R.string.tags_search_hint)) },
+                label = { Text(stringResource(R.string.tags_filter_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (canCreate) create() }),
             )
-            if (namespaces.isNotEmpty()) NamespaceChips(namespaces, namespace) { chosen = it }
+            focused?.let { namespace ->
+                Row(Modifier.padding(horizontal = 16.dp)) {
+                    InputChip(
+                        selected = true,
+                        onClick = { focused = null },
+                        label = { Text(namespace.ifEmpty { stringResource(R.string.tags_others) }) },
+                        trailingIcon = { ChipIcon(Icons.Default.Close, R.string.tags_all_groups) },
+                    )
+                }
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LazyColumn(Modifier.weight(1f)) {
                 if (canCreate) {
-                    item(key = "create") { CreateRow(made.orEmpty(), onClick = ::create) }
+                    item(key = "create") {
+                        TagChips {
+                            FilterChip(
+                                selected = false,
+                                onClick = ::create,
+                                label = { Text(stringResource(R.string.tags_create, made.orEmpty()), maxLines = 1) },
+                                leadingIcon = { ChipIcon(Icons.Default.Add) },
+                            )
+                        }
+                    }
+                }
+                if (carried.isNotEmpty() && query.isEmpty() && focused == null) {
+                    item(key = "carried") {
+                        Column {
+                            GroupTitle(pluralStringResource(R.plurals.tags_on_selection, selectedCount, selectedCount))
+                            TagChips {
+                                carried.forEach { tag ->
+                                    val partial = checkOf(tag) == ToggleableState.Indeterminate
+                                    InputChip(
+                                        selected = !partial,
+                                        onClick = { onToggle(tag) },
+                                        label = {
+                                            Text(if (partial) "$tag  ${carrying(tag)}/$selectedCount" else tag, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        },
+                                        trailingIcon = if (partial) null else ({ ChipIcon(Icons.Default.Close, R.string.tags_remove) }),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 header()
-                items(shown, key = { it }) { name ->
-                    val count = note?.invoke(name)
-                        ?: if (selectedCount > 1) carrying(name).takeIf { it > 0 }?.let { "$it/$selectedCount" } else null
-                    // Under its own chip a tag is written without the namespace it shares with every row.
-                    TagRow(if (namespace == null) name else tagValue(name), checkOf(name), count) { onToggle(name) }
+                groups.forEach { group ->
+                    item(key = "group:${group.namespace}") {
+                        // Everything is shown while searching or looking at one group; otherwise the first few and "n more".
+                        val all = query.isNotEmpty() || focused != null || group.namespace in expanded
+                        val shown = if (all) group.tags else group.tags.take(GroupPreview)
+                        Column {
+                            if (focused == null) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                            GroupTitle(
+                                group.namespace.ifEmpty { stringResource(R.string.tags_others) },
+                                count = group.tags.size,
+                                onClick = if (focused == null) ({ focused = group.namespace }) else null,
+                            )
+                            TagChips {
+                                shown.forEach { tag ->
+                                    TagChip(tag, checkOf(tag), carrying(tag).takeIf { selectedCount > 1 && it > 0 }, selectedCount) { onToggle(tag) }
+                                }
+                                val more = group.tags.size - shown.size
+                                if (more > 0) {
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = { expanded = expanded + group.namespace },
+                                        label = { Text(pluralStringResource(R.plurals.tags_more, more, more)) },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-                if (shown.isEmpty() && !canCreate) {
+                if (groups.isEmpty() && !canCreate) {
                     item(key = "none") {
                         Text(
                             stringResource(R.string.tags_none),
@@ -145,53 +211,46 @@ fun TagDialog(
     }
 }
 
-/** "All", then one chip per namespace in use, to narrow the list to it. */
+/** A tag of a group, without the namespace its title says; checked when every selected item carries it, with "3/5" when only some do. */
 @Composable
-private fun NamespaceChips(namespaces: List<String>, chosen: String?, onChoose: (String?) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FilterChip(selected = chosen == null, onClick = { onChoose(null) }, label = { Text(stringResource(R.string.tags_all_namespaces)) })
-        namespaces.forEach { name ->
-            FilterChip(selected = chosen == name, onClick = { onChoose(if (chosen == name) null else name) }, label = { Text(name) })
-        }
-    }
+private fun TagChip(tag: String, check: ToggleableState, carried: Int?, selectedCount: Int, onClick: () -> Unit) {
+    val name = tagValue(tag)
+    FilterChip(
+        selected = check == ToggleableState.On,
+        onClick = onClick,
+        label = {
+            val partial = check == ToggleableState.Indeterminate && carried != null
+            Text(if (partial) "$name  $carried/$selectedCount" else name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        leadingIcon = if (check == ToggleableState.On) ({ ChipIcon(Icons.Default.Check) }) else null,
+    )
 }
 
-/** A tag in use: its check state, its name and, with several items selected, how many carry it. On the explorer's own row look. */
 @Composable
-private fun TagRow(name: String, check: ToggleableState, count: String?, onClick: () -> Unit) {
-    val style = LocalUiStyle.current
-    Row(
-        Modifier
-            .styledRow(selected = check == ToggleableState.On)
-            .clickable(role = Role.Checkbox, onClick = onClick)
-            .padding(horizontal = style.rowHorizontalPadding, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(Modifier.size(style.badgeSize), contentAlignment = Alignment.Center) { TriStateCheckbox(state = check, onClick = null) }
-        Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-        if (count != null) Text(count, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+private fun ChipIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, description: Int? = null) {
+    Icon(icon, contentDescription = description?.let { stringResource(it) }, modifier = Modifier.size(18.dp))
 }
 
-/** The row that makes the tag being typed: shown only when no tag in use has that name. */
+/** Chips side by side, wrapping. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CreateRow(name: String, onClick: () -> Unit) {
-    val style = LocalUiStyle.current
+internal fun TagChips(chips: @Composable () -> Unit) {
+    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
+}
+
+/** A group's title in spaced capitals, with how many tags it holds; [onClick] shows that group alone. */
+@Composable
+internal fun GroupTitle(title: String, count: Int? = null, onClick: (() -> Unit)? = null) {
     Row(
         Modifier
-            .styledRow(selected = false)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = style.rowHorizontalPadding, vertical = 8.dp),
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp) else Modifier.heightIn(min = 40.dp))
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(style.badgeSize), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-        }
-        Text(stringResource(R.string.tags_create, name), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+        val style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.5.sp)
+        val color = MaterialTheme.colorScheme.onSurfaceVariant
+        Text(title.uppercase(), style = style, color = color, modifier = Modifier.weight(1f).semantics { heading() })
+        if (count != null) Text(if (onClick != null) "$count  ›" else "$count", style = style, color = color)
     }
 }

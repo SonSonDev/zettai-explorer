@@ -276,3 +276,7 @@ Section tabs at the bottom (phone emulator, debug): the setting, home, a folder,
 gone on the player, on a picture, during a song selection and with the search keyboard open.
 Not checked: Comics with tabs, a Gallery or comic selection, a video, the explorer's paste bar over the tabs, a wide window or
 rotation, large fonts, light theme, a real phone, the release build.
+Tag panel (grouped chips): grouping and order unit-tested; on the phone emulator (debug, dark), from the comics wall: the
+selection block, groups, "+ n more", a single group, filtering and the create chip inside it.
+Not checked: several items (partial "3/5"), the offered tags of a ComicInfo.xml in the new block, the panel from the explorer,
+the Gallery and the viewer, large fonts, light theme, a real phone.

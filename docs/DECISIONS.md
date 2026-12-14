@@ -2,6 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Tag panel: chips grouped by namespace
+- With many tags the one-row-per-tag list was unreadable. Chosen by the developer: what the selection carries first, then chips grouped by namespace, most used first, eight per group.
+- Rejected: folded groups (one more tap for every tag); grouped rows (still long).
+- Tapping a group's title replaces the row of namespace filter chips: same role, including creating inside the namespace.
+
 ## 2026-12-14 — Section tabs can sit at the bottom of the screen
 - Asked by the developer, as a setting; the default stays the panel.
 - Chosen: everywhere files are browsed, sub-lists included. Rejected: main pages only; tool and settings pages too.
