@@ -29,6 +29,13 @@ class ComicTest {
     }
 
     @Test
+    fun `a comic left at its start or finished starts over`() {
+        assertEquals(null, comicResumePage(0, 10))
+        assertEquals(4, comicResumePage(4, 10))
+        assertEquals(null, comicResumePage(9, 10))
+    }
+
+    @Test
     fun `a cbz is a comic, whatever its case`() {
         assertEquals(FileType.Comic, fileTypeOf("Tome 1.CBZ", isDirectory = false))
     }

@@ -12,6 +12,7 @@ import com.sonson.zettaiexplorer.domain.FontChoice
 import com.sonson.zettaiexplorer.domain.GalleryDensity
 import com.sonson.zettaiexplorer.domain.GalleryLayout
 import com.sonson.zettaiexplorer.domain.HomeLayout
+import com.sonson.zettaiexplorer.domain.ReadingDirection
 import com.sonson.zettaiexplorer.domain.SortKey
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.ThemeChoice
@@ -26,7 +27,7 @@ import kotlinx.coroutines.flow.map
 const val MaxRecentDestinations = 3
 
 /** The user's settings, kept in a small preferences file: the appearance and how the Gallery lays its pictures out. */
-class SettingsStore(private val dataStore: DataStore<Preferences>) {
+class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory {
     private val themeKey = stringPreferencesKey("theme")
     private val fontKey = stringPreferencesKey("font")
     private val galleryLayoutKey = stringPreferencesKey("gallery_layout")
@@ -40,6 +41,22 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val sortDescendingKey = booleanPreferencesKey("sort_descending")
     private val gridViewKey = booleanPreferencesKey("grid_view")
     private val videoResumeKey = stringPreferencesKey("video_resume")
+    private val comicResumeKey = stringPreferencesKey("comic_resume")
+    private val comicDirectionKey = stringPreferencesKey("comic_direction")
+
+    override val comicDirection: Flow<ReadingDirection> =
+        dataStore.data.map { enumOrDefault(it[comicDirectionKey], ReadingDirection.LeftToRight) }
+
+    override suspend fun setComicDirection(direction: ReadingDirection) {
+        dataStore.edit { it[comicDirectionKey] = direction.name }
+    }
+
+    override suspend fun comicPage(path: String): Int? =
+        decodeResumes(dataStore.data.first()[comicResumeKey]).firstOrNull { it.first == path }?.second?.toInt()
+
+    override suspend fun setComicPage(path: String, page: Int?) {
+        dataStore.edit { it[comicResumeKey] = encodeResumes(withResume(decodeResumes(it[comicResumeKey]), path, page?.toLong())) }
+    }
 
     val appearance: Flow<Appearance> = dataStore.data.map { prefs ->
         val defaults = Appearance()

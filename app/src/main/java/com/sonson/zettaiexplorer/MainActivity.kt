@@ -17,6 +17,7 @@ import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.terminal.TerminalViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
 import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
+import com.sonson.zettaiexplorer.ui.viewer.comic.ComicViewModel
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
@@ -165,6 +166,7 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
+                        newComic = { path -> ComicViewModel(File(path), container.settings) },
                         newArchive = { path -> ArchiveViewModel(File(path), container.archiveRunner, container.archiveTracker) },
                         newTextEdit = { path -> TextEditViewModel(path, container.textEditor) },
                         newSongTagEdit ={ path -> SongTagEditViewModel(path, container.songTags, container.coverImage::prepare) },

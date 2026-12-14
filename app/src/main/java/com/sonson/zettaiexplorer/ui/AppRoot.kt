@@ -121,6 +121,7 @@ fun AppRoot(
     newTerminal: (String) -> TerminalViewModel,
     newHtmlViewer: () -> HtmlViewerViewModel,
     newArchive: (String) -> ArchiveViewModel,
+    newComic: (String) -> ComicViewModel,
     newTextEdit: (String) -> TextEditViewModel,
     newSongTagEdit: (String) -> SongTagEditViewModel,
     newSongTagBatch: (List<String>) -> SongTagBatchViewModel,
@@ -239,7 +240,7 @@ fun AppRoot(
                     viewModel = browser,
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
-                    onOpenComic = { path -> backStack.add(Screen.Comic(path)) },
+                    onOpenComic = { path -> backStack.add(Screen.Comic(path, session = System.nanoTime())) },
                     onOpenText = { path -> backStack.add(Screen.TextViewer(path)) },
                     onEditText = { path -> backStack.add(Screen.TextEdit(path)) },
                     onOpenHtml = { path -> backStack.add(Screen.HtmlViewer(path)) },
@@ -362,7 +363,7 @@ fun AppRoot(
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
             entry<Screen.Comic> { key ->
-                val comic: ComicViewModel = viewModel(key = key.path, factory = viewModelFactory { initializer { ComicViewModel(File(key.path)) } })
+                val comic: ComicViewModel = viewModel(key = "comic-${key.session}", factory = viewModelFactory { initializer { newComic(key.path) } })
                 ComicScreen(name = File(key.path).name, viewModel = comic, onBack = ::pop)
             }
             entry<Screen.TextViewer> { key ->

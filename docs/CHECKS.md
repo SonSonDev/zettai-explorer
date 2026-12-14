@@ -239,3 +239,6 @@ checked: **the pinch** (adb cannot send two fingers), a very large PDF zoomed, r
 Step 1: unit-tested (`ComicTest`, `ComicBookTest`: order, filtering, size limit, broken zip). API 36 emulator, debug build: a
 generated 12-page cbz opens on page 1, a swipe shows page 2, a file that is not a zip shows the error. Not checked: the pinch,
 a real comic, a very large one, rotation, tablet, release build.
+Step 2: unit-tested (`ComicViewModelTest`: resume, forgotten at the end, shortened file, direction). Same emulator: right to
+left swipes and mirrored slider position, a tap hides the bars, reopening and reopening after a force stop land on the page
+left. Not checked: dragging the slider, rotation, the screen staying on over its timeout.

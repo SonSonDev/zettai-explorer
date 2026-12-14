@@ -637,4 +637,7 @@
     <string name="comic_empty">Aucune page dans ce fichier.</string>
     <string name="error_comic">Impossible d\'ouvrir ce CBZ (fichier endommagé).</string>
     <string name="error_comic_page">Impossible d\'afficher la page %1$d.</string>
+    <string name="comic_go_to_page">Aller à la page</string>
+    <string name="comic_left_to_right">Gauche à droite</string>
+    <string name="comic_right_to_left">Droite à gauche</string>
 </resources>

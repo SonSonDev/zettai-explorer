@@ -28,8 +28,8 @@ sealed interface Screen : NavKey {
     /** The video editor, the same way. */
     @Serializable data class VideoEditor(val path: String, val session: Long) : Screen
     @Serializable data class PdfViewer(val path: String) : Screen
-    /** A comic archive (cbz) read page by page. */
-    @Serializable data class Comic(val path: String) : Screen
+    /** A comic archive (cbz) read page by page; [session] is new at each opening, so it reads the saved page again. */
+    @Serializable data class Comic(val path: String, val session: Long) : Screen
     @Serializable data class HtmlViewer(val path: String) : Screen
 
     /** A plain text file (notes, logs, JSON, source code) shown read-only by the app. */

@@ -634,4 +634,7 @@
     <string name="comic_empty">No page in this file.</string>
     <string name="error_comic">This CBZ cannot be opened (damaged file).</string>
     <string name="error_comic_page">Page %1$d cannot be shown.</string>
+    <string name="comic_go_to_page">Go to page</string>
+    <string name="comic_left_to_right">Left to right</string>
+    <string name="comic_right_to_left">Right to left</string>
 </resources>

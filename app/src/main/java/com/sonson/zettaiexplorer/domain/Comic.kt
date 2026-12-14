@@ -1,5 +1,11 @@
 package com.sonson.zettaiexplorer.domain
 
+/** Which way the next page is: western books go left to right, manga right to left. */
+enum class ReadingDirection { LeftToRight, RightToLeft }
+
+/** The page to remember for a comic left on page [page] (from 0) of [pageCount]: none at the start or once the end is reached. */
+fun comicResumePage(page: Int, pageCount: Int): Int? = page.takeIf { it > 0 && it < pageCount - 1 }
+
 /** The pictures a comic page can be. A GIF page shows its first frame. */
 private val pageExtensions = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif")
 
