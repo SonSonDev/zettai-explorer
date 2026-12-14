@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
+import com.sonson.zettaiexplorer.domain.boundedRenderWidth
 import com.sonson.zettaiexplorer.domain.scaledPageHeight
 import java.io.File
 import java.io.IOException
@@ -26,8 +27,9 @@ class PdfDocument private constructor(
     fun render(index: Int, widthPx: Int): Bitmap? = synchronized(lock) {
         if (closed) return null
         renderer.openPage(index).use { page ->
-            val height = scaledPageHeight(widthPx, page.width, page.height).coerceAtLeast(1)
-            val bitmap = createBitmap(widthPx, height) // ARGB_8888
+            val width = boundedRenderWidth(widthPx, page.width.toFloat() / page.height.coerceAtLeast(1))
+            val height = scaledPageHeight(width, page.width, page.height).coerceAtLeast(1)
+            val bitmap = createBitmap(width, height) // ARGB_8888
             bitmap.eraseColor(Color.WHITE) // pages are transparent by default
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             bitmap

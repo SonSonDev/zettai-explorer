@@ -103,6 +103,7 @@ folders in the trash through the UI (unit-tested), a very large trash)
 ## F4 — Viewers (image, GIF, video, PDF)
 Status: `done` (checks and gaps: `docs/CHECKS.md`)
 - Image/GIF/video: see F4b. PDF via `PdfRenderer`: paged rendering, no search/forms.
+- **PDF zoom** (`done`, 2026-12-14): pinch from 1x to 5x about the fingers, double tap to 2.5x on the tapped point and back. The list still scrolls vertically to the edges; a horizontal drag pans while zoomed. Pages are rendered again finer once the fingers lift (up to 3000 px wide and 12 million pixels a page; beyond that the zoom only magnifies). The zoom is not kept after leaving the screen or rotating.
 - Plain text files open in the text viewer (F15). APK and other types: shown with type icon. A tap hands the file to another app (ACTION_VIEW through the FileProvider): the system installer for an APK (the system asks once to allow "install unknown apps" for this app), whatever is installed for other types (the system lists the candidates). With no candidate, a message says so. In the release build the system shows its "Permission required" prompt (unknown apps) with a Settings button.
 ### F4b — One media viewer (images, GIFs, videos), with actions
 Status: `done` (checks and gaps: `docs/CHECKS.md`)
@@ -279,6 +280,15 @@ Status: `done` for the formats chosen (zip 2026-11-08, 7z, tar and gz, bz2, xz o
 - One archive job at a time (a second tap does nothing while one runs); it may run next to a paste.
 - rar is not read (decided 2026-11-15, see DECISIONS: the UnRar licence and an extra library were not worth it): such a file still opens with another app.
 - Not doing: creating anything but zip, password-protected archives (reported as skipped), multi-volume archives, an archive inside an archive (it extracts as a file), choosing the destination, opening a file of the archive without extracting it, adding to or deleting from an archive, a tile on the home page.
+
+## F19 — Comic reader (CBZ)
+Status: `in progress` (decided 2026-12-14)
+A tap on a `.cbz` opens its pictures as pages, read from the zip without extracting it (no new library; `.cbr` is rar and is not read).
+- **Step 1** (`planned`): page by page, left to right, natural order (2 before 10), the zoom of pictures, damaged or empty files reported.
+- **Step 2** (`planned`): right to left, resume where it was left, go to a page, full screen, screen kept on.
+- **Step 3** (`planned`): continuous vertical scroll (webtoons).
+- **Later** (wanted by the developer): continuous **horizontal** scroll, at least in landscape (implementation to be proposed before it is built); then, to be confirmed, a double page in landscape and on tablets, and covers in the lists.
+- Not doing: a library of its own (the app's tags, favourites and collections are enough to start), editing a comic.
 
 ## F7 — Private vault (phase 3)
 Status: `planned` (set aside by the developer on 2026-10-26; nothing is built. Two models were discussed, see DECISIONS.md)

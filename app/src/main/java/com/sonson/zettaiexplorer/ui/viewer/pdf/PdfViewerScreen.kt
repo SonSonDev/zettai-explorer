@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -28,6 +26,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.data.pdf.PdfDocument
 import com.sonson.zettaiexplorer.domain.pdfRenderWidth
+import com.sonson.zettaiexplorer.ui.viewer.ZoomableColumn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -57,7 +59,7 @@ private sealed interface PdfLoad {
 }
 
 /**
- * PDF reader: pages in a vertical list, each rendered on demand at the screen width (no zoom, search or forms yet).
+ * PDF reader: pages in a vertical list, each rendered on demand at the screen width zoomable (no search or forms).
  * The document is opened off the main thread and closed when the screen leaves the composition.
  */
 @Composable
@@ -144,13 +146,9 @@ private fun TopBar(name: String, position: String?, onBack: () -> Unit) {
 @Composable
 private fun Pages(state: PdfLoad.Ready, listState: LazyListState) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val widthPx = pdfRenderWidth(with(LocalDensity.current) { maxWidth.roundToPx() })
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        val viewportPx = with(LocalDensity.current) { maxWidth.roundToPx() }
+        ZoomableColumn(listState = listState, modifier = Modifier.fillMaxSize()) { settledZoom ->
+            val widthPx = pdfRenderWidth(viewportPx, settledZoom)
             items(count = state.document.pageCount, key = { it }) { page ->
                 PdfPage(state.document, page, widthPx, state.firstPageAspect)
             }
@@ -161,11 +159,13 @@ private fun Pages(state: PdfLoad.Ready, listState: LazyListState) {
 
 @Composable
 private fun PdfPage(document: PdfDocument, index: Int, widthPx: Int, placeholderAspect: Float) {
-    val bitmap by produceState<Bitmap?>(null, document, index, widthPx) {
-        value = withContext(Dispatchers.IO) { runCatching { document.render(index, widthPx) }.getOrNull() }
+    // Kept while a finer one is rendered after a zoom, so the page never flashes back to a spinner.
+    var rendered by remember(document, index) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(document, index, widthPx) {
+        withContext(Dispatchers.IO) { runCatching { document.render(index, widthPx) }.getOrNull() }?.let { rendered = it }
     }
-    val rendered = bitmap
-    if (rendered == null) {
+    val bitmap = rendered
+    if (bitmap == null) {
         // Until the page is rendered, reserve the first page's shape so the list does not jump too much.
         Box(
             Modifier.fillMaxWidth().aspectRatio(placeholderAspect).background(Color.White),
@@ -173,7 +173,7 @@ private fun PdfPage(document: PdfDocument, index: Int, widthPx: Int, placeholder
         ) { CircularProgressIndicator() }
     } else {
         Image(
-            bitmap = rendered.asImageBitmap(),
+            bitmap = bitmap.asImageBitmap(),
             contentDescription = stringResource(R.string.pdf_page_description, index + 1),
             contentScale = ContentScale.FillWidth,
             modifier = Modifier.fillMaxWidth(),

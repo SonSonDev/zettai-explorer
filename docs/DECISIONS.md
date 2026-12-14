@@ -2,6 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — PDF zoom, then a CBZ reader (F19)
+- Asked by the developer; built in steps, one commit each.
+- PDF zoom widens the layout of the list (not a scaled layer), so scrolling stays exact to the edges and pages are rendered again when the fingers lift. Rejected: a `graphicsLayer` scale over the list (ends out of reach, blurry text).
+- CBZ: two settings, the scroll (page by page, continuous vertical) and the direction (left to right, right to left). Continuous horizontal scroll is wanted later. Rejected for now: a turned view (the phone rotates), a direction remembered per file, a comic library of its own.
+
 ## 2026-11-24 — GitHub releases: version from Git, `release.ps1` + `/release` skill
 - Asked by the developer: publish signed APKs as GitHub releases without editing anything by hand.
 - Version from Git: `versionCode` = number of commits (154 at this date, above the old hand-kept 15, so installs still update), `versionName` = latest `v*` tag without the "v" (no tag: "0.0.0-dev"). Rejected: a counter edited by hand.
