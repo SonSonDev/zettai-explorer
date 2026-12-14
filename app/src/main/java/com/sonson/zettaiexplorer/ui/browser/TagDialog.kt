@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -57,14 +57,14 @@ import com.sonson.zettaiexplorer.domain.newTagName
 import com.sonson.zettaiexplorer.domain.tagGroups
 import com.sonson.zettaiexplorer.domain.tagUsage
 import com.sonson.zettaiexplorer.domain.tagValue
-import com.sonson.zettaiexplorer.ui.theme.ModalSheet
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.SideSheet
 
 /** How many tags a group shows before "n more". */
 private const val GroupPreview = 8
 
 /**
- * Tags of the selection, in a panel from the bottom. One field filters the tags in use and, when nothing matches exactly, offers to
+ * Tags of the selection, in a panel on the right. One field filters the tags in use and, when nothing matches exactly, offers to
  * create what is typed (the keyboard's Done key does too). What the selection carries comes first: a tap takes it off, or, for a tag
  * only some items carry ("3/5"), puts it on all of them. Then the tags in use as chips, one group per namespace, the most used first.
  * A tap on a group's title shows that group alone, and what is then typed is created in it. The caller passes live values, so a change
@@ -102,9 +102,9 @@ fun TagDialog(
     // With no tag yet the only thing to do is to type one, so the keyboard opens; with tags in use, ticking them comes first.
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (allTags.isEmpty()) focus.requestFocus() }
-    ModalSheet(onDismiss = onDone) {
-        // The sheet grows by the keyboard's height rather than hiding behind it; its list keeps a fixed share of the screen otherwise.
-        Column(Modifier.imePadding().fillMaxHeight(0.8f)) {
+    SideSheet(onDismiss = onDone) { close ->
+        // The panel shrinks by the keyboard's height rather than hiding behind it.
+        Column(Modifier.imePadding().fillMaxSize()) {
             Text(
                 stringResource(R.string.tags_title),
                 style = MaterialTheme.typography.titleMedium,
@@ -209,7 +209,7 @@ fun TagDialog(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Spacer(Modifier.weight(1f))
-                PrimaryButton(onClick = onDone) { Text(stringResource(R.string.tags_done)) }
+                PrimaryButton(onClick = close) { Text(stringResource(R.string.tags_done)) }
             }
         }
     }

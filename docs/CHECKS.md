@@ -278,7 +278,8 @@ Not checked: Comics with tabs, a Gallery or comic selection, a video, the explor
 rotation, large fonts, light theme, a real phone, the release build.
 Tag panel (grouped chips): grouping and order unit-tested; on the phone emulator (debug, dark), from the comics wall: the
 selection block, groups, "+ n more", a single group, filtering and the create chip inside it.
-Not checked: several items (partial "3/5"), the offered tags of a ComicInfo.xml in the new block, the panel from the explorer,
+Right panel: phone and tablet emulators, keyboard, and closing by Back, a swipe, a tap beside it and Done.
+Not checked: several items (partial "3/5"), the panel from the explorer,
 the Gallery and the viewer, large fonts, light theme, a real phone.
 Comic short titles: the cleaning rule and the order unit-tested; on the phone emulator (debug), the chip and a bracketed name.
 File tags in the user's namespaces: unit-tested, and on the phone emulator with a test archive (english offered as language:english);
