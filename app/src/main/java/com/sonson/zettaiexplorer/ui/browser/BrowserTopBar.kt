@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
@@ -263,7 +264,7 @@ private fun OptionsMenu(
     IconButton(onClick = { expanded = true }) {
         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options))
     }
-    DropdownMenu(expanded = expanded, onDismissRequest = ::close) {
+    DropdownMenu(expanded = expanded, onDismissRequest = ::close, modifier = Modifier.widthIn(min = MenuMinWidth)) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.tab_new)) },
             leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)) },
@@ -430,6 +431,9 @@ private fun OptionsMenu(
 }
 
 /** How far the entries of an open fold are pushed in, so they read as belonging to the title above them. */
+/** Wide enough for the entries under "Tools", so opening it does not widen the menu. */
+private val MenuMinWidth = 240.dp
+
 private val FoldIndent = 16.dp
 
 /** The title row of a fold: a chevron says it opens, and a screen reader is told whether it is open. */
