@@ -37,6 +37,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -70,6 +71,8 @@ import com.sonson.zettaiexplorer.data.files.CreateFolderResult
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.comicsAfter
+import com.sonson.zettaiexplorer.ui.browser.BarAction
+import com.sonson.zettaiexplorer.ui.browser.RenameDialog
 import com.sonson.zettaiexplorer.ui.settings.FolderPickerDialog
 import com.sonson.zettaiexplorer.ui.settings.FolderPickerModel
 import com.sonson.zettaiexplorer.ui.settings.PickerTexts
@@ -128,8 +131,6 @@ fun VaultScreen(viewModel: VaultViewModel, moving: Boolean, openers: VaultOpener
     var importPassword by remember { mutableStateOf<CharArray?>(null) }
     val selecting = state.selection.isNotEmpty()
 
-    // A move that has just ended changed what is in the folder.
-    LaunchedEffect(moving) { if (!moving) viewModel.reload() }
     val view = LocalView.current
     DisposableEffect(state.job) {
         view.keepScreenOn = state.job != VaultJob.None
@@ -142,6 +143,8 @@ fun VaultScreen(viewModel: VaultViewModel, moving: Boolean, openers: VaultOpener
             VaultMessage.ExportFailed -> resources.getString(R.string.vault_export_failed)
             is VaultMessage.Imported -> resources.getQuantityString(R.plurals.vault_imported, message.files, message.files)
             VaultMessage.ImportFailed -> resources.getString(R.string.vault_import_failed)
+            VaultMessage.RenameFailed -> resources.getString(R.string.vault_rename_failed)
+            VaultMessage.IntoItself -> resources.getString(R.string.vault_into_itself)
         }
         viewModel.messageShown()
         scope.launch { snackbar.showSnackbar(text) }
@@ -206,10 +209,15 @@ fun VaultScreen(viewModel: VaultViewModel, moving: Boolean, openers: VaultOpener
         },
         bottomBar = {
             if (selecting) {
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    QuietButton(onClick = { dialog = Dialogs.Erase }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
-                    Spacer(Modifier.weight(1f))
-                    PrimaryButton(onClick = viewModel::askTakeOut, enabled = !moving) { Text(stringResource(R.string.vault_take_out)) }
+                Surface(tonalElevation = 3.dp) {
+                    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val grey = MaterialTheme.colorScheme.onSurfaceVariant
+                        BarAction(Glyphs.Pencil, R.string.action_rename, grey, enabled = state.selection.size == 1 && !moving, onClick = viewModel::askRename)
+                        BarAction(Glyphs.Cut, R.string.vault_move, grey, enabled = !moving, onClick = viewModel::askMove)
+                        BarAction(Glyphs.Restore, R.string.vault_take_out, grey, enabled = !moving, onClick = viewModel::askTakeOut)
+                        Spacer(Modifier.weight(1f))
+                        BarAction(Glyphs.Trash, R.string.action_delete, MaterialTheme.colorScheme.error) { dialog = Dialogs.Erase }
+                    }
                 }
             }
         },
@@ -258,6 +266,7 @@ fun VaultScreen(viewModel: VaultViewModel, moving: Boolean, openers: VaultOpener
         }
     }
     VaultPicker(viewModel.outside) { onMove(viewModel.chooseOutside()) }
+    state.rename?.let { RenameDialog(it, viewModel::setRenameText, viewModel::confirmRename, viewModel::dismissRename) }
     when (dialog) {
         Dialogs.None -> Unit
         Dialogs.NewFolder -> NewFolder(viewModel) { dialog = Dialogs.None }

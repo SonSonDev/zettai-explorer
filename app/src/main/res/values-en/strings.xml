@@ -744,4 +744,7 @@
         <item quantity="one">%d file imported</item>
         <item quantity="other">%d files imported</item>
     </plurals>
+    <string name="vault_move">Move</string>
+    <string name="vault_rename_failed">The rename failed.</string>
+    <string name="vault_into_itself">A folder cannot be moved into itself.</string>
 </resources>

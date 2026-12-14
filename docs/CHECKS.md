@@ -294,3 +294,4 @@ tags carried, wrong password) unit-tested. Phone emulator (debug, PIN lock): mov
 black, erase, take out, export, import through the system picker, lock button, a killed process comes back closed. Tablet
 emulator (release): open, new folder, export, import. Not checked: a fingerprint, the 5 minute rule on a device, a video or
 a PDF from the vault, a large vault, the notification's text, a real phone.
+Vault move and rename: the rule unit-tested; on the phone emulator (debug), a file moved into a new folder and that folder renamed.

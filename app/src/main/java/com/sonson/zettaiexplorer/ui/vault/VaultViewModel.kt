@@ -6,13 +6,16 @@ import com.sonson.zettaiexplorer.data.files.CreateFolderResult
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.ListResult
+import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.data.vault.VaultArchive
 import com.sonson.zettaiexplorer.data.vault.VaultImport
 import com.sonson.zettaiexplorer.data.vault.VaultSession
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.StorageRoot
+import com.sonson.zettaiexplorer.domain.movesInto
 import com.sonson.zettaiexplorer.domain.naturalOrder
+import com.sonson.zettaiexplorer.ui.browser.RenamePrompt
 import com.sonson.zettaiexplorer.ui.settings.FolderPickerModel
 import java.io.File
 import java.io.IOException
@@ -33,6 +36,8 @@ data class VaultUiState(
     val entries: List<FileEntry>? = null,
     val selection: Set<String> = emptySet(),
     val job: VaultJob = VaultJob.None,
+    /** The "Rename" dialog, when open. */
+    val rename: RenamePrompt? = null,
     val message: VaultMessage? = null,
 )
 
@@ -47,6 +52,8 @@ sealed interface VaultMessage {
     data object ExportFailed : VaultMessage
     data class Imported(val files: Int) : VaultMessage
     data object ImportFailed : VaultMessage
+    data object RenameFailed : VaultMessage
+    data object IntoItself : VaultMessage
 }
 
 /**
@@ -62,6 +69,8 @@ class VaultViewModel(
     rootLabel: String,
     private val operationScope: CoroutineScope,
     io: CoroutineDispatcher,
+    /** Goes up when a background move ends. */
+    moved: StateFlow<Int>,
 ) : ViewModel() {
     private val _state = MutableStateFlow(VaultUiState(session.root))
     val state: StateFlow<VaultUiState> = _state.asStateFlow()
@@ -83,6 +92,7 @@ class VaultViewModel(
     private var exportPassword: CharArray? = null
 
     init {
+        viewModelScope.launch { moved.collect { if (session.open.value) reload() } }
         viewModelScope.launch {
             session.open.collect { open ->
                 if (open) {
@@ -158,13 +168,45 @@ class VaultViewModel(
         inside.open()
     }
 
+    /** Asks in which folder of the vault the picked items go. */
+    fun askMove() {
+        entering = _state.value.selection.toList()
+        clearSelection()
+        inside.open()
+    }
+
     /** The folder shown is chosen: what to move where. */
     fun takeMoveIn(): Map<String, File> {
         val dir = inside.state.value?.dir ?: return emptyMap()
-        val moves = entering.associateWith { dir }
+        val asked = movesInto(entering, dir)
         entering = emptyList()
         inside.close()
-        return moves
+        if (asked.intoItself) _state.update { it.copy(message = VaultMessage.IntoItself) }
+        return asked.moves
+    }
+
+    // --- rename ---
+
+    fun askRename() {
+        val path = _state.value.selection.singleOrNull() ?: return
+        val name = File(path).name
+        _state.update { it.copy(rename = RenamePrompt(path, name, name)) }
+    }
+
+    fun setRenameText(text: String) = _state.update { it.copy(rename = it.rename?.copy(name = text, problem = null)) }
+
+    fun dismissRename() = _state.update { it.copy(rename = null) }
+
+    fun confirmRename() {
+        val prompt = _state.value.rename ?: return
+        viewModelScope.launch {
+            when (val result = operations.rename(prompt.path, prompt.name.trim())) {
+                is RenameResult.Invalid -> _state.update { it.copy(rename = prompt.copy(problem = result.problem)) }
+                is RenameResult.Renamed -> _state.update { it.copy(rename = null, selection = emptySet()) }
+                RenameResult.SourceMissing, RenameResult.Failed -> _state.update { it.copy(rename = null, message = VaultMessage.RenameFailed) }
+            }
+            reload()
+        }
     }
 
     fun askTakeOut() {

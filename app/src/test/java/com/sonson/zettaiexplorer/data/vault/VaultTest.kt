@@ -5,6 +5,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase_Impl
 import com.sonson.zettaiexplorer.data.tags.TagStore
+import com.sonson.zettaiexplorer.domain.movesInto
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardOpenOption
@@ -84,6 +85,16 @@ class VaultTest {
         assertEquals("secret content", File(root, "album (1)/secret-name.txt").readText())
         assertTrue(File(root, "empty (1)").isDirectory)
         assertEquals(listOf("holiday"), tags.tagsByPath.first()[File(root, "album (1)/secret-name.txt").path])
+    }
+
+    @Test
+    fun `moving leaves what is already there and never puts a folder into itself`() {
+        val album = File("/v/album")
+        val moves = movesInto(listOf("/v/album", "/v/albums.txt", "/v/album/inside/kept.txt"), File("/v/album/inside"))
+
+        assertTrue(moves.intoItself)
+        assertEquals(setOf("/v/albums.txt"), moves.moves.keys)
+        assertFalse(movesInto(listOf("/v/albums.txt"), album).intoItself)
     }
 
     @Test

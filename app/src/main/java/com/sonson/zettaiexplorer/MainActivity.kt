@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity() {
                             initializer {
                                 VaultViewModel(
                                     container.vault, container.vaultArchive, container.fileSource, container.fileOperations,
-                                    container.volumes, vaultTitle, container.appScope, Dispatchers.IO,
+                                    container.volumes, vaultTitle, container.appScope, Dispatchers.IO, container.operationTracker.finished,
                                 )
                             }
                         },

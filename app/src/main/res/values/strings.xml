@@ -747,4 +747,7 @@
         <item quantity="one">%d fichier importé</item>
         <item quantity="other">%d fichiers importés</item>
     </plurals>
+    <string name="vault_move">Déplacer</string>
+    <string name="vault_rename_failed">Le renommage a échoué.</string>
+    <string name="vault_into_itself">Un dossier ne peut pas être déplacé dans lui-même.</string>
 </resources>

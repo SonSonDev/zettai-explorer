@@ -30,6 +30,11 @@ class OperationTracker {
     private val _outcomes = Channel<PasteOutcome>(Channel.BUFFERED)
     val outcomes: Flow<PasteOutcome> = _outcomes.receiveAsFlow()
 
+    private val _finished = MutableStateFlow(0)
+
+    /** Goes up each time a job ends: [outcomes] has one reader, this has as many as wanted. */
+    val finished: StateFlow<Int> = _finished.asStateFlow()
+
     val busy: Boolean get() = _status.value is OperationStatus.Running
 
     fun started(mode: ClipboardMode, total: Int, done: Int = 0) {
@@ -47,6 +52,7 @@ class OperationTracker {
 
     fun finished(outcome: PasteOutcome) {
         _status.value = OperationStatus.Idle
+        _finished.value++
         _outcomes.trySend(outcome)
     }
 }
