@@ -6,7 +6,7 @@ Zettai Explorer is a file manager + media gallery for Android 14+ (phone and tab
 folders also offer a thumbnail grid. Files open in built-in viewers. A Gallery shows every photo and video by date, folder or collection (F9). Pictures and videos can be edited from the viewer (F8).
 
 ## Out of scope (v1)
-Cloud/network storage, OCR, PDF text search/forms, Play release, Shizuku, foldable postures.
+Cloud storage and reaching other machines' files (FTP, SMB clients), OCR, PDF text search/forms, Play release, Shizuku, foldable postures.
 
 ## Screens and navigation
 - **Explorer** (home): the internal storage, with a switch to every mounted SD card or USB drive, type shortcuts (Images, Videos, Audio, PDF, HTML, APK, Downloads),
@@ -318,6 +318,17 @@ Status: `done` (2026-12-14; checks: `docs/CHECKS.md`)
 - The move is the explorer's background paste (progress, Cancel, resume); **a name already taken keeps both files**, nothing is asked or overwritten. Favourites, tags and reading places follow, as for any move. The explorer is shown again with the progress.
 - A tap on a line edits it; deleting a line touches no file. Lines follow a folder renamed or moved by the app, and are part of the export and the import (F6c).
 - Not doing: running on a schedule or when a file arrives, rules by name or tag (that is "Rules", F6b), sub-folders, taking files out of the vault (a line can move them into it, see F7).
+
+## F22 — FTP transfer
+Status: `done` (2026-12-14; checks: `docs/CHECKS.md`; choices: DECISIONS 2026-12-14)
+"FTP transfer" in the Tools fold of the overflow menu: the phone serves its files to a computer on the same network. The app reaches nothing by itself.
+- **Off until "Start"**, with a "Read only" switch. The page then shows the address (`ftp://<phone>:2121`), the user (`zettai`) and a password made anew at each start. One user, no anonymous login, three wrong passwords end the connection, passive mode only.
+- **What is seen**: the internal storage; with a card or USB drive, one folder per volume. The trash and the vault are out of reach.
+- **Changes from the computer**: a received file is written under a hidden name and takes its own only when the transfer is reported complete; a file it replaces goes to the trash. A broken transfer leaves the file as it was. A deleted file goes to the trash; a folder is removed only when empty (a client that deletes a folder sends its files to the trash one by one). Renaming or moving never overwrites and stays on its volume.
+- **Stops** with the button (page or notification), after 10 minutes without a command or a transfer, or when the network it was started on is left. It keeps running with the screen off and the app left, with a notification (its permission is asked at the first start).
+- **Network**: Wi-Fi or wired only; refused on mobile data and behind a VPN. **FTP is not encrypted**: the page says to use it only on a trusted network.
+- **Limits**: a client that cancels an upload by closing the connection cleanly cannot be told from one that finished, so a partial file can then take the name (the replaced one is in the trash). The phone's own hotspot is not supported.
+- Not doing: FTPS or SFTP, choosing the port or the password, sharing a single folder.
 
 ## F7 — Private vault (phase 3)
 Status: `done` for the four steps (2026-12-14; checks: `docs/CHECKS.md`): lock, move in and out and vault page; password export and import; libraries; destination (choices: DECISIONS 2026-12-14)

@@ -221,6 +221,27 @@ class FileOperations(
         }
     }
 
+    /**
+     * Gives a fully received [part] its name, next to it. A file already there goes to the trash first, and comes back if the
+     * swap fails. False (and [part] left to the caller) when nothing could be done.
+     */
+    suspend fun commitReceived(part: File, target: File): Boolean = withContext(io + NonCancellable) {
+        if (target.isDirectory || !part.isFile) return@withContext false
+        // An empty file holds nothing worth keeping.
+        if (!target.exists() || target.length() == 0L) return@withContext part.renameTo(target)
+        val trashed = trash.trash(listOf(target))
+        if (trashed.isEmpty()) return@withContext false
+        part.renameTo(target).also { if (!it) trash.restore(trashed) }
+    }
+
+    /** Moves or renames [path] to [to] on the same volume. Never overwrites, never copies. */
+    suspend fun move(path: String, to: String): Boolean = withContext(io) {
+        val source = File(path)
+        val target = File(to)
+        if (!source.exists() || (target.exists() && !isSameFile(source, target))) return@withContext false
+        source.renameTo(target).also { if (it) onMoved(source.path, target.path) }
+    }
+
     /** Creates the empty file [name] directly inside [parent], any extension. Never touches an existing entry: a taken name is [NameProblem.Taken]. */
     suspend fun createFile(parent: File, name: String): CreateFolderResult = withContext(io) {
         checkName(name, "")?.let { return@withContext CreateFolderResult.Invalid(it) }

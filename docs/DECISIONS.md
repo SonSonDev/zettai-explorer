@@ -2,6 +2,13 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — FTP transfer: the phone as a server
+- Asked for to move files to and from a computer. Lifts part of the "no FTP/SMB" non-goal: the app serves, it still connects to nothing.
+- FTP rather than SFTP (heavier library, needs a dedicated client) or a web page (clumsy for folders): the Windows Explorer and FileZilla speak it. Not encrypted, hence off by default, a new password each start, local network only, stops by itself.
+- Apache FtpServer 1.2.1 (Apache-2.0) with MINA forced to 2.2.10, the 2.2.4 it asks for having critical flaws; slf4j-api comes with it, without a backend (silent). Rejected: writing the protocol ourselves.
+- The server's own file system is not used: a view of ours sends every change through `FileOperations`, so the data rules (no half file, trash before delete) hold from the computer too.
+- The whole storage is shared (a read-only switch for caution), not a chosen folder.
+
 ## 2026-12-14 — Tags in the library panels: folded lists and "None"
 - One line per namespace instead of chips with a small turning arrow, which was hard to see. Long values are listed one per line, because as chips each took a line anyway; short ones stay chips.
 - A list grows with the number of tags, so only the most used show, then all of them with a field to find one; rows are 40 dp, lower than the 48 dp target, the developer's choice for a panel in landscape.

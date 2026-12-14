@@ -65,6 +65,7 @@ sealed interface Screen : NavKey {
     @Serializable data object Cleanup : Screen
 
     /** The terminal, starting in the folder [path]; [session] is new at each opening so a second one starts with an empty log. */
+    @Serializable data object Ftp : Screen
     @Serializable data class Terminal(val path: String, val session: Long) : Screen
 
     /** The search for identical files under [path]; [session] is new at each opening so a second search starts afresh. */

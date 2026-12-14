@@ -21,8 +21,13 @@ jaudiotagger = "1.0.1"
 commonmark = "0.32.0"
 commonsCompress = "1.28.0"
 xz = "1.12"
+ftpserver = "1.2.1"
+# FtpServer 1.2.1 asks for MINA 2.2.4, which has known critical flaws: forced to the fixed release.
+mina = "2.2.10"
 
 [libraries]
+ftpserver-core = { group = "org.apache.ftpserver", name = "ftpserver-core", version.ref = "ftpserver" }
+mina-core = { group = "org.apache.mina", name = "mina-core", version.ref = "mina" }
 commonmark = { group = "org.commonmark", name = "commonmark", version.ref = "commonmark" }
 commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
 xz = { group = "org.tukaani", name = "xz", version.ref = "xz" }

@@ -1,5 +1,8 @@
 package com.sonson.zettaiexplorer
 
+import com.sonson.zettaiexplorer.data.ftp.FtpShare
+import com.sonson.zettaiexplorer.data.ftp.FtpVolume
+import com.sonson.zettaiexplorer.data.ftp.lanAddress
 import com.sonson.zettaiexplorer.data.vault.VaultLibrary
 import android.os.SystemClock
 import com.sonson.zettaiexplorer.data.vault.VaultSession
@@ -189,6 +192,22 @@ class AppContainer(context: Context) {
         dispatcher = Dispatchers.IO,
     )
     val coverImage = CoverImage(appContext, Dispatchers.IO)
+
+    /** File transfer with a computer over the local network; off until started from its page. */
+    val ftpShare = FtpShare(
+        operations = fileOperations,
+        volumes = { volumes.roots().map { FtpVolume(it.label ?: appContext.getString(R.string.storage_root), it.dir) } },
+        address = { lanAddress(appContext) },
+        scope = appScope,
+        io = Dispatchers.IO,
+        clock = SystemClock::elapsedRealtime,
+        onChanged = { paths ->
+            appScope.launch {
+                mediaIndex.rescan(paths)
+                forgetPictures()
+            }
+        },
+    )
 
     val videoFinalizer = VideoExportFinalizer(fileOperations, mediaIndex, forgetPictures)
 

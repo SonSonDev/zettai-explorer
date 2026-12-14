@@ -246,6 +246,7 @@ class MainActivity : ComponentActivity() {
                         newSongTagBatch = { paths -> SongTagBatchViewModel(paths, container.songTagBatch, container.coverImage::prepare) },
                         newBatchRename = { entries -> BatchRenameViewModel(entries, container.fileOperations, container.appScope, Dispatchers.IO) },
                         player = container.player,
+                        ftp = container.ftpShare,
                         newDuplicates = { path ->
                             DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)
                         },

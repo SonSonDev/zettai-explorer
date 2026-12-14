@@ -7,9 +7,9 @@
 - **Ambition / tier**: T1 personal tool, solo, personal APK (not on Play).
 - **Scale**: phones + tablets, `minSdk` 34 (Android 14+), up to tens of thousands of files per folder tree; long-lived
   personal tool.
-- **Constraints**: all-files access (`MANAGE_EXTERNAL_STORAGE`) accepted, so no Play distribution; no network call by the app's own code (the HTML viewer can let a page use the network, off by default, see DECISIONS.md 2026-10-26; the terminal runs what the user types with the app's rights, so such a command can reach the network, see DECISIONS.md 2026-11-14); no
+- **Constraints**: all-files access (`MANAGE_EXTERNAL_STORAGE`) accepted, so no Play distribution; no network call by the app's own code; it listens for a computer on the local network only while the FTP transfer is on (see DECISIONS.md 2026-12-14) (the HTML viewer can let a page use the network, off by default, see DECISIONS.md 2026-10-26; the terminal runs what the user types with the app's rights, so such a command can reach the network, see DECISIONS.md 2026-11-14); no
   analytics; fr + en; light/dark/auto; UI must be restylable (several interface styles over time).
-- **Non-goals**: cloud sync, network protocols (FTP/SMB), OCR, PDF text search/forms, Play release,
+- **Non-goals**: cloud sync, being a client of network protocols (FTP/SMB; serving files over FTP was added on 2026-12-14), OCR, PDF text search/forms, Play release,
   Shizuku / `Android/data` access, foldable postures.
 - **Phases**: 1 explorer + viewers (image/GIF/video/PDF) + trash + file operations · 2 organisation (search first, then favourites, tags, sort rules; the first stored data brings the Room database) · 3 private vault (set aside on 2026-10-26) · 4 editing. Status (2026-10-25): phases 1 and 2 done, with the Ma theme, the settings page and the media viewer; a Gallery (timeline, folders, collections) was added; phase 4 is done for pictures (crop, rotate, resize, light and colour, filters, hiding a zone, removing the location, a details panel) and for videos (trim, sound, size, speed, GIF); phase 3 (private vault) not started.
 

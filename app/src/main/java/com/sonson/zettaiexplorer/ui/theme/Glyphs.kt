@@ -249,6 +249,14 @@ object Glyphs {
     }
 
     /** A prompt chevron over a cursor line: the terminal. */
+    /** Two arrows, one each way: a transfer. */
+    val Transfer: ImageVector by lazy {
+        glyph("Transfer") {
+            moveTo(8f, 19f); verticalLineTo(5f); moveTo(4f, 9f); lineTo(8f, 5f); lineTo(12f, 9f)
+            moveTo(16f, 5f); verticalLineTo(19f); moveTo(12f, 15f); lineTo(16f, 19f); lineTo(20f, 15f)
+        }
+    }
+
     val Terminal: ImageVector by lazy {
         glyph("Terminal") {
             moveTo(4f, 7f); lineTo(10f, 12f); lineTo(4f, 17f)

@@ -1,5 +1,10 @@
 package com.sonson.zettaiexplorer.ui
 
+import com.sonson.zettaiexplorer.data.ftp.FtpShare
+import com.sonson.zettaiexplorer.work.FtpService
+import com.sonson.zettaiexplorer.ui.ftp.FtpScreen
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.sonson.zettaiexplorer.ui.tidy.TidyFolder
 import android.widget.Toast
 import com.sonson.zettaiexplorer.ui.settings.VaultFolders
@@ -176,6 +181,7 @@ fun AppRoot(
     newSongTagBatch: (List<String>) -> SongTagBatchViewModel,
     newBatchRename: (List<FileEntry>) -> BatchRenameViewModel,
     player: PlayerController,
+    ftp: FtpShare,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
     // What the editor did, for the viewer underneath it to say once the editor has closed.
@@ -396,6 +402,7 @@ fun AppRoot(
                     onOpenDuplicates = { path -> backStack.add(Screen.Duplicates(path, System.nanoTime())) },
                     onOpenCleanup = { backStack.add(Screen.Cleanup) },
                     onOpenTerminal = { path -> backStack.add(Screen.Terminal(path, System.nanoTime())) },
+                    onOpenFtp = { backStack.add(Screen.Ftp) },
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onOpenGallery = { backStack.add(Screen.Gallery) },
                     onOpenMusic = { backStack.add(Screen.Music) },
@@ -656,6 +663,20 @@ fun AppRoot(
                     onBack = ::pop,
                     onOpenFile = { path -> follow(AppLink.OpenFile(path)) },
                     onOpenFolder = { path -> follow(AppLink.OpenFolder(path)) },
+                )
+            }
+            entry<Screen.Ftp> {
+                val context = LocalContext.current
+                val scope = rememberCoroutineScope()
+                FtpScreen(
+                    state = ftp.state,
+                    onStart = { readOnly -> FtpService.start(context, readOnly) },
+                    onStop = { scope.launch { ftp.stop() } },
+                    onBack = {
+                        // Files may have come in or gone meanwhile.
+                        browser.refresh()
+                        pop()
+                    },
                 )
             }
             entry<Screen.Terminal> { key ->

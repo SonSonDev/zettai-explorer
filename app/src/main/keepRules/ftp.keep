@@ -1,0 +1,6 @@
+# slf4j 1.7 looks for a logging backend that the app does not ship: without one it stays silent, which is what is wanted.
+-dontwarn org.slf4j.impl.StaticLoggerBinder
+-dontwarn org.slf4j.impl.StaticMDCBinder
+
+# MINA (under the FTP server) makes its I/O processors by looking their constructors up at run time.
+-keep class org.apache.mina.transport.socket.nio.NioProcessor { <init>(...); }

@@ -763,4 +763,18 @@
         <item quantity="one">Show %d more</item>
         <item quantity="other">Show %d more</item>
     </plurals>
+    <string name="ftp_title">FTP transfer</string>
+    <string name="ftp_explanation">Starts a server so that your computer can read and add files, on the same Wi-Fi network. The vault and the trash stay out of reach; what is deleted or replaced from the computer goes to the trash.</string>
+    <string name="ftp_warning">FTP is not encrypted: only use it on a network you trust, such as at home.</string>
+    <string name="ftp_read_only">Read only</string>
+    <string name="ftp_read_only_on">Read only: nothing can be changed.</string>
+    <string name="ftp_no_network">No Wi-Fi network (or a VPN is on).</string>
+    <string name="ftp_could_not_start">The server could not start.</string>
+    <string name="ftp_start">Start</string>
+    <string name="ftp_stop">Stop</string>
+    <string name="ftp_address">Address</string>
+    <string name="ftp_user">User</string>
+    <string name="ftp_password">Password</string>
+    <string name="ftp_how">Type the address in the Windows Explorer path bar or in FileZilla. The password changes at each start. The server stops after 10 minutes without activity.</string>
+    <string name="ftp_notification">FTP server running</string>
 </resources>

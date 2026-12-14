@@ -23,6 +23,10 @@
     <!-- The fingerprint or screen lock prompt of the vault; a normal permission, nothing is asked at run time. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <!-- The FTP transfer: the Wi-Fi address it listens on, and keeping the phone awake while it runs with the screen off. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <application
         android:name=".ZettaiExplorerApp"
         android:allowBackup="false"
@@ -48,6 +52,11 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+
+        <service
+            android:name=".work.FtpService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <service
             android:name=".playback.PlaybackService"

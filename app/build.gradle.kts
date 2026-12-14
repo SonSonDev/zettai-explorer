@@ -73,6 +73,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    packaging {
+        // The list of dependencies each FTP library jar carries; three files under one name, none of them used.
+        resources.excludes += "META-INF/DEPENDENCIES"
+    }
     buildFeatures {
         compose = true
     }
@@ -105,6 +109,10 @@ dependencies {
     implementation(libs.commonmark)
     implementation(libs.commons.compress)
     implementation(libs.xz)
+    implementation(libs.ftpserver.core)
+    constraints {
+        implementation(libs.mina.core)
+    }
     implementation(libs.commonmark.ext.tables)
     implementation(libs.commonmark.ext.strikethrough)
     implementation(libs.androidx.work.runtime)
