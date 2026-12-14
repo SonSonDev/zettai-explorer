@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 private const val ChannelId = "ftp"
 private const val NotificationId = 1005
 private const val ActionStop = "stop"
+private const val ActionRestore = "restore"
 private const val ExtraReadOnly = "readOnly"
 
 /** Longer than any sitting; a safety net so the lock can never be held for good. */
@@ -46,6 +47,11 @@ class FtpService : Service() {
                 share.stop()
                 stopSelf()
             }
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ActionRestore) {
+            val state = share.state.value
+            if (state is FtpState.On) getSystemService(NotificationManager::class.java).notify(NotificationId, notification(state)) else stopSelf()
             return START_NOT_STICKY
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(
@@ -87,7 +93,10 @@ class FtpService : Service() {
     private fun notification(state: FtpState.On?): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 0, Intent(this, FtpService::class.java).setAction(ActionStop), PendingIntent.FLAG_IMMUTABLE)
+        // Since Android 14 even this notification can be swiped away: it is put back, so that a running server never goes unseen.
+        val restore = PendingIntent.getService(this, 0, Intent(this, FtpService::class.java).setAction(ActionRestore), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, ChannelId)
+            .setDeleteIntent(restore)
             .setSmallIcon(android.R.drawable.stat_sys_upload)
             .setContentTitle(getString(R.string.ftp_notification))
             // The address only: the password is shown in the app.

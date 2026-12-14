@@ -1,5 +1,7 @@
 # Checks and known gaps
 
+**FTP notification put back (F22), 2026-12-14, API 37 tablet emulator (release)**: swiped away twice, the system log showed it removed by the user and posted again within 10 ms; gone for good after Stop. Not checked: Android 14 on a phone.
+
 **Chosen FTP login (F22), 2026-12-14, API 37 tablet emulator (release)**: a user and password typed, kept after the app was killed (the stored password read back through the Keystore), accepted from the computer while the default user and a wrong password were refused; hidden on the running page until "Show". Not checked: emptying the fields again on a device.
 
 **Keep the screen on (F22), 2026-12-14, API 37 tablet emulator (release)**: the window flag absent before Start, set while the server ran and after going back to the explorer, cleared on Stop. Not checked: that the screen really stays lit on a phone past its timeout.
