@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,10 +38,24 @@ private const val DoubleTapScale = 2.5f
  */
 @Composable
 fun ZoomableImage(file: File, contentDescription: String?, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    ZoomableBox(onTap, modifier) { zoomed ->
+        AsyncImage(
+            model = file,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            modifier = zoomed.fillMaxSize(),
+        )
+    }
+}
+
+/** The zoom gestures of a picture around any [content], which applies the modifier it is given to what must move. */
+@Composable
+fun ZoomableBox(onTap: () -> Unit, modifier: Modifier = Modifier, content: @Composable (Modifier) -> Unit) {
     var zoom by remember { mutableStateOf(Zoom()) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val scope = rememberCoroutineScope()
     var doubleTapAnimation by remember { mutableStateOf<Job?>(null) }
+    val currentOnTap by rememberUpdatedState(onTap)
 
     val transformState = rememberTransformableState { centroid, zoomChange, panChange, _ ->
         // The fingers win over a double tap still animating.
@@ -64,7 +79,7 @@ fun ZoomableImage(file: File, contentDescription: String?, onTap: () -> Unit, mo
             .onSizeChanged { size = it }
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onTap = { onTap() },
+                    onTap = { currentOnTap() },
                     // Zooms in on the tapped point, or back out to the whole image.
                     onDoubleTap = { tap ->
                         animateTo(if (zoom.scale > 1f) Zoom() else Zoom().transformed(tap, DoubleTapScale, Offset.Zero, size, MaxScale))
@@ -74,18 +89,13 @@ fun ZoomableImage(file: File, contentDescription: String?, onTap: () -> Unit, mo
             .transformable(state = transformState, canPan = { zoom.scale > 1f }),
         contentAlignment = Alignment.Center,
     ) {
-        AsyncImage(
-            model = file,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = zoom.scale
-                    scaleY = zoom.scale
-                    translationX = zoom.offset.x
-                    translationY = zoom.offset.y
-                },
+        content(
+            Modifier.graphicsLayer {
+                scaleX = zoom.scale
+                scaleY = zoom.scale
+                translationX = zoom.offset.x
+                translationY = zoom.offset.y
+            },
         )
     }
 }

@@ -240,5 +240,6 @@ internal fun FileType.badgeLabel(): Int = when (this) {
     FileType.Markdown -> R.string.badge_markdown
     FileType.Text -> R.string.badge_text
     FileType.Archive -> R.string.badge_archive
+    FileType.Comic -> R.string.badge_comic
     FileType.Other -> R.string.badge_other
 }

@@ -146,6 +146,7 @@ fun BrowserScreen(
     viewModel: BrowserViewModel,
     onOpenMedia: (String) -> Unit,
     onOpenPdf: (String) -> Unit,
+    onOpenComic: (String) -> Unit,
     onOpenText: (String) -> Unit,
     /** Opens the text editor on a file whatever its extension (a new empty file, or "Edit as text"). */
     onEditText: (String) -> Unit,
@@ -195,6 +196,7 @@ fun BrowserScreen(
                     FileType.Folder -> viewModel.open(File(entry.path))
                     FileType.Image, FileType.Gif, FileType.Video -> onOpenMedia(entry.path)
                     FileType.Pdf -> onOpenPdf(entry.path)
+                    FileType.Comic -> onOpenComic(entry.path)
                     FileType.Text -> onOpenText(entry.path)
                     FileType.Html, FileType.Markdown -> onOpenHtml(entry.path)
                     FileType.Archive -> onOpenArchive(entry.path)

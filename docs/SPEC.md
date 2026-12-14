@@ -284,7 +284,7 @@ Status: `done` for the formats chosen (zip 2026-11-08, 7z, tar and gz, bz2, xz o
 ## F19 — Comic reader (CBZ)
 Status: `in progress` (decided 2026-12-14)
 A tap on a `.cbz` opens its pictures as pages, read from the zip without extracting it (no new library; `.cbr` is rar and is not read).
-- **Step 1** (`planned`): page by page, left to right, natural order (2 before 10), the zoom of pictures, damaged or empty files reported.
+- **Step 1** (`done`): page by page, left to right, natural order (2 before 10, folder by folder), the zoom of pictures, "Page n / N" in the top bar. Hidden files and `__MACOSX` are not pages; a damaged file, one with no page and a page that cannot be decoded (or over 64 MB) say so. A page is decoded at most at 12 million pixels. A `.cbz` shows a "CBZ" badge and opens in the reader instead of the archive page, so it cannot be browsed or extracted from there.
 - **Step 2** (`planned`): right to left, resume where it was left, go to a page, full screen, screen kept on.
 - **Step 3** (`planned`): continuous vertical scroll (webtoons).
 - **Later** (wanted by the developer): continuous **horizontal** scroll, at least in landscape (implementation to be proposed before it is built); then, to be confirmed, a double page in landscape and on tablets, and covers in the lists.

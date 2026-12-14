@@ -23,7 +23,7 @@ data class TypeTints(
         FileType.Image, FileType.Gif -> image
         FileType.Video -> video
         FileType.Audio -> audio
-        FileType.Pdf, FileType.Html, FileType.Markdown, FileType.Text -> document
+        FileType.Pdf, FileType.Html, FileType.Markdown, FileType.Text, FileType.Comic -> document
         FileType.Apk, FileType.Archive -> apk
         FileType.Other -> other
     }
@@ -43,5 +43,6 @@ fun FileType.glyph(): ImageVector = when (this) {
     FileType.Html -> Glyphs.Html
     FileType.Markdown, FileType.Text -> Glyphs.File
     FileType.Archive -> Glyphs.Archive
+    FileType.Comic -> Glyphs.Pdf
     FileType.Other -> Glyphs.File
 }

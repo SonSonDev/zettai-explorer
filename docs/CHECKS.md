@@ -234,3 +234,8 @@ The checks of the features added in these two days (moved out of the SPEC status
 Unit-tested (`ScrollZoomTest`: focus point, pan bounds, render width and pixel cap). API 36 emulator, debug build, a generated
 5-page PDF: double tap to 2.5x (small text stays sharp), drag in both directions while zoomed, double tap back to 1x. Not
 checked: **the pinch** (adb cannot send two fingers), a very large PDF zoomed, rotation, tablet, release build.
+
+## F19 — Comic reader (2026-12-14)
+Step 1: unit-tested (`ComicTest`, `ComicBookTest`: order, filtering, size limit, broken zip). API 36 emulator, debug build: a
+generated 12-page cbz opens on page 1, a swipe shows page 2, a file that is not a zip shows the error. Not checked: the pinch,
+a real comic, a very large one, rotation, tablet, release build.

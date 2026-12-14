@@ -85,6 +85,8 @@ import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.theme.Motion
 import com.sonson.zettaiexplorer.ui.trash.TrashScreen
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
+import com.sonson.zettaiexplorer.ui.viewer.comic.ComicScreen
+import com.sonson.zettaiexplorer.ui.viewer.comic.ComicViewModel
 import com.sonson.zettaiexplorer.ui.viewer.pdf.PdfViewerScreen
 
 /** The file at [path] as a one-item list for the viewer, or null when it is gone. */
@@ -237,6 +239,7 @@ fun AppRoot(
                     viewModel = browser,
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
+                    onOpenComic = { path -> backStack.add(Screen.Comic(path)) },
                     onOpenText = { path -> backStack.add(Screen.TextViewer(path)) },
                     onEditText = { path -> backStack.add(Screen.TextEdit(path)) },
                     onOpenHtml = { path -> backStack.add(Screen.HtmlViewer(path)) },
@@ -358,6 +361,10 @@ fun AppRoot(
                 )
             }
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
+            entry<Screen.Comic> { key ->
+                val comic: ComicViewModel = viewModel(key = key.path, factory = viewModelFactory { initializer { ComicViewModel(File(key.path)) } })
+                ComicScreen(name = File(key.path).name, viewModel = comic, onBack = ::pop)
+            }
             entry<Screen.TextViewer> { key ->
                 TextViewerScreen(path = key.path, onEdit = { backStack.add(Screen.TextEdit(key.path, fromViewer = true)) }, onBack = ::pop)
             }

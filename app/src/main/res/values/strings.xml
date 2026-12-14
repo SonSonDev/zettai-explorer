@@ -633,4 +633,8 @@
     <string name="cleanup_select_all">Tout sélectionner</string>
     <string name="cleanup_larger_than">Plus de</string>
     <string name="cleanup_row_details">%1$s · %2$s · %3$s</string>
+    <string name="badge_comic">CBZ</string>
+    <string name="comic_empty">Aucune page dans ce fichier.</string>
+    <string name="error_comic">Impossible d\'ouvrir ce CBZ (fichier endommagé).</string>
+    <string name="error_comic_page">Impossible d\'afficher la page %1$d.</string>
 </resources>

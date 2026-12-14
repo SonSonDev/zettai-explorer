@@ -12,6 +12,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
 - `data/pdf/PdfDocument` — wraps the platform `PdfRenderer`: one lock around every access (the renderer allows one
   open page and is not thread-safe), `render(index, widthPx)` returns a white-backed bitmap, `close()` is idempotent.
   `domain/PdfLayout` holds the pure sizing rules (render width clamp, scaled page height).
+- `data/comic/ComicBook` (pages of a cbz read one by one from the zip; `domain/Comic` orders them) and `ui/viewer/comic/` (`ComicViewModel` decodes pages, `ComicScreen`); the picture gestures are `ui/viewer/image/ZoomableBox`.
 - `ui/viewer/ZoomableColumn` — a zoomable vertical list of pages (the layout is widened, `domain/ScrollZoom` holds the pure math).
 - `ui/viewer/pdf/PdfViewerScreen` — opens the document off the main thread, `LazyColumn` of pages each rendered on
   demand at the screen width (max 2000 px), closes the document when the screen leaves composition.
