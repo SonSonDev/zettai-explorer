@@ -676,4 +676,5 @@
     <string name="comic_file_offered">Proposés par le fichier</string>
     <string name="comic_display">Affichage</string>
     <string name="comic_short_titles">Titres courts</string>
+    <string name="comic_next">Suivante : %1$s</string>
 </resources>

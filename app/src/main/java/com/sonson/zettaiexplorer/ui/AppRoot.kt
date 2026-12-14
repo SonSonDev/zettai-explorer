@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui
 
+import com.sonson.zettaiexplorer.domain.comicsAfter
+import com.sonson.zettaiexplorer.domain.shortTitle
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -303,7 +305,10 @@ fun AppRoot(
                     viewModel = browser,
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
-                    onOpenComic = { path -> backStack.add(Screen.Comic(path, session = System.nanoTime())) },
+                    onOpenComic = { path ->
+                        val folder = (browserState.listing as? Listing.Content)?.entries.orEmpty().filter { it.type == FileType.Comic }
+                        backStack.add(Screen.Comic(path, System.nanoTime(), comicsAfter(folder.map { it.path }, path)))
+                    },
                     onOpenText = { path -> backStack.add(Screen.TextViewer(path)) },
                     onEditText = { path -> backStack.add(Screen.TextEdit(path)) },
                     onOpenHtml = { path -> backStack.add(Screen.HtmlViewer(path)) },
@@ -372,7 +377,10 @@ fun AppRoot(
                 LibraryFrame(twoPane, { ComicPanel(comics, libraryLinks, close = {}) }) {
                     ComicLibraryScreen(
                         viewModel = comics,
-                        onOpen = { path -> backStack.add(Screen.Comic(path, session = System.nanoTime())) },
+                        onOpen = { path ->
+                            val wall = (comics.state.value as? ComicLibraryState.Content)?.comics.orEmpty()
+                            backStack.add(Screen.Comic(path, System.nanoTime(), comicsAfter(wall.map { it.path }, path)))
+                        },
                         onOpenSettings = { backStack.add(Screen.Settings) },
                     )
                 }
@@ -442,7 +450,18 @@ fun AppRoot(
             entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
             entry<Screen.Comic> { key ->
                 val comic: ComicViewModel = viewModel(key = "comic-${key.session}", factory = viewModelFactory { initializer { newComic(key.path) } })
-                ComicScreen(name = File(key.path).name, viewModel = comic, onBack = ::pop)
+                val next = key.following.firstOrNull()
+                ComicScreen(
+                    name = File(key.path).name,
+                    viewModel = comic,
+                    onBack = ::pop,
+                    nextTitle = next?.let { path ->
+                        val title = File(path).nameWithoutExtension
+                        if ((comicsState as? ComicLibraryState.Content)?.shortTitles == true) shortTitle(title) else title
+                    },
+                    // In place of the one just read: Back still leads to where the first one was opened.
+                    onNext = { next?.let { backStack[backStack.lastIndex] = Screen.Comic(it, System.nanoTime(), key.following.drop(1)) } },
+                )
             }
             entry<Screen.TextViewer> { key ->
                 TextViewerScreen(path = key.path, onEdit = { backStack.add(Screen.TextEdit(key.path, fromViewer = true)) }, onBack = ::pop)

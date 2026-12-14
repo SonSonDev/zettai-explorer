@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.viewer.comic
 
+import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -78,7 +79,7 @@ import kotlinx.coroutines.flow.filterNotNull
  * the system's, the screen stays on, and the comic opens where it was left.
  */
 @Composable
-fun ComicScreen(name: String, viewModel: ComicViewModel, onBack: () -> Unit) {
+fun ComicScreen(name: String, viewModel: ComicViewModel, onBack: () -> Unit, nextTitle: String? = null, onNext: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     DisposableEffect(viewModel) {
@@ -86,7 +87,7 @@ fun ComicScreen(name: String, viewModel: ComicViewModel, onBack: () -> Unit) {
         onDispose { if (context.findActivity()?.isChangingConfigurations != true) viewModel.close() }
     }
     when (val current = state) {
-        is ComicState.Ready -> Reader(name, viewModel, current, onBack)
+        is ComicState.Ready -> Reader(name, viewModel, current, onBack, nextTitle, onNext)
         else -> Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
             TopBar(name = name, position = null, onBack = onBack)
             Box(Modifier.fillMaxSize()) {
@@ -101,7 +102,14 @@ fun ComicScreen(name: String, viewModel: ComicViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Reader(name: String, viewModel: ComicViewModel, state: ComicState.Ready, onBack: () -> Unit) {
+private fun Reader(
+    name: String,
+    viewModel: ComicViewModel,
+    state: ComicState.Ready,
+    onBack: () -> Unit,
+    nextTitle: String?,
+    onNext: () -> Unit,
+) {
     val direction by viewModel.direction.collectAsStateWithLifecycle()
     val scroll by viewModel.scroll.collectAsStateWithLifecycle()
     val landscapeChoice by viewModel.landscape.collectAsStateWithLifecycle()
@@ -135,7 +143,15 @@ private fun Reader(name: String, viewModel: ComicViewModel, state: ComicState.Re
                 onBack = onBack,
             )
         }
-        AnimatedVisibility(chromeVisible, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
+        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Offered on the last page, with or without the bars: reading is usually done with them hidden.
+        if (nextTitle != null && page == state.pageCount - 1) {
+            PrimaryButton(
+                onClick = onNext,
+                modifier = Modifier.padding(16.dp).then(if (chromeVisible) Modifier else Modifier.navigationBarsPadding()),
+            ) { Text(stringResource(R.string.comic_next, nextTitle), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        AnimatedVisibility(chromeVisible, enter = fadeIn(), exit = fadeOut()) {
             BottomBar(
                 page = draggedPage ?: page,
                 pageCount = state.pageCount,
@@ -154,6 +170,7 @@ private fun Reader(name: String, viewModel: ComicViewModel, state: ComicState.Re
                 onToggleDirection = viewModel::toggleDirection,
                 onToggleLandscape = viewModel::toggleLandscape,
             )
+        }
         }
     }
 }

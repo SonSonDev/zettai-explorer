@@ -297,6 +297,7 @@ A tap on a `.cbz` opens its pictures as pages, read from the zip without extract
 - **Step 2** (`done`): a tap shows or hides the reader's bars and the system's; the screen stays on. Bottom bar: a slider to go to a page (mirrored right to left) and a button switching **left to right / right to left** (one choice for all comics, kept). A comic opens on the page where it was left (left on the first page or finished, it starts over; see F20).
 - **Step 3** (`done`): a button in the bar switches **page by page / vertical scroll** (webtoons), one choice for all comics, kept; the page on screen stays the same. The strip has no gap between pages, zooms like the PDF, and the direction button is hidden in it (it reads downwards).
 - **Horizontal strip** (`done`, 2026-12-14): a button in the bar, **In landscape**: "as in portrait" (default) or "horizontal strip", one choice for all comics, kept. With the strip, a screen wider than tall shows the pages side by side at screen height, following the reading direction, with the zoom (a vertical drag pans while zoomed) and the direction button; the portrait layout is untouched and the page on screen is kept when turning. The page number is the first page on screen in the reading direction, and the last page once it is in view.
+- **Next comic** (`done`, 2026-12-14): on the last page, with or without the bars, a button "Next: title" opens the comic that follows in the list the first one was opened from (the wall with its order, view and filters, or the folder's comics in the explorer), as that list was then (50 comics ahead at most). It takes the place of the one read, so Back still returns to the list. Nothing happens without the tap.
 - **Later**, to be confirmed: a double page in landscape and on tablets.
 - The library is F20. Not doing: editing a comic.
 
@@ -372,6 +373,7 @@ Status: `done` for steps 1 to 3 (scope decided 2026-10-26, see DECISIONS)
 - Not in step 2: playlists, favourites in the player, a search in the library, a mini-player in screens other than the explorer and the library. Still to ask later (one at a time): speed and sleep timer, whether favourites show in the player.
 
 ## Idea backlog (not committed)
+- **Tags from the file name** (kept for later, not needed for now, 2026-12-14): `[Group (Artist)] Title (Parody) [language]` would propose `group:`, `artist:`, `parody:` and `language:` in the tag panel.
 Duplicate finder, storage clean-up (large files, old APKs, screenshots), zip archives, recents, rule-based auto-sort.
 
 ## Open questions

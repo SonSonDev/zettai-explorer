@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Comics: a button for the next one
+- Chosen by the developer over swiping past the end. The list that follows is fixed at opening and travels with the screen key, because "In progress" reorders while reading.
+- PDF smoothness, proposed the same day, was dropped: the 2026-10-25 entry already records that the developer found the reader very good.
+
 ## 2026-12-14 — Comics: no "Continue reading" row
 - It repeated covers already in the wall, and the panel has "In progress". Removed; "In progress" lists the last read first and offers no sort.
 - Rejected: a switch to keep the row.

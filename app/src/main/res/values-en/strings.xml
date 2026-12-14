@@ -673,4 +673,5 @@
     <string name="comic_file_offered">Written in the file</string>
     <string name="comic_display">Display</string>
     <string name="comic_short_titles">Short titles</string>
+    <string name="comic_next">Next: %1$s</string>
 </resources>

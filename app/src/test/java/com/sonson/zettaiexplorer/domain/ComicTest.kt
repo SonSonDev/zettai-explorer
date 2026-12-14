@@ -51,4 +51,12 @@ class ComicTest {
     fun `a cbz is a comic, whatever its case`() {
         assertEquals(FileType.Comic, fileTypeOf("Tome 1.CBZ", isDirectory = false))
     }
+
+    @Test
+    fun `what follows a comic is what comes after it in the list it was opened from`() {
+        val list = listOf("a", "b", "c")
+        assertEquals(listOf("b", "c"), comicsAfter(list, "a"))
+        assertEquals(emptyList<String>(), comicsAfter(list, "c"))
+        assertEquals(emptyList<String>(), comicsAfter(list, "elsewhere"))
+    }
 }

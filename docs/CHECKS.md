@@ -285,3 +285,4 @@ Comic short titles: the cleaning rule and the order unit-tested; on the phone em
 File tags in the user's namespaces: unit-tested, and on the phone emulator with a test archive (english offered as language:english);
 the late "written in the file" block now shows at the top of the panel (it was above the screen since the redesign).
 Comic wall without the "Continue reading" row: order unit-tested; wall and "In progress" seen on the phone emulator (debug).
+Next comic button: the list that follows is unit-tested; on the phone emulator (debug), from the wall, one chain to the following comic.

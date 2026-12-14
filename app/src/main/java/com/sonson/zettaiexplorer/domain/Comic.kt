@@ -83,3 +83,12 @@ private fun digitsEnd(text: String, from: Int): Int {
     while (end < text.length && text[end].isDigit()) end++
     return end
 }
+
+/** How many comics the reader remembers after the one it opens: the list travels in the saved navigation state. */
+private const val MaxFollowing = 50
+
+/** The comics that come after [path] in [list] (the wall or the folder it was opened from), in that order. */
+fun comicsAfter(list: List<String>, path: String): List<String> {
+    val at = list.indexOf(path)
+    return if (at < 0) emptyList() else list.drop(at + 1).take(MaxFollowing)
+}
