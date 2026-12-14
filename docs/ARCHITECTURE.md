@@ -147,3 +147,7 @@ screens read sizes from `LocalUiStyle`, colours from `MaterialTheme`.
 
 **Comic library**: `data/comic/ComicIndex` (media index) → `domain/ComicLibrary` (folders, hidden, order) → `ui/comics`. Covers are a Coil fetcher (`data/comic/ComicCover`) with a JPEG disk cache.
 The reading state is a Room table (`data/comic/ComicProgressStore`), written by the reader and read by the wall.
+
+**Library panels**: `ui/library/` (`LibraryPanel`, the shared frame with the menu button, `LocalSectionMenu`, `tagFilterRows`; `LibraryFrame`, the fixed pane of a wide window), one panel per library next to its screen (`GalleryPanel`, `MusicPanel`, `ComicPanel`, each reading its library's ViewModel). `AppRoot` hands the one of the page on top to `PhoneDrawer` (`sheet`).
+`LibraryPanel` also holds the panel's controls (`panelView`, `panelChoice`, `panelChips`, `tagFilterChips`) and the section bar (`HomeLayout.libraries` in `domain/Home`). `playback/LoopingNextPlayer` is what the media session shows; `PlaybackService` adds the "close" command.
+`SectionBar` (in `LibraryPanel`) is that bar; with `SettingsStore.tabsAtBottom`, `AppRoot` draws it under the `NavDisplay` instead and takes the system navigation bar inset from the pages above it.

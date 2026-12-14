@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.comics
 
+import com.sonson.zettaiexplorer.ui.library.SectionMenuButton
+import com.sonson.zettaiexplorer.domain.ComicStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.clickable
@@ -40,7 +42,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,7 +81,7 @@ import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 private const val CoverAspect = 0.7f
 
 @Composable
-fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Unit, onOpenSettings: () -> Unit, onBack: () -> Unit) {
+fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Unit, onOpenSettings: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.refresh() }
     var sheet by rememberSaveable { mutableStateOf(Sheet.None) }
@@ -90,9 +91,7 @@ fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Uni
         state = state,
         onOpen = onOpen,
         onOpenSettings = onOpenSettings,
-        onSort = viewModel::setSort,
         onRetry = viewModel::refresh,
-        onBack = onBack,
         onToggleSelect = viewModel::toggleSelection,
         onSelectAll = viewModel::selectAll,
         onClearSelection = viewModel::clearSelection,
@@ -100,7 +99,6 @@ fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Uni
             viewModel.loadFileTags()
             sheet = Sheet.Tag
         },
-        onFilter = { sheet = Sheet.Filter },
         onToggleFilter = viewModel::toggleFilter,
     )
     if (content != null && sheet == Sheet.Tag && content.selecting) {
@@ -124,22 +122,9 @@ fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Uni
             header = { fileTags(content, viewModel::takeFileTags, viewModel::createTag) },
         )
     }
-    if (content != null && sheet == Sheet.Filter) {
-        val counts = content.libraryTags
-        TagDialog(
-            allTags = counts.keys.sortedBy { it.lowercase() },
-            checkOf = { if (it in content.filter) ToggleableState.On else ToggleableState.Off },
-            onToggle = viewModel::toggleFilter,
-            onCreate = {},
-            onDone = { sheet = Sheet.None },
-            title = R.string.comic_filter_title,
-            canMake = false,
-            note = { counts[it]?.toString() },
-        )
-    }
 }
 
-private enum class Sheet { None, Tag, Filter }
+private enum class Sheet { None, Tag }
 
 /** What the picked comics' files write about themselves and they do not carry yet: all at once, or one by one for a single comic. */
 private fun LazyListScope.fileTags(content: ComicLibraryState.Content, onTakeAll: () -> Unit, onTake: (String) -> Unit) {
@@ -168,14 +153,11 @@ private fun ComicLibraryContent(
     state: ComicLibraryState,
     onOpen: (String) -> Unit,
     onOpenSettings: () -> Unit,
-    onSort: (ComicSort) -> Unit,
     onRetry: () -> Unit,
-    onBack: () -> Unit,
     onToggleSelect: (String) -> Unit = {},
     onSelectAll: () -> Unit = {},
     onClearSelection: () -> Unit = {},
     onTag: () -> Unit = {},
-    onFilter: () -> Unit = {},
     onToggleFilter: (String) -> Unit = {},
 ) {
     val content = state as? ComicLibraryState.Content
@@ -199,24 +181,15 @@ private fun ComicLibraryContent(
                     actions = { TextButton(onClick = onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
                 )
             } else TopAppBar(
-                title = { Text(stringResource(R.string.comic_library_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
-                    }
+                title = {
+                    val status = content?.status ?: ComicStatus.All
+                    Text(
+                        stringResource(if (status == ComicStatus.All) R.string.comic_library_title else status.label()),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 },
-                actions = {
-                    if (content != null && (content.filter.isNotEmpty() || content.libraryTags.isNotEmpty())) {
-                        TextButton(onClick = onFilter) { Text(stringResource(R.string.comic_filter)) }
-                    }
-                    if (state is ComicLibraryState.Content) {
-                        // One button that says the order in use and switches to the other.
-                        val byName = state.sort == ComicSort.Name
-                        TextButton(onClick = { onSort(if (byName) ComicSort.Date else ComicSort.Name) }) {
-                            Text(stringResource(if (byName) R.string.sort_name else R.string.sort_modified))
-                        }
-                    }
-                },
+                navigationIcon = { SectionMenuButton() },
             )
         },
     ) { padding ->
@@ -229,6 +202,8 @@ private fun ComicLibraryContent(
                     is ComicLibraryState.Content ->
                         if (state.all.isEmpty()) {
                             Message(R.string.comic_library_empty, R.string.audio_open_settings, onOpenSettings)
+                        } else if (state.comics.isEmpty()) {
+                            Text(stringResource(R.string.comic_none_here), Modifier.align(Alignment.Center).padding(32.dp), textAlign = TextAlign.Center)
                         } else {
                             Wall(state, onOpen, onToggleSelect)
                         }
@@ -375,7 +350,7 @@ private fun ComicLibraryPreview() {
     ZettaiExplorerTheme {
         ComicLibraryContent(
             ComicLibraryState.Content(listOf(IndexedComic("/s/Saga 1.cbz", 1, 0), IndexedComic("/s/Saga 2.cbz", 1, 0)), ComicSort.Name),
-            {}, {}, {}, {}, {},
+            {}, {}, {},
         )
     }
 }

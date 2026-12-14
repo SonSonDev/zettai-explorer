@@ -107,6 +107,7 @@ private fun SettingsTopBar(title: Int, onBack: () -> Unit) {
 @Composable
 fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfer: DataTransfer, onOpenSection: (FolderSection) -> Unit, onBack: () -> Unit) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+    val tabsAtBottom by viewModel.tabsAtBottom.collectAsStateWithLifecycle()
     val excluded by viewModel.excluded.collectAsStateWithLifecycle()
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     val htmlNetwork by viewModel.htmlNetwork.collectAsStateWithLifecycle()
@@ -119,7 +120,7 @@ fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfe
             when (page) {
                 SettingsPage.Appearance -> {
                     item { Heading(R.string.appearance_title, Glyphs.Contrast) }
-                    item { appearance?.let { AppearanceSection(it, viewModel::setTheme, viewModel::setFont) } }
+                    item { appearance?.let { AppearanceSection(it, viewModel::setTheme, viewModel::setFont, tabsAtBottom == true, viewModel::setTabsAtBottom) } }
                     item { Divider() }
                     item { Heading(R.string.settings_home_title, Glyphs.Home) }
                     item { Hint(R.string.settings_home_hint) }

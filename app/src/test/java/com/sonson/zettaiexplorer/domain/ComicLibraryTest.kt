@@ -44,6 +44,17 @@ class ComicLibraryTest {
     }
 
     @Test
+    fun `shows the comics of one reading state`() {
+        val wall = listOf(comic("/s/a.cbz"), comic("/s/b.cbz"), comic("/s/c.cbz"))
+        val progress = mapOf("/s/a.cbz" to ComicProgress(1, 9, false, 1), "/s/b.cbz" to ComicProgress(8, 9, true, 2))
+        fun titles(status: ComicStatus) = comicsOfStatus(wall, progress, status).map { it.title }
+        assertEquals(listOf("a", "b", "c"), titles(ComicStatus.All))
+        assertEquals(listOf("a"), titles(ComicStatus.InProgress))
+        assertEquals(listOf("c"), titles(ComicStatus.Unread))
+        assertEquals(listOf("b"), titles(ComicStatus.Read))
+    }
+
+    @Test
     fun `reads only the folders chosen for the library`() =
         assertEquals(listOf("Secret"), list(ComicSort.Name, FolderScope(listOf("/s/Private"), emptyList())))
 }

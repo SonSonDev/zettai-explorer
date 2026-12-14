@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.gallery
 
+import com.sonson.zettaiexplorer.ui.library.SectionMenuButton
+import androidx.compose.ui.unit.Dp
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,6 +101,8 @@ fun GalleryScreen(
     onTransfer: (List<String>, File, ClipboardMode) -> Unit = { _, _, _ -> },
     /** Copy [paths] with the batch options: the explorer's background job runs it. */
     onProcessImages: (List<String>, com.sonson.zettaiexplorer.domain.ImageBatchOptions) -> Unit = { _, _ -> },
+    /** The width the library's own panel takes beside this screen. */
+    paneWidth: Dp = 0.dp,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -109,7 +113,7 @@ fun GalleryScreen(
 
     // The media index and the disk change while the app is away: read again every time the screen opens.
     LaunchedEffect(viewModel) { viewModel.refresh() }
-    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
+    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } - paneWidth >= TwoPaneMinWidthDp.dp
     val sideBySide = wide && state.view != GalleryView.Timeline
     // Back leaves the selection first, then the folder or the collection that is open (side by side, choosing in the list is not "opening").
     BackHandler(enabled = state.selecting || state.selectingFolders || (!sideBySide && (state.folder != null || state.collection != null))) {
@@ -238,21 +242,25 @@ internal fun GalleryContent(
                 TopAppBar(
                     title = {
                         val inside = if (sideBySide) null else state.folder?.substringAfterLast('/') ?: openCollection?.name
-                        Text(inside ?: stringResource(R.string.gallery_title))
+                        Text(inside ?: stringResource(if (state.view == GalleryView.Timeline) R.string.gallery_title else state.view.label()))
                     },
                     navigationIcon = {
+                        // Something opened from a list closes with the arrow; the view itself has the panel's button.
                         val back = when {
-                            sideBySide -> actions.onBack
+                            sideBySide -> null
                             state.folder != null -> actions.onCloseFolder
                             openCollection != null -> collectionActions.onCloseCollection
-                            else -> actions.onBack
+                            else -> null
                         }
-                        IconButton(onClick = back) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
+                        if (back != null) {
+                            IconButton(onClick = back) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
+                            }
+                        } else {
+                            SectionMenuButton()
                         }
                     },
                     actions = {
-                        if (state.showsTimeline) LayoutMenu(state, actions)
                         if (openCollection != null && state.folder == null) {
                             IconButton(onClick = { collectionActions.onManage(openCollection.id) }) {
                                 Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.collections_manage))
@@ -301,10 +309,7 @@ internal fun GalleryContent(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(top = inner.calculateTopPadding())) {
-            if ((sideBySide || (state.folder == null && state.collection == null)) && !state.selecting && !state.selectingFolders) {
-                ViewSelector(state.view, actions.onView)
-            }
-            FilterRow(state, actions)
+            ActiveFilters(state, actions)
             val foldersShown = state.view == GalleryView.Folders && state.folder == null
             val collectionsShown = state.view == GalleryView.Collections && state.collection == null
             Box(Modifier.weight(1f).fillMaxWidth()) {

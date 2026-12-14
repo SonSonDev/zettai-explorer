@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.audio
 
+import com.sonson.zettaiexplorer.ui.library.SectionMenuButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -97,7 +98,6 @@ fun AudioLibraryScreen(viewModel: AudioLibraryViewModel, player: PlayerControlle
         state = state,
         playerActive = playerState.active,
         actions = actions,
-        onTab = viewModel::selectTab,
         onOpen = viewModel::open,
         onCloseDetail = viewModel::closeDetail,
         onToggleSelect = viewModel::toggleSelection,
@@ -114,7 +114,6 @@ fun AudioLibraryContent(
     state: AudioLibraryState,
     playerActive: Boolean,
     actions: AudioLibraryActions,
-    onTab: (AudioTab) -> Unit = {},
     onOpen: (AudioDetail) -> Unit = {},
     onCloseDetail: () -> Unit = {},
     onToggleSelect: (path: String) -> Unit = {},
@@ -138,10 +137,14 @@ fun AudioLibraryContent(
                 )
             } else {
                 TopAppBar(
-                    title = { Text(detail?.title() ?: stringResource(R.string.audio_library_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    title = { Text(detail?.title() ?: stringResource(state.tab.label()), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
-                        IconButton(onClick = if (detail != null) onCloseDetail else actions.onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
+                        if (detail != null) {
+                            IconButton(onClick = onCloseDetail) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up))
+                            }
+                        } else {
+                            SectionMenuButton()
                         }
                     },
                 )
@@ -152,7 +155,6 @@ fun AudioLibraryContent(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if (detail == null) TabChips(state.tab, onTab)
             // With no mini-player under it, the list keeps clear of the navigation bar itself.
             Box(Modifier.weight(1f).fillMaxWidth().then(if (playerActive || state.selecting) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars))) {
                 when {
@@ -184,34 +186,13 @@ private fun AudioDetail.title(): String = when (this) {
     is AudioDetail.Folder -> path.substringAfterLast('/')
 }
 
-@Composable
-private fun TabChips(selected: AudioTab, onSelect: (AudioTab) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        AudioTab.entries.forEach { tab ->
-            FilterChip(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                label = {
-                    Text(
-                        stringResource(
-                            when (tab) {
-                                AudioTab.Songs -> R.string.audio_tab_songs
-                                AudioTab.Albums -> R.string.audio_tab_albums
-                                AudioTab.Artists -> R.string.audio_tab_artists
-                                AudioTab.Folders -> R.string.audio_tab_folders
-                            },
-                        ),
-                    )
-                },
-            )
-        }
-    }
+internal fun AudioTab.label(): Int = when (this) {
+    AudioTab.Songs -> R.string.audio_tab_songs
+    AudioTab.Albums -> R.string.audio_tab_albums
+    AudioTab.Artists -> R.string.audio_tab_artists
+    AudioTab.Folders -> R.string.audio_tab_folders
 }
 
-/** Play and Shuffle for the whole list, then its songs; a tap on a song plays the list from that song. */
 @Composable
 private fun SongList(
     songs: List<IndexedAudio>,

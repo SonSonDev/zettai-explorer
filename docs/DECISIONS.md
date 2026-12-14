@@ -2,12 +2,30 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Section tabs can sit at the bottom of the screen
+- Asked by the developer, as a setting; the default stays the panel.
+- Chosen: everywhere files are browsed, sub-lists included. Rejected: main pages only; tool and settings pages too.
+- A wide window ignores the setting (the fixed panel has the bar, and height is what is short there).
+- Plain composable under the `NavDisplay`, not a Material `NavigationBar`, so it looks the same as in the panel.
+
+## 2026-12-14 — Library panels: the shape of a control says what it does; a section bar at the bottom
+- The developer found the first panels unreadable: views, filters, settings and links were all the same text row. Now: tall rows for views, joined buttons for one choice, chips for on/off, a bottom bar for the sections.
+- "Folders read" left the panel (the developer did not want it there); it stays in Settings.
+- The bar follows the home page's order (chosen by the developer, over a fixed order), with Explorer first, so an entry keeps its place from one library to the next.
+- Rejected: keeping rows with icons; moving layout and order back to a top bar button.
+
 ## 2026-12-14 — Player: "next" always offered and looping, "close" in the notification
 - Android shows "next" only when there is a next track, so it vanished on the last one. The developer chose to keep it, looping to the first, and to add a close button.
 - `LoopingNextPlayer` (Media3 `ForwardingSimpleBasePlayer`) adds the command for the session; only the button loops, not playback. Close is a custom session command with a stop icon.
 - Both are Media3 unstable API: the `@UnstableApi` opt-in now covers the playback package as well as the video screen.
 
-## 2026-12-14 — Comic library: one flat wall, namespaced tags (not built yet)
+## 2026-12-14 — Gallery, Music and Comics each get a panel and a menu button
+- Asked by the developer: the three libraries as if they were apps of their own. Each panel replaces the explorer's there and takes over the selectors and chips of the top of the screen.
+- A menu button comes back in these three screens only, in place of the back arrow (the system's Back still leaves): a panel reachable by swipe alone would not be found, and here it is the only way to the views. The explorer keeps its swipe without a button.
+- Rejected: swipe only; a bottom bar per library (takes height, and no room for filters).
+- A wide window keeps the panel fixed, as the explorer does with its pane.
+
+## 2026-12-14 — Comic library: one flat wall, namespaced tags (built the same day)
 - Chosen by the developer: all comics in one wall of covers, organised by `namespace:value` tags on top of the existing tags. This replaces the "no library of its own" of the reader.
 - Rejected: one folder per series, series plus hand-made collections.
 - The wall reads the system media index, like the music library (fast, but a file it has not indexed yet is missing), and keeps each cover as a small JPEG in the app cache.

@@ -71,7 +71,13 @@ internal fun Heading(text: Int, icon: ImageVector) {
 }
 
 @Composable
-internal fun AppearanceSection(appearance: Appearance, onTheme: (ThemeChoice) -> Unit, onFont: (FontChoice) -> Unit) {
+internal fun AppearanceSection(
+    appearance: Appearance,
+    onTheme: (ThemeChoice) -> Unit,
+    onFont: (FontChoice) -> Unit,
+    tabsAtBottom: Boolean,
+    onTabsAtBottom: (Boolean) -> Unit,
+) {
     Column {
         Subheading(R.string.appearance_theme)
         Column(Modifier.selectableGroup()) {
@@ -83,6 +89,11 @@ internal fun AppearanceSection(appearance: Appearance, onTheme: (ThemeChoice) ->
         Column(Modifier.selectableGroup()) {
             Choice(stringResource(R.string.font_zen), appearance.font == FontChoice.ZenKaku) { onFont(FontChoice.ZenKaku) }
             Choice(stringResource(R.string.font_system), appearance.font == FontChoice.System) { onFont(FontChoice.System) }
+        }
+        Subheading(R.string.appearance_tabs)
+        Column(Modifier.selectableGroup()) {
+            Choice(stringResource(R.string.appearance_tabs_panel), !tabsAtBottom) { onTabsAtBottom(false) }
+            Choice(stringResource(R.string.appearance_tabs_bottom), tabsAtBottom) { onTabsAtBottom(true) }
         }
         Text(
             stringResource(R.string.appearance_note),

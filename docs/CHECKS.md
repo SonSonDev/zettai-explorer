@@ -260,3 +260,19 @@ Release build (R8), tablet emulator, over an older release install: home tile, w
 Horizontal strip: unit-tested (which layout applies, the choice kept). Phone emulator, debug: right to left strip, scroll,
 double tap zoom, bars hidden, back to portrait on the same page; PDF zoom checked again after the shared component changed.
 Not checked: left to right strip, pinch, vertical pan while zoomed, a tablet, a real phone, the release build.
+
+## Library panels (2026-12-14)
+Unit-tested: the comics of a reading state. Phone emulator, debug: the three panels and their menu button, Gallery views and
+video filter with its chip, Back closing the panel then leaving, "Folders read", comics in progress, a link to another library.
+Tablet emulator, debug: the fixed panel of Comics and Gallery, folders in two panes (no media on it).
+Not checked: tag filters from a panel, Music's lists beyond the first, a selection while the panel is open, phone landscape,
+large fonts, a real phone, the release build.
+Redesigned panels: the section bar's order unit-tested; the three panels seen on the phone emulator (dark). Notification there:
+next on the last of two tracks went back to the first, close removed it and emptied the queue. Release build (R8) compiles.
+Not checked: an open tag namespace, light theme and the tablet since the redesign, shuffle with the looping next, a headset or
+Bluetooth button, a real phone, the release build run.
+Tap on the media notification: opens the player page over the page left (phone emulator, debug), also after the activity was closed with Back.
+Section tabs at the bottom (phone emulator, debug): the setting, home, a folder, Gallery and Music with the mini-player above,
+gone on the player, on a picture, during a song selection and with the search keyboard open.
+Not checked: Comics with tabs, a Gallery or comic selection, a video, the explorer's paste bar over the tabs, a wide window or
+rotation, large fonts, light theme, a real phone, the release build.

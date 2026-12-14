@@ -37,6 +37,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
     private val cleanupLargeKey = intPreferencesKey("cleanup_large_mb")
     private val galleryDensityKey = stringPreferencesKey("gallery_density")
     private val htmlNetworkKey = booleanPreferencesKey("html_network")
+    private val tabsAtBottomKey = booleanPreferencesKey("tabs_at_bottom")
     private val homeOrderKey = stringPreferencesKey("home_order")
     private val homeHiddenKey = stringPreferencesKey("home_hidden")
     private val recentDestinationsKey = stringPreferencesKey("recent_destinations")
@@ -114,6 +115,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
 
     suspend fun setHtmlNetwork(allowed: Boolean) {
         dataStore.edit { it[htmlNetworkKey] = allowed }
+    }
+
+    /** Whether the bar that switches between the explorer and the libraries sits at the bottom of the screen instead of in the panel. */
+    val tabsAtBottom: Flow<Boolean> = dataStore.data.map { it[tabsAtBottomKey] ?: false }
+
+    suspend fun setTabsAtBottom(atBottom: Boolean) {
+        dataStore.edit { it[tabsAtBottomKey] = atBottom }
     }
 
     suspend fun setGalleryDensity(choice: GalleryDensity) {

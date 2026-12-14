@@ -37,3 +37,13 @@ fun comicsWithTags(comics: List<IndexedComic>, tags: Map<String, List<String>>, 
     } else {
         comics.filter { comic -> filter.all { wanted -> tags[comic.path].orEmpty().any { sameTag(it, wanted) } } }
     }
+
+/** Which comics the wall shows, by how far they were read. */
+enum class ComicStatus { All, InProgress, Unread, Read }
+
+fun comicsOfStatus(comics: List<IndexedComic>, progress: Map<String, ComicProgress>, status: ComicStatus): List<IndexedComic> = when (status) {
+    ComicStatus.All -> comics
+    ComicStatus.InProgress -> comics.filter { progress[it.path]?.finished == false }
+    ComicStatus.Unread -> comics.filter { it.path !in progress }
+    ComicStatus.Read -> comics.filter { progress[it.path]?.finished == true }
+}

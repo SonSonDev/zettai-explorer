@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.comics
 
+import com.sonson.zettaiexplorer.domain.ComicStatus
+import com.sonson.zettaiexplorer.domain.comicsOfStatus
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.comic.ComicIndex
@@ -38,6 +40,7 @@ sealed interface ComicLibraryState {
         /** The tags of every tagged path, and every tag in use anywhere in the app. */
         val tags: Map<String, List<String>> = emptyMap(),
         val filter: Set<String> = emptySet(),
+        val status: ComicStatus = ComicStatus.All,
         /** The paths picked to be tagged; empty when no selection is going on. */
         val selection: Set<String> = emptySet(),
         /** The tags each comic's own file proposes, for those that have been read. */
@@ -86,6 +89,7 @@ class ComicLibraryViewModel(
 
     private val filter = MutableStateFlow<Set<String>>(emptySet())
     private val selection = MutableStateFlow<Set<String>>(emptySet())
+    private val status = MutableStateFlow(ComicStatus.All)
 
     private val fromFiles = MutableStateFlow<Map<String, List<String>>>(emptyMap())
 
@@ -101,20 +105,21 @@ class ComicLibraryViewModel(
         val fromFiles: Map<String, List<String>>,
     )
 
-    val state: StateFlow<ComicLibraryState> = combine(wall, failed, marks) { listed, failed, marks ->
+    val state: StateFlow<ComicLibraryState> = combine(wall, failed, marks, status) { listed, failed, marks, status ->
         when {
             listed != null -> {
                 val (all, order) = listed
-                val shown = comicsWithTags(all, marks.tags, marks.filter)
+                val shown = comicsOfStatus(comicsWithTags(all, marks.tags, marks.filter), marks.progress, status)
                 ComicLibraryState.Content(
                     comics = shown,
                     sort = order,
                     progress = marks.progress,
                     // A narrowed wall shows only what was asked for.
-                    toContinue = if (marks.filter.isEmpty()) comicsToContinue(all, marks.progress) else emptyList(),
+                    toContinue = if (marks.filter.isEmpty() && status == ComicStatus.All) comicsToContinue(all, marks.progress) else emptyList(),
                     all = all,
                     tags = marks.tags,
                     filter = marks.filter,
+                    status = status,
                     // A picked comic that left the library is no longer picked.
                     selection = marks.selection.intersect(all.mapTo(HashSet()) { it.path }),
                     fromFiles = marks.fromFiles,
@@ -124,6 +129,11 @@ class ComicLibraryViewModel(
             else -> ComicLibraryState.Loading
         }
     }.flowOn(io).stateIn(viewModelScope, SharingStarted.Eagerly, ComicLibraryState.Loading)
+
+    fun setStatus(value: ComicStatus) {
+        selection.value = emptySet()
+        status.value = value
+    }
 
     fun toggleFilter(tag: String) = filter.update { if (tag in it) it - tag else it + tag }
 

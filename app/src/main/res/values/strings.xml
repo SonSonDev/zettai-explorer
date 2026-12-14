@@ -312,7 +312,6 @@
     <string name="search_clear">Effacer la recherche</string>
     <string name="empty_search">Aucun résultat.</string>
     <string name="shortcut_music">Musique</string>
-    <string name="audio_library_title">Musique</string>
     <string name="audio_tab_songs">Titres</string>
     <string name="audio_tab_albums">Albums</string>
     <string name="audio_tab_artists">Artistes</string>
@@ -375,7 +374,6 @@
     <string name="collections_picker_mark">dans la collection</string>
     <string name="collections_picker_add">Ajouter ce dossier</string>
     <string name="collections_picker_remove">Retirer ce dossier</string>
-    <string name="gallery_layout_menu">Disposition des images</string>
     <string name="gallery_layout_heading">Disposition</string>
     <string name="gallery_layout_grid">Grille</string>
     <string name="gallery_layout_mosaic">Mosaïque</string>
@@ -653,8 +651,6 @@
     <string name="comic_in_progress">En cours, page %1$d sur %2$d</string>
     <string name="tags_all_namespaces">Tout</string>
     <string name="tags_search_hint">Chercher un tag</string>
-    <string name="comic_filter">Filtrer</string>
-    <string name="comic_filter_title">Filtrer par tag</string>
     <string name="comic_filter_remove">Retirer ce filtre</string>
     <plurals name="comic_take_file_tags">
         <item quantity="one">Reprendre le tag écrit dans le fichier</item>
@@ -663,5 +659,16 @@
     <string name="comic_file_tag">+ %1$s</string>
     <string name="comic_landscape_same">En paysage : comme en portrait</string>
     <string name="comic_landscape_strip">En paysage : bande horizontale</string>
+    <string name="library_menu">Ouvrir le menu</string>
+    <string name="library_filter">Filtrer</string>
+    <string name="library_sort">Trier</string>
+    <string name="comic_status_in_progress">En cours</string>
+    <string name="comic_status_unread">Non lues</string>
+    <string name="comic_status_read">Lues</string>
+    <string name="comic_none_here">Aucune BD ici avec ce choix.</string>
+    <string name="library_explorer">Explorateur</string>
     <string name="player_notification_close">Fermer le lecteur</string>
+    <string name="appearance_tabs">Onglets des sections</string>
+    <string name="appearance_tabs_panel">Dans le panneau latéral</string>
+    <string name="appearance_tabs_bottom">En bas de l\'écran</string>
 </resources>

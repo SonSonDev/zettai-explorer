@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.sonson.zettaiexplorer.ui.library.LocalSectionMenu
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -55,6 +57,8 @@ internal fun PhoneDrawer(
     swipe: Boolean,
     outsideExplorer: Boolean,
     currentEntry: HomeEntry?,
+    /** The panel of a library, in place of the explorer's: given what closes it. */
+    sheet: (@Composable (close: () -> Unit) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -108,7 +112,8 @@ internal fun PhoneDrawer(
                     },
                 ),
         ) {
-            content()
+            val openPanel: () -> Unit = remember { { settle(1f) } }
+            CompositionLocalProvider(LocalSectionMenu provides openPanel.takeIf { sheet != null && available }) { content() }
             // After the content: the handler registered last is asked first, so Back closes the panel before the page or the navigation sees it.
             BackHandler(enabled = open) { close() }
             // The scrim only takes touches while the drawer is open: a tap on it closes the drawer.
@@ -124,7 +129,7 @@ internal fun PhoneDrawer(
                     .fillMaxHeight()
                     .graphicsLayer { translationX = (progress.value - 1f) * panelPx },
             ) {
-                DrawerPanel(state, inDrawer, outsideExplorer = outsideExplorer, currentEntry = currentEntry)
+                if (sheet != null) sheet(close) else DrawerPanel(state, inDrawer, outsideExplorer = outsideExplorer, currentEntry = currentEntry)
             }
         }
     }

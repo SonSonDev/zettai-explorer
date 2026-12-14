@@ -62,6 +62,9 @@ class SettingsViewModel(
     /** Whether the pages of the HTML viewer may use the network; null while it is being read. */
     val htmlNetwork: StateFlow<Boolean?> = store.htmlNetwork.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Whether the section tabs sit at the bottom of the screen; null while it is being read. */
+    val tabsAtBottom: StateFlow<Boolean?> = store.tabsAtBottom.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** The excluded folders, sorted; null while they are being read. */
     val excluded: StateFlow<List<String>?> = exclusions.paths.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -80,6 +83,10 @@ class SettingsViewModel(
 
     fun setHtmlNetwork(allowed: Boolean) {
         operationScope.launch { store.setHtmlNetwork(allowed) }
+    }
+
+    fun setTabsAtBottom(atBottom: Boolean) {
+        operationScope.launch { store.setTabsAtBottom(atBottom) }
     }
 
     fun setFont(choice: FontChoice) {

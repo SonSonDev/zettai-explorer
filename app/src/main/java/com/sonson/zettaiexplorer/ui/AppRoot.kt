@@ -1,5 +1,27 @@
 package com.sonson.zettaiexplorer.ui
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.Surface
+import com.sonson.zettaiexplorer.ui.library.SectionBar
+import com.sonson.zettaiexplorer.ui.comics.ComicLibraryState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import com.sonson.zettaiexplorer.ui.library.LibraryFrame
+import com.sonson.zettaiexplorer.ui.library.LibraryLinks
+import com.sonson.zettaiexplorer.ui.library.LibraryPaneWidth
+import com.sonson.zettaiexplorer.ui.library.closing
+import com.sonson.zettaiexplorer.ui.comics.ComicPanel
+import com.sonson.zettaiexplorer.ui.audio.MusicPanel
+import com.sonson.zettaiexplorer.ui.gallery.GalleryPanel
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerViewModel
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerScreen
 import com.sonson.zettaiexplorer.ui.viewer.media.viewerList
@@ -104,6 +126,7 @@ private fun soloEntry(path: String): FileEntry? {
  * stack so the folder, sort and scroll position survive opening and closing a screen.
  */
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun AppRoot(
     browser: BrowserViewModel,
     gallery: GalleryViewModel,
@@ -221,10 +244,40 @@ fun AppRoot(
             }
         },
     )
+    // The section tabs at the bottom of the screen, for a narrow window: a wide one keeps them in its fixed panel.
+    val atBottom by settings.tabsAtBottom.collectAsStateWithLifecycle()
+    val tabs = atBottom == true && !twoPane
+    val libraryLinks = LibraryLinks(
+        layout = browserState.homeLayout,
+        inPanel = !tabs,
+        onOpenLibrary = { showPage(if (it == HomeEntry.Gallery) Screen.Gallery else if (it == HomeEntry.Music) Screen.Music else Screen.ComicLibrary) },
+        onExplorer = panelActions.onGoHome,
+    )
+    // Gallery, Music and Comics each have their own panel; a wide window keeps it beside the page instead of in the drawer.
+    val library: (@Composable (close: () -> Unit) -> Unit)? = when (top) {
+        is Screen.Gallery -> { close -> GalleryPanel(gallery, libraryLinks.closing(close), close) }
+        is Screen.Music -> { close -> MusicPanel(music, libraryLinks.closing(close), close) }
+        is Screen.ComicLibrary -> { close -> ComicPanel(comics, libraryLinks.closing(close), close) }
+        else -> null
+    }
+    val galleryState by gallery.state.collectAsStateWithLifecycle()
+    val musicState by music.state.collectAsStateWithLifecycle()
+    val comicsState by comics.state.collectAsStateWithLifecycle()
+    val selecting = when (top) {
+        is Screen.Browser -> browserState.selecting
+        is Screen.Gallery -> galleryState.selecting || galleryState.selectingFolders
+        is Screen.Music -> musicState.selecting
+        is Screen.ComicLibrary -> (comicsState as? ComicLibraryState.Content)?.selecting == true
+        else -> false
+    }
+    val showTabs = tabs && (onBrowser || library != null) && !selecting && !WindowInsets.isImeVisible
+    // Tapping the explorer's tab while in it goes to its home; coming from a library, it shows the explorer as it was left.
+    val tabLinks = LibraryLinks(browserState.homeLayout, libraryLinks.onOpenLibrary, { if (onBrowser) panelActions.onGoHome() else toExplorer() })
     PhoneDrawer(
+        sheet = library,
         state = browserState,
         actions = panelActions,
-        available = onPage || (onBrowser && !twoPane),
+        available = (onPage && !(twoPane && library != null)) || (onBrowser && !twoPane),
         swipe = !onBrowser || (!browserState.selecting && !browserState.searchOpen),
         outsideExplorer = !onBrowser,
         currentEntry = when (top) {
@@ -235,6 +288,9 @@ fun AppRoot(
             else -> null
         },
     ) {
+    Column(Modifier.fillMaxSize()) {
+    // With the tabs under it, a page no longer has to keep clear of the system's navigation bar: the tabs do.
+    Box(Modifier.weight(1f).then(if (showTabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
     NavDisplay(
         backStack = backStack,
         onBack = ::pop,
@@ -296,51 +352,57 @@ fun AppRoot(
                 }
             }
             entry<Screen.Gallery> {
-                GalleryScreen(
-                    viewModel = gallery,
-                    onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) },
-                    onBack = ::pop,
-                    onProcessImages = { paths, options -> browser.processImages(paths, options) },
-                    // Back to the explorer, on the destination, where the paste asks about clashes and shows its progress banner.
-                    onTransfer = { paths, destination, mode ->
-                        pop()
-                        browser.open(destination)
-                        if (mode == ClipboardMode.Cut) browser.moveInto(paths, destination) else browser.copyInto(paths, destination)
-                    },
-                )
+                LibraryFrame(twoPane, { GalleryPanel(gallery, libraryLinks, close = {}) }) {
+                    GalleryScreen(
+                        paneWidth = if (twoPane) LibraryPaneWidth else 0.dp,
+                        viewModel = gallery,
+                        onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) },
+                        onBack = ::pop,
+                        onProcessImages = { paths, options -> browser.processImages(paths, options) },
+                        // Back to the explorer, on the destination, where the paste asks about clashes and shows its progress banner.
+                        onTransfer = { paths, destination, mode ->
+                            pop()
+                            browser.open(destination)
+                            if (mode == ClipboardMode.Cut) browser.moveInto(paths, destination) else browser.copyInto(paths, destination)
+                        },
+                    )
+                }
             }
             entry<Screen.ComicLibrary> {
-                ComicLibraryScreen(
-                    viewModel = comics,
-                    onOpen = { path -> backStack.add(Screen.Comic(path, session = System.nanoTime())) },
-                    onOpenSettings = { backStack.add(Screen.Settings) },
-                    onBack = ::pop,
-                )
+                LibraryFrame(twoPane, { ComicPanel(comics, libraryLinks, close = {}) }) {
+                    ComicLibraryScreen(
+                        viewModel = comics,
+                        onOpen = { path -> backStack.add(Screen.Comic(path, session = System.nanoTime())) },
+                        onOpenSettings = { backStack.add(Screen.Settings) },
+                    )
+                }
             }
             entry<Screen.Music> {
-                AudioLibraryScreen(
-                    viewModel = music,
-                    player = player,
-                    actions = AudioLibraryActions(
-                        // The player screen opens over the library; Back returns here, with the mini-player at the foot.
-                        onPlay = { songs, index, shuffle ->
-                            audioQueueOf(songs, index)?.let {
-                                player.start(it, shuffle = if (shuffle) true else null)
-                                backStack.add(Screen.Player)
-                            }
-                        },
-                        onEditTags = { paths ->
-                            when (paths.size) {
-                                0 -> Unit
-                                1 -> backStack.add(Screen.SongTagEdit(paths.single(), System.nanoTime()))
-                                else -> backStack.add(Screen.SongTagBatch(music.openBatch(paths)))
-                            }
-                        },
-                        onOpenPlayer = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) },
-                        onOpenSettings = { backStack.add(Screen.Settings) },
-                        onBack = ::pop,
-                    ),
-                )
+                LibraryFrame(twoPane, { MusicPanel(music, libraryLinks, close = {}) }) {
+                    AudioLibraryScreen(
+                        viewModel = music,
+                        player = player,
+                        actions = AudioLibraryActions(
+                            // The player screen opens over the library; Back returns here, with the mini-player at the foot.
+                            onPlay = { songs, index, shuffle ->
+                                audioQueueOf(songs, index)?.let {
+                                    player.start(it, shuffle = if (shuffle) true else null)
+                                    backStack.add(Screen.Player)
+                                }
+                            },
+                            onEditTags = { paths ->
+                                when (paths.size) {
+                                    0 -> Unit
+                                    1 -> backStack.add(Screen.SongTagEdit(paths.single(), System.nanoTime()))
+                                    else -> backStack.add(Screen.SongTagBatch(music.openBatch(paths)))
+                                }
+                            },
+                            onOpenPlayer = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) },
+                            onOpenSettings = { backStack.add(Screen.Settings) },
+                            onBack = ::pop,
+                        ),
+                    )
+                }
             }
             entry<Screen.Player> { PlayerScreen(controller = player, onEditTags = { path -> backStack.add(Screen.SongTagEdit(path, System.nanoTime())) }, onBack = ::pop) }
             entry<Screen.SongTagBatch> { key ->
@@ -555,5 +617,21 @@ fun AppRoot(
             }
         },
     )
+    }
+    if (showTabs) {
+        Surface {
+            SectionBar(
+                tabLinks,
+                current = when (top) {
+                    is Screen.Gallery -> HomeEntry.Gallery
+                    is Screen.Music -> HomeEntry.Music
+                    is Screen.ComicLibrary -> HomeEntry.Comics
+                    else -> null
+                },
+                modifier = Modifier.navigationBarsPadding(),
+            )
+        }
+    }
+    }
     }
 }

@@ -1,5 +1,9 @@
 package com.sonson.zettaiexplorer.domain
 
+/** The libraries a library's panel lists, in the home page's order; [current] stays even when the home page hides it. */
+fun HomeLayout.libraries(current: HomeEntry?): List<HomeEntry> = entries(HomeSection.Libraries)
+    .filter { it != HomeEntry.Favourites && (it !in hidden || it == current) }
+
 /** The three titled blocks of the home page. */
 enum class HomeSection { Libraries, FileTypes, Storage }
 

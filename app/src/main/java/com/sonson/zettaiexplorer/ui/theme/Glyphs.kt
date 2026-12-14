@@ -43,6 +43,66 @@ object Glyphs {
         }
     }
 
+    val Clock: ImageVector by lazy {
+        glyph("Clock") {
+            moveTo(12f, 3.5f); arcTo(8.5f, 8.5f, 0f, true, true, 11.99f, 3.5f)
+            moveTo(12f, 7.5f); verticalLineTo(12f); lineTo(15.5f, 14f)
+        }
+    }
+
+    val Stack: ImageVector by lazy {
+        glyph("Stack") { moveTo(4f, 9f); horizontalLineTo(20f); verticalLineTo(20f); horizontalLineTo(4f); close(); moveTo(6f, 6f); horizontalLineTo(18f); moveTo(8f, 3f); horizontalLineTo(16f) }
+    }
+
+    val Mosaic: ImageVector by lazy {
+        glyph("Mosaic") {
+            moveTo(4f, 5f); horizontalLineTo(20f); verticalLineTo(19f); horizontalLineTo(4f); close()
+            moveTo(4f, 12f); horizontalLineTo(20f); moveTo(13f, 5f); verticalLineTo(12f); moveTo(9f, 12f); verticalLineTo(19f)
+        }
+    }
+
+    val Masonry: ImageVector by lazy {
+        glyph("Masonry") {
+            moveTo(4f, 4f); horizontalLineTo(10.5f); verticalLineTo(14f); horizontalLineTo(4f); close()
+            moveTo(13.5f, 4f); horizontalLineTo(20f); verticalLineTo(9f); horizontalLineTo(13.5f); close()
+            moveTo(4f, 17f); horizontalLineTo(10.5f); verticalLineTo(20f); horizontalLineTo(4f); close()
+            moveTo(13.5f, 12f); horizontalLineTo(20f); verticalLineTo(20f); horizontalLineTo(13.5f); close()
+        }
+    }
+
+    val SingleColumn: ImageVector by lazy {
+        glyph("SingleColumn") {
+            moveTo(6f, 4f); horizontalLineTo(18f); verticalLineTo(10.5f); horizontalLineTo(6f); close()
+            moveTo(6f, 13.5f); horizontalLineTo(18f); verticalLineTo(20f); horizontalLineTo(6f); close()
+        }
+    }
+
+    val Disc: ImageVector by lazy {
+        glyph("Disc") {
+            moveTo(12f, 3.5f); arcTo(8.5f, 8.5f, 0f, true, true, 11.99f, 3.5f)
+            moveTo(12f, 10f); arcTo(2f, 2f, 0f, true, true, 11.99f, 10f)
+        }
+    }
+
+    val Person: ImageVector by lazy {
+        glyph("Person") {
+            moveTo(12f, 4f); arcTo(4f, 4f, 0f, true, true, 11.99f, 4f)
+            moveTo(4.5f, 20f); curveTo(5.5f, 16f, 8.5f, 14.5f, 12f, 14.5f); curveTo(15.5f, 14.5f, 18.5f, 16f, 19.5f, 20f)
+        }
+    }
+
+    val Bookmark: ImageVector by lazy {
+        glyph("Bookmark") { moveTo(7f, 4f); horizontalLineTo(17f); verticalLineTo(20f); lineTo(12f, 16f); lineTo(7f, 20f); close() }
+    }
+
+    val Unread: ImageVector by lazy {
+        glyph("Unread") { moveTo(12f, 6f); arcTo(6f, 6f, 0f, true, true, 11.99f, 6f) }
+    }
+
+    val Menu: ImageVector by lazy {
+        glyph("Menu") { moveTo(4f, 7f); horizontalLineTo(20f); moveTo(4f, 12f); horizontalLineTo(20f); moveTo(4f, 17f); horizontalLineTo(20f) }
+    }
+
     val Book: ImageVector by lazy {
         glyph("Book") {
             moveTo(12f, 7f); lineTo(8f, 5f); horizontalLineTo(3.5f); verticalLineTo(17.5f); horizontalLineTo(8f); lineTo(12f, 19.5f)

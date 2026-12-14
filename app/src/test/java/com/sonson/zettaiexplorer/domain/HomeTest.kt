@@ -22,6 +22,14 @@ class HomeTest {
     }
 
     @Test
+    fun aPanelListsTheShownLibrariesInTheUsersOrder() {
+        val layout = HomeLayout.Default.moved(HomeEntry.Comics, 0).shown(HomeEntry.Music, false)
+        assertEquals(listOf(HomeEntry.Comics, HomeEntry.Gallery), layout.libraries(HomeEntry.Gallery))
+        // The library on screen keeps its place even when the home page hides it.
+        assertEquals(listOf(HomeEntry.Comics, HomeEntry.Gallery, HomeEntry.Music), layout.libraries(HomeEntry.Music))
+    }
+
+    @Test
     fun aMoveBeyondTheSectionIsClamped() {
         val moved = HomeLayout.Default.moved(HomeEntry.Gallery, 99)
         assertEquals(listOf(HomeEntry.Music, HomeEntry.Comics, HomeEntry.Favourites, HomeEntry.Gallery), moved.entries(HomeSection.Libraries))
