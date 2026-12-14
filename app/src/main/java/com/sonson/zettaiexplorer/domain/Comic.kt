@@ -6,8 +6,24 @@ enum class ReadingDirection { LeftToRight, RightToLeft }
 /** How the pages follow each other: one per screen, or all in one vertical strip (webtoons). */
 enum class ComicScroll { Paged, Vertical }
 
-/** The page to remember for a comic left on page [page] (from 0) of [pageCount]: none at the start or once the end is reached. */
-fun comicResumePage(page: Int, pageCount: Int): Int? = page.takeIf { it > 0 && it < pageCount - 1 }
+/** Where a comic was left: the [page] (from 0) of [pageCount], whether its last page was reached, and when. */
+data class ComicProgress(val page: Int, val pageCount: Int, val finished: Boolean, val readAt: Long) {
+    /** The page to open on: the start again once the end was reached. */
+    val resumePage: Int get() = if (finished) 0 else page
+
+    /** How far it was read, from 0 to 1. */
+    val fraction: Float get() = if (pageCount <= 0) 0f else ((page + 1f) / pageCount).coerceIn(0f, 1f)
+}
+
+/**
+ * What to remember after page [page] was shown, given what was remembered [before]: nothing for a comic only opened on its
+ * first page, and a finished comic stays finished until it is read again past that first page.
+ */
+fun progressAfter(before: ComicProgress?, page: Int, pageCount: Int, now: Long): ComicProgress? = when {
+    page >= pageCount - 1 -> ComicProgress(page, pageCount, finished = true, readAt = now)
+    page > 0 -> ComicProgress(page, pageCount, finished = false, readAt = now)
+    else -> before?.takeIf { it.finished }
+}
 
 /** The pictures a comic page can be. A GIF page shows its first frame. */
 private val pageExtensions = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif")

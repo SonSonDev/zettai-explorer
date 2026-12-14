@@ -239,7 +239,7 @@
     <string name="export_data">Export my data</string>
     <string name="import_data">Import data</string>
     <string name="export_failed">The export failed.</string>
-    <string name="import_done">Import finished. Added — favourites: %1$d, tags: %2$d, rules: %3$d, excluded folders: %4$d, collections: %5$d, player folders: %6$d.</string>
+    <string name="import_done">Import finished. Added — favourites: %1$d, tags: %2$d, rules: %3$d, excluded folders: %4$d, collections: %5$d, player folders: %6$d, comics followed: %7$d.</string>
     <string name="import_invalid">This file is not a valid backup. Nothing was changed.</string>
     <string name="import_too_new">This file comes from a newer version of the app. Nothing was changed.</string>
     <string name="appearance_title">Appearance</string>
@@ -643,4 +643,9 @@
     <string name="comic_library_title">Comics</string>
     <string name="comic_library_empty">No comic (.cbz) found in the folders read.</string>
     <string name="comic_library_error">The comics could not be listed.</string>
+    <string name="comic_continue">Continue reading</string>
+    <string name="comic_all">All comics</string>
+    <string name="comic_unread">Unread</string>
+    <string name="comic_read">Read</string>
+    <string name="comic_in_progress">In progress, page %1$d of %2$d</string>
 </resources>

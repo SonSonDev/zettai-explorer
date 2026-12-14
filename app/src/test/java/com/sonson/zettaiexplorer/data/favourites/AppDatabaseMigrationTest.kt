@@ -7,6 +7,12 @@ import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
 import com.sonson.zettaiexplorer.domain.FolderChoice
 import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.data.collections.CollectionStore
+import com.sonson.zettaiexplorer.data.comic.ComicProgressStore
+import com.sonson.zettaiexplorer.domain.ComicProgress
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.favourites.Migration6To7
 import com.sonson.zettaiexplorer.data.rules.RuleStore
@@ -246,6 +252,37 @@ class AppDatabaseMigrationTest {
             val tags = TagStore(database.tags())
             tags.add(listOf("/s/a.jpg"), "voyage") // the new table works
             assertEquals(mapOf("/s/a.jpg" to listOf("voyage")), tags.tagsByPath.first())
+        } finally {
+            database.close()
+        }
+    }
+
+    /** A file of version [version], built from the statements of its exported schema. */
+    private fun fileFromSchema(version: Int): File {
+        val schema = Json.parseToJsonElement(File("schemas/com.sonson.zettaiexplorer.data.favourites.AppDatabase/$version.json").readText())
+            .jsonObject.getValue("database").jsonObject
+        val file = File(tmp.root, "zettai$version-schema.db")
+        driver.open(file.path).use { db ->
+            for (entity in schema.getValue("entities").jsonArray) {
+                val table = entity.jsonObject.getValue("tableName").jsonPrimitive.content
+                db.execSQL(entity.jsonObject.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+            }
+            for (query in schema.getValue("setupQueries").jsonArray) db.execSQL(query.jsonPrimitive.content)
+            db.execSQL("PRAGMA user_version = $version")
+        }
+        return file
+    }
+
+    @Test
+    fun migratingFromVersionSevenKeepsTheTagsAndCreatesTheComicProgress() = runBlocking {
+        val file = fileFromSchema(7)
+        driver.open(file.path).use { it.execSQL("INSERT INTO item_tag (path, name) VALUES ('/s/a.cbz', 'artist:x')") }
+        val database = open(file)
+        try {
+            assertEquals(mapOf("/s/a.cbz" to listOf("artist:x")), TagStore(database.tags()).tagsByPath.first())
+            val comics = ComicProgressStore(database.comicProgress())
+            comics.put("/s/a.cbz", ComicProgress(1, 3, false, 5)) // the new table works
+            assertEquals(1, comics.get("/s/a.cbz")?.page)
         } finally {
             database.close()
         }

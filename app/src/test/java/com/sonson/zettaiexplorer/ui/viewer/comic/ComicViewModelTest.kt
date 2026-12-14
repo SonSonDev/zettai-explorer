@@ -1,6 +1,8 @@
 package com.sonson.zettaiexplorer.ui.viewer.comic
 
+import com.sonson.zettaiexplorer.data.comic.ComicProgressLog
 import com.sonson.zettaiexplorer.data.settings.ComicMemory
+import com.sonson.zettaiexplorer.domain.ComicProgress
 import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.ReadingDirection
 import java.io.File
@@ -20,7 +22,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-private class FakeMemory(private val saved: MutableMap<String, Int> = mutableMapOf()) : ComicMemory {
+private class FakeLog(private val saved: MutableMap<String, ComicProgress> = mutableMapOf()) : ComicProgressLog {
+    override suspend fun get(path: String): ComicProgress? = saved[path]
+    override suspend fun put(path: String, progress: ComicProgress?) {
+        if (progress == null) saved.remove(path) else saved[path] = progress
+    }
+}
+
+private class FakeMemory : ComicMemory {
     override val comicDirection = MutableStateFlow(ReadingDirection.LeftToRight)
     override suspend fun setComicDirection(direction: ReadingDirection) {
         comicDirection.value = direction
@@ -28,10 +37,6 @@ private class FakeMemory(private val saved: MutableMap<String, Int> = mutableMap
     override val comicScroll = MutableStateFlow(ComicScroll.Paged)
     override suspend fun setComicScroll(scroll: ComicScroll) {
         comicScroll.value = scroll
-    }
-    override suspend fun comicPage(path: String): Int? = saved[path]
-    override suspend fun setComicPage(path: String, page: Int?) {
-        if (page == null) saved.remove(path) else saved[path] = page
     }
 }
 
@@ -55,30 +60,33 @@ class ComicViewModelTest {
         return file
     }
 
+    private fun viewModel(file: File, log: ComicProgressLog = FakeLog(), memory: ComicMemory = FakeMemory()) =
+        ComicViewModel(file, memory, log, clock = { 7L }, dispatcher = dispatcher)
+
     @Test
     fun `opens where it was left and remembers the new page`() = runTest(dispatcher) {
         val file = comic(pages = 5)
-        val memory = FakeMemory(mutableMapOf(file.path to 2))
-        val viewModel = ComicViewModel(file, memory, dispatcher)
+        val log = FakeLog(mutableMapOf(file.path to ComicProgress(2, 5, false, 1)))
+        val viewModel = viewModel(file, log)
         assertEquals(ComicState.Ready(pageCount = 5, startPage = 2), viewModel.state.value)
 
         viewModel.onPage(3)
-        assertEquals(3, memory.comicPage(file.path))
+        assertEquals(ComicProgress(3, 5, false, 7), log.get(file.path))
         viewModel.onPage(4)
-        assertEquals(null, memory.comicPage(file.path))
+        assertEquals(ComicProgress(4, 5, true, 7), log.get(file.path))
     }
 
     @Test
     fun `a remembered page beyond a shortened comic is brought back inside`() = runTest(dispatcher) {
         val file = comic(pages = 3)
-        val viewModel = ComicViewModel(file, FakeMemory(mutableMapOf(file.path to 40)), dispatcher)
+        val viewModel = viewModel(file, FakeLog(mutableMapOf(file.path to ComicProgress(40, 50, false, 1))))
         assertEquals(ComicState.Ready(pageCount = 3, startPage = 2), viewModel.state.value)
     }
 
     @Test
     fun `the scroll toggles and is kept`() = runTest(dispatcher) {
         val memory = FakeMemory()
-        val viewModel = ComicViewModel(comic(pages = 2), memory, dispatcher)
+        val viewModel = viewModel(comic(pages = 2), memory = memory)
         viewModel.toggleScroll()
         assertEquals(ComicScroll.Vertical, memory.comicScroll.value)
         assertEquals(ComicScroll.Vertical, viewModel.scroll.value)
@@ -87,7 +95,7 @@ class ComicViewModelTest {
     @Test
     fun `the direction toggles and is kept`() = runTest(dispatcher) {
         val memory = FakeMemory()
-        val viewModel = ComicViewModel(comic(pages = 2), memory, dispatcher)
+        val viewModel = viewModel(comic(pages = 2), memory = memory)
         viewModel.toggleDirection()
         assertEquals(ReadingDirection.RightToLeft, memory.comicDirection.value)
         assertEquals(ReadingDirection.RightToLeft, viewModel.direction.value)

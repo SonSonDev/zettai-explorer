@@ -6,11 +6,12 @@ import android.graphics.ImageDecoder
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.comic.ComicBook
+import com.sonson.zettaiexplorer.data.comic.ComicProgressLog
 import com.sonson.zettaiexplorer.data.settings.ComicMemory
 import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.MaxRenderPixels
 import com.sonson.zettaiexplorer.domain.ReadingDirection
-import com.sonson.zettaiexplorer.domain.comicResumePage
+import com.sonson.zettaiexplorer.domain.progressAfter
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -37,6 +38,8 @@ sealed interface ComicState {
 class ComicViewModel(
     private val file: File,
     private val memory: ComicMemory,
+    private val progress: ComicProgressLog,
+    private val clock: () -> Long = System::currentTimeMillis,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val _state = MutableStateFlow<ComicState>(ComicState.Loading)
@@ -62,7 +65,7 @@ class ComicViewModel(
                 if (opened.pageCount == 0) {
                     ComicState.Empty
                 } else {
-                    val start = memory.comicPage(file.path)?.coerceIn(0, opened.pageCount - 1) ?: 0
+                    val start = progress.get(file.path)?.resumePage?.coerceIn(0, opened.pageCount - 1) ?: 0
                     ComicState.Ready(opened.pageCount, start)
                 }
             } catch (_: IOException) {
@@ -74,7 +77,11 @@ class ComicViewModel(
     /** The reader settled on page [index]: remembered for the next opening. */
     fun onPage(index: Int) {
         val count = (state.value as? ComicState.Ready)?.pageCount ?: return
-        viewModelScope.launch { memory.setComicPage(file.path, comicResumePage(index, count)) }
+        viewModelScope.launch {
+            val before = progress.get(file.path)
+            val after = progressAfter(before, index, count, clock())
+            if (after != before) progress.put(file.path, after)
+        }
     }
 
     fun toggleScroll() {

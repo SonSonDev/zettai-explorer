@@ -239,7 +239,7 @@
     <string name="export_data">Exporter mes données</string>
     <string name="import_data">Importer des données</string>
     <string name="export_failed">L’export a échoué.</string>
-    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d, dossiers exclus : %4$d, collections : %5$d, dossiers du lecteur : %6$d.</string>
+    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d, dossiers exclus : %4$d, collections : %5$d, dossiers du lecteur : %6$d, BD suivies : %7$d.</string>
     <string name="import_invalid">Ce fichier n’est pas une sauvegarde valide. Rien n’a été modifié.</string>
     <string name="import_too_new">Ce fichier vient d’une version plus récente de l’app. Rien n’a été modifié.</string>
     <string name="appearance_title">Apparence</string>
@@ -646,4 +646,9 @@
     <string name="comic_library_title">BD</string>
     <string name="comic_library_empty">Aucune BD (.cbz) trouvée dans les dossiers lus.</string>
     <string name="comic_library_error">Impossible de lister les BD.</string>
+    <string name="comic_continue">Reprendre la lecture</string>
+    <string name="comic_all">Toutes les BD</string>
+    <string name="comic_unread">Non lu</string>
+    <string name="comic_read">Lu</string>
+    <string name="comic_in_progress">En cours, page %1$d sur %2$d</string>
 </resources>

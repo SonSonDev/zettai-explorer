@@ -6,6 +6,7 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - Chosen by the developer: all comics in one wall of covers, organised by `namespace:value` tags on top of the existing tags. This replaces the "no library of its own" of the reader.
 - Rejected: one folder per series, series plus hand-made collections.
 - The wall reads the system media index, like the music library (fast, but a file it has not indexed yet is missing), and keeps each cover as a small JPEG in the app cache.
+- Reading state in Room (version 8, automatic migration, one new table) instead of the settings file, which only kept 50 places and no "read".
 
 ## 2026-12-14 — Comic reader: horizontal strip through an "In landscape" setting (not built yet)
 - Chosen by the developer: in landscape, the same layout as in portrait or a horizontal strip, so turning the phone adapts and portrait is left alone. Needs the zoomable list to work on both axes.

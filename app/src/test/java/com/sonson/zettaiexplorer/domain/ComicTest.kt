@@ -29,10 +29,15 @@ class ComicTest {
     }
 
     @Test
-    fun `a comic left at its start or finished starts over`() {
-        assertEquals(null, comicResumePage(0, 10))
-        assertEquals(4, comicResumePage(4, 10))
-        assertEquals(null, comicResumePage(9, 10))
+    fun `progress is unread, in progress or finished`() {
+        assertEquals(null, progressAfter(null, 0, 10, now = 1))
+        assertEquals(ComicProgress(4, 10, false, 1), progressAfter(null, 4, 10, now = 1))
+        val finished = progressAfter(null, 9, 10, now = 2)!!
+        assertEquals(true, finished.finished)
+        assertEquals(0, finished.resumePage)
+        // Opening a finished comic again on its first page does not make it unread; reading on does restart it.
+        assertEquals(finished, progressAfter(finished, 0, 10, now = 3))
+        assertEquals(3, progressAfter(finished, 3, 10, now = 4)!!.resumePage)
     }
 
     @Test

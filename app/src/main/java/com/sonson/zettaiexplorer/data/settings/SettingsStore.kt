@@ -43,7 +43,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
     private val sortDescendingKey = booleanPreferencesKey("sort_descending")
     private val gridViewKey = booleanPreferencesKey("grid_view")
     private val videoResumeKey = stringPreferencesKey("video_resume")
-    private val comicResumeKey = stringPreferencesKey("comic_resume")
     private val comicDirectionKey = stringPreferencesKey("comic_direction")
 
     override val comicDirection: Flow<ReadingDirection> =
@@ -67,13 +66,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
 
     override suspend fun setComicScroll(scroll: ComicScroll) {
         dataStore.edit { it[comicScrollKey] = scroll.name }
-    }
-
-    override suspend fun comicPage(path: String): Int? =
-        decodeResumes(dataStore.data.first()[comicResumeKey]).firstOrNull { it.first == path }?.second?.toInt()
-
-    override suspend fun setComicPage(path: String, page: Int?) {
-        dataStore.edit { it[comicResumeKey] = encodeResumes(withResume(decodeResumes(it[comicResumeKey]), path, page?.toLong())) }
     }
 
     val appearance: Flow<Appearance> = dataStore.data.map { prefs ->

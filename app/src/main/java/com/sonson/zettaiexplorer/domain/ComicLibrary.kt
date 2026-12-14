@@ -20,3 +20,12 @@ fun comicLibrary(all: List<IndexedComic>, scope: FolderScope, sort: ComicSort, e
         .filter { it.name.endsWith(".cbz", ignoreCase = true) && !inHiddenPath(it.path) && scope.allows(it.path) && exists(it.path) }
         .sortedWith(if (sort == ComicSort.Name) byName else compareByDescending<IndexedComic> { it.modifiedMillis }.then(byName))
 }
+
+/** At most this many comics are offered to continue. */
+private const val MaxContinue = 10
+
+/** The comics of the wall that are in progress, the last read first. */
+fun comicsToContinue(wall: List<IndexedComic>, progress: Map<String, ComicProgress>): List<IndexedComic> = wall
+    .filter { progress[it.path]?.finished == false }
+    .sortedByDescending { progress.getValue(it.path).readAt }
+    .take(MaxContinue)

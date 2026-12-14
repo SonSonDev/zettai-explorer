@@ -7,6 +7,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import com.sonson.zettaiexplorer.data.sections.SectionFolderEntity
 import com.sonson.zettaiexplorer.data.collections.CollectionEntity
+import com.sonson.zettaiexplorer.data.comic.ComicProgressEntity
 import com.sonson.zettaiexplorer.data.collections.CollectionFolderEntity
 import com.sonson.zettaiexplorer.data.exclusions.ExcludedFolderEntity
 import com.sonson.zettaiexplorer.domain.cleanCollectionName
@@ -35,6 +36,12 @@ abstract class BackupDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insertSectionFolders(rows: List<SectionFolderEntity>)
+
+    @Query("SELECT * FROM comic_progress ORDER BY path")
+    abstract suspend fun comics(): List<ComicProgressEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertComics(rows: List<ComicProgressEntity>)
 
     @Query("SELECT * FROM gallery_collection ORDER BY id")
     abstract suspend fun collectionRows(): List<CollectionEntity>
@@ -72,6 +79,7 @@ abstract class BackupDao {
         excluded: List<ExcludedFolderEntity> = emptyList(),
         collections: List<BackupCollection> = emptyList(),
         sectionFolders: List<SectionFolderEntity> = emptyList(),
+        comics: List<ComicProgressEntity> = emptyList(),
     ): ImportResult.Done {
         val before = Triple(favourites().size, tags().size, rules().size)
         val excludedBefore = excluded().size
@@ -82,10 +90,13 @@ abstract class BackupDao {
         insertSectionFolders(sectionFolders)
         val known = rules().map { it.copy(id = 0) }.toHashSet()
         insertRules(rules.map { it.copy(id = 0) }.filter { known.add(it) })
+        val comicsBefore = comics().size
+        insertComics(comics)
         val created = mergeCollections(collections)
         return ImportResult.Done(
             favourites().size - before.first, tags().size - before.second, rules().size - before.third,
             excluded().size - excludedBefore, created, sectionFolders().size - sectionsBefore,
+            comics().size - comicsBefore,
         )
     }
 

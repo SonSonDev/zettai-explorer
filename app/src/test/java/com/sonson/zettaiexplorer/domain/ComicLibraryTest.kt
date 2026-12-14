@@ -25,6 +25,17 @@ class ComicLibraryTest {
     fun `lists the newest first by date`() = assertEquals(listOf("Saga 2", "Saga 10"), list(ComicSort.Date))
 
     @Test
+    fun `offers to continue the comics in progress, the last read first`() {
+        val wall = listOf(comic("/s/a.cbz"), comic("/s/b.cbz"), comic("/s/c.cbz"), comic("/s/d.cbz"))
+        val progress = mapOf(
+            "/s/a.cbz" to ComicProgress(1, 9, false, readAt = 1),
+            "/s/b.cbz" to ComicProgress(8, 9, true, readAt = 9),
+            "/s/c.cbz" to ComicProgress(2, 9, false, readAt = 5),
+        )
+        assertEquals(listOf("c", "a"), comicsToContinue(wall, progress).map { it.title })
+    }
+
+    @Test
     fun `reads only the folders chosen for the library`() =
         assertEquals(listOf("Secret"), list(ComicSort.Name, FolderScope(listOf("/s/Private"), emptyList())))
 }

@@ -25,6 +25,7 @@ import com.sonson.zettaiexplorer.data.collections.CollectionStore
 import com.sonson.zettaiexplorer.data.comic.ComicCoverFetcher
 import com.sonson.zettaiexplorer.data.comic.ComicCoverKeyer
 import com.sonson.zettaiexplorer.data.comic.ComicIndex
+import com.sonson.zettaiexplorer.data.comic.ComicProgressStore
 import com.sonson.zettaiexplorer.data.comic.MediaStoreComicIndex
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
@@ -107,6 +108,7 @@ class AppContainer(context: Context) {
     val exclusions = ExclusionStore(database.excluded())
     val collections = CollectionStore(database.collections())
     val sectionFolders = SectionFolderStore(database.sectionFolders())
+    val comicProgress = ComicProgressStore(database.comicProgress())
     val ruleRunner = RuleRunner(fileSource, tags, exclusions)
     val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "datastore/settings.preferences_pb") })
     val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
@@ -146,6 +148,7 @@ class AppContainer(context: Context) {
         exclusions.moved(from, to)
         collections.moved(from, to)
         sectionFolders.moved(from, to)
+        comicProgress.moved(from, to)
     })
 
     /** Rewrites a plain text file safely (working copy, check, swap; the old file goes to the trash). */

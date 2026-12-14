@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
                             initializer {
                                 ComicLibraryViewModel(
                                     container.comicIndex, container.sectionFolders.folders, container.exclusions.paths,
-                                    container.settings.comicSort, container.settings::setComicSort, Dispatchers.IO,
+                                    container.settings.comicSort, container.settings::setComicSort, container.comicProgress.all, Dispatchers.IO,
                                 )
                             }
                         },
@@ -178,7 +178,7 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
-                        newComic = { path -> ComicViewModel(File(path), container.settings) },
+                        newComic = { path -> ComicViewModel(File(path), container.settings, container.comicProgress) },
                         newArchive = { path -> ArchiveViewModel(File(path), container.archiveRunner, container.archiveTracker) },
                         newTextEdit = { path -> TextEditViewModel(path, container.textEditor) },
                         newSongTagEdit ={ path -> SongTagEditViewModel(path, container.songTags, container.coverImage::prepare) },
