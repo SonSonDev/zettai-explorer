@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Vault in the libraries: only the folders chosen (step 3, not built)
+- Each library gets its own list of vault folders, empty by default, so nothing of the vault appears by surprise. Refines "its files also show in the libraries while open".
+- Rejected: the whole vault shown, with exclusions.
+
 ## 2026-12-14 — Vault, steps 1 and 2: how it is built
 - Open or closed lives in memory only: a killed process starts closed, and restored vault pages are removed. The check is the platform's `BiometricPrompt` (strong biometrics or screen lock), no library added; `USE_BIOMETRIC` added.
 - Moving in and out is the existing background paste (copy, verify, delete the source), so no second way of moving files; the notification hides the names. `FileOperations.erase` is the one new mutation (no trash).
