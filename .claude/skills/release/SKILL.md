@@ -37,4 +37,4 @@ the push. The app version comes from the Git tag (`docs/DECISIONS.md`, "App vers
 - The checks at the top of `release.ps1` are the safety net (clean tree, master, tag not used, up to date with origin):
   do not remove them to make a run pass.
 - If the commits since the last tag changed behavior, check that `docs/SPEC.md` was updated; mention it if not.
-- After a release, report the version, the URL and that the APK updates over an existing install (same key as the debug builds), so no data export is needed.
+- After a release, report the version, the URL and that the APK updates over an existing install (its own key; back it up). A debug build is a separate app (`.debug`) and never replaces it.
