@@ -25,6 +25,7 @@ class PasteExecutor(
                 destination = File(job.destination),
                 decisions = job.decisions,
                 resuming = alreadyDone > 0,
+                into = job.into.mapValues { File(it.value) },
             ) { step ->
                 finishedItems = alreadyDone + step.done
                 val overall = Progress(finishedItems, total, step.current)

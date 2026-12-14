@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.data.favourites
 
+import com.sonson.zettaiexplorer.data.tidy.TidyRuleStore
+import com.sonson.zettaiexplorer.domain.TidyRule
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
@@ -283,6 +285,43 @@ class AppDatabaseMigrationTest {
             val comics = ComicProgressStore(database.comicProgress())
             comics.put("/s/a.cbz", ComicProgress(1, 3, false, 5)) // the new table works
             assertEquals(1, comics.get("/s/a.cbz")?.page)
+        } finally {
+            database.close()
+        }
+    }
+
+    /** The same, from the exported `8.json`. */
+    private fun versionEightFile(): File {
+        val file = File(tmp.root, "zettai8.db")
+        driver.open(file.path).use { db ->
+            db.execSQL("CREATE TABLE IF NOT EXISTS `favourite` (`path` TEXT NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `item_tag` (`path` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`path`, `name`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `sort_rule` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `query` TEXT NOT NULL, `type` TEXT, `scope` TEXT, `destination` TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `excluded_folder` (`path` TEXT NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `gallery_collection` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `collection_folder` (`collectionId` INTEGER NOT NULL, `path` TEXT NOT NULL, PRIMARY KEY(`collectionId`, `path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `section_folder` (`section` TEXT NOT NULL, `path` TEXT NOT NULL, `included` INTEGER NOT NULL, PRIMARY KEY(`section`, `path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `comic_progress` (`path` TEXT NOT NULL, `page` INTEGER NOT NULL, `pageCount` INTEGER NOT NULL, `finished` INTEGER NOT NULL, `readAt` INTEGER NOT NULL, PRIMARY KEY(`path`))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ac7c35917f032b329098b2e6dfcc623e')")
+            db.execSQL("INSERT INTO favourite (path, addedAt) VALUES ('/s/a.jpg', 42)")
+            db.execSQL("PRAGMA user_version = 8")
+        }
+        return file
+    }
+
+    @Test
+    fun migratingFromVersionEightKeepsEverythingAndCreatesTheTidyLines() = runBlocking {
+        val database = open(versionEightFile())
+        try {
+            assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
+            val tidy = TidyRuleStore(database.tidyRules())
+            assertEquals(emptyList<TidyRule>(), tidy.rules.first())
+            tidy.save(TidyRule(0, listOf("mp3", "flac"), "/s/Download", "/s/Music"))
+            // A renamed folder is followed, as a source and as a destination; one that only starts alike is not.
+            tidy.moved("/s/Music", "/s/Songs")
+            tidy.moved("/s/Down", "/s/Other")
+            assertEquals(listOf(TidyRule(1, listOf("mp3", "flac"), "/s/Download", "/s/Songs")), tidy.rules.first())
         } finally {
             database.close()
         }

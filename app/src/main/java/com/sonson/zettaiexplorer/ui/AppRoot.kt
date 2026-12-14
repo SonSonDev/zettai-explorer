@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui
 
+import com.sonson.zettaiexplorer.ui.tidy.TidyScreen
+import com.sonson.zettaiexplorer.ui.tidy.TidyViewModel
 import com.sonson.zettaiexplorer.domain.comicsAfter
 import com.sonson.zettaiexplorer.domain.shortTitle
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -136,6 +138,7 @@ fun AppRoot(
     comics: ComicLibraryViewModel,
     trash: TrashViewModel,
     rules: RulesViewModel,
+    tidy: TidyViewModel,
     transfer: DataTransfer,
     settings: SettingsViewModel,
     newMediaViewer: (List<FileEntry>) -> MediaViewerViewModel,
@@ -201,7 +204,7 @@ fun AppRoot(
     val top = backStack.lastOrNull()
     val twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
     val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Settings ||
-        top is Screen.Exports || top is Screen.Rules || top is Screen.Duplicates || top is Screen.Cleanup
+        top is Screen.Exports || top is Screen.Rules || top is Screen.Tidy || top is Screen.Duplicates || top is Screen.Cleanup
     val onBrowser = top is Screen.Browser
 
     // Back to the explorer, closing every page above it; what the trash restored shows when it closes.
@@ -325,6 +328,7 @@ fun AppRoot(
                     miniPlayer = { pad -> MiniPlayer(player, padNavigationBar = pad, onOpen = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) }) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
+                    onOpenTidy = { backStack.add(Screen.Tidy) },
                     onOpenExports = { backStack.add(Screen.Exports) },
                     onOpenDuplicates = { path -> backStack.add(Screen.Duplicates(path, System.nanoTime())) },
                     onOpenCleanup = { backStack.add(Screen.Cleanup) },
@@ -493,6 +497,18 @@ fun AppRoot(
                     viewModel = archive,
                     onBack = ::pop,
                     onShowFolder = { path -> follow(AppLink.OpenFolder(path)) },
+                )
+            }
+            entry<Screen.Tidy> {
+                TidyScreen(
+                    viewModel = tidy,
+                    busy = browserState.progress != null,
+                    // The explorer shows the progress and the result, like any paste.
+                    onMove = { moves ->
+                        pop()
+                        browser.moveEach(moves)
+                    },
+                    onBack = ::pop,
                 )
             }
             entry<Screen.Rules> {

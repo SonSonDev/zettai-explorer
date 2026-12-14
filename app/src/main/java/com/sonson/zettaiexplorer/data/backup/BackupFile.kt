@@ -23,7 +23,12 @@ data class BackupFile(
     val sectionFolders: List<BackupSectionFolder> = emptyList(),
     /** Where each comic was left. Absent in files written before the comic library. */
     val comics: List<BackupComic> = emptyList(),
+    /** The lines of the tidy page. Absent in files written before it. */
+    val tidyRules: List<BackupTidyRule> = emptyList(),
 )
+
+@Serializable
+data class BackupTidyRule(val extensions: List<String>, val source: String, val destination: String)
 
 /** [section] is a `FolderSection` name. */
 @Serializable
@@ -53,10 +58,10 @@ data class BackupRule(
 /** What an import did. A refused file changed nothing. */
 sealed interface ImportResult {
     /**
-     * [favourites], [tags], [rules], [excluded], [collections], [sectionFolders] and [comics] count what was added; what the app already had is not counted. A
+     * [favourites], [tags], [rules], [excluded], [collections], [sectionFolders], [comics] and [tidyRules] count what was added; what the app already had is not counted. A
      * collection counts when it was created, not when folders were added to one that existed.
      */
-    data class Done(val favourites: Int, val tags: Int, val rules: Int, val excluded: Int = 0, val collections: Int = 0, val sectionFolders: Int = 0, val comics: Int = 0) : ImportResult
+    data class Done(val favourites: Int, val tags: Int, val rules: Int, val excluded: Int = 0, val collections: Int = 0, val sectionFolders: Int = 0, val comics: Int = 0, val tidyRules: Int = 0) : ImportResult
 
     /** Not a file this app wrote (or damaged). */
     data object Invalid : ImportResult

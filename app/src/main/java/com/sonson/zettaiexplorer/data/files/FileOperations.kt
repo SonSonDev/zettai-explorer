@@ -90,19 +90,22 @@ class FileOperations(
         destination: File,
         decisions: Map<String, ConflictChoice> = emptyMap(),
         resuming: Boolean = false,
+        into: Map<String, File> = emptyMap(),
         onProgress: (Progress) -> Unit = {},
     ): PasteResult = withContext(io) {
         var done = 0
         var skipped = 0
         val failures = mutableListOf<OperationFailure>()
         val trashed = mutableListOf<TrashedItem>()
-        val destinationPath = destination.canonicalFile
         val job = coroutineContext[Job]
         val isCancelled = { job?.isActive == false }
 
         suspend fun pasteItem(index: Int, path: String) {
             coroutineContext.ensureActive()
             val source = File(path)
+            // Where this item goes; most pastes send everything to [destination].
+            val folder = into[path] ?: destination
+            val destinationPath = folder.canonicalFile
             onProgress(Progress(index, clipboard.paths.size, source.name))
 
             fun fail(reason: FailureReason) { failures += OperationFailure(source.name, reason) }
@@ -118,7 +121,7 @@ class FileOperations(
                 return
             }
 
-            var target = File(destination, source.name)
+            var target = File(folder, source.name)
             // After a restart the first item may already be copied (the process died before it was recorded):
             // an identical copy is that item, not a clash to "keep both".
             if (resuming && index == 0 && clipboard.mode == ClipboardMode.Copy && !sameFolder &&
@@ -137,7 +140,7 @@ class FileOperations(
                         return
                     }
                     ConflictChoice.KeepBoth ->
-                        target = File(destination, uniqueName(source.name) { File(destination, it).exists() })
+                        target = File(folder, uniqueName(source.name) { File(folder, it).exists() })
                     ConflictChoice.Replace -> {
                         // Replacing a folder that contains the source would trash the source itself.
                         if (sourcePath.startsWith(target.canonicalFile)) return fail(FailureReason.ReplaceFailed)

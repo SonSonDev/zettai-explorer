@@ -239,7 +239,7 @@
     <string name="export_data">Export my data</string>
     <string name="import_data">Import data</string>
     <string name="export_failed">The export failed.</string>
-    <string name="import_done">Import finished. Added — favourites: %1$d, tags: %2$d, rules: %3$d, excluded folders: %4$d, collections: %5$d, player folders: %6$d, comics followed: %7$d.</string>
+    <string name="import_done">Import finished. Added — favourites: %1$d, tags: %2$d, rules: %3$d, excluded folders: %4$d, collections: %5$d, player folders: %6$d, comics followed: %7$d, %8$d tidy line(s).</string>
     <string name="import_invalid">This file is not a valid backup. Nothing was changed.</string>
     <string name="import_too_new">This file comes from a newer version of the app. Nothing was changed.</string>
     <string name="appearance_title">Appearance</string>
@@ -674,4 +674,42 @@
     <string name="comic_display">Display</string>
     <string name="comic_short_titles">Short titles</string>
     <string name="comic_next">Next: %1$s</string>
+    <string name="tidy_title">Tidy up</string>
+    <string name="tidy_add">Add a line</string>
+    <string name="tidy_edit">Edit the line</string>
+    <string name="tidy_empty">No line yet. A line sends the files of some types from one folder to another, for example the CBZ of Download to Comics.</string>
+    <string name="tidy_extensions">Extensions (mp3, flac)</string>
+    <string name="tidy_from">From</string>
+    <string name="tidy_to">To</string>
+    <string name="tidy_choose_folder">Choose a folder</string>
+    <string name="tidy_route">%1$s → %2$s</string>
+    <string name="tidy_group_comics">Comics</string>
+    <string name="tidy_group_pdf">PDF</string>
+    <string name="tidy_group_music">Music</string>
+    <string name="tidy_group_videos">Videos</string>
+    <string name="tidy_group_images">Images</string>
+    <string name="tidy_group_archives">Archives</string>
+    <string name="tidy_group_apk">APK</string>
+    <string name="tidy_choose">Choose this folder</string>
+    <string name="tidy_chosen">chosen</string>
+    <string name="tidy_no_type">Give at least one type.</string>
+    <string name="tidy_no_destination">Choose the destination folder.</string>
+    <string name="tidy_same_folder">The destination must be another folder.</string>
+    <string name="tidy_taken">Already taken by another line: %1$s</string>
+    <string name="tidy_delete">Delete the line</string>
+    <string name="tidy_save">Save</string>
+    <string name="tidy_confirm_body">A name already taken keeps both files.</string>
+    <string name="tidy_confirm">Move</string>
+    <plurals name="tidy_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <plurals name="tidy_move">
+        <item quantity="one">Move %d file</item>
+        <item quantity="other">Move %d files</item>
+    </plurals>
+    <plurals name="tidy_confirm_title">
+        <item quantity="one">Move %d file?</item>
+        <item quantity="other">Move %d files?</item>
+    </plurals>
 </resources>

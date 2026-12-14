@@ -12,6 +12,8 @@ data class PasteJob(
     val destination: String,
     val paths: List<String>,
     val decisions: Map<String, ConflictChoice> = emptyMap(),
+    /** The items that go elsewhere than [destination] (the tidy page moves to several folders), by source path. */
+    val into: Map<String, String> = emptyMap(),
 )
 
 /** Line-based text format: values are escaped so a file name holding a newline or a tab cannot break the job. */
@@ -21,6 +23,7 @@ internal fun PasteJob.encode(): String = buildString {
     appendLine("mode=${mode.name}")
     appendLine("destination=${destination.escaped()}")
     decisions.forEach { (name, choice) -> appendLine("decision=${choice.name}\t${name.escaped()}") }
+    into.forEach { (path, dir) -> appendLine("into=${path.escaped()}\t${dir.escaped()}") }
     paths.forEach { appendLine("path=${it.escaped()}") }
 }
 
@@ -32,6 +35,7 @@ internal fun decodePasteJob(text: String): PasteJob? {
     var destination: String? = null
     val decisions = linkedMapOf<String, ConflictChoice>()
     val paths = mutableListOf<String>()
+    val into = linkedMapOf<String, String>()
     for (line in lines.drop(1)) {
         val key = line.substringBefore('=')
         val value = line.substringAfter('=', missingDelimiterValue = "")
@@ -44,10 +48,11 @@ internal fun decodePasteJob(text: String): PasteJob? {
                 decisions[value.substringAfter('\t').unescaped()] = choice
             }
             "path" -> paths += value.unescaped()
+            "into" -> into[value.substringBefore('\t').unescaped()] = value.substringAfter('\t').unescaped()
             else -> return null
         }
     }
-    return PasteJob(id ?: return null, mode ?: return null, destination ?: return null, paths, decisions)
+    return PasteJob(id ?: return null, mode ?: return null, destination ?: return null, paths, decisions, into)
 }
 
 private fun String.escaped() =

@@ -68,4 +68,10 @@ class PasteJobTest {
         store.delete("job-1")
         assertNull(store.load("job-1"))
     }
+
+    @Test
+    fun itemsGoingElsewhereSurviveTheTrip() {
+        val several = job.copy(into = mapOf("/a/one.txt" to "/x/One", "/a/tab\there.txt" to "/x/new\nline"))
+        assertEquals(several, decodePasteJob(several.encode()))
+    }
 }

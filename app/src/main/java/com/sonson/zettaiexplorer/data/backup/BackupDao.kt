@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.data.backup
 
+import com.sonson.zettaiexplorer.data.tidy.TidyRuleEntity
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
@@ -43,6 +44,12 @@ abstract class BackupDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insertComics(rows: List<ComicProgressEntity>)
 
+    @Query("SELECT * FROM tidy_rule ORDER BY id")
+    abstract suspend fun tidyRules(): List<TidyRuleEntity>
+
+    @Insert
+    abstract suspend fun insertTidyRules(rows: List<TidyRuleEntity>)
+
     @Query("SELECT * FROM gallery_collection ORDER BY id")
     abstract suspend fun collectionRows(): List<CollectionEntity>
 
@@ -80,6 +87,7 @@ abstract class BackupDao {
         collections: List<BackupCollection> = emptyList(),
         sectionFolders: List<SectionFolderEntity> = emptyList(),
         comics: List<ComicProgressEntity> = emptyList(),
+        tidyRules: List<TidyRuleEntity> = emptyList(),
     ): ImportResult.Done {
         val before = Triple(favourites().size, tags().size, rules().size)
         val excludedBefore = excluded().size

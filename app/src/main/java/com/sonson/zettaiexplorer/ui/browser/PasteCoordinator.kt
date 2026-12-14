@@ -75,6 +75,24 @@ internal class PasteCoordinator(
         }
     }
 
+    /**
+     * Moves each file into its own folder, made if missing, as one background job (the tidy page). Nothing is asked: a name
+     * already taken keeps both. Does nothing while another operation runs.
+     */
+    fun moveEach(moves: Map<String, File>) {
+        if (moves.isEmpty() || tracker.busy || start?.isActive == true) return
+        start = scope.launch {
+            moves.values.distinct().forEach { folder ->
+                if (!operations.ensureFolder(folder)) {
+                    events.send(BrowserEvent.DestinationUnavailable(folder.path))
+                    return@launch
+                }
+            }
+            val into = moves.mapValues { it.value.path }
+            runner.start(PasteJob(UUID.randomUUID().toString(), ClipboardMode.Cut, into.values.first(), moves.keys.toList(), into = into))
+        }
+    }
+
     fun cancel() = runner.cancel()
 
     fun resolveConflict(decision: ConflictDecision) {

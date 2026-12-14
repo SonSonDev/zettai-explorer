@@ -239,7 +239,7 @@
     <string name="export_data">Exporter mes données</string>
     <string name="import_data">Importer des données</string>
     <string name="export_failed">L’export a échoué.</string>
-    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d, dossiers exclus : %4$d, collections : %5$d, dossiers du lecteur : %6$d, BD suivies : %7$d.</string>
+    <string name="import_done">Import terminé. Ajoutés — favoris : %1$d, étiquettes : %2$d, règles : %3$d, dossiers exclus : %4$d, collections : %5$d, dossiers du lecteur : %6$d, BD suivies : %7$d, %8$d ligne(s) de rangement.</string>
     <string name="import_invalid">Ce fichier n’est pas une sauvegarde valide. Rien n’a été modifié.</string>
     <string name="import_too_new">Ce fichier vient d’une version plus récente de l’app. Rien n’a été modifié.</string>
     <string name="appearance_title">Apparence</string>
@@ -677,4 +677,42 @@
     <string name="comic_display">Affichage</string>
     <string name="comic_short_titles">Titres courts</string>
     <string name="comic_next">Suivante : %1$s</string>
+    <string name="tidy_title">Ranger</string>
+    <string name="tidy_add">Ajouter une ligne</string>
+    <string name="tidy_edit">Modifier la ligne</string>
+    <string name="tidy_empty">Aucune ligne. Une ligne envoie les fichiers de certains types d\'un dossier vers un autre, par exemple les CBZ de Download vers Comics.</string>
+    <string name="tidy_extensions">Extensions (mp3, flac)</string>
+    <string name="tidy_from">De</string>
+    <string name="tidy_to">Vers</string>
+    <string name="tidy_choose_folder">Choisir un dossier</string>
+    <string name="tidy_route">%1$s → %2$s</string>
+    <string name="tidy_group_comics">BD</string>
+    <string name="tidy_group_pdf">PDF</string>
+    <string name="tidy_group_music">Musique</string>
+    <string name="tidy_group_videos">Vidéos</string>
+    <string name="tidy_group_images">Images</string>
+    <string name="tidy_group_archives">Archives</string>
+    <string name="tidy_group_apk">APK</string>
+    <string name="tidy_choose">Choisir ce dossier</string>
+    <string name="tidy_chosen">choisi</string>
+    <string name="tidy_no_type">Indiquez au moins un type.</string>
+    <string name="tidy_no_destination">Choisissez le dossier de destination.</string>
+    <string name="tidy_same_folder">La destination doit être un autre dossier.</string>
+    <string name="tidy_taken">Déjà pris par une autre ligne : %1$s</string>
+    <string name="tidy_delete">Supprimer la ligne</string>
+    <string name="tidy_save">Enregistrer</string>
+    <string name="tidy_confirm_body">Un nom déjà pris garde les deux fichiers.</string>
+    <string name="tidy_confirm">Déplacer</string>
+    <plurals name="tidy_count">
+        <item quantity="one">%d fichier</item>
+        <item quantity="other">%d fichiers</item>
+    </plurals>
+    <plurals name="tidy_move">
+        <item quantity="one">Ranger %d fichier</item>
+        <item quantity="other">Ranger %d fichiers</item>
+    </plurals>
+    <plurals name="tidy_confirm_title">
+        <item quantity="one">Déplacer %d fichier ?</item>
+        <item quantity="other">Déplacer %d fichiers ?</item>
+    </plurals>
 </resources>

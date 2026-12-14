@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer
 
+import com.sonson.zettaiexplorer.data.tidy.TidyRuleStore
 import android.app.Application
 import android.content.Context
 import android.os.Environment
@@ -109,6 +110,7 @@ class AppContainer(context: Context) {
     val collections = CollectionStore(database.collections())
     val sectionFolders = SectionFolderStore(database.sectionFolders())
     val comicProgress = ComicProgressStore(database.comicProgress())
+    val tidyRules = TidyRuleStore(database.tidyRules())
     val ruleRunner = RuleRunner(fileSource, tags, exclusions)
     val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "datastore/settings.preferences_pb") })
     val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
@@ -149,6 +151,7 @@ class AppContainer(context: Context) {
         collections.moved(from, to)
         sectionFolders.moved(from, to)
         comicProgress.moved(from, to)
+        tidyRules.moved(from, to)
     })
 
     /** Rewrites a plain text file safely (working copy, check, swap; the old file goes to the trash). */

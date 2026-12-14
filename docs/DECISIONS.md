@@ -2,6 +2,16 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Tidy up: a page of its own for files by type
+- Asked by the developer (Download piling up). Chosen over extending the sort rules, which keep their search-based role.
+- One background paste job with a destination per item, rather than one job per folder: one progress, one Cancel. Name clashes keep both, so a batch never stops to ask.
+- Lines are stored in the database (version 9) and in the export.
+
+## 2026-12-14 — Vault: the app's private storage with a lock (not built)
+- Chosen by the developer: files moved into the app's private storage, opened with the fingerprint or screen lock, so that images, videos, comics and PDF work as elsewhere. No encryption of its own (Android already encrypts the storage).
+- Rejected: encrypted files (protects a rooted phone too, but every viewer must decrypt and a lost key loses the files); hidden folders (no protection).
+- Uninstalling or resetting erases it: an export is needed before real use.
+
 ## 2026-12-14 — Comics: a button for the next one
 - Chosen by the developer over swiping past the end. The list that follows is fixed at opening and travels with the screen key, because "In progress" reorders while reading.
 - PDF smoothness, proposed the same day, was dropped: the 2026-10-25 entry already records that the developer found the reader very good.

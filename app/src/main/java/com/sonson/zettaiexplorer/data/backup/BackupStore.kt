@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.data.backup
 
+import com.sonson.zettaiexplorer.data.tidy.TidyRuleEntity
+import com.sonson.zettaiexplorer.domain.parseExtensions
 import com.sonson.zettaiexplorer.data.comic.ComicProgressEntity
 import com.sonson.zettaiexplorer.data.exclusions.ExcludedFolderEntity
 import com.sonson.zettaiexplorer.data.favourites.FavouriteEntity
@@ -27,6 +29,7 @@ class BackupStore(private val dao: BackupDao, private val clock: () -> Long = Sy
             tags = dao.tags().map { BackupTag(it.path, it.name) },
             rules = dao.rules().map { BackupRule(it.name, it.query, it.type, it.scope, it.destination) },
             excluded = dao.excluded().map { it.path },
+            tidyRules = dao.tidyRules().map { BackupTidyRule(it.extensions.split(','), it.source, it.destination) },
             comics = dao.comics().map { BackupComic(it.path, it.page, it.pageCount, it.finished, it.readAt) },
             sectionFolders = dao.sectionFolders().map { BackupSectionFolder(it.section, it.path, it.included) },
             collections = dao.collectionFolderRows().groupBy({ it.collectionId }, { it.path }).let { folders ->
@@ -55,6 +58,9 @@ class BackupStore(private val dao: BackupDao, private val clock: () -> Long = Sy
             sectionFolders = file.audioFolders.map { SectionFolderEntity(FolderSection.Music.name, it, true) } +
                 file.sectionFolders.map { SectionFolderEntity(it.section, it.path, it.included) },
             comics = file.comics.map { ComicProgressEntity(it.path, it.page, it.pageCount, it.finished, it.readAt) },
+            tidyRules = file.tidyRules.map {
+                TidyRuleEntity(extensions = parseExtensions(it.extensions.joinToString(",")).joinToString(","), source = it.source, destination = it.destination)
+            },
         )
     }
 
@@ -69,6 +75,9 @@ class BackupStore(private val dao: BackupDao, private val clock: () -> Long = Sy
             sectionFolders.all { it.path.isNotBlank() && it.section in sections } &&
             collections.all { collection -> cleanCollectionName(collection.name) != null && collection.folders.all { it.isNotBlank() } } &&
             comics.all { it.path.isNotBlank() && it.page >= 0 && it.pageCount > 0 } &&
+            tidyRules.all {
+                it.source.isNotBlank() && it.destination.isNotBlank() && parseExtensions(it.extensions.joinToString(",")).isNotEmpty()
+            } &&
             tags.all { it.path.isNotBlank() && it.name.isNotBlank() } &&
             rules.all {
                 it.name.isNotBlank() && it.query.isNotBlank() && it.destination.isNotBlank() &&

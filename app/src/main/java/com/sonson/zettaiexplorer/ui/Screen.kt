@@ -70,6 +70,8 @@ sealed interface Screen : NavKey {
     /** The search for identical files under [path]; [session] is new at each opening so a second search starts afresh. */
     @Serializable data class Duplicates(val path: String, val session: Long) : Screen
     @Serializable data object Trash : Screen
+    /** The page sorting a folder's files into others by type. */
+    @Serializable data object Tidy : Screen
     @Serializable data object Rules : Screen
 
     /** The rename page for several items; only the [session] number travels here, the entries stay in the browser ViewModel. */

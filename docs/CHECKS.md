@@ -286,3 +286,6 @@ File tags in the user's namespaces: unit-tested, and on the phone emulator with 
 the late "written in the file" block now shows at the top of the panel (it was above the screen since the redesign).
 Comic wall without the "Continue reading" row: order unit-tested; wall and "In progress" seen on the phone emulator (debug).
 Next comic button: the list that follows is unit-tested; on the phone emulator (debug), from the wall, one chain to the following comic.
+Tidy up: plan, job encoding, a move to two folders and the 8 to 9 migration unit-tested; on the phone emulator (debug), two
+lines made with the picker and 3 files moved, the others left. Not checked: a destination created from the picker, a line
+edited or deleted, the export and import of the lines, a card as destination, the release build on a device.

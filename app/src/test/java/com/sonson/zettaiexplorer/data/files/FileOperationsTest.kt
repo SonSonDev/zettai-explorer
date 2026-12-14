@@ -429,4 +429,24 @@ class FileOperationsTest {
         assertFalse(source.exists())
         assertEquals("old", File(trashDir, "${result.trashed.single().id}/photo.jpg").readText())
     }
+
+    @Test
+    fun aMoveCanSendEachItemToItsOwnFolderKeepingBothOnATakenName() = runTest {
+        val book = file("Download/a.cbz", "new")
+        val song = file("Download/b.mp3", "song")
+        file("Comics/a.cbz", "old")
+        val comics = File(root, "Comics")
+        val music = File(root, "Music").apply { mkdirs() }
+
+        val result = ops.paste(
+            Clipboard(listOf(book.path, song.path), ClipboardMode.Cut), comics,
+            into = mapOf(book.path to comics, song.path to music),
+        )
+
+        assertEquals(2, result.done)
+        assertEquals("old", File(comics, "a.cbz").readText())
+        assertEquals("new", File(comics, "a (1).cbz").readText())
+        assertEquals("song", File(music, "b.mp3").readText())
+        assertFalse(book.exists() || song.exists())
+    }
 }

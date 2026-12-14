@@ -276,6 +276,8 @@ class BrowserViewModel(
     /** Copies [paths] into [destination] through the explorer's paste (clashes asked, background job); the Gallery's "Copy to". */
     fun copyInto(paths: List<String>, destination: File) = pasteFlow.pasteInto(Clipboard(paths, ClipboardMode.Copy), destination)
 
+    fun moveEach(moves: Map<String, File>) = pasteFlow.moveEach(moves)
+
     fun moveInto(paths: List<String>, destination: File) = pasteFlow.pasteInto(Clipboard(paths, ClipboardMode.Cut), destination)
 
     // --- tags ---

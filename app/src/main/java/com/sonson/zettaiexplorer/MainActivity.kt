@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer
 
+import android.os.Environment
+import com.sonson.zettaiexplorer.ui.tidy.TidyViewModel
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -109,6 +111,17 @@ class MainActivity : ComponentActivity() {
                             initializer { TrashViewModel(container.fileOperations, container.appScope) }
                         },
                     )
+                    val tidyViewModel: TidyViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer {
+                                TidyViewModel(
+                                    container.tidyRules, container.volumes, container.fileSource,
+                                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).path,
+                                    container.appScope, Dispatchers.IO, container.fileOperations::createFolder,
+                                )
+                            }
+                        },
+                    )
                     val rulesViewModel: RulesViewModel = viewModel(
                         factory = viewModelFactory {
                             initializer {
@@ -171,6 +184,7 @@ class MainActivity : ComponentActivity() {
                         comics = comicLibraryViewModel,
                         trash = trashViewModel,
                         rules = rulesViewModel,
+                        tidy = tidyViewModel,
                         transfer = container.dataTransfer,
                         settings = settingsViewModel,
                         exports = exportsViewModel,

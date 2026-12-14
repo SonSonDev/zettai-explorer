@@ -309,8 +309,17 @@ An entry "Comics" on the home page and in the side panel: **one flat wall of cov
 - **Step 3** (`done`): **tags with a namespace** (`artist:name`, `parody:name`; plain tags still work). They are the app's tags (F6b), no second system. The tag panel, wherever it opens, groups the tags by namespace (F6b). No space is kept around the colon, and a space inside a value becomes "-" as in any tag. On the wall a long press picks comics ("All", Back to leave), "Tags" opens the panel, and "Filter" narrows the wall to the comics carrying every chosen tag, shown as chips that a tap removes. Name or `#tag` search stays the explorer's.
 - **Step 4** (`done`): when the panel is opened from the wall, the tags written in the picked archives' `ComicInfo.xml` (`Tags`, and `Writer` and `Penciller` as `artist:`) that the comic does not carry yet are offered: one row takes them all, each comic getting its own; with a single comic picked they can also be taken one by one. The explorer's panel does not offer them. A plain tag of the file that is the value of a namespaced tag already in use is offered as that tag (`english` becomes `language:english`; every namespace holding the value when several do; accents and case ignored), and not at all when the comic carries it.
 
+## F21 — Tidy up (files by type)
+Status: `done` (2026-12-14; checks: `docs/CHECKS.md`)
+"Tidy up" in the Tools fold of the overflow menu. A list of **lines**: some extensions, a folder **from** (Download by default) and a folder **to**. Each line shows how many files it would move now; a button moves them all after a confirmation that counts them by destination.
+- A line takes the files lying **directly** in its source (no sub-folders), matched by extension, case ignored. Hidden files stay. Ready-made chips fill the field (Comics, PDF, Music, Videos, Images, Archives, APK) and any extension can be typed.
+- An extension is taken once per source folder; "tar.gz" wins over "gz". The destination is another folder; it is chosen with the folder picker, which can create it, and is made again at run time if it went missing.
+- The move is the explorer's background paste (progress, Cancel, resume); **a name already taken keeps both files**, nothing is asked or overwritten. Favourites, tags and reading places follow, as for any move. The explorer is shown again with the progress.
+- A tap on a line edits it; deleting a line touches no file. Lines follow a folder renamed or moved by the app, and are part of the export and the import (F6c).
+- Not doing: running on a schedule or when a file arrives, rules by name or tag (that is "Rules", F6b), sub-folders, moving into the vault (planned with F7).
+
 ## F7 — Private vault (phase 3)
-Status: `planned` (set aside by the developer on 2026-10-26; nothing is built. Two models were discussed, see DECISIONS.md)
+Status: `planned` (nothing is built). Model chosen on 2026-12-14: the app's private storage behind the fingerprint or screen lock, without encryption of its own, working with the viewers (images, videos, comics, PDF); see DECISIONS.md.
 ## F8 — Editing (phase 4)
 Status: `in progress` (image editor E1 to E4 and video editor V1, video to GIF V2, speed V3, crop V4 and the exports list V5 done)
 Edits start from the media viewer (F4b): an "Edit" action in its action bar opens the editor for the picture on screen (not for GIFs, which
