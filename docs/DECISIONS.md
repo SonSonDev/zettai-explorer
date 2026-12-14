@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — FTP: the login can be chosen
+- Asked for: retyping a new password each time is tiresome. A user and password can be set; an empty password keeps the old behaviour, which stays the default.
+- The password is stored encrypted (AES-GCM, key in the Android Keystore, no library). At least 6 characters: FTP lets a device on the network try again and again.
+
 ## 2026-12-14 — FTP transfer: the phone as a server
 - Asked for to move files to and from a computer. Lifts part of the "no FTP/SMB" non-goal: the app serves, it still connects to nothing.
 - FTP rather than SFTP (heavier library, needs a dedicated client) or a web page (clumsy for folders): the Windows Explorer and FileZilla speak it. Not encrypted, hence off by default, a new password each start, local network only, stops by itself.

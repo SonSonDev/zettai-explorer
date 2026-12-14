@@ -778,7 +778,12 @@
     <string name="ftp_address">Adresse</string>
     <string name="ftp_user">Utilisateur</string>
     <string name="ftp_password">Mot de passe</string>
-    <string name="ftp_how">Tape l’adresse dans la barre de l’Explorateur Windows ou dans FileZilla. Le mot de passe change à chaque démarrage. Le serveur s’arrête après 10 minutes sans activité.</string>
+    <string name="ftp_how">Tape l’adresse dans la barre de l’Explorateur Windows ou dans FileZilla. Le serveur s’arrête après 10 minutes sans activité.</string>
     <string name="ftp_notification">Serveur FTP en marche</string>
     <string name="ftp_keep_screen_on">Garder l’écran allumé</string>
+    <string name="ftp_password_empty">Vide : un nouveau à chaque démarrage</string>
+    <string name="ftp_password_invalid">6 à 64 caractères, sans accent</string>
+    <string name="ftp_user_invalid">1 à 32 caractères, sans espace ni accent, autre que « anonymous »</string>
+    <string name="ftp_show">Afficher</string>
+    <string name="ftp_hide">Masquer</string>
 </resources>

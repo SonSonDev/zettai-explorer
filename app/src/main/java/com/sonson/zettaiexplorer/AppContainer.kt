@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer
 
+import com.sonson.zettaiexplorer.data.ftp.FtpLoginStore
+import kotlinx.coroutines.flow.first
 import com.sonson.zettaiexplorer.data.ftp.FtpShare
 import com.sonson.zettaiexplorer.data.ftp.FtpVolume
 import com.sonson.zettaiexplorer.data.ftp.lanAddress
@@ -193,8 +195,11 @@ class AppContainer(context: Context) {
     )
     val coverImage = CoverImage(appContext, Dispatchers.IO)
 
+    val ftpLogin = FtpLoginStore(settings, Dispatchers.IO)
+
     /** File transfer with a computer over the local network; off until started from its page. */
     val ftpShare = FtpShare(
+        login = { ftpLogin.login.first() },
         operations = fileOperations,
         volumes = { volumes.roots().map { FtpVolume(it.label ?: appContext.getString(R.string.storage_root), it.dir) } },
         address = { lanAddress(appContext) },

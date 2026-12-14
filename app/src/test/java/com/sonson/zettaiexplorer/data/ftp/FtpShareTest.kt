@@ -68,7 +68,7 @@ class FtpShareTest {
 
         init {
             reply()
-            send("USER $FtpUser")
+            send("USER ${state.user}")
             login = send("PASS $password")
         }
 
@@ -202,6 +202,28 @@ class FtpShareTest {
         assertFalse(view.getFile("/Card").isRemovable)
         assertFalse(view.getFile("/Other").doesExist())
         assertFalse(view.getFile("/Card/../Internal/.trash").isWritable && view.getFile("/Card/../Internal/.trash").physicalFile != null)
+    }
+
+    @Test
+    fun `the chosen login is the one that works`() = runBlocking {
+        val chosen = FtpShare(
+            FileOperations(Dispatchers.IO, trash), { listOf(FtpVolume("Internal", root)) }, { "127.0.0.1" }, scope, Dispatchers.IO,
+            System::currentTimeMillis, port = freePort(), passivePorts = "0", login = { FtpLogin("me", "secret 42") },
+        )
+        chosen.start(readOnly = false)
+        val state = chosen.state.value as FtpState.On
+
+        assertEquals("me", state.user)
+        assertTrue(state.chosen)
+        Client(state, password = "secret 42").use { assertTrue(it.login.startsWith("230")) }
+        chosen.stop()
+    }
+
+    @Test
+    fun `what a login may hold`() {
+        assertTrue(isFtpUserValid("me") && isFtpPasswordValid("") && isFtpPasswordValid("secret 42"))
+        assertFalse(isFtpUserValid("") || isFtpUserValid("a b") || isFtpUserValid("Anonymous") || isFtpUserValid("é"))
+        assertFalse(isFtpPasswordValid("short") || isFtpPasswordValid("motdépasse"))
     }
 
     @Test

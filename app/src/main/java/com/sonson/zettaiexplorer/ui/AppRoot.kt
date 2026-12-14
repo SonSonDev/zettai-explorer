@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui
 
+import com.sonson.zettaiexplorer.data.ftp.FtpLoginStore
 import com.sonson.zettaiexplorer.data.ftp.FtpState
 import android.view.WindowManager
 import com.sonson.zettaiexplorer.data.ftp.FtpShare
@@ -184,6 +185,7 @@ fun AppRoot(
     newBatchRename: (List<FileEntry>) -> BatchRenameViewModel,
     player: PlayerController,
     ftp: FtpShare,
+    ftpLogin: FtpLoginStore,
     ftpKeepScreenOn: Flow<Boolean>,
     onFtpKeepScreenOn: (Boolean) -> Unit,
 ) {
@@ -686,7 +688,14 @@ fun AppRoot(
                     state = ftp.state,
                     keepScreenOn = keepLit,
                     onKeepScreenOn = onFtpKeepScreenOn,
-                    onStart = { readOnly -> FtpService.start(context, readOnly) },
+                    login = ftpLogin.login,
+                    onStart = { readOnly, login ->
+                        scope.launch {
+                            // Saved first: the server reads it from there.
+                            if (login != null) ftpLogin.save(login)
+                            FtpService.start(context, readOnly)
+                        }
+                    },
                     onStop = { scope.launch { ftp.stop() } },
                     onBack = {
                         // Files may have come in or gone meanwhile.

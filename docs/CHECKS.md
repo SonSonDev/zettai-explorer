@@ -1,5 +1,7 @@
 # Checks and known gaps
 
+**Chosen FTP login (F22), 2026-12-14, API 37 tablet emulator (release)**: a user and password typed, kept after the app was killed (the stored password read back through the Keystore), accepted from the computer while the default user and a wrong password were refused; hidden on the running page until "Show". Not checked: emptying the fields again on a device.
+
 **Keep the screen on (F22), 2026-12-14, API 37 tablet emulator (release)**: the window flag absent before Start, set while the server ran and after going back to the explorer, cleared on Stop. Not checked: that the screen really stays lit on a phone past its timeout.
 
 **FTP transfer (F22), 2026-12-14**: unit tests run a real server on the loopback (listing, download, replace, broken upload, append, delete, rename, read only, wrong password, no network, two volumes). On an API 37 tablet emulator, release build, from the computer through `adb forward` with the listening address forced to the loopback (the emulator has no Wi-Fi): a wrong password refused, a 10 MB upload, a replace with the old file in the trash, download, delete, rename, the trash not listed; the permission asked, the notification and its Stop. Seen there with the real address code: refused on mobile data. **Not checked**: a real Wi-Fi network, so the address found and the passive connections from another machine; the Windows Explorer and FileZilla; screen off; the idle stop and the network change; a card.

@@ -36,7 +36,6 @@ import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 
 const val FtpPort = 2121
-const val FtpUser = "zettai"
 
 /** Without a command or a transfer for this long, the server stops by itself. */
 const val FtpIdleStopMillis = 10 * 60 * 1000L
@@ -45,12 +44,13 @@ enum class FtpFailure { NoNetwork, CouldNotStart }
 
 sealed interface FtpState {
     data class Off(val failure: FtpFailure? = null) : FtpState
-    data class On(val address: String, val port: Int, val password: String, val readOnly: Boolean) : FtpState
+    /** [chosen]: the password is the user's own, not one made for this time. */
+    data class On(val address: String, val port: Int, val user: String, val password: String, val chosen: Boolean, val readOnly: Boolean) : FtpState
 }
 
 /**
- * The FTP server of the app, off until asked. It listens on the local network address only, with one user and a password made
- * anew at each start; only passive mode, no anonymous login. FTP is not encrypted: the screen says so.
+ * The FTP server of the app, off until asked. It listens on the local network address only, with one user, whose password is the one chosen or
+ * one made anew at each start; only passive mode, no anonymous login. FTP is not encrypted: the screen says so.
  */
 class FtpShare(
     private val operations: FileOperations,
@@ -63,6 +63,7 @@ class FtpShare(
     private val onChanged: (List<String>) -> Unit = {},
     private val port: Int = FtpPort,
     private val passivePorts: String = "40000-40019",
+    private val login: suspend () -> FtpLogin = { FtpLogin() },
 ) {
     private val _state = MutableStateFlow<FtpState>(FtpState.Off())
     val state: StateFlow<FtpState> = _state.asStateFlow()
@@ -84,15 +85,16 @@ class FtpShare(
             _state.value = FtpState.Off(FtpFailure.NoNetwork)
             return@withLock
         }
-        val password = newPassword()
-        val started = withContext(io) { runCatching { create(host, password, readOnly).also { it.start() } }.getOrNull() }
+        val wanted = login()
+        val password = wanted.password.ifEmpty { newPassword() }
+        val started = withContext(io) { runCatching { create(host, wanted.user, password, readOnly).also { it.start() } }.getOrNull() }
         if (started == null) {
             _state.value = FtpState.Off(FtpFailure.CouldNotStart)
             return@withLock
         }
         server = started
         lastUse = clock()
-        _state.value = FtpState.On(host, port, password, readOnly)
+        _state.value = FtpState.On(host, port, wanted.user, password, wanted.password.isNotEmpty(), readOnly)
         watcher = scope.launch {
             while (true) {
                 delay(15_000)
@@ -116,7 +118,7 @@ class FtpShare(
         _state.value = FtpState.Off()
     }
 
-    private fun create(host: String, password: String, readOnly: Boolean): FtpServer {
+    private fun create(host: String, user: String, password: String, readOnly: Boolean): FtpServer {
         val listener = ListenerFactory()
         listener.serverAddress = host
         listener.port = port
@@ -136,7 +138,7 @@ class FtpShare(
             maxLoginFailures = 3
             loginFailureDelay = 1000
         }.createConnectionConfig()
-        factory.userManager = SingleUser(password, readOnly)
+        factory.userManager = SingleUser(user, password, readOnly)
         val roots = volumes()
         factory.fileSystem = FileSystemFactory { FtpView(roots, operations, readOnly, onChanged) }
         factory.ftplets = mutableMapOf<String, org.apache.ftpserver.ftplet.Ftplet>("share" to Watch())
@@ -168,9 +170,9 @@ class FtpShare(
         }
     }
 
-    private class SingleUser(private val password: String, private val readOnly: Boolean) : UserManager {
+    private class SingleUser(private val name: String, private val password: String, private val readOnly: Boolean) : UserManager {
         private fun user(): User = BaseUser().also {
-            it.name = FtpUser
+            it.name = name
             it.homeDirectory = "/"
             it.enabled = true
             it.authorities = listOfNotNull(
@@ -182,13 +184,13 @@ class FtpShare(
 
         override fun authenticate(authentication: Authentication): User {
             val given = authentication as? UsernamePasswordAuthentication
-            if (given?.username != FtpUser || given.password != password) throw AuthenticationFailedException("Wrong login")
+            if (given?.username != name || given.password != password) throw AuthenticationFailedException("Wrong login")
             return user()
         }
 
-        override fun getUserByName(username: String): User? = if (username == FtpUser) user() else null
-        override fun getAllUserNames(): Array<String> = arrayOf(FtpUser)
-        override fun doesExist(username: String): Boolean = username == FtpUser
+        override fun getUserByName(username: String): User? = if (username == name) user() else null
+        override fun getAllUserNames(): Array<String> = arrayOf(name)
+        override fun doesExist(username: String): Boolean = username == name
         override fun getAdminName(): String = ""
         override fun isAdmin(username: String): Boolean = false
         override fun save(user: User) = Unit

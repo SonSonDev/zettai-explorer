@@ -39,6 +39,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
     private val htmlNetworkKey = booleanPreferencesKey("html_network")
     private val tabsAtBottomKey = booleanPreferencesKey("tabs_at_bottom")
     private val ftpKeepScreenOnKey = booleanPreferencesKey("ftp_keep_screen_on")
+    private val ftpUserKey = stringPreferencesKey("ftp_user")
+    private val ftpPasswordKey = stringPreferencesKey("ftp_password_sealed")
     private val homeOrderKey = stringPreferencesKey("home_order")
     private val homeHiddenKey = stringPreferencesKey("home_hidden")
     private val recentDestinationsKey = stringPreferencesKey("recent_destinations")
@@ -131,6 +133,16 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
 
     suspend fun setTabsAtBottom(atBottom: Boolean) {
         dataStore.edit { it[tabsAtBottomKey] = atBottom }
+    }
+
+    /** The chosen FTP user, and its password already encrypted (see FtpLoginStore); null where nothing was chosen. */
+    val ftpLogin: Flow<Pair<String?, String?>> = dataStore.data.map { it[ftpUserKey] to it[ftpPasswordKey] }
+
+    suspend fun setFtpLogin(user: String, sealedPassword: String?) {
+        dataStore.edit {
+            it[ftpUserKey] = user
+            if (sealedPassword == null) it.remove(ftpPasswordKey) else it[ftpPasswordKey] = sealedPassword
+        }
     }
 
     /** Whether the screen stays lit while the FTP server runs and the app is in front. */

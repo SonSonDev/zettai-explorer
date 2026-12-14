@@ -775,7 +775,12 @@
     <string name="ftp_address">Address</string>
     <string name="ftp_user">User</string>
     <string name="ftp_password">Password</string>
-    <string name="ftp_how">Type the address in the Windows Explorer path bar or in FileZilla. The password changes at each start. The server stops after 10 minutes without activity.</string>
+    <string name="ftp_how">Type the address in the Windows Explorer path bar or in FileZilla. The server stops after 10 minutes without activity.</string>
     <string name="ftp_notification">FTP server running</string>
     <string name="ftp_keep_screen_on">Keep the screen on</string>
+    <string name="ftp_password_empty">Empty: a new one at each start</string>
+    <string name="ftp_password_invalid">6 to 64 characters, no accents</string>
+    <string name="ftp_user_invalid">1 to 32 characters, no spaces or accents, not “anonymous”</string>
+    <string name="ftp_show">Show</string>
+    <string name="ftp_hide">Hide</string>
 </resources>
