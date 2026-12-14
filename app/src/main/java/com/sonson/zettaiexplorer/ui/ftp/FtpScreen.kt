@@ -168,10 +168,12 @@ fun FtpContent(
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Value(R.string.ftp_address, "ftp://${state.address}:${state.port}")
                             Value(R.string.ftp_user, state.user)
-                            Value(R.string.ftp_password, if (state.chosen && !visible) "••••••••" else state.password)
+                            Value(R.string.ftp_password, if (state.chosen && !visible) "••••••••" else state.password) {
+                                // Beside what it reveals, and only for a chosen password: a made one is there to be read.
+                                if (state.chosen) RevealButton(visible) { visible = !visible }
+                            }
                         }
                     }
-                    if (state.chosen) RevealButton(visible) { visible = !visible }
                     if (state.readOnly) Text(stringResource(R.string.ftp_read_only_on))
                     Text(stringResource(R.string.ftp_how), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     SwitchRow(R.string.ftp_keep_screen_on, keepScreenOn, onKeepScreenOn)
@@ -200,10 +202,14 @@ private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit)
 }
 
 @Composable
-private fun Value(label: Int, value: String) {
+private fun Value(label: Int, value: String, trailing: @Composable () -> Unit = {}) {
     Column {
         Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Monospace)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Takes what it needs, never pushing the button off a narrow screen.
+            Text(value, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Monospace)
+            trailing()
+        }
     }
 }
 
