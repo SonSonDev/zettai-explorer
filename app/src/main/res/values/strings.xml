@@ -715,4 +715,36 @@
         <item quantity="one">Déplacer %d fichier ?</item>
         <item quantity="other">Déplacer %d fichiers ?</item>
     </plurals>
+    <string name="vault_title">Coffre</string>
+    <string name="vault_lock">Fermer le coffre</string>
+    <string name="vault_needs_lock">Activez d\'abord un verrouillage de l\'écran dans les réglages du téléphone.</string>
+    <string name="vault_move_in">Mettre au coffre</string>
+    <string name="vault_take_out">Sortir du coffre</string>
+    <string name="vault_choose">Choisir ce dossier</string>
+    <string name="vault_empty">Le coffre est vide. Sélectionnez des fichiers dans l\'explorateur, puis « Plus », « Mettre au coffre ».</string>
+    <string name="vault_folder_empty">Dossier vide.</string>
+    <string name="vault_cannot_open">Ce type de fichier ne s\'ouvre pas encore depuis le coffre.</string>
+    <string name="vault_erase_body">Ils sont supprimés définitivement, sans passer par la corbeille.</string>
+    <string name="vault_export">Exporter le coffre</string>
+    <string name="vault_import">Importer un export</string>
+    <string name="vault_exporting">Export en cours : %1$d / %2$d</string>
+    <string name="vault_importing">Import en cours…</string>
+    <string name="vault_moving">Déplacement en cours…</string>
+    <string name="vault_exported">Coffre exporté : %1$s</string>
+    <string name="vault_export_failed">L\'export a échoué. Vérifiez la place libre.</string>
+    <string name="vault_import_failed">Import impossible : mot de passe incorrect, fichier non reconnu ou place insuffisante.</string>
+    <string name="vault_bad_name">Nom refusé ou déjà pris.</string>
+    <string name="vault_create">Créer</string>
+    <string name="vault_password">Mot de passe</string>
+    <string name="vault_password_again">Mot de passe (encore)</string>
+    <string name="vault_password_rule">Au moins %1$d caractères. Sans lui, l\'export est illisible : il n\'y a aucun moyen de le retrouver.</string>
+    <string name="vault_continue">Continuer</string>
+    <plurals name="vault_erase_title">
+        <item quantity="one">Supprimer %d élément ?</item>
+        <item quantity="other">Supprimer %d éléments ?</item>
+    </plurals>
+    <plurals name="vault_imported">
+        <item quantity="one">%d fichier importé</item>
+        <item quantity="other">%d fichiers importés</item>
+    </plurals>
 </resources>

@@ -1,5 +1,13 @@
 package com.sonson.zettaiexplorer.ui
 
+import androidx.compose.ui.platform.LocalContext
+import coil3.SingletonImageLoader
+import com.sonson.zettaiexplorer.data.vault.VaultSession
+import com.sonson.zettaiexplorer.ui.vault.VaultViewModel
+import com.sonson.zettaiexplorer.ui.vault.VaultScreen
+import com.sonson.zettaiexplorer.ui.vault.VaultOpeners
+import com.sonson.zettaiexplorer.ui.vault.VaultPicker
+import com.sonson.zettaiexplorer.ui.vault.unlockVault
 import com.sonson.zettaiexplorer.ui.tidy.TidyScreen
 import com.sonson.zettaiexplorer.ui.tidy.TidyViewModel
 import com.sonson.zettaiexplorer.domain.comicsAfter
@@ -139,6 +147,8 @@ fun AppRoot(
     trash: TrashViewModel,
     rules: RulesViewModel,
     tidy: TidyViewModel,
+    vault: VaultViewModel,
+    vaultSession: VaultSession,
     transfer: DataTransfer,
     settings: SettingsViewModel,
     newMediaViewer: (List<FileEntry>) -> MediaViewerViewModel,
@@ -207,6 +217,35 @@ fun AppRoot(
         top is Screen.Exports || top is Screen.Rules || top is Screen.Tidy || top is Screen.Duplicates || top is Screen.Cleanup
     val onBrowser = top is Screen.Browser
 
+    // The vault: its pages live only while it is open, and nothing it showed stays in the image cache once it closes.
+    val vaultOpen by vaultSession.open.collectAsStateWithLifecycle()
+    val vaultState by vault.state.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    val context = LocalContext.current
+    LaunchedEffect(vaultOpen) {
+        if (!vaultOpen) {
+            backStack.removeAll { key ->
+                key == Screen.Vault || (key is Screen.Media && vaultSession.holds(key.path)) ||
+                    (key is Screen.Comic && vaultSession.holds(key.path)) || (key is Screen.PdfViewer && vaultSession.holds(key.path))
+            }
+            SingletonImageLoader.get(context).memoryCache?.clear()
+        }
+    }
+    fun whenUnlocked(action: () -> Unit) {
+        if (vaultOpen) {
+            action()
+        } else {
+            activity?.unlockVault {
+                vaultSession.unlock()
+                action()
+            }
+        }
+    }
+
+    VaultPicker(vault.inside) {
+        browser.moveEach(vault.takeMoveIn())
+        browser.clearSelection()
+    }
     // Back to the explorer, closing every page above it; what the trash restored shows when it closes.
     fun toExplorer() {
         var left = false
@@ -329,6 +368,8 @@ fun AppRoot(
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRules = { backStack.add(Screen.Rules) },
                     onOpenTidy = { backStack.add(Screen.Tidy) },
+                    onOpenVault = { whenUnlocked { backStack.add(Screen.Vault) } },
+                    onMoveToVault = { paths -> whenUnlocked { vault.moveIn(paths) } },
                     onOpenExports = { backStack.add(Screen.Exports) },
                     onOpenDuplicates = { path -> backStack.add(Screen.Duplicates(path, System.nanoTime())) },
                     onOpenCleanup = { backStack.add(Screen.Cleanup) },
@@ -451,8 +492,9 @@ fun AppRoot(
                     onBack = ::pop,
                 )
             }
-            entry<Screen.PdfViewer> { key -> PdfViewerScreen(path = key.path, onBack = ::pop) }
+            entry<Screen.PdfViewer> { key -> if (vaultOpen || !vaultSession.holds(key.path)) PdfViewerScreen(path = key.path, onBack = ::pop) }
             entry<Screen.Comic> { key ->
+                if (!vaultOpen && vaultSession.holds(key.path)) return@entry
                 val comic: ComicViewModel = viewModel(key = "comic-${key.session}", factory = viewModelFactory { initializer { newComic(key.path) } })
                 val next = key.following.firstOrNull()
                 ComicScreen(
@@ -497,6 +539,19 @@ fun AppRoot(
                     viewModel = archive,
                     onBack = ::pop,
                     onShowFolder = { path -> follow(AppLink.OpenFolder(path)) },
+                )
+            }
+            entry<Screen.Vault> {
+                VaultScreen(
+                    viewModel = vault,
+                    moving = browserState.progress != null,
+                    openers = VaultOpeners(
+                        media = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
+                        comic = { path, following -> backStack.add(Screen.Comic(path, System.nanoTime(), following)) },
+                        pdf = { path -> backStack.add(Screen.PdfViewer(path)) },
+                    ),
+                    onMove = browser::moveEach,
+                    onBack = ::pop,
                 )
             }
             entry<Screen.Tidy> {
@@ -583,7 +638,11 @@ fun AppRoot(
             entry<Screen.Media> { key ->
                 // The viewer takes a snapshot of the list it was opened from: the explorer's listing or the Gallery's, in list order.
                 val galleryState by gallery.state.collectAsStateWithLifecycle()
+                val confined = vaultSession.holds(key.path)
+                // Restored by a new process, where the vault is closed: the entry is about to be removed.
+                if (confined && !vaultOpen) return@entry
                 val shown = when {
+                    confined -> vaultState.entries.orEmpty()
                     key.solo -> emptyList()
                     key.fromGallery -> galleryState.entries
                     else -> (browserState.listing as? Listing.Content)?.entries.orEmpty()
@@ -606,6 +665,7 @@ fun AppRoot(
                     }
                 }
                 MediaViewerScreen(
+                    confined = confined,
                     viewModel = viewer,
                     startPath = key.path,
                     onBack = ::pop,

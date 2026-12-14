@@ -2,6 +2,13 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Vault, steps 1 and 2: how it is built
+- Open or closed lives in memory only: a killed process starts closed, and restored vault pages are removed. The check is the platform's `BiometricPrompt` (strong biometrics or screen lock), no library added; `USE_BIOMETRIC` added.
+- Moving in and out is the existing background paste (copy, verify, delete the source), so no second way of moving files; the notification hides the names. `FileOperations.erase` is the one new mutation (no trash).
+- Favourites, tags and the data export filter the vault's paths rather than storing them elsewhere: one database, follow-the-move for free.
+- The export runs on the application scope, not WorkManager: the password would otherwise be written in the job's data.
+- `hasFragileUserData`, so that uninstalling offers to keep the data: a safety net against losing the vault.
+
 ## 2026-12-14 — Tidy up: a page of its own for files by type
 - Asked by the developer (Download piling up). Chosen over extending the sort rules, which keep their search-based role.
 - One background paste job with a destination per item, rather than one job per folder: one progress, one Cancel. Name clashes keep both, so a batch never stops to ask.

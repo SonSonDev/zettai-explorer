@@ -1,5 +1,10 @@
 package com.sonson.zettaiexplorer
 
+import android.view.WindowManager
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.sonson.zettaiexplorer.ui.vault.VaultViewModel
 import android.os.Environment
 import com.sonson.zettaiexplorer.ui.tidy.TidyViewModel
 import android.content.Intent
@@ -58,8 +63,27 @@ class MainActivity : ComponentActivity() {
         (application as ZettaiExplorerApp).container.links.trySend(link)
     }
 
+    private val vault get() = (application as ZettaiExplorerApp).container.vault
+
+    override fun onStop() {
+        super.onStop()
+        // A rotation stops the activity too, without the app being left.
+        if (!isChangingConfigurations) vault.left()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        vault.returned()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // While the vault is open: no screenshot, and nothing readable in the recent apps.
+        lifecycleScope.launch {
+            vault.open.collect { open ->
+                if (open) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
         enableEdgeToEdge()
         val container = (application as ZettaiExplorerApp).container
         // A launch from a notification carries where to go; a rotation does not deliver it twice.
@@ -109,6 +133,17 @@ class MainActivity : ComponentActivity() {
                     val trashViewModel: TrashViewModel = viewModel(
                         factory = viewModelFactory {
                             initializer { TrashViewModel(container.fileOperations, container.appScope) }
+                        },
+                    )
+                    val vaultTitle = stringResource(R.string.vault_title)
+                    val vaultViewModel: VaultViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer {
+                                VaultViewModel(
+                                    container.vault, container.vaultArchive, container.fileSource, container.fileOperations,
+                                    container.volumes, vaultTitle, container.appScope, Dispatchers.IO,
+                                )
+                            }
                         },
                     )
                     val tidyViewModel: TidyViewModel = viewModel(
@@ -185,6 +220,8 @@ class MainActivity : ComponentActivity() {
                         trash = trashViewModel,
                         rules = rulesViewModel,
                         tidy = tidyViewModel,
+                        vault = vaultViewModel,
+                        vaultSession = container.vault,
                         transfer = container.dataTransfer,
                         settings = settingsViewModel,
                         exports = exportsViewModel,

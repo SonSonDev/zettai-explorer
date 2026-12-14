@@ -17,7 +17,12 @@ import kotlinx.serialization.json.Json
  * Export and import of the organisation data (favourites, tags, sort rules) as one JSON text. The import checks the whole
  * file before it writes anything, then merges in a single transaction: a damaged or too-new file changes nothing.
  */
-class BackupStore(private val dao: BackupDao, private val clock: () -> Long = System::currentTimeMillis) {
+class BackupStore(
+    private val dao: BackupDao,
+    /** Paths left out of an export: the vault's, which has its own. */
+    private val hidden: (String) -> Boolean = { false },
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
 
     suspend fun export(): String = json.encodeToString(
@@ -25,12 +30,12 @@ class BackupStore(private val dao: BackupDao, private val clock: () -> Long = Sy
         BackupFile(
             version = BackupVersion,
             exportedAt = clock(),
-            favourites = dao.favourites().map { BackupFavourite(it.path, it.addedAt) },
-            tags = dao.tags().map { BackupTag(it.path, it.name) },
+            favourites = dao.favourites().filterNot { hidden(it.path) }.map { BackupFavourite(it.path, it.addedAt) },
+            tags = dao.tags().filterNot { hidden(it.path) }.map { BackupTag(it.path, it.name) },
             rules = dao.rules().map { BackupRule(it.name, it.query, it.type, it.scope, it.destination) },
             excluded = dao.excluded().map { it.path },
             tidyRules = dao.tidyRules().map { BackupTidyRule(it.extensions.split(','), it.source, it.destination) },
-            comics = dao.comics().map { BackupComic(it.path, it.page, it.pageCount, it.finished, it.readAt) },
+            comics = dao.comics().filterNot { hidden(it.path) }.map { BackupComic(it.path, it.page, it.pageCount, it.finished, it.readAt) },
             sectionFolders = dao.sectionFolders().map { BackupSectionFolder(it.section, it.path, it.included) },
             collections = dao.collectionFolderRows().groupBy({ it.collectionId }, { it.path }).let { folders ->
                 dao.collectionRows().map { BackupCollection(it.name, folders[it.id].orEmpty()) }

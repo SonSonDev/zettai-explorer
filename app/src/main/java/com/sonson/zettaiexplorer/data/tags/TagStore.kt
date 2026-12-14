@@ -10,10 +10,14 @@ import kotlinx.coroutines.flow.map
  * tells the store when it moved or renamed something so tags follow their file. A tag on a file that no longer exists is
  * kept (a card may come back), it is just never listed.
  */
-class TagStore(private val dao: ItemTagDao) {
+class TagStore(
+    private val dao: ItemTagDao,
+    /** Paths never listed: the vault's. */
+    private val hidden: (String) -> Boolean = { false },
+) {
     /** The tags of every tagged path, each list sorted by name ignoring case. */
     val tagsByPath: Flow<Map<String, List<String>>> = dao.observeAll().map { rows ->
-        rows.groupBy({ it.path }, { it.name }).mapValues { (_, names) -> names.sortedBy { it.lowercase() } }
+        rows.filterNot { hidden(it.path) }.groupBy({ it.path }, { it.name }).mapValues { (_, names) -> names.sortedBy { it.lowercase() } }
     }
 
     /** Adds the tag typed as [typed] to every path. An existing tag with the same spelling ignoring accents and case is reused. */

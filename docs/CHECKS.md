@@ -289,3 +289,8 @@ Next comic button: the list that follows is unit-tested; on the phone emulator (
 Tidy up: plan, job encoding, a move to two folders and the 8 to 9 migration unit-tested; on the phone emulator (debug), two
 lines made with the picker and 3 files moved, the others left. Not checked: a destination created from the picker, a line
 edited or deleted, the export and import of the lines, a card as destination, the release build on a device.
+Vault (steps 1 and 2): the lock delay, what the vault holds, export and import (names and contents unreadable, taken names,
+tags carried, wrong password) unit-tested. Phone emulator (debug, PIN lock): move in from a folder, comic opened, screenshot
+black, erase, take out, export, import through the system picker, lock button, a killed process comes back closed. Tablet
+emulator (release): open, new folder, export, import. Not checked: a fingerprint, the 5 minute rule on a device, a video or
+a PDF from the vault, a large vault, the notification's text, a real phone.

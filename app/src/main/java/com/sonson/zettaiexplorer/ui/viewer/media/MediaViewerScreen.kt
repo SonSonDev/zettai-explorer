@@ -109,6 +109,8 @@ fun MediaViewerScreen(
     /** Copy the picture [String] with the batch options: the explorer's background job runs it. */
     onProcessImages: (String, com.sonson.zettaiexplorer.domain.ImageBatchOptions) -> Unit = { _, _ -> },
     edits: Flow<EditOutcome> = emptyFlow(),
+    /** A viewer of the vault: nothing is tagged, shared, edited or moved from it. */
+    confined: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val entries = state.entries
@@ -293,7 +295,8 @@ fun MediaViewerScreen(
         if (isVideo && !chromeVisible) ProgressHairline(player, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         // One bar at the bottom: a video's play button and seek bar, and the button that opens every action.
         AnimatedVisibility(visible = chromeVisible, enter = fadeIn(fade), exit = fadeOut(fadeOutSpec), modifier = Modifier.align(Alignment.BottomCenter)) {
-            Column(Modifier.fillMaxWidth().background(OverlayShade).navigationBarsPadding()) {
+            // A confined picture has nothing left to offer there.
+            if (!confined || isVideo) Column(Modifier.fillMaxWidth().background(OverlayShade).navigationBarsPadding()) {
                 ViewerBottomBar(player = if (isVideo) player else null, onTouch = { touchCount++ }, onMore = { sheetOpen = true })
             }
         }
@@ -306,6 +309,7 @@ fun MediaViewerScreen(
     var batchFor by rememberSaveable { mutableStateOf<String?>(null) }
     if (sheetOpen) {
         ViewerActionsSheet(
+            actions = !confined,
             player = if (current.type == FileType.Video) player else null,
             canEdit = current.type == FileType.Image || current.type == FileType.Video,
             starred = current.path in state.favourites,

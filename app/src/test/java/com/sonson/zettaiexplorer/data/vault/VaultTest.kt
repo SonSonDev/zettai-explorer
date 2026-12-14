@@ -1,0 +1,99 @@
+package com.sonson.zettaiexplorer.data.vault
+
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.sonson.zettaiexplorer.data.favourites.AppDatabase
+import com.sonson.zettaiexplorer.data.favourites.AppDatabase_Impl
+import com.sonson.zettaiexplorer.data.tags.TagStore
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class VaultTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private var database: AppDatabase? = null
+
+    private fun database(): AppDatabase = database ?: Room.databaseBuilder<AppDatabase>(File(tmp.root, "v.db").path) { AppDatabase_Impl() }
+        .setDriver(BundledSQLiteDriver()).build().also { database = it }
+
+    @After
+    fun close() {
+        database?.close()
+    }
+
+    private fun archive(root: File) = VaultArchive(root, database().backup(), Dispatchers.Unconfined)
+
+    private fun read(file: File) = { Files.newByteChannel(file.toPath(), StandardOpenOption.READ) }
+
+    @Test
+    fun `closes only after five minutes away`() {
+        var now = 0L
+        val session = VaultSession(tmp.newFolder("vault")) { now }
+        session.unlock()
+        session.left()
+        now += VaultRelockMillis - 1
+        session.returned()
+        assertTrue(session.open.value)
+        session.left()
+        now += VaultRelockMillis
+        session.returned()
+        assertFalse(session.open.value)
+    }
+
+    @Test
+    fun `holds what is in its folder and nothing that only starts alike`() {
+        val session = VaultSession(File("/p/vault")) { 0 }
+        assertTrue(session.holds(File("/p/vault").path) && session.holds(File("/p/vault").path + "/a/b"))
+        assertFalse(session.holds(File("/p/vault").path + "ed/a") || session.holds(File("/p").path))
+    }
+
+    @Test
+    fun `an export reads back, keeps both on a taken name and carries the tags`() = runBlocking {
+        val root = tmp.newFolder("vault")
+        File(root, "album").mkdirs()
+        File(root, "album/secret-name.txt").writeText("secret content")
+        File(root, "empty").mkdirs()
+        val tags = TagStore(database().tags())
+        tags.add(listOf(File(root, "album/secret-name.txt").path), "holiday")
+        val out = tmp.newFolder("out")
+
+        val exported = archive(root).export(out, "2026-12-14", "correct horse".toCharArray())
+
+        assertEquals("vault-2026-12-14.7z", exported.name)
+        assertEquals(listOf(exported.name), out.list().orEmpty().toList())
+        val raw = exported.readBytes().toString(Charsets.ISO_8859_1)
+        assertFalse("content readable", "secret content" in raw)
+        assertFalse("name readable", "secret-name" in raw)
+
+        // Back into the same vault: the folder taken keeps both, and the tag follows the renamed copy.
+        val result = archive(root).import(read(exported), "correct horse".toCharArray())
+
+        assertEquals(VaultImport.Done(1), result)
+        assertEquals("secret content", File(root, "album (1)/secret-name.txt").readText())
+        assertTrue(File(root, "empty (1)").isDirectory)
+        assertEquals(listOf("holiday"), tags.tagsByPath.first()[File(root, "album (1)/secret-name.txt").path])
+    }
+
+    @Test
+    fun `a wrong password changes nothing`() = runBlocking {
+        val root = tmp.newFolder("vault")
+        File(root, "a.txt").writeText("x")
+        val exported = archive(root).export(tmp.newFolder("out"), "d", "right password".toCharArray())
+
+        assertEquals(VaultImport.Failed, archive(root).import(read(exported), "wrong password".toCharArray()))
+        assertEquals(listOf("a.txt"), root.list().orEmpty().toList())
+        assertFalse(File(root.parentFile, "vault-import.part").exists())
+    }
+}

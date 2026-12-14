@@ -72,6 +72,8 @@ sealed interface Screen : NavKey {
     @Serializable data object Trash : Screen
     /** The page sorting a folder's files into others by type. */
     @Serializable data object Tidy : Screen
+    /** The private vault; only on the stack while it is open. */
+    @Serializable data object Vault : Screen
     @Serializable data object Rules : Screen
 
     /** The rename page for several items; only the [session] number travels here, the entries stay in the browser ViewModel. */

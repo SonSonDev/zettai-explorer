@@ -1,6 +1,7 @@
 package com.sonson.zettaiexplorer.ui.viewer.media
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,13 +54,15 @@ fun ViewerActionsSheet(
     onProcess: (() -> Unit)?,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    /** False in the vault: only how the video plays is offered. */
+    actions: Boolean = true,
 ) {
     fun pick(action: () -> Unit): () -> Unit = {
         onDismiss()
         action()
     }
     ModalSheet(onDismiss) {
-        androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
             if (player != null) {
                 SettingRow(R.string.video_speed) {
                     PlaybackSpeeds.forEach { value ->
@@ -72,6 +75,7 @@ fun ViewerActionsSheet(
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
+            if (!actions) return@Column
             ActionRow(if (starred) Icons.Default.Star else Glyphs.StarOutline, R.string.action_favourite, onClick = pick(onFavourite))
             ActionRow(Glyphs.Tag, R.string.action_tags, onClick = pick(onTags))
             ActionRow(Glyphs.Share, R.string.action_share, onClick = pick(onShare))

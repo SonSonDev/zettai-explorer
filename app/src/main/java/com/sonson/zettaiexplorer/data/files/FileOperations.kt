@@ -253,6 +253,9 @@ class FileOperations(
             false
         }
 
+    /** Deletes [paths] for good, without the trash: only for the vault, whose files must not come to rest anywhere else. */
+    suspend fun erase(paths: List<String>): Int = withContext(io) { paths.count { File(it).deleteRecursively() } }
+
     /** Moves [paths] to the trash. Returns what was trashed (for undo); missing or unmovable files are omitted. */
     suspend fun delete(paths: List<String>): List<TrashedItem> = withContext(io) {
         trash.trash(paths.map(::File))

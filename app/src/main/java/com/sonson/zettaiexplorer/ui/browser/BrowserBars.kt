@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
@@ -83,6 +84,7 @@ fun SelectionBar(
     canEditText: Boolean = false,
     /** Opens the picture batch dialog; null where there is none. Enabled only when the selection holds nothing but still pictures. */
     onProcessImages: (() -> Unit)? = null,
+    onMoveToVault: (() -> Unit)? = null,
     canProcessImages: Boolean = false,
 ) {
     val grey = MaterialTheme.colorScheme.onSurface
@@ -121,6 +123,7 @@ fun SelectionBar(
                     onEditText = onEditText,
                     canEditText = canEditText,
                     onProcessImages = onProcessImages,
+                    onMoveToVault = onMoveToVault,
                     canProcessImages = canProcessImages,
                 )
             }
@@ -146,6 +149,7 @@ private fun MoreActions(
     onEditText: (() -> Unit)?,
     canEditText: Boolean,
     onProcessImages: (() -> Unit)?,
+    onMoveToVault: (() -> Unit)?,
     canProcessImages: Boolean,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -155,6 +159,7 @@ private fun MoreActions(
             if (onMoveTo != null) MoreItem(Glyphs.Cut, R.string.action_move_to) { open = false; onMoveTo() }
             if (onCopyTo != null) MoreItem(Glyphs.Copy, R.string.action_copy_to) { open = false; onCopyTo() }
             if (onZip != null) MoreItem(Glyphs.Archive, R.string.action_zip) { open = false; onZip() }
+            if (onMoveToVault != null) MoreItem(Icons.Default.Lock, R.string.vault_move_in) { open = false; onMoveToVault() }
             if (onEditText != null) MoreItem(Glyphs.Pencil, R.string.action_edit_text, enabled = canEditText) { open = false; onEditText() }
             if (onProcessImages != null) MoreItem(Glyphs.Resize, R.string.action_process_images, enabled = canProcessImages) { open = false; onProcessImages() }
             MoreItem(Glyphs.Tag, R.string.action_tags) { open = false; onTags() }

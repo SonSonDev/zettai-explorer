@@ -152,4 +152,6 @@ The reading state is a Room table (`data/comic/ComicProgressStore`), written by 
 `LibraryPanel` also holds the panel's controls (`panelView`, `panelChoice`, `panelChips`, `tagFilterChips`) and the section bar (`HomeLayout.libraries` in `domain/Home`). `playback/LoopingNextPlayer` is what the media session shows; `PlaybackService` adds the "close" command.
 `SectionBar` (in `LibraryPanel`) is that bar; with `SettingsStore.tabsAtBottom`, `AppRoot` draws it under the `NavDisplay` instead and takes the system navigation bar inset from the pages above it.
 `TagDialog` is a `ui/theme/SideSheet` (the right panel) and draws the groups of `domain/TagGroups` (`tagGroups`, `tagUsage`); its `TagChips` and `GroupTitle` are reused by the comics' "written in the file" block.
+Vault: `data/vault/VaultSession` (open or closed, the 5 minute rule, what lies in it; files in `filesDir/vault`), `data/vault/VaultArchive` (7z export and import), `ui/vault` (page, view model, biometric prompt). `MainActivity` sets `FLAG_SECURE` and tells the session when the app is left; `AppRoot` removes vault pages when it closes; `FavouriteStore`, `TagStore` and `BackupStore` hide its paths; moves are the paste flow.
+
 Tidy up: `domain/Tidy` (the plan, pure), `data/tidy/TidyRuleStore` (table `tidy_rule`), `ui/tidy`; the move is a `PasteJob` whose `into` map gives each item its own folder.

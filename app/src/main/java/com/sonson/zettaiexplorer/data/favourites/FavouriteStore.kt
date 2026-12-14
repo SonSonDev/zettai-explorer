@@ -8,9 +8,14 @@ import kotlinx.coroutines.flow.map
  * when it moved or renamed something so a favourite follows its file. Whether the target still exists is the caller's
  * business: a missing target is kept, never removed here.
  */
-class FavouriteStore(private val dao: FavouriteDao, private val clock: () -> Long = System::currentTimeMillis) {
+class FavouriteStore(
+    private val dao: FavouriteDao,
+    /** Paths never listed: the vault's. */
+    private val hidden: (String) -> Boolean = { false },
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
     /** Every favourite path, newest first. */
-    val paths: Flow<List<String>> = dao.observeAll().map { rows -> rows.map { it.path } }
+    val paths: Flow<List<String>> = dao.observeAll().map { rows -> rows.map { it.path }.filterNot(hidden) }
 
     suspend fun add(paths: Collection<String>) {
         val now = clock()

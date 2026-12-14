@@ -1,5 +1,8 @@
 package com.sonson.zettaiexplorer
 
+import android.os.SystemClock
+import com.sonson.zettaiexplorer.data.vault.VaultSession
+import com.sonson.zettaiexplorer.data.vault.VaultArchive
 import com.sonson.zettaiexplorer.data.tidy.TidyRuleStore
 import android.app.Application
 import android.content.Context
@@ -103,17 +106,20 @@ class AppContainer(context: Context) {
         .setDriver(BundledSQLiteDriver())
         .addMigrations(Migration6To7)
         .build()
-    val favourites = FavouriteStore(database.favourites())
-    val tags = TagStore(database.tags())
+    /** The private vault: a folder of the app's own storage, closed until the user proves who they are. */
+    val vault = VaultSession(File(context.filesDir, "vault"), SystemClock::elapsedRealtime)
+    val favourites = FavouriteStore(database.favourites(), hidden = vault::holds)
+    val tags = TagStore(database.tags(), vault::holds)
     val rules = RuleStore(database.sortRules())
     val exclusions = ExclusionStore(database.excluded())
     val collections = CollectionStore(database.collections())
     val sectionFolders = SectionFolderStore(database.sectionFolders())
     val comicProgress = ComicProgressStore(database.comicProgress())
     val tidyRules = TidyRuleStore(database.tidyRules())
+    val vaultArchive = VaultArchive(vault.root, database.backup(), Dispatchers.IO)
     val ruleRunner = RuleRunner(fileSource, tags, exclusions)
     val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = appScope) { File(context.filesDir, "datastore/settings.preferences_pb") })
-    val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
+    val dataTransfer = DataTransfer(BackupStore(database.backup(), hidden = vault::holds), Dispatchers.IO)
     val mediaIndex: MediaIndex = MediaStoreIndex(context, Dispatchers.IO)
     val audioIndex: AudioIndex = MediaStoreAudioIndex(context, Dispatchers.IO)
     val comicIndex: ComicIndex = MediaStoreComicIndex(context, Dispatchers.IO)

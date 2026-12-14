@@ -25,11 +25,13 @@ class PasteWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val notifier = OperationNotifier(applicationContext)
         setForeground(notifier.foreground(id, job.mode, null))
         var lastUpdate = 0L
+        // The names of the vault's files stay out of the notification shade.
+        val private = (job.paths + job.destination + job.into.values).any(container.vault::holds)
         val outcome = container.pasteExecutor.run(job, alreadyDone) { progress ->
             val now = System.currentTimeMillis()
             if (now - lastUpdate >= NotificationThrottleMillis) {
                 lastUpdate = now
-                notifier.updateProgress(id, job.mode, progress)
+                notifier.updateProgress(id, job.mode, if (private) progress.copy(current = "") else progress)
             }
         }
         if (outcome is PasteOutcome.Finished) notifier.finished(outcome)
