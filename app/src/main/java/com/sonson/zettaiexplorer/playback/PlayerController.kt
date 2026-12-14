@@ -103,7 +103,7 @@ class PlayerController(private val context: Context) {
     }
 
     fun next() {
-        controller?.seekToNextMediaItem()
+        controller?.seekToNext()
     }
 
     fun seekTo(positionMs: Long) {
@@ -203,7 +203,8 @@ class PlayerController(private val context: Context) {
             index = player.currentMediaItemIndex,
             count = player.mediaItemCount,
             hasPrevious = player.hasPreviousMediaItem(),
-            hasNext = player.hasNextMediaItem(),
+            // "Next" goes back to the first track after the last one (see [LoopingNextPlayer]).
+            hasNext = player.mediaItemCount > 0,
             repeatMode = player.repeatMode,
             shuffle = player.shuffleModeEnabled,
             // An error stays shown until the user plays something else.

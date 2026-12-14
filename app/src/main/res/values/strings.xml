@@ -663,4 +663,5 @@
     <string name="comic_file_tag">+ %1$s</string>
     <string name="comic_landscape_same">En paysage : comme en portrait</string>
     <string name="comic_landscape_strip">En paysage : bande horizontale</string>
+    <string name="player_notification_close">Fermer le lecteur</string>
 </resources>

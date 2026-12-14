@@ -2,6 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Player: "next" always offered and looping, "close" in the notification
+- Android shows "next" only when there is a next track, so it vanished on the last one. The developer chose to keep it, looping to the first, and to add a close button.
+- `LoopingNextPlayer` (Media3 `ForwardingSimpleBasePlayer`) adds the command for the session; only the button loops, not playback. Close is a custom session command with a stop icon.
+- Both are Media3 unstable API: the `@UnstableApi` opt-in now covers the playback package as well as the video screen.
+
 ## 2026-12-14 — Comic library: one flat wall, namespaced tags (not built yet)
 - Chosen by the developer: all comics in one wall of covers, organised by `namespace:value` tags on top of the existing tags. This replaces the "no library of its own" of the reader.
 - Rejected: one folder per series, series plus hand-made collections.

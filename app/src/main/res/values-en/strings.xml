@@ -660,4 +660,5 @@
     <string name="comic_file_tag">+ %1$s</string>
     <string name="comic_landscape_same">Landscape: as in portrait</string>
     <string name="comic_landscape_strip">Landscape: horizontal strip</string>
+    <string name="player_notification_close">Close the player</string>
 </resources>

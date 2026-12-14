@@ -146,6 +146,8 @@ fun AppRoot(
     fun follow(link: AppLink) {
         when (link) {
             AppLink.Exports -> if (backStack.lastOrNull() != Screen.Exports) backStack.add(Screen.Exports)
+            // Nothing to show once the queue was closed: the app then just opens where it was.
+            AppLink.Player -> if (player.state.value.active && backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player)
             is AppLink.OpenFile -> if (File(link.path).isFile) backStack.add(Screen.Media(link.path, solo = true, session = System.nanoTime()))
             is AppLink.OpenFolder -> {
                 val folder = File(link.path)
