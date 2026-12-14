@@ -6,12 +6,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -48,6 +51,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,9 +63,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
-import com.sonson.zettaiexplorer.domain.ComicScroll
+import com.sonson.zettaiexplorer.domain.ComicLandscape
+import com.sonson.zettaiexplorer.domain.ComicLayout
+import com.sonson.zettaiexplorer.domain.comicLayout
 import com.sonson.zettaiexplorer.domain.ReadingDirection
-import com.sonson.zettaiexplorer.ui.viewer.ZoomableColumn
+import com.sonson.zettaiexplorer.ui.viewer.ZoomableStrip
 import com.sonson.zettaiexplorer.ui.viewer.image.ZoomableBox
 import com.sonson.zettaiexplorer.ui.viewer.media.findActivity
 import kotlin.math.roundToInt
@@ -98,6 +104,10 @@ fun ComicScreen(name: String, viewModel: ComicViewModel, onBack: () -> Unit) {
 private fun Reader(name: String, viewModel: ComicViewModel, state: ComicState.Ready, onBack: () -> Unit) {
     val direction by viewModel.direction.collectAsStateWithLifecycle()
     val scroll by viewModel.scroll.collectAsStateWithLifecycle()
+    val landscapeChoice by viewModel.landscape.collectAsStateWithLifecycle()
+    val window = LocalWindowInfo.current.containerSize
+    val landscape = window.width > window.height
+    val layout = comicLayout(scroll, landscapeChoice, landscape)
     val rightToLeft = direction == ReadingDirection.RightToLeft
     // The page on screen, shared by both layouts: switching from one to the other stays where one was.
     var page by rememberSaveable { mutableIntStateOf(state.startPage) }
@@ -110,9 +120,13 @@ private fun Reader(name: String, viewModel: ComicViewModel, state: ComicState.Re
     ScreenWhileReading(chromeVisible)
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        when (scroll) {
-            ComicScroll.Paged -> PagedPages(viewModel, state, page, rightToLeft, jump, { page = it }, { jump = null }, toggleChrome)
-            ComicScroll.Vertical -> StripPages(viewModel, state, page, jump, { page = it }, { jump = null }, toggleChrome)
+        when (layout) {
+            ComicLayout.Paged -> PagedPages(viewModel, state, page, rightToLeft, jump, { page = it }, { jump = null }, toggleChrome)
+            ComicLayout.Vertical, ComicLayout.Sideways -> StripPages(
+                viewModel, state, page, jump, { page = it }, { jump = null }, toggleChrome,
+                sideways = layout == ComicLayout.Sideways,
+                rightToLeft = rightToLeft,
+            )
         }
         AnimatedVisibility(chromeVisible, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
             TopBar(
@@ -125,7 +139,8 @@ private fun Reader(name: String, viewModel: ComicViewModel, state: ComicState.Re
             BottomBar(
                 page = draggedPage ?: page,
                 pageCount = state.pageCount,
-                scroll = scroll,
+                layout = layout,
+                landscapeChoice = landscapeChoice,
                 rightToLeft = rightToLeft,
                 onDrag = { draggedPage = it },
                 onDragEnd = {
@@ -137,6 +152,7 @@ private fun Reader(name: String, viewModel: ComicViewModel, state: ComicState.Re
                 },
                 onToggleScroll = viewModel::toggleScroll,
                 onToggleDirection = viewModel::toggleDirection,
+                onToggleLandscape = viewModel::toggleLandscape,
             )
         }
     }
@@ -166,7 +182,7 @@ private fun PagedPages(
     }
 }
 
-/** All the pages one under the other, without a gap: zoomable as a whole. */
+/** All the pages one after the other, without a gap, downwards or [sideways]: zoomable as a whole. */
 @Composable
 private fun StripPages(
     viewModel: ComicViewModel,
@@ -176,6 +192,8 @@ private fun StripPages(
     onPage: (Int) -> Unit,
     onJumped: () -> Unit,
     onTap: () -> Unit,
+    sideways: Boolean,
+    rightToLeft: Boolean,
 ) {
     val list = rememberLazyListState(initialFirstVisibleItemIndex = page)
     val aspects by viewModel.aspects.collectAsStateWithLifecycle()
@@ -196,23 +214,33 @@ private fun StripPages(
             onJumped()
         }
     }
-    ZoomableColumn(listState = list, modifier = Modifier.fillMaxSize(), spacing = 0.dp, onTap = onTap) {
-        items(count = state.pageCount, key = { it }) { index -> StripPage(viewModel, index, aspects[index]) }
+    ZoomableStrip(
+        listState = list,
+        orientation = if (sideways) Orientation.Horizontal else Orientation.Vertical,
+        modifier = Modifier.fillMaxSize(),
+        reverseLayout = sideways && rightToLeft,
+        spacing = 0.dp,
+        onTap = onTap,
+    ) {
+        items(count = state.pageCount, key = { it }) { index -> StripPage(viewModel, index, aspects[index], sideways) }
     }
 }
 
 @Composable
-private fun StripPage(viewModel: ComicViewModel, index: Int, aspect: Float?) {
+private fun StripPage(viewModel: ComicViewModel, index: Int, aspect: Float?, sideways: Boolean) {
+    // Sideways a page is as tall as the screen; downwards it is as wide.
+    fun sized(ratio: Float) =
+        if (sideways) Modifier.fillMaxHeight().aspectRatio(ratio, matchHeightConstraintsFirst = true) else Modifier.fillMaxWidth().aspectRatio(ratio)
     val load by pageLoad(viewModel, index)
     when (val current = load) {
         is PageLoad.Ready -> Image(
             bitmap = current.bitmap.asImageBitmap(),
             contentDescription = stringResource(R.string.pdf_page_description, index + 1),
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.Fit,
+            modifier = sized(current.bitmap.width.toFloat() / current.bitmap.height),
         )
         // A page's own shape once its header is read, a usual page's until then.
-        else -> Box(Modifier.fillMaxWidth().aspectRatio(aspect ?: UsualPageAspect), contentAlignment = Alignment.Center) {
+        else -> Box(sized(aspect ?: UsualPageAspect), contentAlignment = Alignment.Center) {
             if (current is PageLoad.Failed) {
                 Text(stringResource(R.string.error_comic_page, index + 1), style = MaterialTheme.typography.bodyLarge)
             } else {
@@ -247,15 +275,17 @@ private fun ScreenWhileReading(chromeVisible: Boolean) {
 private fun BottomBar(
     page: Int,
     pageCount: Int,
-    scroll: ComicScroll,
+    layout: ComicLayout,
+    landscapeChoice: ComicLandscape,
     rightToLeft: Boolean,
     onDrag: (Int) -> Unit,
     onDragEnd: () -> Unit,
     onToggleScroll: () -> Unit,
     onToggleDirection: () -> Unit,
+    onToggleLandscape: () -> Unit,
 ) {
-    // The strip reads downwards: the direction only means something page by page.
-    val paged = scroll == ComicScroll.Paged
+    // The vertical strip reads downwards: the direction only means something for pages that follow sideways.
+    val directed = layout != ComicLayout.Vertical
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -264,7 +294,7 @@ private fun BottomBar(
             .padding(horizontal = 12.dp),
     ) {
         val description = stringResource(R.string.comic_go_to_page)
-        val sliderDirection = if (paged && rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
+        val sliderDirection = if (directed && rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
         CompositionLocalProvider(LocalLayoutDirection provides sliderDirection) {
             Slider(
                 value = page.toFloat(),
@@ -275,14 +305,25 @@ private fun BottomBar(
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onToggleScroll) {
-                Text(stringResource(if (paged) R.string.comic_paged else R.string.comic_vertical))
+        // One line when there is room (landscape), wrapped when there is not.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            // The sideways strip replaces the portrait choice: its button would change nothing on screen.
+            if (layout != ComicLayout.Sideways) {
+                TextButton(onClick = onToggleScroll) {
+                    Text(stringResource(if (layout == ComicLayout.Paged) R.string.comic_paged else R.string.comic_vertical))
+                }
             }
-            if (paged) {
+            if (directed) {
                 TextButton(onClick = onToggleDirection) {
                     Text(stringResource(if (rightToLeft) R.string.comic_right_to_left else R.string.comic_left_to_right))
                 }
+            }
+            TextButton(onClick = onToggleLandscape) {
+                Text(
+                    stringResource(
+                        if (landscapeChoice == ComicLandscape.Strip) R.string.comic_landscape_strip else R.string.comic_landscape_same,
+                    ),
+                )
             }
         }
     }

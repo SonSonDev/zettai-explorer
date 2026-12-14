@@ -9,8 +9,8 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - Reading state in Room (version 8, automatic migration, one new table) instead of the settings file, which only kept 50 places and no "read".
 - A namespace is only the text before a colon in an ordinary tag: no schema change, old tags and exports unchanged. A space in a value still becomes "-", so that `#artist:big-boss` stays one searchable word.
 
-## 2026-12-14 — Comic reader: horizontal strip through an "In landscape" setting (not built yet)
-- Chosen by the developer: in landscape, the same layout as in portrait or a horizontal strip, so turning the phone adapts and portrait is left alone. Needs the zoomable list to work on both axes.
+## 2026-12-14 — Comic reader: horizontal strip through an "In landscape" setting (built the same day)
+- Chosen by the developer: in landscape, the same layout as in portrait or a horizontal strip, so turning the phone adapts and portrait is left alone. The zoomable list now works on both axes (`ZoomableStrip`; `ZoomableColumn` is its vertical case).
 - Rejected: a third value of the scroll button (to be switched by hand at each rotation). A double page in landscape stays possible besides it.
 
 ## 2026-12-14 — PDF zoom, then a CBZ reader (F19)

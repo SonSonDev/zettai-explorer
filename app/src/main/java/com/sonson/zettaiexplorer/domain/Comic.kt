@@ -6,6 +6,18 @@ enum class ReadingDirection { LeftToRight, RightToLeft }
 /** How the pages follow each other: one per screen, or all in one vertical strip (webtoons). */
 enum class ComicScroll { Paged, Vertical }
 
+/** What a screen wider than tall shows: the same as in portrait, or a strip of pages side by side. */
+enum class ComicLandscape { SameAsPortrait, Strip }
+
+/** How the pages are laid out right now. */
+enum class ComicLayout { Paged, Vertical, Sideways }
+
+fun comicLayout(scroll: ComicScroll, landscapeChoice: ComicLandscape, landscape: Boolean): ComicLayout = when {
+    landscape && landscapeChoice == ComicLandscape.Strip -> ComicLayout.Sideways
+    scroll == ComicScroll.Vertical -> ComicLayout.Vertical
+    else -> ComicLayout.Paged
+}
+
 /** Where a comic was left: the [page] (from 0) of [pageCount], whether its last page was reached, and when. */
 data class ComicProgress(val page: Int, val pageCount: Int, val finished: Boolean, val readAt: Long) {
     /** The page to open on: the start again once the end was reached. */

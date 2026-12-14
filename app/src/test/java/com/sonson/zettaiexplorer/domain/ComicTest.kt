@@ -29,6 +29,13 @@ class ComicTest {
     }
 
     @Test
+    fun `the landscape choice only applies to a landscape screen`() {
+        assertEquals(ComicLayout.Sideways, comicLayout(ComicScroll.Paged, ComicLandscape.Strip, landscape = true))
+        assertEquals(ComicLayout.Paged, comicLayout(ComicScroll.Paged, ComicLandscape.Strip, landscape = false))
+        assertEquals(ComicLayout.Vertical, comicLayout(ComicScroll.Vertical, ComicLandscape.SameAsPortrait, landscape = true))
+    }
+
+    @Test
     fun `progress is unread, in progress or finished`() {
         assertEquals(null, progressAfter(null, 0, 10, now = 1))
         assertEquals(ComicProgress(4, 10, false, 1), progressAfter(null, 4, 10, now = 1))

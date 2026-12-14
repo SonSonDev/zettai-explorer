@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sonson.zettaiexplorer.domain.Appearance
+import com.sonson.zettaiexplorer.domain.ComicLandscape
 import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.ComicSort
 import com.sonson.zettaiexplorer.domain.DefaultLargeFileMb
@@ -58,6 +59,15 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
 
     suspend fun setComicSort(sort: ComicSort) {
         dataStore.edit { it[comicSortKey] = sort.name }
+    }
+
+    private val comicLandscapeKey = stringPreferencesKey("comic_landscape")
+
+    override val comicLandscape: Flow<ComicLandscape> =
+        dataStore.data.map { enumOrDefault(it[comicLandscapeKey], ComicLandscape.SameAsPortrait) }
+
+    override suspend fun setComicLandscape(choice: ComicLandscape) {
+        dataStore.edit { it[comicLandscapeKey] = choice.name }
     }
 
     private val comicScrollKey = stringPreferencesKey("comic_scroll")

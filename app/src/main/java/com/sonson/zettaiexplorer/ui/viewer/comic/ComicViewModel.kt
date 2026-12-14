@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.comic.ComicBook
 import com.sonson.zettaiexplorer.data.comic.ComicProgressLog
 import com.sonson.zettaiexplorer.data.settings.ComicMemory
+import com.sonson.zettaiexplorer.domain.ComicLandscape
 import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.MaxRenderPixels
 import com.sonson.zettaiexplorer.domain.ReadingDirection
@@ -51,6 +52,9 @@ class ComicViewModel(
 
     val scroll: StateFlow<ComicScroll> = memory.comicScroll.stateIn(viewModelScope, SharingStarted.Eagerly, ComicScroll.Paged)
 
+    val landscape: StateFlow<ComicLandscape> =
+        memory.comicLandscape.stateIn(viewModelScope, SharingStarted.Eagerly, ComicLandscape.SameAsPortrait)
+
     /** Width over height of each page, filled as the headers are read, so the vertical strip keeps its place. */
     private val _aspects = MutableStateFlow<Map<Int, Float>>(emptyMap())
     val aspects: StateFlow<Map<Int, Float>> = _aspects.asStateFlow()
@@ -82,6 +86,11 @@ class ComicViewModel(
             val after = progressAfter(before, index, count, clock())
             if (after != before) progress.put(file.path, after)
         }
+    }
+
+    fun toggleLandscape() {
+        val next = if (landscape.value == ComicLandscape.SameAsPortrait) ComicLandscape.Strip else ComicLandscape.SameAsPortrait
+        viewModelScope.launch { memory.setComicLandscape(next) }
     }
 
     fun toggleScroll() {

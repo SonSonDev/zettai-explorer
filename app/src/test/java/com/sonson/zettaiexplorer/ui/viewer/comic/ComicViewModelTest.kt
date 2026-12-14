@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.ui.viewer.comic
 
 import com.sonson.zettaiexplorer.data.comic.ComicProgressLog
 import com.sonson.zettaiexplorer.data.settings.ComicMemory
+import com.sonson.zettaiexplorer.domain.ComicLandscape
 import com.sonson.zettaiexplorer.domain.ComicProgress
 import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.ReadingDirection
@@ -33,6 +34,10 @@ private class FakeMemory : ComicMemory {
     override val comicDirection = MutableStateFlow(ReadingDirection.LeftToRight)
     override suspend fun setComicDirection(direction: ReadingDirection) {
         comicDirection.value = direction
+    }
+    override val comicLandscape = MutableStateFlow(ComicLandscape.SameAsPortrait)
+    override suspend fun setComicLandscape(choice: ComicLandscape) {
+        comicLandscape.value = choice
     }
     override val comicScroll = MutableStateFlow(ComicScroll.Paged)
     override suspend fun setComicScroll(scroll: ComicScroll) {
@@ -81,6 +86,15 @@ class ComicViewModelTest {
         val file = comic(pages = 3)
         val viewModel = viewModel(file, FakeLog(mutableMapOf(file.path to ComicProgress(40, 50, false, 1))))
         assertEquals(ComicState.Ready(pageCount = 3, startPage = 2), viewModel.state.value)
+    }
+
+    @Test
+    fun `the landscape choice toggles and is kept`() = runTest(dispatcher) {
+        val memory = FakeMemory()
+        val viewModel = viewModel(comic(pages = 2), memory = memory)
+        viewModel.toggleLandscape()
+        assertEquals(ComicLandscape.Strip, memory.comicLandscape.value)
+        assertEquals(ComicLandscape.Strip, viewModel.landscape.value)
     }
 
     @Test

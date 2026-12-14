@@ -257,3 +257,6 @@ Not checked: the namespace chips from the explorer and the Gallery, many namespa
 Step 4: unit-tested (tag reading, the archive entry). Same emulator: a cbz with a ComicInfo.xml, rows offered, take all.
 Not checked: several comics at once, a real archive made by another tool.
 Release build (R8), tablet emulator, over an older release install: home tile, wall, cover, reader, no crash.
+Horizontal strip: unit-tested (which layout applies, the choice kept). Phone emulator, debug: right to left strip, scroll,
+double tap zoom, bars hidden, back to portrait on the same page; PDF zoom checked again after the shared component changed.
+Not checked: left to right strip, pinch, vertical pan while zoomed, a tablet, a real phone, the release build.

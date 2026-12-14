@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.data.settings
 
+import com.sonson.zettaiexplorer.domain.ComicLandscape
 import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.ReadingDirection
 import kotlinx.coroutines.flow.Flow
@@ -9,6 +10,10 @@ interface ComicMemory {
     val comicDirection: Flow<ReadingDirection>
 
     suspend fun setComicDirection(direction: ReadingDirection)
+
+    val comicLandscape: Flow<ComicLandscape>
+
+    suspend fun setComicLandscape(choice: ComicLandscape)
 
     val comicScroll: Flow<ComicScroll>
 
