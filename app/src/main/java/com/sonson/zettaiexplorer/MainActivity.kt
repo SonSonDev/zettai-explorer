@@ -153,7 +153,8 @@ class MainActivity : ComponentActivity() {
                             initializer {
                                 ComicLibraryViewModel(
                                     container.comicIndex, container.sectionFolders.folders, container.exclusions.paths,
-                                    container.settings.comicSort, container.settings::setComicSort, container.comicProgress.all,
+                                    container.settings.comicSort, container.settings::setComicSort,
+                                    container.settings.comicShortTitles, container.settings::setComicShortTitles, container.comicProgress.all,
                                     container.tags.tagsByPath, container.tags::add, container.tags::remove,
                                     { readComicTags(it, Dispatchers.IO) }, Dispatchers.IO,
                                 )

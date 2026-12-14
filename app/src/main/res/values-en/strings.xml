@@ -672,4 +672,6 @@
     <string name="tags_all_groups">Show every group</string>
     <string name="tags_remove">Remove</string>
     <string name="comic_file_offered">Written in the file</string>
+    <string name="comic_display">Display</string>
+    <string name="comic_short_titles">Short titles</string>
 </resources>

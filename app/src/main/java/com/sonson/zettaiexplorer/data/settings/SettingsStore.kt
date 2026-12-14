@@ -62,6 +62,14 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
         dataStore.edit { it[comicSortKey] = sort.name }
     }
 
+    private val comicShortTitlesKey = booleanPreferencesKey("comic_short_titles")
+
+    val comicShortTitles: Flow<Boolean> = dataStore.data.map { it[comicShortTitlesKey] ?: false }
+
+    suspend fun setComicShortTitles(short: Boolean) {
+        dataStore.edit { it[comicShortTitlesKey] = short }
+    }
+
     private val comicLandscapeKey = stringPreferencesKey("comic_landscape")
 
     override val comicLandscape: Flow<ComicLandscape> =

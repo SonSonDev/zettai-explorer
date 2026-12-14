@@ -675,4 +675,6 @@
     <string name="tags_all_groups">Voir tous les groupes</string>
     <string name="tags_remove">Retirer</string>
     <string name="comic_file_offered">Proposés par le fichier</string>
+    <string name="comic_display">Affichage</string>
+    <string name="comic_short_titles">Titres courts</string>
 </resources>

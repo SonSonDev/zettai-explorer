@@ -1,5 +1,8 @@
 package com.sonson.zettaiexplorer.ui.comics
 
+import com.sonson.zettaiexplorer.ui.library.PanelChip
+import com.sonson.zettaiexplorer.ui.library.panelChips
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,6 +63,11 @@ fun ComicPanel(viewModel: ComicLibraryViewModel, links: LibraryLinks, close: () 
             onToggle = viewModel::toggleFilter,
             count = { counts[it]?.toString() },
         )
+        panelHeading("display-heading", R.string.comic_display)
+        panelChips("short-titles") {
+            val short = content?.shortTitles == true
+            PanelChip(stringResource(R.string.comic_short_titles), short) { viewModel.setShortTitles(!short) }
+        }
         panelHeading("sort-heading", R.string.library_sort)
         panelChoice("sort", ComicSort.entries, content?.sort, { it.label() }, onChoose = viewModel::setSort)
     }

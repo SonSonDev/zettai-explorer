@@ -41,6 +41,8 @@ sealed interface ComicLibraryState {
         val tags: Map<String, List<String>> = emptyMap(),
         val filter: Set<String> = emptySet(),
         val status: ComicStatus = ComicStatus.All,
+        /** The titles leave out what is in brackets. */
+        val shortTitles: Boolean = false,
         /** The paths picked to be tagged; empty when no selection is going on. */
         val selection: Set<String> = emptySet(),
         /** The tags each comic's own file proposes, for those that have been read. */
@@ -72,6 +74,8 @@ class ComicLibraryViewModel(
     exclusions: Flow<Collection<String>>,
     sort: Flow<ComicSort>,
     private val saveSort: suspend (ComicSort) -> Unit,
+    shortTitles: Flow<Boolean>,
+    private val saveShortTitles: suspend (Boolean) -> Unit,
     progress: Flow<Map<String, ComicProgress>>,
     tags: Flow<Map<String, List<String>>>,
     private val addTag: suspend (Collection<String>, String) -> Unit,
@@ -83,9 +87,11 @@ class ComicLibraryViewModel(
     private val indexed = MutableStateFlow<List<IndexedComic>?>(null)
     private val failed = MutableStateFlow(false)
 
-    private val wall = combine(indexed, folders, exclusions, sort) { all, sections, excluded, order ->
-        all?.let { comicLibrary(it, sections.scope(FolderSection.Comics, excluded), order, exists) to order }
+    private val wall = combine(indexed, folders, exclusions, sort, shortTitles) { all, sections, excluded, order, short ->
+        all?.let { Wall(comicLibrary(it, sections.scope(FolderSection.Comics, excluded), order, short, exists), order, short) }
     }
+
+    private data class Wall(val comics: List<IndexedComic>, val sort: ComicSort, val shortTitles: Boolean)
 
     private val filter = MutableStateFlow<Set<String>>(emptySet())
     private val selection = MutableStateFlow<Set<String>>(emptySet())
@@ -108,7 +114,7 @@ class ComicLibraryViewModel(
     val state: StateFlow<ComicLibraryState> = combine(wall, failed, marks, status) { listed, failed, marks, status ->
         when {
             listed != null -> {
-                val (all, order) = listed
+                val (all, order, short) = listed
                 val shown = comicsOfStatus(comicsWithTags(all, marks.tags, marks.filter), marks.progress, status)
                 ComicLibraryState.Content(
                     comics = shown,
@@ -120,6 +126,7 @@ class ComicLibraryViewModel(
                     tags = marks.tags,
                     filter = marks.filter,
                     status = status,
+                    shortTitles = short,
                     // A picked comic that left the library is no longer picked.
                     selection = marks.selection.intersect(all.mapTo(HashSet()) { it.path }),
                     fromFiles = marks.fromFiles,
@@ -196,6 +203,10 @@ class ComicLibraryViewModel(
                 failed.value = true
             }
         }
+    }
+
+    fun setShortTitles(short: Boolean) {
+        viewModelScope.launch { saveShortTitles(short) }
     }
 
     fun setSort(sort: ComicSort) {

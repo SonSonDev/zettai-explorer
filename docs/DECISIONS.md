@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Comics: short titles
+- Asked by the developer: hide what is in brackets in the wall's titles. A chip of the comics panel (chosen over the settings page), off by default.
+- Display only; the name order follows the short title, or the hidden prefixes would decide it. Japanese brackets are included.
+
 ## 2026-12-14 — Tag panel: chips grouped by namespace
 - With many tags the one-row-per-tag list was unreadable. Chosen by the developer: what the selection carries first, then chips grouped by namespace, most used first, eight per group.
 - Rejected: folded groups (one more tap for every tag); grouped rows (still long).

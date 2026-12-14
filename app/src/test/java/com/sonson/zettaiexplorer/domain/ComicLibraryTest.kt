@@ -55,6 +55,24 @@ class ComicLibraryTest {
     }
 
     @Test
+    fun `a short title leaves out what is in brackets and the spaces around it`() {
+        assertEquals("My title", shortTitle("[Studio (Artist)] My title (Parody) {v2} [English]"))
+        assertEquals("A B", shortTitle("  A  (x)  B  【y】（z）"))
+        // Nothing left, or a bracket never closed: the text stays.
+        assertEquals("[Artist]", shortTitle("[Artist]"))
+        assertEquals("Title (part", shortTitle("Title (part"))
+        assertEquals("a) b", shortTitle("a) b"))
+        assertEquals("A c]", shortTitle("A (b [x) c]"))
+    }
+
+    @Test
+    fun `short titles are what the wall is ordered by`() {
+        val wall = listOf(comic("/s/[Zed] Apple.cbz"), comic("/s/[Ann] Pear.cbz"))
+        val listed = comicLibrary(wall, FolderScope(emptyList(), emptyList()), ComicSort.Name, shortTitles = true) { true }
+        assertEquals(listOf("Apple", "Pear"), listed.map { it.title })
+    }
+
+    @Test
     fun `reads only the folders chosen for the library`() =
         assertEquals(listOf("Secret"), list(ComicSort.Name, FolderScope(listOf("/s/Private"), emptyList())))
 }
