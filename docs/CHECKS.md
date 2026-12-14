@@ -252,3 +252,5 @@ file, after forcing the media index to scan files pushed by adb. Not checked: ma
 the per-view folders screen for Comics, a real phone, the release build.
 Step 2: unit-tested (progress rules, store, export and import, migration from 7). Same emulator, upgraded over a version 7
 database: continue reading, progress line, check mark. Not checked: rename or move of a read comic through the UI.
+Step 3: unit-tested (names, namespaces, wall filter). Same emulator: long press, creating two tags, namespace chips, filter.
+Not checked: the namespace chips from the explorer and the Gallery, many namespaces, a large font.

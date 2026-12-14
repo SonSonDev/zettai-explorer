@@ -1,6 +1,8 @@
 package com.sonson.zettaiexplorer.ui.browser
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,11 +15,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +46,10 @@ import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.canCreateTag
 import com.sonson.zettaiexplorer.domain.filterTags
+import com.sonson.zettaiexplorer.domain.newTagName
+import com.sonson.zettaiexplorer.domain.tagNamespace
+import com.sonson.zettaiexplorer.domain.tagNamespaces
+import com.sonson.zettaiexplorer.domain.tagValue
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
 import com.sonson.zettaiexplorer.ui.theme.ModalSheet
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
@@ -63,43 +71,59 @@ fun TagDialog(
     onDone: () -> Unit,
     selectedCount: Int = 1,
     carrying: (String) -> Int = { 0 },
+    title: Int = R.string.tags_title,
+    /** Off when the panel only narrows a list: nothing can be made there. */
+    canMake: Boolean = true,
+    /** Replaces the count after a tag, "3/5" by default. */
+    note: ((String) -> String?)? = null,
+    /** Rows of the caller's own, above the tags in use. */
+    header: LazyListScope.() -> Unit = {},
 ) {
     var typed by remember { mutableStateOf("") }
+    var chosen by remember { mutableStateOf<String?>(null) }
     val query = typed.trim()
-    val shown = filterTags(allTags, query)
-    val canCreate = canCreateTag(allTags, query)
+    val namespaces = tagNamespaces(allTags)
+    // The chip of a namespace that no longer exists is let go.
+    val namespace = chosen?.takeIf { it in namespaces }
+    val shown = filterTags(if (namespace == null) allTags else allTags.filter { tagNamespace(it) == namespace }, query)
+    val made = newTagName(typed, namespace)
+    val canCreate = canMake && made != null && canCreateTag(allTags, made)
     fun create() {
-        onCreate(typed)
+        made?.let(onCreate)
         typed = ""
     }
     // With no tag yet the only thing to do is to type one, so the keyboard opens; with tags in use, ticking them comes first.
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (allTags.isEmpty()) focus.requestFocus() }
+    LaunchedEffect(Unit) { if (allTags.isEmpty() && canMake) focus.requestFocus() }
     ModalSheet(onDismiss = onDone) {
         // The sheet grows by the keyboard's height rather than hiding behind it; its list keeps a fixed share of the screen otherwise.
         Column(Modifier.imePadding().fillMaxHeight(0.7f)) {
             Text(
-                stringResource(R.string.tags_title),
+                stringResource(title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
             OutlinedTextField(
                 value = typed,
                 onValueChange = { typed = it },
-                label = { Text(stringResource(R.string.tags_filter_hint)) },
+                label = { Text(stringResource(if (canMake) R.string.tags_filter_hint else R.string.tags_search_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (canCreate) create() }),
             )
+            if (namespaces.isNotEmpty()) NamespaceChips(namespaces, namespace) { chosen = it }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LazyColumn(Modifier.weight(1f)) {
                 if (canCreate) {
-                    item(key = "create") { CreateRow(query, onClick = ::create) }
+                    item(key = "create") { CreateRow(made.orEmpty(), onClick = ::create) }
                 }
+                header()
                 items(shown, key = { it }) { name ->
-                    val count = if (selectedCount > 1) carrying(name).takeIf { it > 0 }?.let { "$it/$selectedCount" } else null
-                    TagRow(name, checkOf(name), count) { onToggle(name) }
+                    val count = note?.invoke(name)
+                        ?: if (selectedCount > 1) carrying(name).takeIf { it > 0 }?.let { "$it/$selectedCount" } else null
+                    // Under its own chip a tag is written without the namespace it shares with every row.
+                    TagRow(if (namespace == null) name else tagValue(name), checkOf(name), count) { onToggle(name) }
                 }
                 if (shown.isEmpty() && !canCreate) {
                     item(key = "none") {
@@ -117,6 +141,20 @@ fun TagDialog(
                 Spacer(Modifier.weight(1f))
                 PrimaryButton(onClick = onDone) { Text(stringResource(R.string.tags_done)) }
             }
+        }
+    }
+}
+
+/** "All", then one chip per namespace in use, to narrow the list to it. */
+@Composable
+private fun NamespaceChips(namespaces: List<String>, chosen: String?, onChoose: (String?) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(selected = chosen == null, onClick = { onChoose(null) }, label = { Text(stringResource(R.string.tags_all_namespaces)) })
+        namespaces.forEach { name ->
+            FilterChip(selected = chosen == name, onClick = { onChoose(if (chosen == name) null else name) }, label = { Text(name) })
         }
     }
 }

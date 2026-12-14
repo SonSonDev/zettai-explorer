@@ -29,3 +29,11 @@ fun comicsToContinue(wall: List<IndexedComic>, progress: Map<String, ComicProgre
     .filter { progress[it.path]?.finished == false }
     .sortedByDescending { progress.getValue(it.path).readAt }
     .take(MaxContinue)
+
+/** The comics carrying every tag of [filter] (accents and case ignored); all of them when there is no filter. */
+fun comicsWithTags(comics: List<IndexedComic>, tags: Map<String, List<String>>, filter: Collection<String>): List<IndexedComic> =
+    if (filter.isEmpty()) {
+        comics
+    } else {
+        comics.filter { comic -> filter.all { wanted -> tags[comic.path].orEmpty().any { sameTag(it, wanted) } } }
+    }

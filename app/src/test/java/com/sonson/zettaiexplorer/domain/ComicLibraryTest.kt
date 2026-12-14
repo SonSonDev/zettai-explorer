@@ -36,6 +36,14 @@ class ComicLibraryTest {
     }
 
     @Test
+    fun `narrows to the comics carrying every chosen tag`() {
+        val wall = listOf(comic("/s/a.cbz"), comic("/s/b.cbz"))
+        val tags = mapOf("/s/a.cbz" to listOf("artist:x", "color"), "/s/b.cbz" to listOf("color"))
+        assertEquals(listOf("a", "b"), comicsWithTags(wall, tags, emptyList()).map { it.title })
+        assertEquals(listOf("a"), comicsWithTags(wall, tags, listOf("Artist:X", "color")).map { it.title })
+    }
+
+    @Test
     fun `reads only the folders chosen for the library`() =
         assertEquals(listOf("Secret"), list(ComicSort.Name, FolderScope(listOf("/s/Private"), emptyList())))
 }

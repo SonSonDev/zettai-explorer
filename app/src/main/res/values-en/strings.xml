@@ -648,4 +648,9 @@
     <string name="comic_unread">Unread</string>
     <string name="comic_read">Read</string>
     <string name="comic_in_progress">In progress, page %1$d of %2$d</string>
+    <string name="tags_all_namespaces">All</string>
+    <string name="tags_search_hint">Find a tag</string>
+    <string name="comic_filter">Filter</string>
+    <string name="comic_filter_title">Filter by tag</string>
+    <string name="comic_filter_remove">Remove this filter</string>
 </resources>

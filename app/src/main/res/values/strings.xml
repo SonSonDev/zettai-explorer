@@ -651,4 +651,9 @@
     <string name="comic_unread">Non lu</string>
     <string name="comic_read">Lu</string>
     <string name="comic_in_progress">En cours, page %1$d sur %2$d</string>
+    <string name="tags_all_namespaces">Tout</string>
+    <string name="tags_search_hint">Chercher un tag</string>
+    <string name="comic_filter">Filtrer</string>
+    <string name="comic_filter_title">Filtrer par tag</string>
+    <string name="comic_filter_remove">Retirer ce filtre</string>
 </resources>
