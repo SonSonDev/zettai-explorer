@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.ftp
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -83,7 +85,8 @@ fun FtpContent(state: FtpState, onStart: (Boolean) -> Unit, onStop: () -> Unit, 
         },
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
+            // A readable width on a wide window, not the whole of it.
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 640.dp).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (state) {
@@ -102,7 +105,7 @@ fun FtpContent(state: FtpState, onStart: (Boolean) -> Unit, onStop: () -> Unit, 
                         val message = if (it == FtpFailure.NoNetwork) R.string.ftp_no_network else R.string.ftp_could_not_start
                         Text(stringResource(message), color = MaterialTheme.colorScheme.error)
                     }
-                    Button(onClick = { onStart(readOnly) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ftp_start)) }
+                    Button(onClick = { onStart(readOnly) }, modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(min = 160.dp)) { Text(stringResource(R.string.ftp_start)) }
                 }
                 is FtpState.On -> {
                     SelectionContainer {
@@ -114,7 +117,7 @@ fun FtpContent(state: FtpState, onStart: (Boolean) -> Unit, onStop: () -> Unit, 
                     }
                     if (state.readOnly) Text(stringResource(R.string.ftp_read_only_on))
                     Text(stringResource(R.string.ftp_how), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ftp_stop)) }
+                    Button(onClick = onStop, modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(min = 160.dp)) { Text(stringResource(R.string.ftp_stop)) }
                 }
             }
         }
