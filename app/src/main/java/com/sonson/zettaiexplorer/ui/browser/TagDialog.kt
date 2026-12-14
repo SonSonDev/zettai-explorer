@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -130,6 +131,9 @@ fun TagDialog(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LazyColumn(Modifier.weight(1f)) {
+                // Keeps the list at its top when rows arrive late (the tags read from a comic's file): a list holds on to the first
+                // item it shows, which would otherwise be a group, leaving the new block above the screen.
+                item(key = "top") { Spacer(Modifier.height(1.dp)) }
                 if (canCreate) {
                     item(key = "create") {
                         TagChips {

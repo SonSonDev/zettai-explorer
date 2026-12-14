@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — File tags are offered in the user's own namespaces
+- A file writes `english` where the user tags `language:english`: the offer becomes the tag in use, from the existing tags only (nothing to configure).
+- Not done: reading `LanguageISO` to propose a language; an alias table.
+
 ## 2026-12-14 — Comics: short titles
 - Asked by the developer: hide what is in brackets in the wall's titles. A chip of the comics panel (chosen over the settings page), off by default.
 - Display only; the name order follows the short title, or the hidden prefixes would decide it. Japanese brackets are included.

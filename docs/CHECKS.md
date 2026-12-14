@@ -281,3 +281,5 @@ selection block, groups, "+ n more", a single group, filtering and the create ch
 Not checked: several items (partial "3/5"), the offered tags of a ComicInfo.xml in the new block, the panel from the explorer,
 the Gallery and the viewer, large fonts, light theme, a real phone.
 Comic short titles: the cleaning rule and the order unit-tested; on the phone emulator (debug), the chip and a bracketed name.
+File tags in the user's namespaces: unit-tested, and on the phone emulator with a test archive (english offered as language:english);
+the late "written in the file" block now shows at the top of the panel (it was above the screen since the redesign).

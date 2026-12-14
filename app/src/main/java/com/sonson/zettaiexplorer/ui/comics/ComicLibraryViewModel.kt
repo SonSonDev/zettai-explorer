@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.comics
 
+import com.sonson.zettaiexplorer.domain.asTagsInUse
 import com.sonson.zettaiexplorer.domain.ComicStatus
 import com.sonson.zettaiexplorer.domain.comicsOfStatus
 import androidx.lifecycle.ViewModel
@@ -59,7 +60,8 @@ sealed interface ComicLibraryState {
         /** For each picked comic, the tags its file writes that it does not carry yet. */
         val offered: Map<String, List<String>>
             get() = selection.associateWith { path ->
-                fromFiles[path].orEmpty().filter { proposed -> tags[path].orEmpty().none { sameTag(it, proposed) } }
+                // In the user's own words first, so a tag the comic already carries under its namespace is not offered again.
+                asTagsInUse(fromFiles[path].orEmpty(), allTags).filter { proposed -> tags[path].orEmpty().none { sameTag(it, proposed) } }
             }.filterValues { it.isNotEmpty() }
 
         /** How many picked comics carry [tag]. */

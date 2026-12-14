@@ -12,6 +12,15 @@ fun comicInfoTags(xml: String): List<String> {
     return (artists + tags).mapNotNull(::cleanTagName).distinctBy(::normalize)
 }
 
+/**
+ * [proposed] in the words of the tags [inUse]: a plain "english" becomes the "language:english" already there (every namespace holding
+ * that value, when there are several); one no namespaced tag has as its value stays as written, and so does a namespaced one.
+ */
+fun asTagsInUse(proposed: List<String>, inUse: List<String>): List<String> = proposed.flatMap { tag ->
+    val namespaced = if (tagNamespace(tag).isEmpty()) inUse.filter { tagNamespace(it).isNotEmpty() && sameTag(tagValue(it), tag) } else emptyList()
+    namespaced.ifEmpty { listOf(tag) }
+}.distinctBy(::normalize)
+
 private fun elementsOf(xml: String, name: String): List<String> =
     Regex("<$name(?:\\s[^>]*)?>([^<]*)</$name>").findAll(xml).map { unescape(it.groupValues[1]) }.toList()
 
