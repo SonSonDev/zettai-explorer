@@ -254,3 +254,5 @@ Step 2: unit-tested (progress rules, store, export and import, migration from 7)
 database: continue reading, progress line, check mark. Not checked: rename or move of a read comic through the UI.
 Step 3: unit-tested (names, namespaces, wall filter). Same emulator: long press, creating two tags, namespace chips, filter.
 Not checked: the namespace chips from the explorer and the Gallery, many namespaces, a large font.
+Step 4: unit-tested (tag reading, the archive entry). Same emulator: a cbz with a ComicInfo.xml, rows offered, take all.
+Not checked: several comics at once, a real archive made by another tool.

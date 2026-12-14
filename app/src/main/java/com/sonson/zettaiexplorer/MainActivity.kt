@@ -18,6 +18,7 @@ import com.sonson.zettaiexplorer.ui.terminal.TerminalViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
 import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
 import com.sonson.zettaiexplorer.ui.viewer.comic.ComicViewModel
+import com.sonson.zettaiexplorer.data.comic.readComicTags
 import com.sonson.zettaiexplorer.ui.comics.ComicLibraryViewModel
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.domain.FileType
@@ -153,7 +154,8 @@ class MainActivity : ComponentActivity() {
                                 ComicLibraryViewModel(
                                     container.comicIndex, container.sectionFolders.folders, container.exclusions.paths,
                                     container.settings.comicSort, container.settings::setComicSort, container.comicProgress.all,
-                                    container.tags.tagsByPath, container.tags::add, container.tags::remove, Dispatchers.IO,
+                                    container.tags.tagsByPath, container.tags::add, container.tags::remove,
+                                    { readComicTags(it, Dispatchers.IO) }, Dispatchers.IO,
                                 )
                             }
                         },

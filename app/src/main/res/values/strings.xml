@@ -656,4 +656,9 @@
     <string name="comic_filter">Filtrer</string>
     <string name="comic_filter_title">Filtrer par tag</string>
     <string name="comic_filter_remove">Retirer ce filtre</string>
+    <plurals name="comic_take_file_tags">
+        <item quantity="one">Reprendre le tag écrit dans le fichier</item>
+        <item quantity="other">Reprendre les %d tags écrits dans les fichiers</item>
+    </plurals>
+    <string name="comic_file_tag">+ %1$s</string>
 </resources>

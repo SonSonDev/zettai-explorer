@@ -1,6 +1,8 @@
 package com.sonson.zettaiexplorer.ui.comics
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.clickable
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.ui.browser.TagDialog
 import androidx.compose.ui.state.ToggleableState
@@ -94,7 +96,10 @@ fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Uni
         onToggleSelect = viewModel::toggleSelection,
         onSelectAll = viewModel::selectAll,
         onClearSelection = viewModel::clearSelection,
-        onTag = { sheet = Sheet.Tag },
+        onTag = {
+            viewModel.loadFileTags()
+            sheet = Sheet.Tag
+        },
         onFilter = { sheet = Sheet.Filter },
         onToggleFilter = viewModel::toggleFilter,
     )
@@ -116,6 +121,7 @@ fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Uni
             },
             selectedCount = content.selection.size,
             carrying = content::carrying,
+            header = { fileTags(content, viewModel::takeFileTags, viewModel::createTag) },
         )
     }
     if (content != null && sheet == Sheet.Filter) {
@@ -134,6 +140,27 @@ fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Uni
 }
 
 private enum class Sheet { None, Tag, Filter }
+
+/** What the picked comics' files write about themselves and they do not carry yet: all at once, or one by one for a single comic. */
+private fun LazyListScope.fileTags(content: ComicLibraryState.Content, onTakeAll: () -> Unit, onTake: (String) -> Unit) {
+    val offered = content.offered
+    if (offered.isEmpty()) return
+    item(key = "file-tags") {
+        val count = offered.values.sumOf { it.size }
+        TextButton(onClick = onTakeAll, modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text(pluralStringResource(R.plurals.comic_take_file_tags, count, count))
+        }
+    }
+    if (content.selection.size == 1) {
+        rowItems(offered.values.single(), key = { "file:$it" }) { tag ->
+            Text(
+                stringResource(R.string.comic_file_tag, tag),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onTake(tag) }.padding(horizontal = 32.dp, vertical = 14.dp),
+            )
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

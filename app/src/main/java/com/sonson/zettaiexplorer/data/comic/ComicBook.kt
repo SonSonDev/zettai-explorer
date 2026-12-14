@@ -10,6 +10,7 @@ import java.util.zip.ZipFile
 
 /** A page is never read beyond this: a picture this big is a mistake or a trap. */
 private const val MaxPageBytes = 64 * 1024 * 1024
+private const val MaxInfoBytes = 1024 * 1024
 
 /**
  * An open comic archive (zip): its pages are read one at a time, nothing is extracted to disk. Calls block and are meant for an
@@ -19,6 +20,7 @@ class ComicBook private constructor(
     private val zip: ZipFile,
     private val names: List<String>,
     private val maxPageBytes: Int,
+    private val infoName: String?,
 ) {
     private val lock = Any()
     private var closed = false
@@ -40,6 +42,20 @@ class ComicBook private constructor(
                     out.write(buffer, 0, count)
                 }
                 out.toByteArray()
+            }
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    /** The text of the archive's `ComicInfo.xml`, or null when there is none (or it is unreadable or absurdly big). */
+    fun info(): String? = synchronized(lock) {
+        if (closed) return null
+        val entry = zip.getEntry(infoName ?: return null) ?: return null
+        try {
+            zip.getInputStream(entry).use { input ->
+                val bytes = input.readNBytes(MaxInfoBytes + 1)
+                if (bytes.size > MaxInfoBytes) null else String(bytes, Charsets.UTF_8)
             }
         } catch (_: IOException) {
             null
@@ -75,7 +91,9 @@ class ComicBook private constructor(
                 openZip(file, Charsets.ISO_8859_1)
             }
             val names = zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toList()
-            return ComicBook(zip, comicPageNames(names), maxPageBytes)
+            // At the root as a rule; some tools nest everything in one folder.
+            val info = names.filter { it.substringAfterLast('/').equals("ComicInfo.xml", ignoreCase = true) }.minByOrNull { it.length }
+            return ComicBook(zip, comicPageNames(names), maxPageBytes, info)
         }
 
         private fun openZip(file: File, charset: java.nio.charset.Charset): ZipFile = try {

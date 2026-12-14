@@ -55,4 +55,20 @@ class ComicBookTest {
         val file = folder.newFile("broken.cbz").apply { writeText("not a zip") }
         assertThrows(IOException::class.java) { ComicBook.open(file) }
     }
+
+    @Test
+    fun `reads the ComicInfo file, wherever it is`() {
+        val file = java.io.File.createTempFile("info", ".cbz").apply { deleteOnExit() }
+        java.util.zip.ZipOutputStream(file.outputStream()).use { out ->
+            out.putNextEntry(java.util.zip.ZipEntry("book/comicinfo.xml"))
+            out.write("<Tags>a</Tags>".toByteArray())
+            out.closeEntry()
+        }
+        val book = ComicBook.open(file)
+        try {
+            org.junit.Assert.assertEquals("<Tags>a</Tags>", book.info())
+        } finally {
+            book.close()
+        }
+    }
 }

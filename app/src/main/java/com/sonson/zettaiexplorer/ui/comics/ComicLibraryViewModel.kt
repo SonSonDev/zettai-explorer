@@ -40,6 +40,8 @@ sealed interface ComicLibraryState {
         val filter: Set<String> = emptySet(),
         /** The paths picked to be tagged; empty when no selection is going on. */
         val selection: Set<String> = emptySet(),
+        /** The tags each comic's own file proposes, for those that have been read. */
+        val fromFiles: Map<String, List<String>> = emptyMap(),
     ) : ComicLibraryState {
         val selecting: Boolean get() = selection.isNotEmpty()
 
@@ -48,6 +50,12 @@ sealed interface ComicLibraryState {
 
         /** The tags the comics of the library carry, with how many carry each: what the wall can be narrowed by. */
         val libraryTags: Map<String, Int> get() = all.flatMap { tags[it.path].orEmpty() }.groupingBy { it }.eachCount()
+
+        /** For each picked comic, the tags its file writes that it does not carry yet. */
+        val offered: Map<String, List<String>>
+            get() = selection.associateWith { path ->
+                fromFiles[path].orEmpty().filter { proposed -> tags[path].orEmpty().none { sameTag(it, proposed) } }
+            }.filterValues { it.isNotEmpty() }
 
         /** How many picked comics carry [tag]. */
         fun carrying(tag: String): Int = selection.count { path -> tags[path].orEmpty().any { sameTag(it, tag) } }
@@ -65,6 +73,7 @@ class ComicLibraryViewModel(
     tags: Flow<Map<String, List<String>>>,
     private val addTag: suspend (Collection<String>, String) -> Unit,
     private val removeTag: suspend (Collection<String>, String) -> Unit,
+    private val readFileTags: suspend (String) -> List<String>,
     io: CoroutineDispatcher,
     private val exists: (String) -> Boolean = { File(it).exists() },
 ) : ViewModel() {
@@ -78,13 +87,18 @@ class ComicLibraryViewModel(
     private val filter = MutableStateFlow<Set<String>>(emptySet())
     private val selection = MutableStateFlow<Set<String>>(emptySet())
 
-    private val marks = combine(progress, tags, filter, selection) { read, tagged, narrowed, picked -> Marks(read, tagged, narrowed, picked) }
+    private val fromFiles = MutableStateFlow<Map<String, List<String>>>(emptyMap())
+
+    private val marks = combine(progress, tags, filter, selection, fromFiles) { read, tagged, narrowed, picked, proposed ->
+        Marks(read, tagged, narrowed, picked, proposed)
+    }
 
     private data class Marks(
         val progress: Map<String, ComicProgress>,
         val tags: Map<String, List<String>>,
         val filter: Set<String>,
         val selection: Set<String>,
+        val fromFiles: Map<String, List<String>>,
     )
 
     val state: StateFlow<ComicLibraryState> = combine(wall, failed, marks) { listed, failed, marks ->
@@ -103,6 +117,7 @@ class ComicLibraryViewModel(
                     filter = marks.filter,
                     // A picked comic that left the library is no longer picked.
                     selection = marks.selection.intersect(all.mapTo(HashSet()) { it.path }),
+                    fromFiles = marks.fromFiles,
                 )
             }
             failed -> ComicLibraryState.Failed
@@ -130,6 +145,26 @@ class ComicLibraryViewModel(
         if (picked.isEmpty()) return
         viewModelScope.launch {
             if (content.carrying(tag) == picked.size) removeTag(picked, tag) else addTag(picked, tag)
+        }
+    }
+
+    /** Reads what the picked comics' files write about themselves; called when the tag panel opens. */
+    fun loadFileTags() {
+        val picked = selection.value
+        viewModelScope.launch {
+            // Read each time: the file may have been replaced since.
+            picked.forEach { path ->
+                val read = readFileTags(path)
+                fromFiles.update { it + (path to read) }
+            }
+        }
+    }
+
+    /** Gives every picked comic the tags its own file writes. */
+    fun takeFileTags() {
+        val offered = (state.value as? ComicLibraryState.Content)?.offered ?: return
+        viewModelScope.launch {
+            offered.forEach { (path, proposed) -> proposed.forEach { addTag(listOf(path), it) } }
         }
     }
 
