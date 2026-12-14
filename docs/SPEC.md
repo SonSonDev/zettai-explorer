@@ -411,14 +411,14 @@ Status: `done` for steps 1 to 3 (scope decided 2026-10-26, see DECISIONS)
 
 ## Idea backlog (not committed)
 - **Tags from the file name** (kept for later, not needed for now, 2026-12-14): `[Group (Artist)] Title (Parody) [language]` would propose `group:`, `artist:`, `parody:` and `language:` in the tag panel.
-Recommended on 2026-12-14, in this order; none is decided, each is asked before it is built.
-1. **Automatic backup of the app's data**: the export (F6c) written by itself to a chosen folder now and then, keeping the last few; a reminder when the vault has not been exported for a while. Today a lost or reset phone loses tags, favourites, reading places and the vault.
-2. **Receive from other apps**: "Share → Zettai Explorer", then choose the folder to save into (also into the vault).
-3. **Open with Zettai Explorer**: offer the app to the system for CBZ, PDF, pictures, archives and Markdown opened elsewhere.
-4. **Check on a real phone** what was only seen on emulators (`docs/CHECKS.md`): FTP from Windows, fingerprint and 5-minute lock of the vault, a card, a large vault.
-5. **Recents**: the last files opened, and a "Resume" row on the home page.
-6. **FTP shortcut**: a quick settings tile that starts and stops the server.
-7. **Code and docs health**: split `AppRoot` (over 800 lines) and this file (over 400).
+Sorted by the developer on 2026-12-14; nothing is being built yet.
+- **Receive from other apps** (wanted): "Share → Zettai Explorer", then choose the folder to save into (also into the vault).
+- **Open with Zettai Explorer** (wanted): offer the app to the system for CBZ, PDF, pictures, archives and Markdown opened elsewhere.
+- **Recents** (interesting): the last files opened, and a "Resume" row on the home page.
+- **FTP shortcut** (agreed): a quick settings tile that starts and stops the server.
+- **Code and docs health** (agreed): split `AppRoot` (over 800 lines) and this file (over 400).
+- **Check on a real phone** (agreed) what was only seen on emulators (`docs/CHECKS.md`): FTP from Windows, fingerprint and 5-minute lock of the vault, a card, a large vault.
+- Turned down: an automatic backup of the app's data (the manual export stays).
 
 ## Open questions
 See `docs/QUESTIONS.md`.
