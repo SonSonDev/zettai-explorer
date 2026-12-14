@@ -247,6 +247,8 @@ class MainActivity : ComponentActivity() {
                         newBatchRename = { entries -> BatchRenameViewModel(entries, container.fileOperations, container.appScope, Dispatchers.IO) },
                         player = container.player,
                         ftp = container.ftpShare,
+                        ftpKeepScreenOn = container.settings.ftpKeepScreenOn,
+                        onFtpKeepScreenOn = { keep -> container.appScope.launch { container.settings.setFtpKeepScreenOn(keep) } },
                         newDuplicates = { path ->
                             DuplicatesViewModel(File(path), container.duplicateFinder, container.fileOperations, container.exclusions, container.appScope)
                         },

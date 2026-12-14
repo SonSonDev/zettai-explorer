@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui
 
+import com.sonson.zettaiexplorer.data.ftp.FtpState
+import android.view.WindowManager
 import com.sonson.zettaiexplorer.data.ftp.FtpShare
 import com.sonson.zettaiexplorer.work.FtpService
 import com.sonson.zettaiexplorer.ui.ftp.FtpScreen
@@ -182,8 +184,20 @@ fun AppRoot(
     newBatchRename: (List<FileEntry>) -> BatchRenameViewModel,
     player: PlayerController,
     ftp: FtpShare,
+    ftpKeepScreenOn: Flow<Boolean>,
+    onFtpKeepScreenOn: (Boolean) -> Unit,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
+    // Lit on every page while the server runs, if asked. A flag of the window, so a page that lights the screen for itself
+    // (comic, vault) and lets go does not turn it off.
+    val ftpState by ftp.state.collectAsStateWithLifecycle()
+    val keepLit by ftpKeepScreenOn.collectAsStateWithLifecycle(false)
+    val window = LocalActivity.current?.window
+    val lit = keepLit && ftpState is FtpState.On
+    DisposableEffect(window, lit) {
+        if (lit) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
     // What the editor did, for the viewer underneath it to say once the editor has closed.
     val editOutcomes = remember { Channel<EditOutcome>(Channel.BUFFERED) }
     val browserState by browser.state.collectAsStateWithLifecycle()
@@ -670,6 +684,8 @@ fun AppRoot(
                 val scope = rememberCoroutineScope()
                 FtpScreen(
                     state = ftp.state,
+                    keepScreenOn = keepLit,
+                    onKeepScreenOn = onFtpKeepScreenOn,
                     onStart = { readOnly -> FtpService.start(context, readOnly) },
                     onStop = { scope.launch { ftp.stop() } },
                     onBack = {

@@ -38,6 +38,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
     private val galleryDensityKey = stringPreferencesKey("gallery_density")
     private val htmlNetworkKey = booleanPreferencesKey("html_network")
     private val tabsAtBottomKey = booleanPreferencesKey("tabs_at_bottom")
+    private val ftpKeepScreenOnKey = booleanPreferencesKey("ftp_keep_screen_on")
     private val homeOrderKey = stringPreferencesKey("home_order")
     private val homeHiddenKey = stringPreferencesKey("home_hidden")
     private val recentDestinationsKey = stringPreferencesKey("recent_destinations")
@@ -130,6 +131,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
 
     suspend fun setTabsAtBottom(atBottom: Boolean) {
         dataStore.edit { it[tabsAtBottomKey] = atBottom }
+    }
+
+    /** Whether the screen stays lit while the FTP server runs and the app is in front. */
+    val ftpKeepScreenOn: Flow<Boolean> = dataStore.data.map { it[ftpKeepScreenOnKey] ?: false }
+
+    suspend fun setFtpKeepScreenOn(keep: Boolean) {
+        dataStore.edit { it[ftpKeepScreenOnKey] = keep }
     }
 
     suspend fun setGalleryDensity(choice: GalleryDensity) {

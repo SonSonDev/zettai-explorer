@@ -51,7 +51,14 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** The screen holds no state of its own: the server's is the truth, and the notification can stop it too. */
 @Composable
-fun FtpScreen(state: StateFlow<FtpState>, onStart: (readOnly: Boolean) -> Unit, onStop: () -> Unit, onBack: () -> Unit) {
+fun FtpScreen(
+    state: StateFlow<FtpState>,
+    keepScreenOn: Boolean,
+    onKeepScreenOn: (Boolean) -> Unit,
+    onStart: (readOnly: Boolean) -> Unit,
+    onStop: () -> Unit,
+    onBack: () -> Unit,
+) {
     val current by state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var asked by rememberSaveable { mutableStateOf(false) }
@@ -65,12 +72,19 @@ fun FtpScreen(state: StateFlow<FtpState>, onStart: (readOnly: Boolean) -> Unit, 
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
-    FtpContent(current, start, onStop, onBack)
+    FtpContent(current, keepScreenOn, onKeepScreenOn, start, onStop, onBack)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FtpContent(state: FtpState, onStart: (Boolean) -> Unit, onStop: () -> Unit, onBack: () -> Unit) {
+fun FtpContent(
+    state: FtpState,
+    keepScreenOn: Boolean,
+    onKeepScreenOn: (Boolean) -> Unit,
+    onStart: (Boolean) -> Unit,
+    onStop: () -> Unit,
+    onBack: () -> Unit,
+) {
     var readOnly by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
@@ -93,14 +107,8 @@ fun FtpContent(state: FtpState, onStart: (Boolean) -> Unit, onStop: () -> Unit, 
                 is FtpState.Off -> {
                     Text(stringResource(R.string.ftp_explanation))
                     Text(stringResource(R.string.ftp_warning), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = readOnly, role = Role.Switch) { readOnly = it },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Text(stringResource(R.string.ftp_read_only), Modifier.weight(1f))
-                        Switch(checked = readOnly, onCheckedChange = null)
-                    }
+                    SwitchRow(R.string.ftp_read_only, readOnly) { readOnly = it }
+                    SwitchRow(R.string.ftp_keep_screen_on, keepScreenOn, onKeepScreenOn)
                     state.failure?.let {
                         val message = if (it == FtpFailure.NoNetwork) R.string.ftp_no_network else R.string.ftp_could_not_start
                         Text(stringResource(message), color = MaterialTheme.colorScheme.error)
@@ -117,10 +125,23 @@ fun FtpContent(state: FtpState, onStart: (Boolean) -> Unit, onStop: () -> Unit, 
                     }
                     if (state.readOnly) Text(stringResource(R.string.ftp_read_only_on))
                     Text(stringResource(R.string.ftp_how), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SwitchRow(R.string.ftp_keep_screen_on, keepScreenOn, onKeepScreenOn)
                     Button(onClick = onStop, modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(min = 160.dp)) { Text(stringResource(R.string.ftp_stop)) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(label), Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -135,11 +156,11 @@ private fun Value(label: Int, value: String) {
 @Preview
 @Composable
 private fun FtpOffPreview() {
-    FtpContent(FtpState.Off(FtpFailure.NoNetwork), {}, {}, {})
+    FtpContent(FtpState.Off(FtpFailure.NoNetwork), false, {}, {}, {}, {})
 }
 
 @Preview(uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun FtpOnPreview() {
-    FtpContent(FtpState.On("192.0.2.10", 2121, "k7m3xq2p", readOnly = false), {}, {}, {})
+    FtpContent(FtpState.On("192.0.2.10", 2121, "k7m3xq2p", readOnly = false), true, {}, {}, {}, {})
 }

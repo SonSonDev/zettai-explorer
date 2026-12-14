@@ -780,4 +780,5 @@
     <string name="ftp_password">Mot de passe</string>
     <string name="ftp_how">Tape l’adresse dans la barre de l’Explorateur Windows ou dans FileZilla. Le mot de passe change à chaque démarrage. Le serveur s’arrête après 10 minutes sans activité.</string>
     <string name="ftp_notification">Serveur FTP en marche</string>
+    <string name="ftp_keep_screen_on">Garder l’écran allumé</string>
 </resources>
