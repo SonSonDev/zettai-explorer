@@ -319,7 +319,14 @@ Status: `done` (2026-12-14; checks: `docs/CHECKS.md`)
 - Not doing: running on a schedule or when a file arrives, rules by name or tag (that is "Rules", F6b), sub-folders, moving into the vault (planned with F7).
 
 ## F7 — Private vault (phase 3)
-Status: `planned` (nothing is built). Model chosen on 2026-12-14: the app's private storage behind the fingerprint or screen lock, without encryption of its own, working with the viewers (images, videos, comics, PDF); see DECISIONS.md.
+Status: `planned` (nothing is built; choices of 2026-12-14, see DECISIONS.md)
+- Files live in the app's private storage, unseen by other apps and by a PC, without encryption of the app's own. Opened with the fingerprint or the screen lock.
+- Once open, its pictures, videos, comics and music **also show in the Gallery, Comics and Music**; once closed nothing of them shows there, no thumbnail, title or tag of theirs.
+- It closes after **5 minutes outside the app** (screen off included), or at once with a button.
+- Moving in deletes the original for good after the copy is verified (not to the trash, which would leave it visible). While open, screenshots and the recents preview are blocked.
+- **Export**: an archive protected by a password, holding the whole vault, and its import. Uninstalling or resetting erases the vault.
+- Build order: (1) lock, move in and out, vault page with the viewers; (2) export and import; (3) the libraries; (4) the vault as a destination of "Tidy up" and of "Move to".
+
 ## F8 — Editing (phase 4)
 Status: `in progress` (image editor E1 to E4 and video editor V1, video to GIF V2, speed V3, crop V4 and the exports list V5 done)
 Edits start from the media viewer (F4b): an "Edit" action in its action bar opens the editor for the picture on screen (not for GIFs, which

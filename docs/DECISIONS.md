@@ -11,6 +11,8 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - Chosen by the developer: files moved into the app's private storage, opened with the fingerprint or screen lock, so that images, videos, comics and PDF work as elsewhere. No encryption of its own (Android already encrypts the storage).
 - Rejected: encrypted files (protects a rooted phone too, but every viewer must decrypt and a lost key loses the files); hidden folders (no protection).
 - Uninstalling or resetting erases it: an export is needed before real use.
+- Then chosen: its files also show in the libraries while it is open (over staying inside the vault, recommended); it locks after 5 minutes outside the app (over at once, recommended); export as a password archive (over taking files out, or none).
+- The export is to be a 7z (the zip writer at hand cannot set a password; no new library) wrapping one tar, so that file names are hidden too.
 
 ## 2026-12-14 — Comics: a button for the next one
 - Chosen by the developer over swiping past the end. The list that follows is fixed at opening and travels with the screen key, because "In progress" reorders while reading.
