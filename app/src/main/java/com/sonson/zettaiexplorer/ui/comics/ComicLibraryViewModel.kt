@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.comic.ComicIndex
 import com.sonson.zettaiexplorer.domain.ComicProgress
-import com.sonson.zettaiexplorer.domain.comicsToContinue
 import com.sonson.zettaiexplorer.domain.comicsWithTags
 import com.sonson.zettaiexplorer.domain.sameTag
 import com.sonson.zettaiexplorer.domain.ComicSort
@@ -35,7 +34,6 @@ sealed interface ComicLibraryState {
         val comics: List<IndexedComic>,
         val sort: ComicSort,
         val progress: Map<String, ComicProgress> = emptyMap(),
-        val toContinue: List<IndexedComic> = emptyList(),
         /** The library before the tag filter. */
         val all: List<IndexedComic> = comics,
         /** The tags of every tagged path, and every tag in use anywhere in the app. */
@@ -122,8 +120,6 @@ class ComicLibraryViewModel(
                     comics = shown,
                     sort = order,
                     progress = marks.progress,
-                    // A narrowed wall shows only what was asked for.
-                    toContinue = if (marks.filter.isEmpty() && status == ComicStatus.All) comicsToContinue(all, marks.progress) else emptyList(),
                     all = all,
                     tags = marks.tags,
                     filter = marks.filter,

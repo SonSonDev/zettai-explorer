@@ -644,7 +644,6 @@
     <string name="comic_library_title">BD</string>
     <string name="comic_library_empty">Aucune BD (.cbz) trouvée dans les dossiers lus.</string>
     <string name="comic_library_error">Impossible de lister les BD.</string>
-    <string name="comic_continue">Reprendre la lecture</string>
     <string name="comic_all">Toutes les BD</string>
     <string name="comic_unread">Non lu</string>
     <string name="comic_read">Lu</string>

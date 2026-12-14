@@ -52,15 +52,6 @@ fun comicLibrary(
         .sortedWith(if (sort == ComicSort.Name) byName else compareByDescending<IndexedComic> { it.modifiedMillis }.then(byName))
 }
 
-/** At most this many comics are offered to continue. */
-private const val MaxContinue = 10
-
-/** The comics of the wall that are in progress, the last read first. */
-fun comicsToContinue(wall: List<IndexedComic>, progress: Map<String, ComicProgress>): List<IndexedComic> = wall
-    .filter { progress[it.path]?.finished == false }
-    .sortedByDescending { progress.getValue(it.path).readAt }
-    .take(MaxContinue)
-
 /** The comics carrying every tag of [filter] (accents and case ignored); all of them when there is no filter. */
 fun comicsWithTags(comics: List<IndexedComic>, tags: Map<String, List<String>>, filter: Collection<String>): List<IndexedComic> =
     if (filter.isEmpty()) {
@@ -74,7 +65,8 @@ enum class ComicStatus { All, InProgress, Unread, Read }
 
 fun comicsOfStatus(comics: List<IndexedComic>, progress: Map<String, ComicProgress>, status: ComicStatus): List<IndexedComic> = when (status) {
     ComicStatus.All -> comics
-    ComicStatus.InProgress -> comics.filter { progress[it.path]?.finished == false }
+    // The one to pick up again comes first, whatever the wall is ordered by.
+    ComicStatus.InProgress -> comics.filter { progress[it.path]?.finished == false }.sortedByDescending { progress.getValue(it.path).readAt }
     ComicStatus.Unread -> comics.filter { it.path !in progress }
     ComicStatus.Read -> comics.filter { progress[it.path]?.finished == true }
 }

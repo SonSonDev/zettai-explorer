@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Comics: no "Continue reading" row
+- It repeated covers already in the wall, and the panel has "In progress". Removed; "In progress" lists the last read first and offers no sort.
+- Rejected: a switch to keep the row.
+
 ## 2026-12-14 — Tag panel on the right
 - The developer disliked the bottom panel. It is now a panel on the right over the whole height: more tags in sight, also with the keyboard. Short menus and the other pickers stay at the bottom.
 - `ModalBottomSheet` has no side form in the Material version used: `ui/theme/SideSheet` is a full-screen dialog with its own scrim, slide and swipe.

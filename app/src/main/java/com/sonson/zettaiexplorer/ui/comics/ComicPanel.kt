@@ -68,7 +68,10 @@ fun ComicPanel(viewModel: ComicLibraryViewModel, links: LibraryLinks, close: () 
             val short = content?.shortTitles == true
             PanelChip(stringResource(R.string.comic_short_titles), short) { viewModel.setShortTitles(!short) }
         }
-        panelHeading("sort-heading", R.string.library_sort)
-        panelChoice("sort", ComicSort.entries, content?.sort, { it.label() }, onChoose = viewModel::setSort)
+        // What is in progress is always listed the last read first.
+        if (content?.status != ComicStatus.InProgress) {
+            panelHeading("sort-heading", R.string.library_sort)
+            panelChoice("sort", ComicSort.entries, content?.sort, { it.label() }, onChoose = viewModel::setSort)
+        }
     }
 }
