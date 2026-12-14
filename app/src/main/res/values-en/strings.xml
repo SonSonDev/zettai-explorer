@@ -754,4 +754,13 @@
     <string name="vault_no_tag_edit">The tags of a song in the vault cannot be edited. Take it out first.</string>
     <string name="tidy_into_vault">Into the vault…</string>
     <string name="vault_busy">Another move is running. Try again when it is done.</string>
+    <string name="tag_none">None</string>
+    <string name="tag_none_of">%1$s: none</string>
+    <string name="tag_search_in">Find a %1$s</string>
+    <string name="fold_open">Open</string>
+    <string name="fold_closed">Closed</string>
+    <plurals name="tag_more">
+        <item quantity="one">Show %d more</item>
+        <item quantity="other">Show %d more</item>
+    </plurals>
 </resources>

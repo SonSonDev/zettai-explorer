@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.comics
 
+import com.sonson.zettaiexplorer.ui.library.rememberTagFoldState
+import com.sonson.zettaiexplorer.domain.tagNamespace
 import com.sonson.zettaiexplorer.ui.library.PanelChip
 import com.sonson.zettaiexplorer.ui.library.panelChips
 import androidx.compose.ui.res.stringResource
@@ -45,7 +47,7 @@ private fun ComicSort.label(): Int = if (this == ComicSort.Name) R.string.sort_n
 fun ComicPanel(viewModel: ComicLibraryViewModel, links: LibraryLinks, close: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val content = state as? ComicLibraryState.Content
-    var openNamespace by rememberSaveable { mutableStateOf<String?>(null) }
+    val fold = rememberTagFoldState()
     val counts = content?.libraryTags.orEmpty()
     LibraryPanel(HomeEntry.Comics, links) {
         ComicStatus.entries.forEach { status ->
@@ -58,10 +60,11 @@ fun ComicPanel(viewModel: ComicLibraryViewModel, links: LibraryLinks, close: () 
         tagFilterChips(
             tags = counts.keys.sortedBy { it.lowercase() },
             chosen = { it in content?.filter.orEmpty() },
-            open = openNamespace,
-            onOpen = { openNamespace = it },
+            fold = fold,
             onToggle = viewModel::toggleFilter,
             count = { counts[it]?.toString() },
+            usage = { counts[it] ?: 0 },
+            without = { namespace -> content?.all.orEmpty().count { comic -> content?.tags?.get(comic.path).orEmpty().none { tagNamespace(it) == namespace } } },
         )
         panelHeading("display-heading", R.string.comic_display)
         panelChips("short-titles") {

@@ -37,7 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import com.sonson.zettaiexplorer.ui.library.LibraryFrame
 import com.sonson.zettaiexplorer.ui.library.LibraryLinks
-import com.sonson.zettaiexplorer.ui.library.LibraryPaneWidth
+import com.sonson.zettaiexplorer.ui.library.libraryPaneWidth
 import com.sonson.zettaiexplorer.ui.library.closing
 import com.sonson.zettaiexplorer.ui.comics.ComicPanel
 import com.sonson.zettaiexplorer.ui.audio.MusicPanel
@@ -426,7 +426,7 @@ fun AppRoot(
             entry<Screen.Gallery> {
                 LibraryFrame(twoPane, { GalleryPanel(gallery, libraryLinks, close = {}) }) {
                     GalleryScreen(
-                        paneWidth = if (twoPane) LibraryPaneWidth else 0.dp,
+                        paneWidth = if (twoPane) libraryPaneWidth() else 0.dp,
                         viewModel = gallery,
                         onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) },
                         onBack = ::pop,

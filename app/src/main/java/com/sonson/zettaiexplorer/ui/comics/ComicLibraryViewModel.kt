@@ -1,5 +1,8 @@
 package com.sonson.zettaiexplorer.ui.comics
 
+import com.sonson.zettaiexplorer.domain.namespaceOfNone
+import com.sonson.zettaiexplorer.domain.noTagOf
+import com.sonson.zettaiexplorer.domain.tagNamespace
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import com.sonson.zettaiexplorer.domain.asTagsInUse
@@ -151,7 +154,15 @@ class ComicLibraryViewModel(
         status.value = value
     }
 
-    fun toggleFilter(tag: String) = filter.update { if (tag in it) it - tag else it + tag }
+    fun toggleFilter(tag: String) = filter.update { chosen ->
+        val none = namespaceOfNone(tag)
+        when {
+            tag in chosen -> chosen - tag
+            // "None" and a tag of the same namespace would leave nothing: the last one asked for wins.
+            none != null -> chosen.filterNot { tagNamespace(it) == none }.toSet() + tag
+            else -> chosen - noTagOf(tagNamespace(tag)) + tag
+        }
+    }
 
     fun clearFilter() = filter.update { emptySet() }
 

@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.comics
 
+import com.sonson.zettaiexplorer.domain.namespaceOfNone
 import androidx.compose.material3.FilterChip
 import com.sonson.zettaiexplorer.ui.browser.GroupTitle
 import com.sonson.zettaiexplorer.ui.browser.TagChips
@@ -222,7 +223,7 @@ private fun FilterRow(filter: Set<String>, onRemove: (String) -> Unit) {
             InputChip(
                 selected = true,
                 onClick = { onRemove(tag) },
-                label = { Text(tag) },
+                label = { Text(namespaceOfNone(tag)?.let { stringResource(R.string.tag_none_of, it) } ?: tag) },
                 trailingIcon = { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.comic_filter_remove), modifier = Modifier.size(18.dp)) },
             )
         }

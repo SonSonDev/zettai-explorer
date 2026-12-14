@@ -2,6 +2,13 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Tags in the library panels: folded lists and "None"
+- One line per namespace instead of chips with a small turning arrow, which was hard to see. Long values are listed one per line, because as chips each took a line anyway; short ones stay chips.
+- A list grows with the number of tags, so only the most used show, then all of them with a field to find one; rows are 40 dp, lower than the 48 dp target, the developer's choice for a panel in landscape.
+- "None" (no tag of this namespace) is a filter, dashed so it stands apart without a colour of its own, in the Comics only.
+- The fixed panel is 360 dp from 840 dp of width, so long names fit.
+- Rejected: two columns (long names wrap or are cut), a wider panel alone.
+
 ## 2026-12-14 — Vault in the libraries: only the folders chosen
 - Each library gets its own list of vault folders, empty by default, so nothing of the vault appears by surprise. Refines "its files also show in the libraries while open".
 - Rejected: the whole vault shown, with exclusions.

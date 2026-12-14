@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.gallery
 
+import com.sonson.zettaiexplorer.ui.library.rememberTagFoldState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +44,8 @@ private fun GalleryLayout.icon(): ImageVector = when (this) {
 @Composable
 fun GalleryPanel(viewModel: GalleryViewModel, links: LibraryLinks, close: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var openNamespace by rememberSaveable { mutableStateOf<String?>(null) }
+    val fold = rememberTagFoldState()
+    val usage = remember(state.tags) { state.tags.values.flatten().groupingBy { it }.eachCount() }
     LibraryPanel(HomeEntry.Gallery, links) {
         GalleryView.entries.forEach { view ->
             panelView("view:${view.name}", view.label(), view.icon(), state.view == view) {
@@ -59,9 +62,9 @@ fun GalleryPanel(viewModel: GalleryViewModel, links: LibraryLinks, close: () -> 
         tagFilterChips(
             tags = state.allTags,
             chosen = { tag -> state.tagFilter?.let { sameTag(it, tag) } == true },
-            open = openNamespace,
-            onOpen = { openNamespace = it },
+            fold = fold,
             onToggle = viewModel::toggleTagFilter,
+            usage = { usage[it] ?: 0 },
         )
         panelHeading("layout-heading", R.string.gallery_layout_heading, state.layout.label())
         panelChoice("layout", GalleryLayout.entries, state.layout, { it.label() }, { it.icon() }, viewModel::setLayout)

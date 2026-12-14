@@ -57,7 +57,13 @@ fun comicsWithTags(comics: List<IndexedComic>, tags: Map<String, List<String>>, 
     if (filter.isEmpty()) {
         comics
     } else {
-        comics.filter { comic -> filter.all { wanted -> tags[comic.path].orEmpty().any { sameTag(it, wanted) } } }
+        comics.filter { comic ->
+            val carried = tags[comic.path].orEmpty()
+            filter.all { wanted ->
+                val none = namespaceOfNone(wanted)
+                if (none != null) carried.none { tagNamespace(it) == none } else carried.any { sameTag(it, wanted) }
+            }
+        }
     }
 
 /** Which comics the wall shows, by how far they were read. */

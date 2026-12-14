@@ -757,4 +757,13 @@
     <string name="vault_no_tag_edit">Les tags d\'un titre du coffre ne se modifient pas. Sortez-le d\'abord.</string>
     <string name="tidy_into_vault">Ranger au coffre…</string>
     <string name="vault_busy">Un autre déplacement est en cours. Réessayez quand il sera terminé.</string>
+    <string name="tag_none">Aucun</string>
+    <string name="tag_none_of">%1$s : aucun</string>
+    <string name="tag_search_in">Chercher un %1$s</string>
+    <string name="fold_open">Ouvert</string>
+    <string name="fold_closed">Fermé</string>
+    <plurals name="tag_more">
+        <item quantity="one">Voir %d de plus</item>
+        <item quantity="other">Voir %d de plus</item>
+    </plurals>
 </resources>
