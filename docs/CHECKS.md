@@ -245,3 +245,8 @@ left. Not checked: dragging the slider, rotation, the screen staying on over its
 Step 3: same emulator: switch to the strip on the same page, scrolling, double tap zoom, slider drag, resume, rotation to
 landscape and back, switch back to page by page. Not checked: the pinch, a real webtoon with very tall pages, hundreds of
 pages, a tablet, a real phone, the release build.
+
+## Comic library
+Step 1: unit-tested (`ComicLibraryTest`, the home layout). API emulator, debug build: home tile, wall with a cover and a damaged
+file, after forcing the media index to scan files pushed by adb. Not checked: many comics (speed, memory), rotation, tablet,
+the per-view folders screen for Comics, a real phone, the release build.

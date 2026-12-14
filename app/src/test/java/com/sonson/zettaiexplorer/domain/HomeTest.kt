@@ -11,28 +11,28 @@ class HomeTest {
         val layout = HomeLayout.Default
         assertEquals(HomeEntry.entries, layout.order)
         assertTrue(layout.hidden.isEmpty())
-        assertEquals(listOf(HomeEntry.Gallery, HomeEntry.Music, HomeEntry.Favourites), layout.entries(HomeSection.Libraries))
+        assertEquals(listOf(HomeEntry.Gallery, HomeEntry.Music, HomeEntry.Comics, HomeEntry.Favourites), layout.entries(HomeSection.Libraries))
     }
 
     @Test
     fun anEntryMovesWithinItsOwnSectionOnly() {
         val moved = HomeLayout.Default.moved(HomeEntry.Favourites, 0)
-        assertEquals(listOf(HomeEntry.Favourites, HomeEntry.Gallery, HomeEntry.Music), moved.entries(HomeSection.Libraries))
+        assertEquals(listOf(HomeEntry.Favourites, HomeEntry.Gallery, HomeEntry.Music, HomeEntry.Comics), moved.entries(HomeSection.Libraries))
         assertEquals(HomeLayout.Default.entries(HomeSection.FileTypes), moved.entries(HomeSection.FileTypes))
     }
 
     @Test
     fun aMoveBeyondTheSectionIsClamped() {
         val moved = HomeLayout.Default.moved(HomeEntry.Gallery, 99)
-        assertEquals(listOf(HomeEntry.Music, HomeEntry.Favourites, HomeEntry.Gallery), moved.entries(HomeSection.Libraries))
-        assertEquals(moved.order, HomeLayout.Default.moved(HomeEntry.Gallery, 2).order)
+        assertEquals(listOf(HomeEntry.Music, HomeEntry.Comics, HomeEntry.Favourites, HomeEntry.Gallery), moved.entries(HomeSection.Libraries))
+        assertEquals(moved.order, HomeLayout.Default.moved(HomeEntry.Gallery, 3).order)
     }
 
     @Test
     fun hidingAndShowingKeepsTheOrder() {
         val hidden = HomeLayout.Default.shown(HomeEntry.Music, false)
-        assertEquals(listOf(HomeEntry.Gallery, HomeEntry.Favourites), hidden.visible(HomeSection.Libraries))
-        assertEquals(3, hidden.entries(HomeSection.Libraries).size)
+        assertEquals(listOf(HomeEntry.Gallery, HomeEntry.Comics, HomeEntry.Favourites), hidden.visible(HomeSection.Libraries))
+        assertEquals(4, hidden.entries(HomeSection.Libraries).size)
         assertEquals(HomeLayout.Default, hidden.shown(HomeEntry.Music, true))
     }
 
@@ -60,7 +60,7 @@ class HomeTest {
     @Test
     fun anUnknownNameIsSkippedAndARepeatedOneCountsOnce() {
         val layout = HomeLayout.decode("Music, Gone ,Music,Gallery", "Gone")
-        assertEquals(listOf(HomeEntry.Music, HomeEntry.Gallery, HomeEntry.Favourites), layout.entries(HomeSection.Libraries))
+        assertEquals(listOf(HomeEntry.Music, HomeEntry.Gallery, HomeEntry.Comics, HomeEntry.Favourites), layout.entries(HomeSection.Libraries))
         assertTrue(layout.hidden.isEmpty())
     }
 

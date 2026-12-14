@@ -35,6 +35,7 @@ internal fun TypeFilter.label(): Int = when (this) {
 internal fun HomeEntry.label(): Int = typeFilter?.label() ?: when (this) {
     HomeEntry.Gallery -> R.string.shortcut_gallery
     HomeEntry.Music -> R.string.shortcut_music
+    HomeEntry.Comics -> R.string.shortcut_comics
     HomeEntry.Favourites -> R.string.shortcut_favourites
     HomeEntry.Downloads -> R.string.shortcut_downloads
     HomeEntry.Trash -> R.string.trash_title
@@ -44,6 +45,7 @@ internal fun HomeEntry.label(): Int = typeFilter?.label() ?: when (this) {
 internal fun HomeEntry.glyph(): ImageVector = typeFilter?.fileType()?.glyph() ?: when (this) {
     HomeEntry.Gallery -> Glyphs.Gallery
     HomeEntry.Music -> Glyphs.Headphones
+    HomeEntry.Comics -> Glyphs.Book
     HomeEntry.Favourites -> Glyphs.StarOutline
     HomeEntry.Downloads -> Glyphs.TrayDown
     HomeEntry.Trash -> Glyphs.Trash
@@ -61,6 +63,7 @@ internal fun HomeEntry.tint(): Color {
     return typeFilter?.fileType()?.let { tints.of(it) } ?: when (this) {
         HomeEntry.Gallery -> tints.image
         HomeEntry.Music -> tints.audio
+        HomeEntry.Comics -> tints.document
         HomeEntry.Favourites -> tints.folder
         HomeEntry.Downloads -> MaterialTheme.colorScheme.primary
         HomeEntry.Trash -> MaterialTheme.colorScheme.error

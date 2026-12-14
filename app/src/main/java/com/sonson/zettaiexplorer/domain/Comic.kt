@@ -25,7 +25,7 @@ fun comicPageNames(entries: List<String>): List<String> = entries
     .sortedWith(naturalOrder)
 
 /** Compares names with their runs of digits read as numbers, ignoring case. */
-private val naturalOrder = Comparator<String> { a, b ->
+internal val naturalOrder = Comparator<String> { a, b ->
     var i = 0
     var j = 0
     var result = 0

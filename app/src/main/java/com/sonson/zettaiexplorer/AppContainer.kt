@@ -22,6 +22,10 @@ import com.sonson.zettaiexplorer.data.audio.SongTagUpdater
 import com.sonson.zettaiexplorer.data.backup.BackupStore
 import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.data.collections.CollectionStore
+import com.sonson.zettaiexplorer.data.comic.ComicCoverFetcher
+import com.sonson.zettaiexplorer.data.comic.ComicCoverKeyer
+import com.sonson.zettaiexplorer.data.comic.ComicIndex
+import com.sonson.zettaiexplorer.data.comic.MediaStoreComicIndex
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.data.home.HomeCounter
@@ -108,6 +112,7 @@ class AppContainer(context: Context) {
     val dataTransfer = DataTransfer(BackupStore(database.backup()), Dispatchers.IO)
     val mediaIndex: MediaIndex = MediaStoreIndex(context, Dispatchers.IO)
     val audioIndex: AudioIndex = MediaStoreAudioIndex(context, Dispatchers.IO)
+    val comicIndex: ComicIndex = MediaStoreComicIndex(context, Dispatchers.IO)
     val imageEditor = ImageEditor(Dispatchers.IO)
     val mediaDetails = MediaDetailsReader(Dispatchers.IO)
     val frameGrabber = FrameGrabber(Dispatchers.IO)
@@ -156,6 +161,7 @@ class AppContainer(context: Context) {
         filePaths = MediaStoreFilePathIndex(appContext, Dispatchers.IO),
         media = mediaIndex,
         audio = audioIndex,
+        comics = comicIndex,
         exclusions = exclusions,
         sectionFolders = sectionFolders,
         favourites = favourites,
@@ -204,6 +210,8 @@ class ZettaiExplorerApp : Application(), SingletonImageLoader.Factory {
                 add(AnimatedImageDecoder.Factory())
                 add(VideoFrameDecoder.Factory())
                 // The pictures of albums, for the music library.
+                add(ComicCoverKeyer())
+                add(ComicCoverFetcher.Factory(context))
                 add(AudioArtKeyer())
                 add(AudioArtFetcher.Factory(context))
             }

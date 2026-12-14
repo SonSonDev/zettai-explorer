@@ -639,4 +639,8 @@
     <string name="comic_right_to_left">Right to left</string>
     <string name="comic_paged">Page by page</string>
     <string name="comic_vertical">Vertical scroll</string>
+    <string name="shortcut_comics">Comics</string>
+    <string name="comic_library_title">Comics</string>
+    <string name="comic_library_empty">No comic (.cbz) found in the folders read.</string>
+    <string name="comic_library_error">The comics could not be listed.</string>
 </resources>

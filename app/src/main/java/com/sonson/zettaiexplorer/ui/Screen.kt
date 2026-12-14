@@ -19,6 +19,9 @@ sealed interface Screen : NavKey {
     /** The music library (songs, albums, artists, folders); what it plays is held by the playback service. */
     @Serializable data object Music : Screen
 
+    /** Every comic as a wall of covers. */
+    @Serializable data object ComicLibrary : Screen
+
     /**
      * The image editor, opened from the viewer on the picture at [path]. [session] is new at each opening: a rotation keeps it (and the
      * editor with its steps), but opening the same picture again starts a fresh editor instead of finding the old one.

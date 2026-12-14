@@ -642,4 +642,8 @@
     <string name="comic_right_to_left">Droite à gauche</string>
     <string name="comic_paged">Page par page</string>
     <string name="comic_vertical">Défilement vertical</string>
+    <string name="shortcut_comics">BD</string>
+    <string name="comic_library_title">BD</string>
+    <string name="comic_library_empty">Aucune BD (.cbz) trouvée dans les dossiers lus.</string>
+    <string name="comic_library_error">Impossible de lister les BD.</string>
 </resources>

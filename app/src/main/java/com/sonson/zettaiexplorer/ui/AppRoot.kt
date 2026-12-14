@@ -10,6 +10,8 @@ import com.sonson.zettaiexplorer.domain.fileTypeOf
 import com.sonson.zettaiexplorer.domain.audioQueue
 import com.sonson.zettaiexplorer.domain.audioInfoOf
 import com.sonson.zettaiexplorer.domain.audioQueueOf
+import com.sonson.zettaiexplorer.ui.comics.ComicLibraryScreen
+import com.sonson.zettaiexplorer.ui.comics.ComicLibraryViewModel
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryActions
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryScreen
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryViewModel
@@ -106,6 +108,7 @@ fun AppRoot(
     browser: BrowserViewModel,
     gallery: GalleryViewModel,
     music: AudioLibraryViewModel,
+    comics: ComicLibraryViewModel,
     trash: TrashViewModel,
     rules: RulesViewModel,
     transfer: DataTransfer,
@@ -170,7 +173,7 @@ fun AppRoot(
     // The side panel belongs to the pages that list things; a viewer, an editor, a form or the player is full screen and has none.
     val top = backStack.lastOrNull()
     val twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
-    val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.Trash || top is Screen.Settings ||
+    val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Settings ||
         top is Screen.Exports || top is Screen.Rules || top is Screen.Duplicates || top is Screen.Cleanup
     val onBrowser = top is Screen.Browser
 
@@ -199,6 +202,7 @@ fun AppRoot(
             when (entry) {
                 HomeEntry.Gallery -> showPage(Screen.Gallery)
                 HomeEntry.Music -> showPage(Screen.Music)
+                HomeEntry.Comics -> showPage(Screen.ComicLibrary)
                 HomeEntry.Trash -> showPage(Screen.Trash)
                 HomeEntry.Favourites -> {
                     toExplorer()
@@ -224,6 +228,7 @@ fun AppRoot(
         currentEntry = when (top) {
             is Screen.Gallery -> HomeEntry.Gallery
             is Screen.Music -> HomeEntry.Music
+            is Screen.ComicLibrary -> HomeEntry.Comics
             is Screen.Trash -> HomeEntry.Trash
             else -> null
         },
@@ -264,6 +269,7 @@ fun AppRoot(
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onOpenGallery = { backStack.add(Screen.Gallery) },
                     onOpenMusic = { backStack.add(Screen.Music) },
+                    onOpenComicLibrary = { backStack.add(Screen.ComicLibrary) },
                     onOpenBatchRename = { backStack.add(Screen.BatchRename(browser.openBatchRename())) },
                 )
             }
@@ -299,6 +305,14 @@ fun AppRoot(
                         browser.open(destination)
                         if (mode == ClipboardMode.Cut) browser.moveInto(paths, destination) else browser.copyInto(paths, destination)
                     },
+                )
+            }
+            entry<Screen.ComicLibrary> {
+                ComicLibraryScreen(
+                    viewModel = comics,
+                    onOpen = { path -> backStack.add(Screen.Comic(path, session = System.nanoTime())) },
+                    onOpenSettings = { backStack.add(Screen.Settings) },
+                    onBack = ::pop,
                 )
             }
             entry<Screen.Music> {

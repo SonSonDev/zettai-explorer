@@ -2,6 +2,15 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-14 — Comic library: one flat wall, namespaced tags (not built yet)
+- Chosen by the developer: all comics in one wall of covers, organised by `namespace:value` tags on top of the existing tags. This replaces the "no library of its own" of the reader.
+- Rejected: one folder per series, series plus hand-made collections.
+- The wall reads the system media index, like the music library (fast, but a file it has not indexed yet is missing), and keeps each cover as a small JPEG in the app cache.
+
+## 2026-12-14 — Comic reader: horizontal strip through an "In landscape" setting (not built yet)
+- Chosen by the developer: in landscape, the same layout as in portrait or a horizontal strip, so turning the phone adapts and portrait is left alone. Needs the zoomable list to work on both axes.
+- Rejected: a third value of the scroll button (to be switched by hand at each rotation). A double page in landscape stays possible besides it.
+
 ## 2026-12-14 — PDF zoom, then a CBZ reader (F19)
 - Asked by the developer; built in steps, one commit each.
 - PDF zoom widens the layout of the list (not a scaled layer), so scrolling stays exact to the edges and pages are rendered again when the fingers lift. Rejected: a `graphicsLayer` scale over the list (ends out of reach, blurry text).

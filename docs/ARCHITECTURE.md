@@ -144,3 +144,5 @@ viewer returns to the same folder.
 Screen = stateful `XxxScreen` + stateless `XxxContent`; sealed UI state; dispatchers injected; files < ~400 lines;
 screens read sizes from `LocalUiStyle`, colours from `MaterialTheme`.
 - Terminal (F16): `domain/TerminalCommand` (pure: `parseCd`, `resolveCd`, `stripAnsi`), `data/terminal/Shell` (`Shell` interface, `ShellEvent`, `AndroidShell`: `/system/bin/sh -c` through `ProcessBuilder`, output batched, the process destroyed when the collector stops; built in `AppContainer`), `domain/CommandHistory` (the ↑ / ↓ recall), `ui/terminal/TerminalViewModel` (log capped at 5,000 lines, the folder, `submit` / `stop` / `clear`, a lone `cd` handled here) and `TerminalScreen` (`Screen.Terminal(path, session)` in `AppRoot`; the entry is in `BrowserTopBar`'s Tools fold).
+
+**Comic library**: `data/comic/ComicIndex` (media index) → `domain/ComicLibrary` (folders, hidden, order) → `ui/comics`. Covers are a Coil fetcher (`data/comic/ComicCover`) with a JPEG disk cache.

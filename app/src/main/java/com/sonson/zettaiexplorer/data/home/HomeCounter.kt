@@ -4,6 +4,9 @@ import android.content.Context
 import android.provider.MediaStore
 import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
 import com.sonson.zettaiexplorer.data.audio.AudioIndex
+import com.sonson.zettaiexplorer.data.comic.ComicIndex
+import com.sonson.zettaiexplorer.domain.ComicSort
+import com.sonson.zettaiexplorer.domain.comicLibrary
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
@@ -60,6 +63,7 @@ class HomeCounter(
     private val filePaths: FilePathIndex,
     private val media: MediaIndex,
     private val audio: AudioIndex,
+    private val comics: ComicIndex,
     private val exclusions: ExclusionStore,
     private val sectionFolders: SectionFolderStore,
     private val favourites: FavouriteStore,
@@ -92,6 +96,10 @@ class HomeCounter(
             val music = sections.scope(FolderSection.Music, excluded)
             val songs = audioLibrary(audio.all(), music.included, music.excluded) { true }
             HomeCounts(mapOf(HomeEntry.Music to songs.size), mapOf(HomeEntry.Music to songs.sumOf { it.sizeBytes }))
+        }
+        part {
+            val books = comicLibrary(comics.all(), sections.scope(FolderSection.Comics, excluded), ComicSort.Name) { true }
+            HomeCounts(mapOf(HomeEntry.Comics to books.size), mapOf(HomeEntry.Comics to books.sumOf { it.sizeBytes }))
         }
         part { HomeCounts(mapOf(HomeEntry.Favourites to favourites.paths.first().size)) }
         part {

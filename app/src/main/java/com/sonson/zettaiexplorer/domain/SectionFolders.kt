@@ -2,10 +2,11 @@ package com.sonson.zettaiexplorer.domain
 
 import java.io.File
 
-/** The views that can have their own folders: the two libraries and the six file types, as on the home page. */
+/** The views that can have their own folders: the three libraries and the six file types, as on the home page. */
 enum class FolderSection(val typeFilter: TypeFilter? = null) {
     Gallery,
     Music,
+    Comics,
     Images(TypeFilter.Images),
     Videos(TypeFilter.Videos),
     Audio(TypeFilter.Audio),

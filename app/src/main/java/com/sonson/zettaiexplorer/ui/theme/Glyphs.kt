@@ -43,6 +43,14 @@ object Glyphs {
         }
     }
 
+    val Book: ImageVector by lazy {
+        glyph("Book") {
+            moveTo(12f, 7f); lineTo(8f, 5f); horizontalLineTo(3.5f); verticalLineTo(17.5f); horizontalLineTo(8f); lineTo(12f, 19.5f)
+            lineTo(16f, 17.5f); horizontalLineTo(20.5f); verticalLineTo(5f); horizontalLineTo(16f); close()
+            moveTo(12f, 7f); verticalLineTo(19.5f)
+        }
+    }
+
     val Image: ImageVector by lazy {
         glyph("Image") {
             moveTo(4f, 5f); horizontalLineTo(20f); verticalLineTo(19f); horizontalLineTo(4f); close()

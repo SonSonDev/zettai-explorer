@@ -11,6 +11,7 @@ enum class HomeSection { Libraries, FileTypes, Storage }
 enum class HomeEntry(val section: HomeSection, val typeFilter: TypeFilter? = null) {
     Gallery(HomeSection.Libraries),
     Music(HomeSection.Libraries),
+    Comics(HomeSection.Libraries),
     Favourites(HomeSection.Libraries),
     Images(HomeSection.FileTypes, TypeFilter.Images),
     Videos(HomeSection.FileTypes, TypeFilter.Videos),

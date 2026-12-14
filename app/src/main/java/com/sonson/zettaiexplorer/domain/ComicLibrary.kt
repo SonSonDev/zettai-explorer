@@ -1,0 +1,22 @@
+package com.sonson.zettaiexplorer.domain
+
+import java.io.File
+
+/** A comic archive the media index knows. */
+data class IndexedComic(val path: String, val sizeBytes: Long, val modifiedMillis: Long) {
+    val name: String get() = path.substringAfterLast('/')
+
+    /** The name without its extension, as the wall writes it. */
+    val title: String get() = name.substringBeforeLast('.')
+}
+
+/** How the wall is ordered: by name as a person reads it, or newest first. */
+enum class ComicSort { Name, Date }
+
+/** What the comic library lists: the cbz files of the index that are not hidden, are inside [scope] and still exist. */
+fun comicLibrary(all: List<IndexedComic>, scope: FolderScope, sort: ComicSort, exists: (String) -> Boolean): List<IndexedComic> {
+    val byName = Comparator<IndexedComic> { a, b -> naturalOrder.compare(a.name, b.name) }.thenBy { it.path }
+    return all
+        .filter { it.name.endsWith(".cbz", ignoreCase = true) && !inHiddenPath(it.path) && scope.allows(it.path) && exists(it.path) }
+        .sortedWith(if (sort == ComicSort.Name) byName else compareByDescending<IndexedComic> { it.modifiedMillis }.then(byName))
+}

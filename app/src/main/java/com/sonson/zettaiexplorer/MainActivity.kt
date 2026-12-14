@@ -18,6 +18,7 @@ import com.sonson.zettaiexplorer.ui.terminal.TerminalViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
 import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
 import com.sonson.zettaiexplorer.ui.viewer.comic.ComicViewModel
+import com.sonson.zettaiexplorer.ui.comics.ComicLibraryViewModel
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
@@ -146,6 +147,16 @@ class MainActivity : ComponentActivity() {
                             initializer { AudioLibraryViewModel(container.audioIndex, container.sectionFolders, container.exclusions, Dispatchers.IO) }
                         },
                     )
+                    val comicLibraryViewModel: ComicLibraryViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer {
+                                ComicLibraryViewModel(
+                                    container.comicIndex, container.sectionFolders.folders, container.exclusions.paths,
+                                    container.settings.comicSort, container.settings::setComicSort, Dispatchers.IO,
+                                )
+                            }
+                        },
+                    )
                     val exportsViewModel: ExportsViewModel = viewModel(
                         factory = viewModelFactory { initializer { ExportsViewModel(container.exportStore, container.videoStarter) } },
                     )
@@ -153,6 +164,7 @@ class MainActivity : ComponentActivity() {
                         browser = viewModel,
                         gallery = galleryViewModel,
                         music = musicViewModel,
+                        comics = comicLibraryViewModel,
                         trash = trashViewModel,
                         rules = rulesViewModel,
                         transfer = container.dataTransfer,

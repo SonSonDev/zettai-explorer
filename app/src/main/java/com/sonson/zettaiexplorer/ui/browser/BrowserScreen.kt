@@ -75,6 +75,7 @@ data class BrowserActions(
     val onOpenFavourites: () -> Unit = {},
     val onOpenGallery: () -> Unit = {},
     val onOpenMusic: () -> Unit = {},
+    val onOpenComicLibrary: () -> Unit = {},
     /** Shows the home page. */
     val onGoHome: () -> Unit = {},
     /** Opens an entry of the home page (also asked by the drawer and the tablet pane). */
@@ -163,6 +164,7 @@ fun BrowserScreen(
     onOpenSettings: () -> Unit,
     onOpenGallery: () -> Unit,
     onOpenMusic: () -> Unit,
+    onOpenComicLibrary: () -> Unit,
     /** The selection holds several items: the rename page takes over. */
     onOpenBatchRename: () -> Unit,
 ) {
@@ -216,11 +218,13 @@ fun BrowserScreen(
             onOpenFavourites = viewModel::openFavourites,
             onOpenGallery = onOpenGallery,
             onOpenMusic = onOpenMusic,
+            onOpenComicLibrary = onOpenComicLibrary,
             onGoHome = viewModel::goHome,
             onOpenEntry = { entry ->
                 when (entry) {
                     HomeEntry.Gallery -> onOpenGallery()
                     HomeEntry.Music -> onOpenMusic()
+                    HomeEntry.Comics -> onOpenComicLibrary()
                     HomeEntry.Favourites -> viewModel.openFavourites()
                     HomeEntry.Downloads -> viewModel.open(File(state.primaryDir, "Download"))
                     HomeEntry.Trash -> onOpenTrash()
