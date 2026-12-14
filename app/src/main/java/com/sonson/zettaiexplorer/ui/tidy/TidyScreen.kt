@@ -75,7 +75,15 @@ private val DestinationTexts = PickerTexts(R.string.picker_title, R.string.tidy_
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TidyScreen(viewModel: TidyViewModel, busy: Boolean, onMove: (Map<String, File>) -> Unit, onBack: () -> Unit) {
+fun TidyScreen(
+    viewModel: TidyViewModel,
+    busy: Boolean,
+    onMove: (Map<String, File>) -> Unit,
+    onBack: () -> Unit,
+    /** The name a folder is shown under: a vault folder is only named while the vault is open. */
+    folderName: (String) -> String = { File(it).name },
+    onPickVault: () -> Unit = {},
+) {
     val moves by viewModel.moves.collectAsStateWithLifecycle()
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val picker by viewModel.picker.collectAsStateWithLifecycle()
@@ -114,7 +122,7 @@ fun TidyScreen(viewModel: TidyViewModel, busy: Boolean, onMove: (Map<String, Fil
                     textAlign = TextAlign.Center,
                 )
                 else -> LazyColumn(Modifier.fillMaxSize()) {
-                    items(list, key = { it.rule.id }) { move -> RuleRow(move) { viewModel.edit(move.rule) } }
+                    items(list, key = { it.rule.id }) { move -> RuleRow(move, folderName) { viewModel.edit(move.rule) } }
                 }
             }
         }
@@ -136,11 +144,12 @@ fun TidyScreen(viewModel: TidyViewModel, busy: Boolean, onMove: (Map<String, Fil
         )
     } else if (editing != null) {
         val rule = moves.orEmpty().firstOrNull { it.rule.id == editing.id }?.rule
-        Editor(editing, viewModel, onDelete = rule?.let { { viewModel.delete(it) } })
+        Editor(editing, viewModel, folderName, onPickVault, onDelete = rule?.let { { viewModel.delete(it) } })
     }
     if (confirm) {
         Confirm(
             moves = moves.orEmpty().filter { it.paths.isNotEmpty() },
+            folderName = folderName,
             onConfirm = {
                 confirm = false
                 onMove(moves.orEmpty().flatMap { move -> move.paths.map { it to File(move.rule.destination) } }.toMap())
@@ -151,7 +160,7 @@ fun TidyScreen(viewModel: TidyViewModel, busy: Boolean, onMove: (Map<String, Fil
 }
 
 @Composable
-private fun RuleRow(move: TidyMove, onClick: () -> Unit) {
+private fun RuleRow(move: TidyMove, folderName: (String) -> String, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -162,7 +171,7 @@ private fun RuleRow(move: TidyMove, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    stringResource(R.string.tidy_route, File(move.rule.source).name, File(move.rule.destination).name),
+                    stringResource(R.string.tidy_route, File(move.rule.source).name, folderName(move.rule.destination)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -182,7 +191,7 @@ private fun RuleRow(move: TidyMove, onClick: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Editor(draft: TidyDraft, viewModel: TidyViewModel, onDelete: (() -> Unit)?) {
+private fun Editor(draft: TidyDraft, viewModel: TidyViewModel, folderName: (String) -> String, onPickVault: () -> Unit, onDelete: (() -> Unit)?) {
     ModalSheet(onDismiss = viewModel::dismiss) {
         Column(Modifier.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
             Text(
@@ -203,7 +212,10 @@ private fun Editor(draft: TidyDraft, viewModel: TidyViewModel, onDelete: (() -> 
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
             FolderRow(R.string.tidy_from, draft.source) { viewModel.pick(TidyFolder.Source) }
-            FolderRow(R.string.tidy_to, draft.destination) { viewModel.pick(TidyFolder.Destination) }
+            FolderRow(R.string.tidy_to, draft.destination?.let(folderName)?.let { name -> if (name == File(draft.destination).name) draft.destination else name }) {
+                viewModel.pick(TidyFolder.Destination)
+            }
+            QuietButton(onClick = onPickVault, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.tidy_into_vault)) }
             draft.problem?.let { problem ->
                 Text(
                     when (problem) {
@@ -242,7 +254,7 @@ private fun FolderRow(label: Int, path: String?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Confirm(moves: List<TidyMove>, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun Confirm(moves: List<TidyMove>, folderName: (String) -> String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val count = moves.sumOf { it.paths.size }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -250,7 +262,7 @@ private fun Confirm(moves: List<TidyMove>, onConfirm: () -> Unit, onDismiss: () 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 moves.groupBy { it.rule.destination }.forEach { (destination, lines) ->
-                    Text("${File(destination).name} : ${lines.sumOf { it.paths.size }}")
+                    Text("${folderName(destination)} : ${lines.sumOf { it.paths.size }}")
                 }
                 Text(stringResource(R.string.tidy_confirm_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

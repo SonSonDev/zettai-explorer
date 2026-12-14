@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.tidy
 
+import com.sonson.zettaiexplorer.domain.StorageRoot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.files.CreateFolderResult
@@ -44,7 +45,7 @@ sealed interface DraftProblem {
     data class Taken(val extensions: List<String>) : DraftProblem
 }
 
-enum class TidyFolder { Source, Destination }
+enum class TidyFolder { Source, Destination, Vault }
 
 /** The tidy page: the saved lines with what each would move now, and the editing of one line. */
 class TidyViewModel(
@@ -56,6 +57,8 @@ class TidyViewModel(
     private val operationScope: CoroutineScope,
     io: CoroutineDispatcher,
     makeFolder: suspend (File, String) -> CreateFolderResult,
+    /** The vault's folder and the name it is shown under; its picker is only asked for once the vault is open. */
+    private val vault: StorageRoot? = null,
     private val filesIn: (String) -> List<String> = { dir -> File(dir).listFiles { file -> file.isFile }.orEmpty().map { it.name }.sorted() },
 ) : ViewModel() {
     private val refreshes = MutableStateFlow(0)
@@ -68,9 +71,15 @@ class TidyViewModel(
     private val _draft = MutableStateFlow<TidyDraft?>(null)
     val draft: StateFlow<TidyDraft?> = _draft.asStateFlow()
 
-    private val pickerModel = FolderPickerModel(volumes, source, viewModelScope, io, makeFolder)
-    val picker: StateFlow<PickerState?> = pickerModel.state
     private var picking = TidyFolder.Destination
+
+    private val pickerModel = FolderPickerModel(
+        object : VolumeSource {
+            override fun roots(): List<StorageRoot> = if (picking == TidyFolder.Vault) listOfNotNull(vault) else volumes.roots()
+        },
+        source, viewModelScope, io, makeFolder,
+    )
+    val picker: StateFlow<PickerState?> = pickerModel.state
 
     /** The files may have changed since the page was last shown. */
     fun refresh() = refreshes.update { it + 1 }
@@ -130,6 +139,11 @@ class TidyViewModel(
 
     fun closePicker() = pickerModel.close()
 
+    /** Nothing of the vault stays on screen once it closes. */
+    fun vaultClosed() {
+        if (picking == TidyFolder.Vault) pickerModel.close()
+    }
+
     fun createFolder(name: String) = pickerModel.createFolder(name)
 
     fun clearCreateProblem() = pickerModel.clearCreateProblem()
@@ -140,7 +154,7 @@ class TidyViewModel(
         _draft.update {
             when (picking) {
                 TidyFolder.Source -> it?.copy(source = dir.path, problem = null)
-                TidyFolder.Destination -> it?.copy(destination = dir.path, problem = null)
+                TidyFolder.Destination, TidyFolder.Vault -> it?.copy(destination = dir.path, problem = null)
             }
         }
         pickerModel.close()

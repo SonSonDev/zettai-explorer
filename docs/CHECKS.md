@@ -299,3 +299,6 @@ Vault in the libraries: the chosen folders, the tags and the timer unit-tested. 
 the three libraries, its comic, picture and song listed, a vault pick offering only favourite and tags, and all of it gone
 (player queue included) after locking. Not checked: a playable song from the vault, the notification, the lock by timer on a
 device, the tablet, the release build for this step.
+Vault as a destination: the export leaving vault folders out unit-tested. Phone emulator (debug): a tidy line pointed at a new
+vault folder and run, a picture moved from the Gallery, and the line reading "Vault" once locked. Not checked: running a
+vault line while locked (the prompt), a large batch.

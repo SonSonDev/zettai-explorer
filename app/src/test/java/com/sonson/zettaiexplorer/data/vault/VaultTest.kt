@@ -2,10 +2,13 @@ package com.sonson.zettaiexplorer.data.vault
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.sonson.zettaiexplorer.data.backup.BackupStore
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase_Impl
 import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
+import com.sonson.zettaiexplorer.data.tidy.TidyRuleStore
+import com.sonson.zettaiexplorer.domain.TidyRule
 import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.domain.movesInto
 import java.io.File
@@ -143,6 +146,14 @@ class VaultTest {
         assertTrue(tags.tagsByPath.first().isEmpty())
         session.unlock()
         assertEquals(listOf("secret"), tags.tagsByPath.first()[path])
+    }
+
+    @Test
+    fun `the data export names no vault folder`() = runBlocking {
+        val session = VaultSession(tmp.newFolder("vault")) { 0 }
+        TidyRuleStore(database().tidyRules()).save(TidyRule(0, listOf("cbz"), "/d/Download", File(session.root, "secret-folder").path))
+
+        assertFalse("secret-folder" in BackupStore(database().backup(), hidden = session::holds).export())
     }
 
     @Test

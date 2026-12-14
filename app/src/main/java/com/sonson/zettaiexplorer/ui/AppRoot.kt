@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui
 
+import com.sonson.zettaiexplorer.ui.tidy.TidyFolder
 import android.widget.Toast
 import com.sonson.zettaiexplorer.ui.settings.VaultFolders
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -234,6 +235,7 @@ fun AppRoot(
         val closing = wasOpen && !vaultOpen
         wasOpen = vaultOpen
         if (!vaultOpen) {
+            tidy.vaultClosed()
             if (closing) backStack.removeAll { key -> (key is Screen.Media && key.fromGallery) || (key is Screen.Comic && key.following.any(vaultSession::holds)) }
             backStack.removeAll { key ->
                 key == Screen.Vault || (key is Screen.Media && vaultSession.holds(key.path)) ||
@@ -254,8 +256,17 @@ fun AppRoot(
     }
 
     VaultPicker(vault.inside) {
-        browser.moveEach(vault.takeMoveIn())
-        browser.clearSelection()
+        val moves = vault.takeMoveIn()
+        if (moves.isNotEmpty()) {
+            // One background job at a time: say so rather than drop the move.
+            if (browserState.progress != null) {
+                Toast.makeText(context, R.string.vault_busy, Toast.LENGTH_LONG).show()
+            } else {
+                browser.moveEach(moves)
+                browser.clearSelection()
+                gallery.clearSelection()
+            }
+        }
     }
     // Back to the explorer, closing every page above it; what the trash restored shows when it closes.
     fun toExplorer() {
@@ -420,6 +431,7 @@ fun AppRoot(
                         onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) },
                         onBack = ::pop,
                         onProcessImages = { paths, options -> browser.processImages(paths, options) },
+                        onMoveToVault = { paths -> whenUnlocked { vault.moveIn(paths) } },
                         // Back to the explorer, on the destination, where the paste asks about clashes and shows its progress banner.
                         onTransfer = { paths, destination, mode ->
                             pop()
@@ -572,15 +584,28 @@ fun AppRoot(
                 )
             }
             entry<Screen.Tidy> {
+                val vaultName = stringResource(R.string.vault_title)
                 TidyScreen(
                     viewModel = tidy,
                     busy = browserState.progress != null,
                     // The explorer shows the progress and the result, like any paste.
                     onMove = { moves ->
-                        pop()
-                        browser.moveEach(moves)
+                        val move = {
+                            pop()
+                            browser.moveEach(moves)
+                        }
+                        if (moves.values.any { vaultSession.holds(it.path) }) whenUnlocked(move) else move()
                     },
                     onBack = ::pop,
+                    folderName = { path ->
+                        when {
+                            !vaultSession.holds(path) -> File(path).name
+                            // Its folders are only named while it is open.
+                            !vaultOpen -> vaultName
+                            else -> vaultName + path.removePrefix(vaultSession.root.path)
+                        }
+                    },
+                    onPickVault = { whenUnlocked { tidy.pick(TidyFolder.Vault) } },
                 )
             }
             entry<Screen.Rules> {

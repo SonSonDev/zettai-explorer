@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer
 
+import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.FolderSection
 import android.view.WindowManager
 import androidx.lifecycle.lifecycleScope
@@ -154,6 +155,7 @@ class MainActivity : ComponentActivity() {
                                     container.tidyRules, container.volumes, container.fileSource,
                                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).path,
                                     container.appScope, Dispatchers.IO, container.fileOperations::createFolder,
+                                    vault = StorageRoot(container.vault.root.path, vaultTitle, primary = false),
                                 )
                             }
                         },
@@ -188,6 +190,7 @@ class MainActivity : ComponentActivity() {
                                     container.appScope,
                                     Dispatchers.IO,
                                     sectionFolders = container.sectionFolders.folders,
+                                    moved = container.operationTracker.finished,
                                     vaultFiles = container.vaultLibrary.files(FolderSection.Gallery),
                                 )
                             }

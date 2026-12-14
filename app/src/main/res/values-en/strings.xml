@@ -752,4 +752,6 @@
     <string name="section_vault_empty">No vault folder.</string>
     <string name="section_vault_unlock">Open the vault to choose</string>
     <string name="vault_no_tag_edit">The tags of a song in the vault cannot be edited. Take it out first.</string>
+    <string name="tidy_into_vault">Into the vault…</string>
+    <string name="vault_busy">Another move is running. Try again when it is done.</string>
 </resources>

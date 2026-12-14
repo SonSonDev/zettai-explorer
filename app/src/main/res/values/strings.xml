@@ -755,4 +755,6 @@
     <string name="section_vault_empty">Aucun dossier du coffre.</string>
     <string name="section_vault_unlock">Ouvrir le coffre pour choisir</string>
     <string name="vault_no_tag_edit">Les tags d\'un titre du coffre ne se modifient pas. Sortez-le d\'abord.</string>
+    <string name="tidy_into_vault">Ranger au coffre…</string>
+    <string name="vault_busy">Un autre déplacement est en cours. Réessayez quand il sera terminé.</string>
 </resources>

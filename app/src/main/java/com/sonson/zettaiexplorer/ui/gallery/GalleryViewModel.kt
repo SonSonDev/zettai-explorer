@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.gallery
 
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import com.sonson.zettaiexplorer.domain.fileTypeOf
 import com.sonson.zettaiexplorer.domain.FileType
 import androidx.compose.ui.state.ToggleableState
@@ -184,6 +186,8 @@ class GalleryViewModel(
     sectionFolders: Flow<SectionFolders> = flowOf(SectionFolders()),
     /** The vault's files for the Gallery, none while it is closed. */
     vaultFiles: Flow<List<File>> = flowOf(emptyList()),
+    /** Goes up when a background move ends. */
+    moved: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
     private val _state = MutableStateFlow(GalleryState())
     val state: StateFlow<GalleryState> = _state.asStateFlow()
@@ -210,6 +214,8 @@ class GalleryViewModel(
     )
 
     init {
+        // The first value is the count so far, not a move.
+        viewModelScope.launch { moved.drop(1).collect { if (loaded) refresh() } }
         viewModelScope.launch {
             vaultFiles.collect { files ->
                 vaultMedia = withContext(dispatcher) {

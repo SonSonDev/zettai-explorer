@@ -89,6 +89,7 @@ data class GalleryActions(
     val onCopyTo: () -> Unit = {},
     /** Copies the selected pictures with the batch options chosen in the dialog; the Gallery stays open (the notification says when it ends). */
     val onProcessImages: (com.sonson.zettaiexplorer.domain.ImageBatchOptions) -> Unit = {},
+    val onMoveToVault: () -> Unit = {},
     val onRetry: () -> Unit = {},
 )
 
@@ -102,6 +103,7 @@ fun GalleryScreen(
     onTransfer: (List<String>, File, ClipboardMode) -> Unit = { _, _, _ -> },
     /** Copy [paths] with the batch options: the explorer's background job runs it. */
     onProcessImages: (List<String>, com.sonson.zettaiexplorer.domain.ImageBatchOptions) -> Unit = { _, _ -> },
+    onMoveToVault: (List<String>) -> Unit = {},
     /** The width the library's own panel takes beside this screen. */
     paneWidth: Dp = 0.dp,
 ) {
@@ -194,6 +196,7 @@ fun GalleryScreen(
             onDelete = viewModel::requestDelete,
             onMoveTo = { viewModel.requestTransfer(ClipboardMode.Cut) },
             onCopyTo = { viewModel.requestTransfer(ClipboardMode.Copy) },
+            onMoveToVault = { onMoveToVault(state.selection.toList()) },
             onProcessImages = { options ->
                 onProcessImages(state.entries.filter { it.path in state.selection }.map { it.path }, options)
                 viewModel.clearSelection()
@@ -301,6 +304,7 @@ internal fun GalleryContent(
                     onMoveTo = actions.onMoveTo,
                     onCopyTo = actions.onCopyTo,
                     clipboardActions = false,
+                    onMoveToVault = actions.onMoveToVault,
                     onProcessImages = { batchDialog = true },
                     canProcessImages = state.entries.filter { it.path in state.selection }.let { picked ->
                         picked.isNotEmpty() && picked.size == state.selection.size && picked.all { it.type == com.sonson.zettaiexplorer.domain.FileType.Image }

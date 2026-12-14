@@ -316,10 +316,10 @@ Status: `done` (2026-12-14; checks: `docs/CHECKS.md`)
 - An extension is taken once per source folder; "tar.gz" wins over "gz". The destination is another folder; it is chosen with the folder picker, which can create it, and is made again at run time if it went missing.
 - The move is the explorer's background paste (progress, Cancel, resume); **a name already taken keeps both files**, nothing is asked or overwritten. Favourites, tags and reading places follow, as for any move. The explorer is shown again with the progress.
 - A tap on a line edits it; deleting a line touches no file. Lines follow a folder renamed or moved by the app, and are part of the export and the import (F6c).
-- Not doing: running on a schedule or when a file arrives, rules by name or tag (that is "Rules", F6b), sub-folders, moving into the vault (planned with F7).
+- Not doing: running on a schedule or when a file arrives, rules by name or tag (that is "Rules", F6b), sub-folders, taking files out of the vault (a line can move them into it, see F7).
 
 ## F7 — Private vault (phase 3)
-Status: `in progress`: steps 1 (lock, move in and out, vault page), 2 (password export and import) and 3 (libraries) are done (2026-12-14; checks: `docs/CHECKS.md`), to try on a real phone; step 4 is `planned` (choices: DECISIONS 2026-12-14)
+Status: `done` for the four steps (2026-12-14; checks: `docs/CHECKS.md`): lock, move in and out and vault page; password export and import; libraries; destination (choices: DECISIONS 2026-12-14)
 - Files live in the app's private storage, unseen by other apps and by a PC, without encryption of the app's own. Opened with the fingerprint or the screen lock; a phone with no screen lock cannot open it (a message says so).
 - **Where**: "Vault" in the Tools fold of the overflow menu (no tile on the home page). It asks who you are, then shows its own folders: open a folder, "New folder", a tap on a picture, GIF, video, comic or PDF opens it in the app's viewers (the media viewer goes through the vault folder shown; the comic reader offers the next comic of it). Other types (audio, text, archives) are not opened from the vault: take them out first.
 - **Move in**: "Move to vault" in the selection bar's **More** menu (explorer folders and result lists, not the Gallery): choose a folder of the vault (it can be made there), then the explorer's background paste copies, checks and deletes the original for good (not to the trash, which would leave it visible). A taken name keeps both.
@@ -333,7 +333,7 @@ Status: `in progress`: steps 1 (lock, move in and out, vault page), 2 (password 
   - A vault item in the **Gallery** can only be starred and tagged (no share, move, copy, delete or processing), and its folder cannot go into a collection. A vault **song** has no album picture and its tags cannot be edited.
   - The music notification shows the title of a vault song while the vault is open, so for up to 5 minutes after leaving the app; then the song is taken out of the queue.
   - The home tiles do not count vault files. Vault pictures are laid out as squares in the mosaic and masonry layouts. These choices of folders are not in the vault's export.
-- **Planned**: (4) the vault as a destination of "Tidy up" and of "Move to".
+- **As a destination** (step 4, done 2026-12-14): a "Tidy up" line can put its files in a vault folder ("Into the vault…", after unlocking; the folder can be made there), and running it asks to unlock first. In the **Gallery**, "Move to vault" in the selection's More menu does what the explorer's does; the Gallery stays where it is. While the vault is closed a line reads "Download → Vault", without the folder's name, and such lines are left out of the data export. A line cannot take files **from** the vault.
 
 ## F8 — Editing (phase 4)
 Status: `in progress` (image editor E1 to E4 and video editor V1, video to GIF V2, speed V3, crop V4 and the exports list V5 done)
