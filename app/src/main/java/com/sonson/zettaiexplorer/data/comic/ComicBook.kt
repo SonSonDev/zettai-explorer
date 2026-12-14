@@ -4,6 +4,7 @@ import com.sonson.zettaiexplorer.domain.comicPageNames
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 
@@ -40,6 +41,17 @@ class ComicBook private constructor(
                 }
                 out.toByteArray()
             }
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    /** Reads the start of page [index] (its header, say) without loading it whole; null when it cannot be read. */
+    fun <T> readPage(index: Int, read: (InputStream) -> T): T? = synchronized(lock) {
+        if (closed) return null
+        val entry = zip.getEntry(names.getOrNull(index) ?: return null) ?: return null
+        try {
+            zip.getInputStream(entry).use(read)
         } catch (_: IOException) {
             null
         }

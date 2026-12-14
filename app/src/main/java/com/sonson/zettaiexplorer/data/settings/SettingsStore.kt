@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sonson.zettaiexplorer.domain.Appearance
+import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.DefaultLargeFileMb
 import com.sonson.zettaiexplorer.domain.FontChoice
 import com.sonson.zettaiexplorer.domain.GalleryDensity
@@ -49,6 +50,14 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
 
     override suspend fun setComicDirection(direction: ReadingDirection) {
         dataStore.edit { it[comicDirectionKey] = direction.name }
+    }
+
+    private val comicScrollKey = stringPreferencesKey("comic_scroll")
+
+    override val comicScroll: Flow<ComicScroll> = dataStore.data.map { enumOrDefault(it[comicScrollKey], ComicScroll.Paged) }
+
+    override suspend fun setComicScroll(scroll: ComicScroll) {
+        dataStore.edit { it[comicScrollKey] = scroll.name }
     }
 
     override suspend fun comicPage(path: String): Int? =

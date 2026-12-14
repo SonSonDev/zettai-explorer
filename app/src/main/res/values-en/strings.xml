@@ -637,4 +637,6 @@
     <string name="comic_go_to_page">Go to page</string>
     <string name="comic_left_to_right">Left to right</string>
     <string name="comic_right_to_left">Right to left</string>
+    <string name="comic_paged">Page by page</string>
+    <string name="comic_vertical">Vertical scroll</string>
 </resources>

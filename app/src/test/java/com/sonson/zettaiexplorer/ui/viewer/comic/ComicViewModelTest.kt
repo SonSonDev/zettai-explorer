@@ -1,6 +1,7 @@
 package com.sonson.zettaiexplorer.ui.viewer.comic
 
 import com.sonson.zettaiexplorer.data.settings.ComicMemory
+import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.ReadingDirection
 import java.io.File
 import java.util.zip.ZipEntry
@@ -23,6 +24,10 @@ private class FakeMemory(private val saved: MutableMap<String, Int> = mutableMap
     override val comicDirection = MutableStateFlow(ReadingDirection.LeftToRight)
     override suspend fun setComicDirection(direction: ReadingDirection) {
         comicDirection.value = direction
+    }
+    override val comicScroll = MutableStateFlow(ComicScroll.Paged)
+    override suspend fun setComicScroll(scroll: ComicScroll) {
+        comicScroll.value = scroll
     }
     override suspend fun comicPage(path: String): Int? = saved[path]
     override suspend fun setComicPage(path: String, page: Int?) {
@@ -68,6 +73,15 @@ class ComicViewModelTest {
         val file = comic(pages = 3)
         val viewModel = ComicViewModel(file, FakeMemory(mutableMapOf(file.path to 40)), dispatcher)
         assertEquals(ComicState.Ready(pageCount = 3, startPage = 2), viewModel.state.value)
+    }
+
+    @Test
+    fun `the scroll toggles and is kept`() = runTest(dispatcher) {
+        val memory = FakeMemory()
+        val viewModel = ComicViewModel(comic(pages = 2), memory, dispatcher)
+        viewModel.toggleScroll()
+        assertEquals(ComicScroll.Vertical, memory.comicScroll.value)
+        assertEquals(ComicScroll.Vertical, viewModel.scroll.value)
     }
 
     @Test

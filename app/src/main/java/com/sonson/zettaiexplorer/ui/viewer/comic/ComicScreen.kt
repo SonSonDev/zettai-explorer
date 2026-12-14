@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -32,10 +34,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -57,15 +59,17 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.ReadingDirection
+import com.sonson.zettaiexplorer.ui.viewer.ZoomableColumn
 import com.sonson.zettaiexplorer.ui.viewer.image.ZoomableBox
 import com.sonson.zettaiexplorer.ui.viewer.media.findActivity
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.filterNotNull
 
 /**
- * Comic reader: one page per screen, swiped in the reading direction, each zoomable like a picture. A tap hides the bars and the
- * system's, the screen stays on, and the comic opens where it was left.
+ * Comic reader: one page per screen, swiped in the reading direction, or a vertical strip; both zoom. A tap hides the bars and
+ * the system's, the screen stays on, and the comic opens where it was left.
  */
 @Composable
 fun ComicScreen(name: String, viewModel: ComicViewModel, onBack: () -> Unit) {
@@ -93,44 +97,132 @@ fun ComicScreen(name: String, viewModel: ComicViewModel, onBack: () -> Unit) {
 @Composable
 private fun Reader(name: String, viewModel: ComicViewModel, state: ComicState.Ready, onBack: () -> Unit) {
     val direction by viewModel.direction.collectAsStateWithLifecycle()
+    val scroll by viewModel.scroll.collectAsStateWithLifecycle()
     val rightToLeft = direction == ReadingDirection.RightToLeft
-    val pager = rememberPagerState(initialPage = state.startPage) { state.pageCount }
-    var chromeVisible by rememberSaveable { mutableStateOf(true) }
+    // The page on screen, shared by both layouts: switching from one to the other stays where one was.
+    var page by rememberSaveable { mutableIntStateOf(state.startPage) }
+    var jump by remember { mutableStateOf<Int?>(null) }
     var draggedPage by remember { mutableStateOf<Int?>(null) }
+    var chromeVisible by rememberSaveable { mutableStateOf(true) }
+    val toggleChrome = { chromeVisible = !chromeVisible }
 
-    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect(viewModel::onPage) }
+    LaunchedEffect(page) { viewModel.onPage(page) }
     ScreenWhileReading(chromeVisible)
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        HorizontalPager(state = pager, reverseLayout = rightToLeft, modifier = Modifier.fillMaxSize(), key = { it }) { index ->
-            Page(viewModel, index, onTap = { chromeVisible = !chromeVisible })
+        when (scroll) {
+            ComicScroll.Paged -> PagedPages(viewModel, state, page, rightToLeft, jump, { page = it }, { jump = null }, toggleChrome)
+            ComicScroll.Vertical -> StripPages(viewModel, state, page, jump, { page = it }, { jump = null }, toggleChrome)
         }
         AnimatedVisibility(chromeVisible, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
             TopBar(
                 name = name,
-                position = stringResource(R.string.pdf_position, (draggedPage ?: pager.currentPage) + 1, state.pageCount),
+                position = stringResource(R.string.pdf_position, (draggedPage ?: page) + 1, state.pageCount),
                 onBack = onBack,
             )
         }
         AnimatedVisibility(chromeVisible, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
-            val scope = rememberCoroutineScope()
             BottomBar(
-                page = draggedPage ?: pager.currentPage,
+                page = draggedPage ?: page,
                 pageCount = state.pageCount,
+                scroll = scroll,
                 rightToLeft = rightToLeft,
                 onDrag = { draggedPage = it },
                 onDragEnd = {
-                    val target = draggedPage ?: return@BottomBar
-                    scope.launch {
-                        pager.scrollToPage(target)
-                        draggedPage = null
+                    draggedPage?.let {
+                        jump = it
+                        page = it
                     }
+                    draggedPage = null
                 },
+                onToggleScroll = viewModel::toggleScroll,
                 onToggleDirection = viewModel::toggleDirection,
             )
         }
     }
 }
+
+@Composable
+private fun PagedPages(
+    viewModel: ComicViewModel,
+    state: ComicState.Ready,
+    page: Int,
+    rightToLeft: Boolean,
+    jump: Int?,
+    onPage: (Int) -> Unit,
+    onJumped: () -> Unit,
+    onTap: () -> Unit,
+) {
+    val pager = rememberPagerState(initialPage = page) { state.pageCount }
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect(onPage) }
+    LaunchedEffect(jump) {
+        if (jump != null) {
+            pager.scrollToPage(jump)
+            onJumped()
+        }
+    }
+    HorizontalPager(state = pager, reverseLayout = rightToLeft, modifier = Modifier.fillMaxSize(), key = { it }) { index ->
+        Page(viewModel, index, onTap)
+    }
+}
+
+/** All the pages one under the other, without a gap: zoomable as a whole. */
+@Composable
+private fun StripPages(
+    viewModel: ComicViewModel,
+    state: ComicState.Ready,
+    page: Int,
+    jump: Int?,
+    onPage: (Int) -> Unit,
+    onJumped: () -> Unit,
+    onTap: () -> Unit,
+) {
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = page)
+    val aspects by viewModel.aspects.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.loadAspects() }
+    LaunchedEffect(list) {
+        snapshotFlow {
+            when {
+                list.layoutInfo.visibleItemsInfo.isEmpty() -> null
+                // The end of the strip is the last page, even when the one above it still fills most of the screen.
+                !list.canScrollForward -> state.pageCount - 1
+                else -> list.firstVisibleItemIndex
+            }
+        }.filterNotNull().collect(onPage)
+    }
+    LaunchedEffect(jump) {
+        if (jump != null) {
+            list.scrollToItem(jump)
+            onJumped()
+        }
+    }
+    ZoomableColumn(listState = list, modifier = Modifier.fillMaxSize(), spacing = 0.dp, onTap = onTap) {
+        items(count = state.pageCount, key = { it }) { index -> StripPage(viewModel, index, aspects[index]) }
+    }
+}
+
+@Composable
+private fun StripPage(viewModel: ComicViewModel, index: Int, aspect: Float?) {
+    val load by pageLoad(viewModel, index)
+    when (val current = load) {
+        is PageLoad.Ready -> Image(
+            bitmap = current.bitmap.asImageBitmap(),
+            contentDescription = stringResource(R.string.pdf_page_description, index + 1),
+            contentScale = ContentScale.FillWidth,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // A page's own shape once its header is read, a usual page's until then.
+        else -> Box(Modifier.fillMaxWidth().aspectRatio(aspect ?: UsualPageAspect), contentAlignment = Alignment.Center) {
+            if (current is PageLoad.Failed) {
+                Text(stringResource(R.string.error_comic_page, index + 1), style = MaterialTheme.typography.bodyLarge)
+            } else {
+                CircularProgressIndicator()
+            }
+        }
+    }
+}
+
+private const val UsualPageAspect = 0.7f
 
 /** While a comic is read the screen stays on, and the system bars follow the reader's own; both are given back on leaving. */
 @Composable
@@ -150,38 +242,48 @@ private fun ScreenWhileReading(chromeVisible: Boolean) {
     }
 }
 
-/** Go to a page with the slider (mirrored for a right-to-left book) and switch the reading direction. */
+/** Go to a page with the slider (mirrored for a right-to-left book), and switch the scroll and the reading direction. */
 @Composable
 private fun BottomBar(
     page: Int,
     pageCount: Int,
+    scroll: ComicScroll,
     rightToLeft: Boolean,
     onDrag: (Int) -> Unit,
     onDragEnd: () -> Unit,
+    onToggleScroll: () -> Unit,
     onToggleDirection: () -> Unit,
 ) {
-    Row(
+    // The strip reads downwards: the direction only means something page by page.
+    val paged = scroll == ComicScroll.Paged
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .navigationBarsPadding()
             .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val description = stringResource(R.string.comic_go_to_page)
-        CompositionLocalProvider(LocalLayoutDirection provides if (rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        val sliderDirection = if (paged && rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
+        CompositionLocalProvider(LocalLayoutDirection provides sliderDirection) {
             Slider(
                 value = page.toFloat(),
                 onValueChange = { onDrag(it.roundToInt()) },
                 onValueChangeFinished = onDragEnd,
                 valueRange = 0f..(pageCount - 1).coerceAtLeast(1).toFloat(),
                 enabled = pageCount > 1,
-                modifier = Modifier.weight(1f).semantics { contentDescription = description },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
             )
         }
-        TextButton(onClick = onToggleDirection) {
-            Text(stringResource(if (rightToLeft) R.string.comic_right_to_left else R.string.comic_left_to_right))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = onToggleScroll) {
+                Text(stringResource(if (paged) R.string.comic_paged else R.string.comic_vertical))
+            }
+            if (paged) {
+                TextButton(onClick = onToggleDirection) {
+                    Text(stringResource(if (rightToLeft) R.string.comic_right_to_left else R.string.comic_left_to_right))
+                }
+            }
         }
     }
 }
@@ -193,10 +295,13 @@ private sealed interface PageLoad {
 }
 
 @Composable
+private fun pageLoad(viewModel: ComicViewModel, index: Int) = produceState<PageLoad>(PageLoad.Loading, viewModel, index) {
+    value = viewModel.page(index)?.let { PageLoad.Ready(it) } ?: PageLoad.Failed
+}
+
+@Composable
 private fun Page(viewModel: ComicViewModel, index: Int, onTap: () -> Unit) {
-    val load by produceState<PageLoad>(PageLoad.Loading, viewModel, index) {
-        value = viewModel.page(index)?.let { PageLoad.Ready(it) } ?: PageLoad.Failed
-    }
+    val load by pageLoad(viewModel, index)
     when (val current = load) {
         PageLoad.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         PageLoad.Failed -> Box(Modifier.fillMaxSize().clickable(onClick = onTap)) {

@@ -3,6 +3,9 @@ package com.sonson.zettaiexplorer.domain
 /** Which way the next page is: western books go left to right, manga right to left. */
 enum class ReadingDirection { LeftToRight, RightToLeft }
 
+/** How the pages follow each other: one per screen, or all in one vertical strip (webtoons). */
+enum class ComicScroll { Paged, Vertical }
+
 /** The page to remember for a comic left on page [page] (from 0) of [pageCount]: none at the start or once the end is reached. */
 fun comicResumePage(page: Int, pageCount: Int): Int? = page.takeIf { it > 0 && it < pageCount - 1 }
 

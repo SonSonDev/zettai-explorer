@@ -242,3 +242,6 @@ a real comic, a very large one, rotation, tablet, release build.
 Step 2: unit-tested (`ComicViewModelTest`: resume, forgotten at the end, shortened file, direction). Same emulator: right to
 left swipes and mirrored slider position, a tap hides the bars, reopening and reopening after a force stop land on the page
 left. Not checked: dragging the slider, rotation, the screen staying on over its timeout.
+Step 3: same emulator: switch to the strip on the same page, scrolling, double tap zoom, slider drag, resume, rotation to
+landscape and back, switch back to page by page. Not checked: the pinch, a real webtoon with very tall pages, hundreds of
+pages, a tablet, a real phone, the release build.

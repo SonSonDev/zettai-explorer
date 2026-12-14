@@ -1,16 +1,19 @@
 package com.sonson.zettaiexplorer.ui.viewer.comic
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.comic.ComicBook
 import com.sonson.zettaiexplorer.data.settings.ComicMemory
+import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.MaxRenderPixels
 import com.sonson.zettaiexplorer.domain.ReadingDirection
 import com.sonson.zettaiexplorer.domain.comicResumePage
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.nio.ByteBuffer
 import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineDispatcher
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -42,6 +46,14 @@ class ComicViewModel(
     val direction: StateFlow<ReadingDirection> =
         memory.comicDirection.stateIn(viewModelScope, SharingStarted.Eagerly, ReadingDirection.LeftToRight)
 
+    val scroll: StateFlow<ComicScroll> = memory.comicScroll.stateIn(viewModelScope, SharingStarted.Eagerly, ComicScroll.Paged)
+
+    /** Width over height of each page, filled as the headers are read, so the vertical strip keeps its place. */
+    private val _aspects = MutableStateFlow<Map<Int, Float>>(emptyMap())
+    val aspects: StateFlow<Map<Int, Float>> = _aspects.asStateFlow()
+
+    private var aspectsAsked = false
+
     init {
         viewModelScope.launch {
             _state.value = try {
@@ -63,6 +75,30 @@ class ComicViewModel(
     fun onPage(index: Int) {
         val count = (state.value as? ComicState.Ready)?.pageCount ?: return
         viewModelScope.launch { memory.setComicPage(file.path, comicResumePage(index, count)) }
+    }
+
+    fun toggleScroll() {
+        val next = if (scroll.value == ComicScroll.Paged) ComicScroll.Vertical else ComicScroll.Paged
+        viewModelScope.launch { memory.setComicScroll(next) }
+    }
+
+    /** Reads every page's size once, the first time the strip is shown. */
+    fun loadAspects() {
+        val count = (state.value as? ComicState.Ready)?.pageCount ?: return
+        if (aspectsAsked) return
+        aspectsAsked = true
+        viewModelScope.launch {
+            for (index in 0 until count) {
+                val aspect = withContext(dispatcher) { book?.readPage(index, ::aspectOf) } ?: continue
+                _aspects.update { it + (index to aspect) }
+            }
+        }
+    }
+
+    private fun aspectOf(input: InputStream): Float? {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeStream(input, null, options)
+        return if (options.outWidth > 0 && options.outHeight > 0) options.outWidth.toFloat() / options.outHeight else null
     }
 
     fun toggleDirection() {

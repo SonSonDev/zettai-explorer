@@ -640,4 +640,6 @@
     <string name="comic_go_to_page">Aller à la page</string>
     <string name="comic_left_to_right">Gauche à droite</string>
     <string name="comic_right_to_left">Droite à gauche</string>
+    <string name="comic_paged">Page par page</string>
+    <string name="comic_vertical">Défilement vertical</string>
 </resources>

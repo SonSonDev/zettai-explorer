@@ -282,11 +282,11 @@ Status: `done` for the formats chosen (zip 2026-11-08, 7z, tar and gz, bz2, xz o
 - Not doing: creating anything but zip, password-protected archives (reported as skipped), multi-volume archives, an archive inside an archive (it extracts as a file), choosing the destination, opening a file of the archive without extracting it, adding to or deleting from an archive, a tile on the home page.
 
 ## F19 — Comic reader (CBZ)
-Status: `in progress` (decided 2026-12-14)
+Status: `done` for the three steps (2026-12-14; checks: `docs/CHECKS.md`); the items under "Later" are not built
 A tap on a `.cbz` opens its pictures as pages, read from the zip without extracting it (no new library; `.cbr` is rar and is not read).
 - **Step 1** (`done`): page by page, left to right, natural order (2 before 10, folder by folder), the zoom of pictures, "Page n / N" in the top bar. Hidden files and `__MACOSX` are not pages; a damaged file, one with no page and a page that cannot be decoded (or over 64 MB) say so. A page is decoded at most at 12 million pixels. A `.cbz` shows a "CBZ" badge and opens in the reader instead of the archive page, so it cannot be browsed or extracted from there.
 - **Step 2** (`done`): a tap shows or hides the reader's bars and the system's; the screen stays on. Bottom bar: a slider to go to a page (mirrored right to left) and a button switching **left to right / right to left** (one choice for all comics, kept). A comic opens on the page where it was left (the last 50 are remembered by path, so a renamed or moved file starts over; left on the first or the last page, it starts over).
-- **Step 3** (`planned`): continuous vertical scroll (webtoons).
+- **Step 3** (`done`): a button in the bar switches **page by page / vertical scroll** (webtoons), one choice for all comics, kept; the page on screen stays the same. The strip has no gap between pages, zooms like the PDF, and the direction button is hidden in it (it reads downwards).
 - **Later** (wanted by the developer): continuous **horizontal** scroll, at least in landscape (implementation to be proposed before it is built); then, to be confirmed, a double page in landscape and on tablets, and covers in the lists.
 - Not doing: a library of its own (the app's tags, favourites and collections are enough to start), editing a comic.
 
