@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The release folder mark in paper on ink, so the dev app is told apart at a glance. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+    <path
+        android:fillColor="#F2F0EB"
+        android:fillType="evenOdd"
+        android:pathData="M127,153H195L212,171H305V294H127Z M140,166V281H292V184H206L189,166Z" />
+    <path
+        android:fillColor="#F2F0EB"
+        android:pathData="M184,202H258V215L205,252H248V265H174V252L227,215H184Z" />
+</vector>
