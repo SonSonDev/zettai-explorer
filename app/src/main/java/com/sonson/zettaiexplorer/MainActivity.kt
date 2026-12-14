@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer
 
+import com.sonson.zettaiexplorer.domain.FolderSection
 import android.view.WindowManager
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -141,7 +142,7 @@ class MainActivity : ComponentActivity() {
                             initializer {
                                 VaultViewModel(
                                     container.vault, container.vaultArchive, container.fileSource, container.fileOperations,
-                                    container.volumes, vaultTitle, container.appScope, Dispatchers.IO, container.operationTracker.finished,
+                                    container.volumes, vaultTitle, container.appScope, Dispatchers.IO, container.operationTracker.finished, container.sectionFolders,
                                 )
                             }
                         },
@@ -177,8 +178,8 @@ class MainActivity : ComponentActivity() {
                                 GalleryViewModel(
                                     container.mediaIndex,
                                     container.exclusions,
-                                    container.favourites,
-                                    container.tags,
+                                    container.libraryFavourites,
+                                    container.libraryTags,
                                     container.fileOperations,
                                     container.collections,
                                     container.volumes,
@@ -187,13 +188,14 @@ class MainActivity : ComponentActivity() {
                                     container.appScope,
                                     Dispatchers.IO,
                                     sectionFolders = container.sectionFolders.folders,
+                                    vaultFiles = container.vaultLibrary.files(FolderSection.Gallery),
                                 )
                             }
                         },
                     )
                     val musicViewModel: AudioLibraryViewModel = viewModel(
                         factory = viewModelFactory {
-                            initializer { AudioLibraryViewModel(container.audioIndex, container.sectionFolders, container.exclusions, Dispatchers.IO) }
+                            initializer { AudioLibraryViewModel(container.audioIndex, container.sectionFolders, container.exclusions, Dispatchers.IO, vaultSongs = container.vaultLibrary.songs()) }
                         },
                     )
                     val comicLibraryViewModel: ComicLibraryViewModel = viewModel(
@@ -203,8 +205,9 @@ class MainActivity : ComponentActivity() {
                                     container.comicIndex, container.sectionFolders.folders, container.exclusions.paths,
                                     container.settings.comicSort, container.settings::setComicSort,
                                     container.settings.comicShortTitles, container.settings::setComicShortTitles, container.comicProgress.all,
-                                    container.tags.tagsByPath, container.tags::add, container.tags::remove,
+                                    container.libraryTags.tagsByPath, container.tags::add, container.tags::remove,
                                     { readComicTags(it, Dispatchers.IO) }, Dispatchers.IO,
+                                    vaultFiles = container.vaultLibrary.files(FolderSection.Comics),
                                 )
                             }
                         },

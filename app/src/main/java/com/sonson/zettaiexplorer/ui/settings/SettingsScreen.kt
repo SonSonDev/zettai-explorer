@@ -132,7 +132,7 @@ fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfe
                     item { Hint(R.string.settings_excluded_hint) }
                     item { ActionRow(R.string.picker_choose, Glyphs.Folder, viewModel::openPicker) }
                     item { ExclusionAdd(form, viewModel::typeExcluded, viewModel::addExcluded) }
-                    folderList(excluded, R.string.settings_excluded_empty, "excluded", R.string.excluded_remove, viewModel::removeExcluded)
+                    folderList(excluded, R.string.settings_excluded_empty, "excluded", R.string.excluded_remove, onRemove = viewModel::removeExcluded)
                     item { Divider() }
                     item { Heading(R.string.settings_sections_title, Glyphs.Layout) }
                     item { Hint(R.string.settings_sections_hint) }
@@ -208,7 +208,7 @@ private fun SectionRow(section: FolderSection, choice: FolderChoice?, onClick: (
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsSectionScreen(section: FolderSection, viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun SettingsSectionScreen(section: FolderSection, viewModel: SettingsViewModel, onBack: () -> Unit, vault: VaultFolders? = null) {
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     val choice = sections?.get(section)
     Scaffold(topBar = { SettingsTopBar(HomeEntry.valueOf(section.name).label(), onBack) }) { padding ->
@@ -222,10 +222,31 @@ fun SettingsSectionScreen(section: FolderSection, viewModel: SettingsViewModel, 
             item { Hint(R.string.section_excluded_hint) }
             item { ActionRow(R.string.picker_choose, Glyphs.Folder) { viewModel.openSectionPicker(section, false) } }
             folderList(choice?.excluded, R.string.section_excluded_empty, "excluded", R.string.excluded_remove) { viewModel.removeSectionFolder(section, it) }
+            if (vault != null) {
+                item { Divider() }
+                item { Heading(R.string.section_vault_title, Glyphs.Folder) }
+                item { Hint(R.string.section_vault_hint) }
+                if (vault.open) {
+                    item { ActionRow(R.string.picker_choose, Glyphs.Folder, vault.onAdd) }
+                    folderList(vault.folders, R.string.section_vault_empty, "vault", R.string.section_included_remove, vault.label, vault.onRemove)
+                } else {
+                    item { ActionRow(R.string.section_vault_unlock, Glyphs.Folder, vault.onUnlock) }
+                }
+            }
         }
     }
     FolderPickerHost(viewModel)
 }
+
+/** The vault folders a library shows: listed and chosen only while the vault is open; [label] names a folder within the vault. */
+class VaultFolders(
+    val open: Boolean,
+    val folders: List<String>,
+    val label: (String) -> String,
+    val onAdd: () -> Unit,
+    val onUnlock: () -> Unit,
+    val onRemove: (String) -> Unit,
+)
 
 /** The explanation under a heading. */
 @Composable
@@ -239,11 +260,18 @@ private fun Hint(text: Int, small: Boolean = false) {
 }
 
 /** The folders of a list (none while it loads), with its "nothing chosen" line and a cross on each. */
-private fun LazyListScope.folderList(paths: List<String>?, empty: Int, keyPrefix: String, removeLabel: Int, onRemove: (String) -> Unit) {
+private fun LazyListScope.folderList(
+    paths: List<String>?,
+    empty: Int,
+    keyPrefix: String,
+    removeLabel: Int,
+    label: (String) -> String = { it },
+    onRemove: (String) -> Unit,
+) {
     if (paths != null && paths.isEmpty()) {
         item {
             Text(stringResource(empty), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium)
         }
     }
-    paths?.forEach { path -> item(key = "$keyPrefix:$path") { FolderRow(path, removeLabel) { onRemove(path) } } }
+    paths?.forEach { path -> item(key = "$keyPrefix:$path") { FolderRow(label(path), removeLabel) { onRemove(path) } } }
 }

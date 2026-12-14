@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.data.favourites
 
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -12,10 +14,12 @@ class FavouriteStore(
     private val dao: FavouriteDao,
     /** Paths never listed: the vault's. */
     private val hidden: (String) -> Boolean = { false },
+    /** Emits when what [hidden] says has changed. */
+    changes: Flow<Any?> = flowOf(Unit),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     /** Every favourite path, newest first. */
-    val paths: Flow<List<String>> = dao.observeAll().map { rows -> rows.map { it.path }.filterNot(hidden) }
+    val paths: Flow<List<String>> = combine(dao.observeAll(), changes) { rows, _ -> rows.map { it.path }.filterNot(hidden) }
 
     suspend fun add(paths: Collection<String>) {
         val now = clock()

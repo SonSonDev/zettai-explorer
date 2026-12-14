@@ -750,4 +750,9 @@
     <string name="vault_move">Déplacer</string>
     <string name="vault_rename_failed">Le renommage a échoué.</string>
     <string name="vault_into_itself">Un dossier ne peut pas être déplacé dans lui-même.</string>
+    <string name="section_vault_title">Dossiers du coffre</string>
+    <string name="section_vault_hint">Affichés ici tant que le coffre est ouvert. Sans dossier, rien du coffre n\'apparaît.</string>
+    <string name="section_vault_empty">Aucun dossier du coffre.</string>
+    <string name="section_vault_unlock">Ouvrir le coffre pour choisir</string>
+    <string name="vault_no_tag_edit">Les tags d\'un titre du coffre ne se modifient pas. Sortez-le d\'abord.</string>
 </resources>

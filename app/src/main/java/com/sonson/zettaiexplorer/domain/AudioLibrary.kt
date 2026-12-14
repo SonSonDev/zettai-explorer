@@ -56,9 +56,15 @@ fun audioLibrary(
                 exists(song.path)
         }
         .distinctBy { it.path }
-        .sortedWith(compareBy<IndexedAudio> { normalize(it.title) }.thenBy { it.path })
+        .sortedWith(songOrder)
         .toList()
 }
+
+private val songOrder = compareBy<IndexedAudio> { normalize(it.title) }.thenBy { it.path }
+
+/** The library with the vault's songs among the others, in the same order. */
+fun withVaultSongs(library: List<IndexedAudio>, vault: List<IndexedAudio>): List<IndexedAudio> =
+    if (vault.isEmpty()) library else (library + vault).sortedWith(songOrder)
 
 /** The songs of one album, in the order of the disc: numbered tracks first by number, then the others by title. */
 data class AudioAlbum(val name: String, val artist: String, val songs: List<IndexedAudio>) {

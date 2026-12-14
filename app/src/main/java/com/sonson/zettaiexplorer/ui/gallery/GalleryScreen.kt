@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -271,10 +272,18 @@ internal fun GalleryContent(
             }
         },
         bottomBar = {
-            if (state.selectingFolders) {
+            if (state.selectingFolders && state.folderSelection.none { folder -> state.vaultPaths.any { it.startsWith("$folder/") } }) {
                 Surface(tonalElevation = 3.dp) {
                     Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 2.dp)) {
                         BarAction(Glyphs.Gallery, R.string.collections_action, MaterialTheme.colorScheme.onSurface, onClick = collectionActions.onAddToCollection)
+                    }
+                }
+            } else if (state.selecting && state.selectionConfined) {
+                // Vault files are only starred and tagged from here.
+                Surface(tonalElevation = 3.dp) {
+                    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 2.dp)) {
+                        BarAction(if (state.selectionStarred) Icons.Default.Star else Glyphs.StarOutline, R.string.action_favourite, MaterialTheme.colorScheme.onSurface, onClick = actions.onFavourite)
+                        BarAction(Glyphs.Tag, R.string.action_tags, MaterialTheme.colorScheme.onSurface, onClick = actions.onTags)
                     }
                 }
             } else if (state.selecting) {

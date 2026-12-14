@@ -41,12 +41,13 @@ data class SectionFolders(val bySection: Map<FolderSection, FolderChoice> = empt
  * is not excluded; with some, only what lies inside them. An exclusion only prunes what lies strictly below an included folder (the same
  * rule as every scan, see [exclusionsFor]), so a folder chosen on purpose is never emptied by an exclusion above it.
  */
-class FolderScope(val included: List<String>, val excluded: List<String>) {
+class FolderScope(val included: List<String>, val excluded: List<String>, private val always: Set<String> = emptySet()) {
     private val chosen = included.map(::File)
     private val exclusions = if (chosen.isEmpty()) excluded.toSet() else exclusionsFor(chosen, excluded)
 
     /** Whether the file at [path] is inside the scope. */
     fun allows(path: String): Boolean {
+        if (path in always) return true
         val file = File(path)
         return (chosen.isEmpty() || chosen.any { file.startsWith(it) }) && !isExcluded(file, exclusions)
     }
@@ -59,6 +60,9 @@ class FolderScope(val included: List<String>, val excluded: List<String>) {
         val roots = chosen.ifEmpty { everywhere }
         return roots to exclusionsFor(roots, excluded)
     }
+
+    /** The same scope that also lets [paths] in: the vault files chosen for a library. */
+    fun allowing(paths: Set<String>): FolderScope = FolderScope(included, excluded, paths)
 
     companion object {
         val Unrestricted = FolderScope(emptyList(), emptyList())

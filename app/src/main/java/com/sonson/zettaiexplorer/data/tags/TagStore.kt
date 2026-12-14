@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.data.tags
 
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import com.sonson.zettaiexplorer.domain.cleanTagName
 import com.sonson.zettaiexplorer.domain.sameTag
 import kotlinx.coroutines.flow.Flow
@@ -14,9 +16,11 @@ class TagStore(
     private val dao: ItemTagDao,
     /** Paths never listed: the vault's. */
     private val hidden: (String) -> Boolean = { false },
+    /** Emits when what [hidden] says has changed. */
+    changes: Flow<Any?> = flowOf(Unit),
 ) {
     /** The tags of every tagged path, each list sorted by name ignoring case. */
-    val tagsByPath: Flow<Map<String, List<String>>> = dao.observeAll().map { rows ->
+    val tagsByPath: Flow<Map<String, List<String>>> = combine(dao.observeAll(), changes) { rows, _ ->
         rows.filterNot { hidden(it.path) }.groupBy({ it.path }, { it.name }).mapValues { (_, names) -> names.sortedBy { it.lowercase() } }
     }
 

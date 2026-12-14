@@ -4,12 +4,18 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase_Impl
+import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
+import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.domain.movesInto
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardOpenOption
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -50,6 +56,18 @@ class VaultTest {
         session.left()
         now += VaultRelockMillis
         session.returned()
+        assertFalse(session.open.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `closes by itself while the app stays away`() = runTest {
+        val session = VaultSession(tmp.newFolder("vault"), backgroundScope) { testScheduler.currentTime }
+        session.unlock()
+        session.left()
+        advanceTimeBy(VaultRelockMillis - 1)
+        assertTrue(session.open.value)
+        advanceTimeBy(2)
         assertFalse(session.open.value)
     }
 
@@ -95,6 +113,36 @@ class VaultTest {
         assertTrue(moves.intoItself)
         assertEquals(setOf("/v/albums.txt"), moves.moves.keys)
         assertFalse(movesInto(listOf("/v/albums.txt"), album).intoItself)
+    }
+
+    @Test
+    fun `the libraries see the chosen folders only while the vault is open`() = runBlocking {
+        val session = VaultSession(tmp.newFolder("vault")) { 0 }
+        File(session.root, "shown/.hidden").mkdirs()
+        File(session.root, "other").mkdirs()
+        listOf("shown/a.cbz", "shown/.hidden/b.cbz", "other/c.cbz").forEach { File(session.root, it).writeText("x") }
+        val store = SectionFolderStore(database().sectionFolders(), session::holds)
+        store.set(FolderSection.Comics, File(session.root, "shown").path, included = true)
+        val library = VaultLibrary(session, store.vaultFolders, MutableStateFlow(0), Dispatchers.Unconfined)
+
+        assertEquals(emptyList<File>(), library.files(FolderSection.Comics).first())
+        session.unlock()
+        assertEquals(listOf("a.cbz"), library.files(FolderSection.Comics).first().map { it.name })
+        assertEquals(emptyList<File>(), library.files(FolderSection.Gallery).first())
+        // The vault's folders do not narrow what the library reads on the storages.
+        assertTrue(store.folders.first()[FolderSection.Comics].isEmpty)
+    }
+
+    @Test
+    fun `the tags of vault files are listed only while it is open`() = runBlocking {
+        val session = VaultSession(tmp.newFolder("vault")) { 0 }
+        val path = File(session.root, "a.cbz").path
+        val tags = TagStore(database().tags(), { !session.open.value && session.holds(it) }, session.open)
+        tags.add(listOf(path), "secret")
+
+        assertTrue(tags.tagsByPath.first().isEmpty())
+        session.unlock()
+        assertEquals(listOf("secret"), tags.tagsByPath.first()[path])
     }
 
     @Test

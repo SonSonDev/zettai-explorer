@@ -2,9 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
-## 2026-12-14 — Vault in the libraries: only the folders chosen (step 3, not built)
+## 2026-12-14 — Vault in the libraries: only the folders chosen
 - Each library gets its own list of vault folders, empty by default, so nothing of the vault appears by surprise. Refines "its files also show in the libraries while open".
 - Rejected: the whole vault shown, with exclusions.
+- Built without a schema change: the choices are rows of `section_folder` whose path is in the vault, kept apart from the folders read on the storages. The libraries have their own tag and favourite stores, which hide the vault only while it is closed; everywhere else it stays hidden.
+- The vault now also closes on a timer while the app is away, because the music service can keep the process alive.
 
 ## 2026-12-14 — Vault, steps 1 and 2: how it is built
 - Open or closed lives in memory only: a killed process starts closed, and restored vault pages are removed. The check is the platform's `BiometricPrompt` (strong biometrics or screen lock), no library added; `USE_BIOMETRIC` added.

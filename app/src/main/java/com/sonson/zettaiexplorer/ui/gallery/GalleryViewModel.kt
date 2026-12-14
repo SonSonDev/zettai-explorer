@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.gallery
 
+import com.sonson.zettaiexplorer.domain.fileTypeOf
+import com.sonson.zettaiexplorer.domain.FileType
 import androidx.compose.ui.state.ToggleableState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -99,7 +101,12 @@ data class GalleryState(
     val tags: Map<String, List<String>> = emptyMap(),
     /** The tag dialog is open for the selection. */
     val tagging: Boolean = false,
+    /** The paths shown that are in the vault. */
+    val vaultPaths: Set<String> = emptySet(),
 ) {
+    /** The selection holds something of the vault: it is not shared, moved, copied or trashed from here. */
+    val selectionConfined: Boolean get() = selection.any { it in vaultPaths }
+
     val selecting: Boolean get() = selection.isNotEmpty()
 
     val selectingFolders: Boolean get() = folderSelection.isNotEmpty()
@@ -175,6 +182,8 @@ class GalleryViewModel(
     private val exists: (String) -> Boolean = { File(it).exists() },
     /** The folders each section reads from or leaves out; the Gallery's are applied on top of the global exclusions. */
     sectionFolders: Flow<SectionFolders> = flowOf(SectionFolders()),
+    /** The vault's files for the Gallery, none while it is closed. */
+    vaultFiles: Flow<List<File>> = flowOf(emptyList()),
 ) : ViewModel() {
     private val _state = MutableStateFlow(GalleryState())
     val state: StateFlow<GalleryState> = _state.asStateFlow()
@@ -187,6 +196,7 @@ class GalleryViewModel(
     private var scope: FolderScope = FolderScope.Unrestricted
     private var sections = SectionFolders()
     private var loaded = false
+    private var vaultMedia: List<IndexedMedia> = emptyList()
 
     /** The collections (declared after the fields publish() reads, because it publishes as soon as it is built): the list, the dialogs that make and edit them, and the folder picker. */
     internal val collections = GalleryCollectionsController(
@@ -200,6 +210,19 @@ class GalleryViewModel(
     )
 
     init {
+        viewModelScope.launch {
+            vaultFiles.collect { files ->
+                vaultMedia = withContext(dispatcher) {
+                    files.mapNotNull { file ->
+                        val type = fileTypeOf(file.name, false)
+                        if (type != FileType.Image && type != FileType.Gif && type != FileType.Video) return@mapNotNull null
+                        IndexedMedia(file.path, file.name, type, file.length(), file.lastModified())
+                    }
+                }
+                _state.update { it.copy(vaultPaths = vaultMedia.mapTo(HashSet()) { media -> media.path }) }
+                publish()
+            }
+        }
         viewModelScope.launch {
             combine(exclusions.paths, sectionFolders) { paths, folders -> paths to folders }.collect { (paths, folders) ->
                 excluded = paths.toSet()
@@ -335,6 +358,7 @@ class GalleryViewModel(
     fun confirmTransfer() {
         val current = _state.value
         val mode = current.transfer ?: return
+        if (current.selectionConfined) return
         val destination = current.picker?.dir ?: return
         // A file already in the destination has nothing to move; a copy into its own folder makes a duplicate, as in the explorer.
         val paths = current.selection.toList().filter { mode == ClipboardMode.Copy || File(it).parentFile?.path != destination.path }
@@ -355,7 +379,7 @@ class GalleryViewModel(
     /** The selected items go to the trash; the index is told so they leave the Gallery. */
     fun deleteSelection() {
         val paths = _state.value.selection.toList()
-        if (paths.isEmpty()) return
+        if (paths.isEmpty() || _state.value.selectionConfined) return
         _state.update { it.copy(selection = emptySet(), confirmDelete = false) }
         operationScope.launch {
             val items = operations.delete(paths)
@@ -368,7 +392,8 @@ class GalleryViewModel(
     private suspend fun publish() {
         val snapshot = _state.value
         val shown = withContext(dispatcher) {
-            val all = galleryEntries(present, snapshot.filter, emptySet(), scope) { true }
+            val inVault = vaultMedia.mapTo(HashSet()) { it.path }
+            val all = galleryEntries(present + vaultMedia, snapshot.filter, emptySet(), scope.allowing(inVault)) { true }
             val refined = refineGallery(all, snapshot.favourites, snapshot.tags, snapshot.favouritesOnly, snapshot.tagFilter)
             val folders = galleryFolders(refined)
             // A folder that no longer holds anything that passes the filters is closed: the list would only be empty.

@@ -747,4 +747,9 @@
     <string name="vault_move">Move</string>
     <string name="vault_rename_failed">The rename failed.</string>
     <string name="vault_into_itself">A folder cannot be moved into itself.</string>
+    <string name="section_vault_title">Vault folders</string>
+    <string name="section_vault_hint">Shown here while the vault is open. With none, nothing of the vault appears.</string>
+    <string name="section_vault_empty">No vault folder.</string>
+    <string name="section_vault_unlock">Open the vault to choose</string>
+    <string name="vault_no_tag_edit">The tags of a song in the vault cannot be edited. Take it out first.</string>
 </resources>

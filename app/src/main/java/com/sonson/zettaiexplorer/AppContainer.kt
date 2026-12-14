@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer
 
+import com.sonson.zettaiexplorer.data.vault.VaultLibrary
 import android.os.SystemClock
 import com.sonson.zettaiexplorer.data.vault.VaultSession
 import com.sonson.zettaiexplorer.data.vault.VaultArchive
@@ -107,13 +108,13 @@ class AppContainer(context: Context) {
         .addMigrations(Migration6To7)
         .build()
     /** The private vault: a folder of the app's own storage, closed until the user proves who they are. */
-    val vault = VaultSession(File(context.filesDir, "vault"), SystemClock::elapsedRealtime)
+    val vault = VaultSession(File(context.filesDir, "vault"), appScope, SystemClock::elapsedRealtime)
     val favourites = FavouriteStore(database.favourites(), hidden = vault::holds)
     val tags = TagStore(database.tags(), vault::holds)
     val rules = RuleStore(database.sortRules())
     val exclusions = ExclusionStore(database.excluded())
     val collections = CollectionStore(database.collections())
-    val sectionFolders = SectionFolderStore(database.sectionFolders())
+    val sectionFolders = SectionFolderStore(database.sectionFolders(), vault::holds)
     val comicProgress = ComicProgressStore(database.comicProgress())
     val tidyRules = TidyRuleStore(database.tidyRules())
     val vaultArchive = VaultArchive(vault.root, database.backup(), Dispatchers.IO)
@@ -140,6 +141,11 @@ class AppContainer(context: Context) {
 
     /** The audio player's remote control; talks to the playback service. */
     val player = PlayerController(appContext)
+
+    /** What the libraries see of the vault, and their tags and stars, which include its files while it is open. */
+    private val closed = { path: String -> !vault.open.value && vault.holds(path) }
+    val libraryTags = TagStore(database.tags(), closed, vault.open)
+    val libraryFavourites = FavouriteStore(database.favourites(), closed, vault.open)
 
     /** Where notifications and the list of exports send the app; read by the navigation once the screens are up. */
     val links = Channel<AppLink>(Channel.BUFFERED)
@@ -188,6 +194,12 @@ class AppContainer(context: Context) {
 
     // Background copy/move: the job is stored in the app's private files, run by WorkManager, reported through the tracker.
     val operationTracker = OperationTracker()
+    val vaultLibrary = VaultLibrary(vault, sectionFolders.vaultFolders, operationTracker.finished, Dispatchers.IO)
+
+    init {
+        // The player is driven from the main thread.
+        appScope.launch(Dispatchers.Main.immediate) { vault.open.collect { open -> if (!open) player.removeIf(vault::holds) } }
+    }
     val pasteJobStore = PasteJobStore(File(context.filesDir, "jobs"))
     val pasteExecutor = PasteExecutor(fileOperations, pasteJobStore, operationTracker)
     val pasteRunner: PasteRunner = WorkPasteRunner(context, pasteJobStore, operationTracker)

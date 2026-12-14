@@ -36,7 +36,7 @@ class BackupStore(
             excluded = dao.excluded().map { it.path },
             tidyRules = dao.tidyRules().map { BackupTidyRule(it.extensions.split(','), it.source, it.destination) },
             comics = dao.comics().filterNot { hidden(it.path) }.map { BackupComic(it.path, it.page, it.pageCount, it.finished, it.readAt) },
-            sectionFolders = dao.sectionFolders().map { BackupSectionFolder(it.section, it.path, it.included) },
+            sectionFolders = dao.sectionFolders().filterNot { hidden(it.path) }.map { BackupSectionFolder(it.section, it.path, it.included) },
             collections = dao.collectionFolderRows().groupBy({ it.collectionId }, { it.path }).let { folders ->
                 dao.collectionRows().map { BackupCollection(it.name, folders[it.id].orEmpty()) }
             },

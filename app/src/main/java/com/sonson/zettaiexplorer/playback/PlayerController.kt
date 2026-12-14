@@ -133,6 +133,17 @@ class PlayerController(private val context: Context) {
         refresh(player)
     }
 
+    /** Takes out of the queue the songs [leaving] says, when the vault closes: nothing of them may go on playing or showing. */
+    fun removeIf(leaving: (String) -> Boolean) {
+        if (pending?.entries?.any { leaving(it.path) } == true) pending = null
+        val player = controller ?: return
+        for (index in player.mediaItemCount - 1 downTo 0) {
+            if (leaving(player.getMediaItemAt(index).mediaId)) player.removeMediaItem(index)
+        }
+        if (player.mediaItemCount == 0) player.stop()
+        refresh(player)
+    }
+
     /**
      * The file of [path] was rewritten (its tags changed, so its bytes moved): the queue entry is replaced by one that reads the new file
      * and shows [info], and the track on screen goes on from where it was.

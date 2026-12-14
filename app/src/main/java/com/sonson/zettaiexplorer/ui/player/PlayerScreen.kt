@@ -65,7 +65,7 @@ private val TallWindow = 520.dp
 
 /** Stateful side of the player screen: reads the controller, keeps the seek bar's position fresh while the screen is up. */
 @Composable
-fun PlayerScreen(controller: PlayerController, onEditTags: (path: String) -> Unit, onBack: () -> Unit) {
+fun PlayerScreen(controller: PlayerController, onEditTags: (path: String) -> Unit, onBack: () -> Unit, canEdit: (path: String) -> Boolean = { true }) {
     val state by controller.state.collectAsStateWithLifecycle()
     var positionMs by remember { mutableLongStateOf(0L) }
     var dragging by remember { mutableStateOf(false) }
@@ -82,6 +82,7 @@ fun PlayerScreen(controller: PlayerController, onEditTags: (path: String) -> Uni
         positionMs = positionMs,
         onBack = onBack,
         onEditTags = { onEditTags(state.path) },
+        editable = canEdit(state.path),
         onSeekStart = { dragging = true },
         onSeek = { positionMs = it },
         onSeekEnd = {
@@ -119,6 +120,7 @@ fun PlayerContent(
     positionMs: Long,
     onBack: () -> Unit = {},
     onEditTags: () -> Unit = {},
+    editable: Boolean = true,
     onSeekStart: () -> Unit = {},
     onSeek: (Long) -> Unit = {},
     onSeekEnd: () -> Unit = {},
@@ -144,7 +146,7 @@ fun PlayerContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (state.path.isNotEmpty()) {
+                    if (editable && state.path.isNotEmpty()) {
                         IconButton(onClick = onEditTags) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.songtags_title)) }
                     }
                     IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.player_close)) }

@@ -295,3 +295,7 @@ black, erase, take out, export, import through the system picker, lock button, a
 emulator (release): open, new folder, export, import. Not checked: a fingerprint, the 5 minute rule on a device, a video or
 a PDF from the vault, a large vault, the notification's text, a real phone.
 Vault move and rename: the rule unit-tested; on the phone emulator (debug), a file moved into a new folder and that folder renamed.
+Vault in the libraries: the chosen folders, the tags and the timer unit-tested. Phone emulator (debug): the vault chosen for
+the three libraries, its comic, picture and song listed, a vault pick offering only favourite and tags, and all of it gone
+(player queue included) after locking. Not checked: a playable song from the vault, the notification, the lock by timer on a
+device, the tablet, the release build for this step.

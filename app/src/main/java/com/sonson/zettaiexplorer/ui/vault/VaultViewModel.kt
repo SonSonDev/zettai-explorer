@@ -1,5 +1,9 @@
 package com.sonson.zettaiexplorer.ui.vault
 
+import com.sonson.zettaiexplorer.data.sections.SectionFolderStore
+import com.sonson.zettaiexplorer.domain.FolderSection
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.files.CreateFolderResult
@@ -71,6 +75,7 @@ class VaultViewModel(
     io: CoroutineDispatcher,
     /** Goes up when a background move ends. */
     moved: StateFlow<Int>,
+    private val sectionFolders: SectionFolderStore,
 ) : ViewModel() {
     private val _state = MutableStateFlow(VaultUiState(session.root))
     val state: StateFlow<VaultUiState> = _state.asStateFlow()
@@ -87,6 +92,23 @@ class VaultViewModel(
     )
 
     private var entering: List<String> = emptyList()
+
+    /** The library the picker of the vault is choosing a folder for, null when it chooses where files go. */
+    private var forLibrary: FolderSection? = null
+
+    /** The vault folders chosen for each library. */
+    val libraryFolders: StateFlow<Map<FolderSection, List<String>>> =
+        sectionFolders.vaultFolders.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    fun addLibraryFolder(section: FolderSection) {
+        entering = emptyList()
+        forLibrary = section
+        inside.open()
+    }
+
+    fun removeLibraryFolder(section: FolderSection, path: String) {
+        operationScope.launch { sectionFolders.remove(section, path) }
+    }
 
     /** What the picker outside is choosing a folder for; the password is only held until the folder is chosen. */
     private var exportPassword: CharArray? = null
@@ -165,12 +187,14 @@ class VaultViewModel(
     /** Asks where in the vault [paths] go. */
     fun moveIn(paths: List<String>) {
         entering = paths
+        forLibrary = null
         inside.open()
     }
 
     /** Asks in which folder of the vault the picked items go. */
     fun askMove() {
         entering = _state.value.selection.toList()
+        forLibrary = null
         clearSelection()
         inside.open()
     }
@@ -178,6 +202,12 @@ class VaultViewModel(
     /** The folder shown is chosen: what to move where. */
     fun takeMoveIn(): Map<String, File> {
         val dir = inside.state.value?.dir ?: return emptyMap()
+        forLibrary?.let { section ->
+            forLibrary = null
+            inside.close()
+            operationScope.launch { sectionFolders.set(section, dir.path, included = true) }
+            return emptyMap()
+        }
         val asked = movesInto(entering, dir)
         entering = emptyList()
         inside.close()

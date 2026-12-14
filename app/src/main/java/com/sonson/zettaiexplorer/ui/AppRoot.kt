@@ -1,5 +1,12 @@
 package com.sonson.zettaiexplorer.ui
 
+import android.widget.Toast
+import com.sonson.zettaiexplorer.ui.settings.VaultFolders
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.sonson.zettaiexplorer.R
 import androidx.compose.ui.platform.LocalContext
 import coil3.SingletonImageLoader
 import com.sonson.zettaiexplorer.data.vault.VaultSession
@@ -222,8 +229,12 @@ fun AppRoot(
     val vaultState by vault.state.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val context = LocalContext.current
+    var wasOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(vaultOpen) {
+        val closing = wasOpen && !vaultOpen
+        wasOpen = vaultOpen
         if (!vaultOpen) {
+            if (closing) backStack.removeAll { key -> (key is Screen.Media && key.fromGallery) || (key is Screen.Comic && key.following.any(vaultSession::holds)) }
             backStack.removeAll { key ->
                 key == Screen.Vault || (key is Screen.Media && vaultSession.holds(key.path)) ||
                     (key is Screen.Comic && vaultSession.holds(key.path)) || (key is Screen.PdfViewer && vaultSession.holds(key.path))
@@ -446,8 +457,14 @@ fun AppRoot(
                             onEditTags = { paths ->
                                 when (paths.size) {
                                     0 -> Unit
-                                    1 -> backStack.add(Screen.SongTagEdit(paths.single(), System.nanoTime()))
-                                    else -> backStack.add(Screen.SongTagBatch(music.openBatch(paths)))
+                                    // Editing tags keeps the old file in the trash, outside the vault.
+                                    else -> if (paths.any(vaultSession::holds)) {
+                                        Toast.makeText(context, R.string.vault_no_tag_edit, Toast.LENGTH_LONG).show()
+                                    } else if (paths.size == 1) {
+                                        backStack.add(Screen.SongTagEdit(paths.single(), System.nanoTime()))
+                                    } else {
+                                        backStack.add(Screen.SongTagBatch(music.openBatch(paths)))
+                                    }
                                 }
                             },
                             onOpenPlayer = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) },
@@ -457,7 +474,7 @@ fun AppRoot(
                     )
                 }
             }
-            entry<Screen.Player> { PlayerScreen(controller = player, onEditTags = { path -> backStack.add(Screen.SongTagEdit(path, System.nanoTime())) }, onBack = ::pop) }
+            entry<Screen.Player> { PlayerScreen(controller = player, onEditTags = { path -> backStack.add(Screen.SongTagEdit(path, System.nanoTime())) }, onBack = ::pop, canEdit = { !vaultSession.holds(it) }) }
             entry<Screen.SongTagBatch> { key ->
                 val paths = music.batchPaths(key.session)
                 // The list of songs is gone (the app was restarted): nothing to edit, back to the library.
@@ -588,7 +605,25 @@ fun AppRoot(
                 )
             }
             entry<Screen.SectionFolders> { key ->
-                FolderSection.entries.firstOrNull { it.name == key.section }?.let { SettingsSectionScreen(it, settings, onBack = ::pop) }
+                FolderSection.entries.firstOrNull { it.name == key.section }?.let { section ->
+                    val chosen by vault.libraryFolders.collectAsStateWithLifecycle()
+                    // Only the three libraries can show vault files; the file types list the storages.
+                    val isLibrary = section == FolderSection.Gallery || section == FolderSection.Music || section == FolderSection.Comics
+                    val vaultTitle = stringResource(R.string.vault_title)
+                    SettingsSectionScreen(
+                        section,
+                        settings,
+                        onBack = ::pop,
+                        vault = if (!isLibrary) null else VaultFolders(
+                            open = vaultOpen,
+                            folders = chosen[section].orEmpty(),
+                            label = { path -> vaultTitle + path.removePrefix(vaultSession.root.path) },
+                            onAdd = { vault.addLibraryFolder(section) },
+                            onUnlock = { whenUnlocked {} },
+                            onRemove = { path -> vault.removeLibraryFolder(section, path) },
+                        ),
+                    )
+                }
             }
             entry<Screen.Exports> {
                 ExportsScreen(
@@ -642,7 +677,8 @@ fun AppRoot(
                 // Restored by a new process, where the vault is closed: the entry is about to be removed.
                 if (confined && !vaultOpen) return@entry
                 val shown = when {
-                    confined -> vaultState.entries.orEmpty()
+                    // From the Gallery a vault file is among the others.
+                    confined && !key.fromGallery -> vaultState.entries.orEmpty()
                     key.solo -> emptyList()
                     key.fromGallery -> galleryState.entries
                     else -> (browserState.listing as? Listing.Content)?.entries.orEmpty()
@@ -665,7 +701,7 @@ fun AppRoot(
                     }
                 }
                 MediaViewerScreen(
-                    confined = confined,
+                    confined = vaultSession::holds,
                     viewModel = viewer,
                     startPath = key.path,
                     onBack = ::pop,

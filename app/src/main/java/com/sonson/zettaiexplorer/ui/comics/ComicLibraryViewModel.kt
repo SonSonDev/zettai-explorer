@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.comics
 
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
 import com.sonson.zettaiexplorer.domain.asTagsInUse
 import com.sonson.zettaiexplorer.domain.ComicStatus
 import com.sonson.zettaiexplorer.domain.comicsOfStatus
@@ -83,12 +85,21 @@ class ComicLibraryViewModel(
     private val readFileTags: suspend (String) -> List<String>,
     io: CoroutineDispatcher,
     private val exists: (String) -> Boolean = { File(it).exists() },
+    /** The vault's files for the comics, none while it is closed. */
+    vaultFiles: Flow<List<File>> = flowOf(emptyList()),
 ) : ViewModel() {
     private val indexed = MutableStateFlow<List<IndexedComic>?>(null)
     private val failed = MutableStateFlow(false)
 
-    private val wall = combine(indexed, folders, exclusions, sort, shortTitles) { all, sections, excluded, order, short ->
-        all?.let { Wall(comicLibrary(it, sections.scope(FolderSection.Comics, excluded), order, short, exists), order, short) }
+    private val vaultComics = vaultFiles.map { files ->
+        files.filter { it.name.endsWith(".cbz", ignoreCase = true) }.map { IndexedComic(it.path, it.length(), it.lastModified()) }
+    }
+
+    private val wall = combine(combine(indexed, vaultComics) { all, hidden -> all?.let { it to hidden } }, folders, exclusions, sort, shortTitles) { found, sections, excluded, order, short ->
+        found?.let { (all, hidden) ->
+            val scope = sections.scope(FolderSection.Comics, excluded).allowing(hidden.mapTo(HashSet()) { it.path })
+            Wall(comicLibrary(all + hidden, scope, order, short, exists), order, short)
+        }
     }
 
     private data class Wall(val comics: List<IndexedComic>, val sort: ComicSort, val shortTitles: Boolean)
