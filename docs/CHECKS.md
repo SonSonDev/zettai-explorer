@@ -317,3 +317,5 @@ device, the tablet, the release build for this step.
 Vault as a destination: the export leaving vault folders out unit-tested. Phone emulator (debug): a tidy line pointed at a new
 vault folder and run, a picture moved from the Gallery, and the line reading "Vault" once locked. Not checked: running a
 vault line while locked (the prompt), a large batch.
+
+Vault only and the vault/Settings rows of the panels (2026-12-15): unit-tested for the Comics library (the vault's comics alone, the others back, off after the vault closes); tests, lint and debug build green. **Not checked on a device**: the switch and the rows on screen (the emulators were in use by another session), Gallery and Music in vault-only mode, a large vault.

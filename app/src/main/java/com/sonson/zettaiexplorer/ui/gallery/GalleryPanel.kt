@@ -23,6 +23,7 @@ import com.sonson.zettaiexplorer.ui.library.PanelChip
 import com.sonson.zettaiexplorer.ui.library.panelChips
 import com.sonson.zettaiexplorer.ui.library.panelChoice
 import com.sonson.zettaiexplorer.ui.library.panelHeading
+import com.sonson.zettaiexplorer.ui.library.panelSwitch
 import com.sonson.zettaiexplorer.ui.library.panelView
 import com.sonson.zettaiexplorer.ui.library.tagFilterChips
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
@@ -53,6 +54,7 @@ fun GalleryPanel(viewModel: GalleryViewModel, links: LibraryLinks, close: () -> 
                 close()
             }
         }
+        if (state.vaultOpen) panelSwitch("vault-only", R.string.library_vault_only, Glyphs.Padlock, state.vaultOnly, viewModel::setVaultOnly)
         panelHeading("filter-heading", R.string.library_filter)
         panelChoice("filter", GalleryFilter.entries, state.filter, { it.label() }, onChoose = viewModel::setFilter)
         panelChips("favourites") {

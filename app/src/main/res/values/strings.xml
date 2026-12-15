@@ -816,4 +816,5 @@
     <string name="settings_cat_comics_summary">Lecture par défaut : sens, pages, tournage, page de remplissage</string>
     <string name="settings_comics_hint">Valable pour tous les comics. Le panneau de lecture d’un comic règle seulement ce comic, et peut revenir à ces réglages.</string>
     <string name="comic_use_defaults">Revenir aux réglages par défaut</string>
+    <string name="library_vault_only">Coffre seulement</string>
 </resources>

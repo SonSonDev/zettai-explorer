@@ -103,6 +103,10 @@ data class GalleryState(
     val tags: Map<String, List<String>> = emptyMap(),
     /** The tag dialog is open for the selection. */
     val tagging: Boolean = false,
+    /** The vault is open (the panel offers "vault only"), and only its pictures are listed. */
+    val vaultOpen: Boolean = false,
+    val vaultOnly: Boolean = false,
+
     /** The paths shown that are in the vault. */
     val vaultPaths: Set<String> = emptySet(),
 ) {
@@ -188,6 +192,9 @@ class GalleryViewModel(
     vaultFiles: Flow<List<File>> = flowOf(emptyList()),
     /** Goes up when a background move ends. */
     moved: Flow<Int> = emptyFlow(),
+    /** Whether the vault is open, and every file it holds (for "vault only"). */
+    private val vaultOpen: Flow<Boolean> = flowOf(false),
+    vaultAll: Flow<List<File>> = flowOf(emptyList()),
 ) : ViewModel() {
     private val _state = MutableStateFlow(GalleryState())
     val state: StateFlow<GalleryState> = _state.asStateFlow()
@@ -201,6 +208,15 @@ class GalleryViewModel(
     private var sections = SectionFolders()
     private var loaded = false
     private var vaultMedia: List<IndexedMedia> = emptyList()
+
+    // "Vault only" is a choice of the moment: it ends with the vault, which leaves nothing behind.
+    private val onlyChosen = MutableStateFlow(false)
+    private val vaultOnly = combine(vaultOpen, onlyChosen) { open, chosen -> open && chosen }
+
+    fun setVaultOnly(only: Boolean) {
+        onlyChosen.value = only
+        _state.update { it.copy(selection = emptySet()) }
+    }
 
     /** The collections (declared after the fields publish() reads, because it publishes as soon as it is built): the list, the dialogs that make and edit them, and the folder picker. */
     internal val collections = GalleryCollectionsController(
@@ -217,7 +233,19 @@ class GalleryViewModel(
         // The first value is the count so far, not a move.
         viewModelScope.launch { moved.drop(1).collect { if (loaded) refresh() } }
         viewModelScope.launch {
-            vaultFiles.collect { files ->
+            vaultOpen.collect { open ->
+                if (!open) onlyChosen.value = false
+                _state.update { it.copy(vaultOpen = open) }
+            }
+        }
+        viewModelScope.launch {
+            vaultOnly.collect { only ->
+                _state.update { it.copy(vaultOnly = only) }
+                publish()
+            }
+        }
+        viewModelScope.launch {
+            combine(vaultOnly, vaultFiles, vaultAll) { only, chosen, everything -> if (only) everything else chosen }.collect { files ->
                 vaultMedia = withContext(dispatcher) {
                     files.mapNotNull { file ->
                         val type = fileTypeOf(file.name, false)
@@ -399,7 +427,7 @@ class GalleryViewModel(
         val snapshot = _state.value
         val shown = withContext(dispatcher) {
             val inVault = vaultMedia.mapTo(HashSet()) { it.path }
-            val all = galleryEntries(present + vaultMedia, snapshot.filter, emptySet(), scope.allowing(inVault)) { true }
+            val all = galleryEntries((if (snapshot.vaultOnly) emptyList() else present) + vaultMedia, snapshot.filter, emptySet(), scope.allowing(inVault)) { true }
             val refined = refineGallery(all, snapshot.favourites, snapshot.tags, snapshot.favouritesOnly, snapshot.tagFilter)
             val folders = galleryFolders(refined)
             // A folder that no longer holds anything that passes the filters is closed: the list would only be empty.

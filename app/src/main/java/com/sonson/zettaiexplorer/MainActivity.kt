@@ -192,13 +192,15 @@ class MainActivity : ComponentActivity() {
                                     sectionFolders = container.sectionFolders.folders,
                                     moved = container.operationTracker.finished,
                                     vaultFiles = container.vaultLibrary.files(FolderSection.Gallery),
+                                    vaultOpen = container.vaultLibrary.isOpen,
+                                    vaultAll = container.vaultLibrary.everything(),
                                 )
                             }
                         },
                     )
                     val musicViewModel: AudioLibraryViewModel = viewModel(
                         factory = viewModelFactory {
-                            initializer { AudioLibraryViewModel(container.audioIndex, container.sectionFolders, container.exclusions, Dispatchers.IO, vaultSongs = container.vaultLibrary.songs()) }
+                            initializer { AudioLibraryViewModel(container.audioIndex, container.sectionFolders, container.exclusions, Dispatchers.IO, vaultSongs = container.vaultLibrary.songs(), vaultOpen = container.vaultLibrary.isOpen, vaultAllSongs = container.vaultLibrary.allSongs()) }
                         },
                     )
                     val comicLibraryViewModel: ComicLibraryViewModel = viewModel(
@@ -211,6 +213,8 @@ class MainActivity : ComponentActivity() {
                                     container.libraryTags.tagsByPath, container.tags::add, container.tags::remove,
                                     { readComicTags(it, Dispatchers.IO) }, Dispatchers.IO,
                                     vaultFiles = container.vaultLibrary.files(FolderSection.Comics),
+                                    vaultOpen = container.vaultLibrary.isOpen,
+                                    vaultAll = container.vaultLibrary.everything(),
                                 )
                             }
                         },

@@ -30,6 +30,18 @@ class VaultLibrary(
         folders.flatMap { folder -> File(folder).walkTopDown().onEnter { !it.name.startsWith(".") }.filter { it.isFile && !it.name.startsWith(".") }.toList() }.distinct()
     }.flowOn(io)
 
+    /** Whether the vault is open: the libraries offer "vault only" only then. */
+    val isOpen: Flow<Boolean> get() = session.open
+
+    /** Every file of the vault, whichever folders the libraries were given in the settings; none while it is closed. */
+    fun everything(): Flow<List<File>> = combine(session.open, changed) { open, _ -> open }.map { open ->
+        if (!open) emptyList() else session.root.walkTopDown().onEnter { !it.name.startsWith(".") }.filter { it.isFile && !it.name.startsWith(".") }.toList()
+    }.flowOn(io)
+
+    fun allSongs(): Flow<List<IndexedAudio>> = everything()
+        .map { files -> files.filter { fileTypeOf(it.name, false) == FileType.Audio }.map(readSong) }
+        .flowOn(io)
+
     fun songs(): Flow<List<IndexedAudio>> = files(FolderSection.Music)
         .map { files -> files.filter { fileTypeOf(it.name, false) == FileType.Audio }.map(readSong) }
         .flowOn(io)

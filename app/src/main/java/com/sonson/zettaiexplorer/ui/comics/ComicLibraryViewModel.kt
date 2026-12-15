@@ -51,6 +51,9 @@ sealed interface ComicLibraryState {
         val selection: Set<String> = emptySet(),
         /** The tags each comic's own file proposes, for those that have been read. */
         val fromFiles: Map<String, List<String>> = emptyMap(),
+        /** The vault is open (the panel offers "vault only"), and only its comics are listed. */
+        val vaultOpen: Boolean = false,
+        val vaultOnly: Boolean = false,
     ) : ComicLibraryState {
         val selecting: Boolean get() = selection.isNotEmpty()
 
@@ -90,15 +93,31 @@ class ComicLibraryViewModel(
     private val exists: (String) -> Boolean = { File(it).exists() },
     /** The vault's files for the comics, none while it is closed. */
     vaultFiles: Flow<List<File>> = flowOf(emptyList()),
+    /** Whether the vault is open, and every file it holds (for "vault only"). */
+    private val vaultOpen: Flow<Boolean> = flowOf(false),
+    vaultAll: Flow<List<File>> = flowOf(emptyList()),
 ) : ViewModel() {
     private val indexed = MutableStateFlow<List<IndexedComic>?>(null)
     private val failed = MutableStateFlow(false)
 
-    private val vaultComics = vaultFiles.map { files ->
+    // "Vault only" is a choice of the moment: it ends with the vault, which leaves nothing behind.
+    private val onlyChosen = MutableStateFlow(false)
+    private val vaultOnly = combine(vaultOpen, onlyChosen) { open, chosen -> open && chosen }
+
+    init {
+        viewModelScope.launch { vaultOpen.collect { if (!it) onlyChosen.value = false } }
+    }
+
+    fun setVaultOnly(only: Boolean) {
+        selection.value = emptySet()
+        onlyChosen.value = only
+    }
+
+    private val vaultComics = combine(vaultOnly, vaultFiles, vaultAll) { only, chosen, everything -> if (only) everything else chosen }.map { files ->
         files.filter { it.name.endsWith(".cbz", ignoreCase = true) }.map { IndexedComic(it.path, it.length(), it.lastModified()) }
     }
 
-    private val wall = combine(combine(indexed, vaultComics) { all, hidden -> all?.let { it to hidden } }, folders, exclusions, sort, shortTitles) { found, sections, excluded, order, short ->
+    private val wall = combine(combine(indexed, vaultComics, vaultOnly) { all, hidden, only -> all?.let { (if (only) emptyList() else it) to hidden } }, folders, exclusions, sort, shortTitles) { found, sections, excluded, order, short ->
         found?.let { (all, hidden) ->
             val scope = sections.scope(FolderSection.Comics, excluded).allowing(hidden.mapTo(HashSet()) { it.path })
             Wall(comicLibrary(all + hidden, scope, order, short, exists), order, short)
@@ -125,7 +144,7 @@ class ComicLibraryViewModel(
         val fromFiles: Map<String, List<String>>,
     )
 
-    val state: StateFlow<ComicLibraryState> = combine(wall, failed, marks, status) { listed, failed, marks, status ->
+    val state: StateFlow<ComicLibraryState> = combine(wall, failed, marks, status, combine(vaultOpen, vaultOnly) { open, only -> open to only }) { listed, failed, marks, status, vault ->
         when {
             listed != null -> {
                 val (all, order, short) = listed
@@ -142,6 +161,8 @@ class ComicLibraryViewModel(
                     // A picked comic that left the library is no longer picked.
                     selection = marks.selection.intersect(all.mapTo(HashSet()) { it.path }),
                     fromFiles = marks.fromFiles,
+                    vaultOpen = vault.first,
+                    vaultOnly = vault.second,
                 )
             }
             failed -> ComicLibraryState.Failed

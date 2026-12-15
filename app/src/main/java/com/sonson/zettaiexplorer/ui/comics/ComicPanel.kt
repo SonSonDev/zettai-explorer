@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.sonson.zettaiexplorer.ui.library.panelChoice
+import com.sonson.zettaiexplorer.ui.library.panelSwitch
 import com.sonson.zettaiexplorer.ui.library.panelView
 import com.sonson.zettaiexplorer.ui.library.tagFilterChips
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
@@ -55,6 +56,9 @@ fun ComicPanel(viewModel: ComicLibraryViewModel, links: LibraryLinks, close: () 
                 viewModel.setStatus(status)
                 close()
             }
+        }
+        if (content?.vaultOpen == true) {
+            panelSwitch("vault-only", R.string.library_vault_only, Glyphs.Padlock, content.vaultOnly, viewModel::setVaultOnly)
         }
         if (counts.isNotEmpty()) panelHeading("tags-heading", R.string.tags_title)
         tagFilterChips(

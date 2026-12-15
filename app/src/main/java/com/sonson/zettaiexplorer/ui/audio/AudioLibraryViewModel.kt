@@ -52,6 +52,9 @@ data class AudioLibraryState(
     val detailSongs: List<IndexedAudio> = emptyList(),
     /** The paths of the songs picked for a batch edit; empty when no selection is going on. */
     val selection: Set<String> = emptySet(),
+    /** The vault is open (the panel offers "vault only"), and only its songs are listed. */
+    val vaultOpen: Boolean = false,
+    val vaultOnly: Boolean = false,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
 }
@@ -69,6 +72,9 @@ class AudioLibraryViewModel(
     private val exists: (String) -> Boolean = { File(it).exists() },
     /** The vault's songs for the library, none while it is closed. */
     vaultSongs: Flow<List<IndexedAudio>> = flowOf(emptyList()),
+    /** Whether the vault is open, and all its songs (for "vault only"). */
+    private val vaultOpen: Flow<Boolean> = flowOf(false),
+    vaultAllSongs: Flow<List<IndexedAudio>> = flowOf(emptyList()),
 ) : ViewModel() {
     private val indexed = MutableStateFlow<List<IndexedAudio>?>(null)
     private val failed = MutableStateFlow(false)
@@ -79,13 +85,30 @@ class AudioLibraryViewModel(
     /** The songs a batch edit was opened for, by the number the screen was given: only the number travels in the navigation. */
     private val batches = HashMap<Long, List<String>>()
 
-    private val songs: StateFlow<List<IndexedAudio>?> = combine(indexed, folders.folders, exclusions.paths, vaultSongs) { all, sections, excluded, hidden ->
+    // "Vault only" is a choice of the moment: it ends with the vault, which leaves nothing behind.
+    private val onlyChosen = MutableStateFlow(false)
+    private val vaultOnly = combine(vaultOpen, onlyChosen) { open, chosen -> open && chosen }
+
+    init {
+        viewModelScope.launch { vaultOpen.collect { if (!it) onlyChosen.value = false } }
+    }
+
+    fun setVaultOnly(only: Boolean) {
+        selection.value = emptySet()
+        detail.value = null
+        onlyChosen.value = only
+    }
+
+    private val vaultList = combine(vaultOnly, vaultSongs, vaultAllSongs) { only, chosen, everything -> if (only) everything else chosen }
+
+    private val songs: StateFlow<List<IndexedAudio>?> = combine(indexed, folders.folders, exclusions.paths, vaultList, vaultOnly) { all, sections, excluded, hidden, only ->
         val scope = sections.scope(FolderSection.Music, excluded)
-        all?.let { withVaultSongs(audioLibrary(it, scope.included, scope.excluded, exists), hidden) }
+        all?.let { withVaultSongs(if (only) emptyList() else audioLibrary(it, scope.included, scope.excluded, exists), hidden) }
     }.flowOn(io).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val state: StateFlow<AudioLibraryState> = combine(songs, failed, tab, detail, selection) { songs, failed, tab, detail, picked ->
-        if (songs == null) return@combine AudioLibraryState(loading = !failed, failed = failed, tab = tab)
+    val state: StateFlow<AudioLibraryState> = combine(songs, failed, tab, detail, combine(selection, vaultOpen, vaultOnly) { picked, open, only -> Triple(picked, open, only) }) { songs, failed, tab, detail, extra ->
+        val (picked, open, only) = extra
+        if (songs == null) return@combine AudioLibraryState(loading = !failed, failed = failed, tab = tab, vaultOpen = open, vaultOnly = only)
         val albums = audioAlbums(songs)
         val artists = audioArtists(songs)
         val folderList = audioFolders(songs)
@@ -95,6 +118,7 @@ class AudioLibraryViewModel(
             detail = detail.takeIf { opened != null }, detailSongs = opened.orEmpty(),
             // A picked song that left the library (deleted, renamed) is no longer picked.
             selection = if (picked.isEmpty()) picked else picked.intersect(songs.mapTo(HashSet()) { it.path }),
+            vaultOpen = open, vaultOnly = only,
         )
     }.flowOn(io).stateIn(viewModelScope, SharingStarted.Eagerly, AudioLibraryState())
 

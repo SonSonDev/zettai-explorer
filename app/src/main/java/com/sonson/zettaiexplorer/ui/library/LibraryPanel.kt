@@ -22,6 +22,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -42,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -188,6 +190,25 @@ fun LazyListScope.panelView(key: String, label: Int, icon: ImageVector, current:
             val color = if (current) accent else MaterialTheme.colorScheme.onSurfaceVariant
             Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
             Text(stringResource(label), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A row with a switch for an on/off choice of the library, such as showing only the vault. */
+fun LazyListScope.panelSwitch(key: String, label: Int, icon: ImageVector, checked: Boolean, onChange: (Boolean) -> Unit) {
+    item(key = key) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .toggleable(checked, role = Role.Switch, onValueChange = onChange)
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+            Text(stringResource(label), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Switch(checked, null)
         }
     }
 }

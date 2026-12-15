@@ -813,4 +813,5 @@
     <string name="settings_cat_comics_summary">Default reading: direction, pages, page turn, filler page</string>
     <string name="settings_comics_hint">Applies to every comic. The reading panel of a comic only changes that comic, and can go back to these settings.</string>
     <string name="comic_use_defaults">Back to the default settings</string>
+    <string name="library_vault_only">Vault only</string>
 </resources>
