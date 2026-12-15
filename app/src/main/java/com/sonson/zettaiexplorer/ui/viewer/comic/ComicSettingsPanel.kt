@@ -9,10 +9,24 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role
+import com.sonson.zettaiexplorer.domain.ComicFill
 import com.sonson.zettaiexplorer.domain.ComicPages
+import com.sonson.zettaiexplorer.domain.ComicSide
 import com.sonson.zettaiexplorer.domain.ComicTurn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +56,13 @@ class ComicPanelState(
     /** The pages of the screen that a spread does not already fill, in reading order. */
     val markable: List<Int>,
     val alone: Set<Int>,
+    val side: ComicSide,
+    /** The own colour of this comic for the plain page beside a page alone; null follows [fillDefault]. */
+    val fill: ComicFill?,
+    val fillDefault: ComicFill,
+    /** The page on screen when it is alone and not a double page, else null. */
+    val pageAlone: Int?,
+    val pageSide: Map<Int, ComicSide>,
 )
 
 class ComicPanelActions(
@@ -51,6 +72,10 @@ class ComicPanelActions(
     val onTurn: (ComicTurn) -> Unit,
     val onFirstAlone: (Boolean) -> Unit,
     val onAlone: (page: Int, alone: Boolean) -> Unit,
+    val onSide: (ComicSide) -> Unit,
+    val onFill: (ComicFill?) -> Unit,
+    val onFillDefault: (ComicFill) -> Unit,
+    val onPageSide: (page: Int, ComicSide) -> Unit,
 )
 
 /**
@@ -95,7 +120,7 @@ fun ComicSettingsPanel(state: ComicPanelState, actions: ComicPanelActions, modif
                     ComicTurn.None -> R.string.comic_turn_none
                     ComicTurn.Slide -> R.string.comic_turn_slide
                     ComicTurn.Fade -> R.string.comic_turn_fade
-                    ComicTurn.Flip -> R.string.comic_turn_flip
+                    ComicTurn.Curl -> R.string.comic_turn_curl
                 }
             },
             // The strips scroll: there is no page to turn.
@@ -119,6 +144,42 @@ fun ComicSettingsPanel(state: ComicPanelState, actions: ComicPanelActions, modif
                     )
                 }
             }
+            Caption(R.string.comic_side)
+            Choice(
+                values = ComicSide.entries,
+                selected = state.side,
+                label = {
+                    when (it) {
+                        ComicSide.Natural -> R.string.comic_side_natural
+                        ComicSide.Left -> R.string.comic_side_left
+                        ComicSide.Right -> R.string.comic_side_right
+                    }
+                },
+                onSelect = actions.onSide,
+            )
+            state.pageAlone?.let { page ->
+                Text(
+                    stringResource(R.string.comic_page_side, page + 1),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Choice(
+                    values = ComicSide.entries,
+                    selected = state.pageSide[page] ?: ComicSide.Natural,
+                    label = {
+                        when (it) {
+                            ComicSide.Natural -> R.string.comic_side_follow
+                            ComicSide.Left -> R.string.comic_side_left
+                            ComicSide.Right -> R.string.comic_side_right
+                        }
+                    },
+                    onSelect = { actions.onPageSide(page, it) },
+                )
+            }
+            Caption(R.string.comic_fill_this)
+            FillRow(state.fill, actions.onFill, withDefault = true)
+            Caption(R.string.comic_fill_default)
+            FillRow(state.fillDefault, { actions.onFillDefault(it ?: state.fillDefault) }, withDefault = false)
         }
         Caption(R.string.comic_in_landscape)
         Choice(
@@ -162,10 +223,18 @@ private fun <T> Choice(
                 onClick = { onSelect(value) },
                 shape = SegmentedButtonDefaults.itemShape(index, values.size, MaterialTheme.shapes.small),
                 enabled = enabled(value),
-                modifier = Modifier.heightIn(min = 48.dp),
+                // One height whatever the labels: a name that does not fit is cut, not wrapped.
+                modifier = Modifier.height(48.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp),
                 icon = {},
             ) {
-                Text(stringResource(label(value)), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Text(
+                    stringResource(label(value)),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelMedium,
+                )
             }
         }
     }
@@ -177,3 +246,53 @@ private fun Caption(text: Int) = Text(
     style = MaterialTheme.typography.labelSmall,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
+
+/** The colours of the plain page as round swatches; [withDefault] adds a first chip that follows the default. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FillRow(selected: ComicFill?, onSelect: (ComicFill?) -> Unit, withDefault: Boolean) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (withDefault) {
+            FilterChip(
+                selected = selected == null,
+                onClick = { onSelect(null) },
+                label = { Text(stringResource(R.string.comic_fill_follow_default)) },
+                modifier = Modifier.heightIn(min = 48.dp).padding(end = 4.dp),
+            )
+        }
+        ComicFill.entries.forEach { fill ->
+            val name = stringResource(
+                when (fill) {
+                    ComicFill.White -> R.string.comic_fill_white
+                    ComicFill.Black -> R.string.comic_fill_black
+                    ComicFill.Paper -> R.string.comic_fill_paper
+                    ComicFill.Gray -> R.string.comic_fill_gray
+                },
+            )
+            val on = fill == selected
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .selectable(on, role = Role.RadioButton, onClick = { onSelect(fill) })
+                    .semantics { contentDescription = name },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color(fill.argb))
+                        .border(
+                            if (on) 3.dp else 1.dp,
+                            if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            CircleShape,
+                        ),
+                )
+            }
+        }
+    }
+}

@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -127,6 +129,8 @@ private fun Reader(
     val turn by viewModel.turn.collectAsStateWithLifecycle()
     val firstAlone by viewModel.firstAlone.collectAsStateWithLifecycle()
     val lone by viewModel.lone.collectAsStateWithLifecycle()
+    val filling by viewModel.filling.collectAsStateWithLifecycle()
+    val fillDefault by viewModel.fillDefault.collectAsStateWithLifecycle()
     val aspects by viewModel.aspects.collectAsStateWithLifecycle()
     val layout = comicLayout(scroll, landscapeChoice, landscape, pagesChoice)
     // Facing pages depend on the shape of every page: until they are known the pages are shown one by one, where one is.
@@ -161,6 +165,12 @@ private fun Reader(
         firstAlone = firstAlone,
         markable = screens.firstOrNull { page in it }.orEmpty().filter { !isSpread(aspects[it]) },
         alone = lone,
+        side = filling.side,
+        fill = filling.fill,
+        fillDefault = fillDefault,
+        // The page on screen, when it is alone: it can lie on a side of its own.
+        pageAlone = screens.firstOrNull { page in it }?.singleOrNull()?.takeIf { !isSpread(aspects[it]) },
+        pageSide = filling.pageSides,
     )
     val panelActions = ComicPanelActions(
         onReading = { viewModel.chooseReading(it, layout) },
@@ -169,6 +179,10 @@ private fun Reader(
         onTurn = viewModel::setTurn,
         onFirstAlone = viewModel::setFirstAlone,
         onAlone = viewModel::setLone,
+        onSide = viewModel::setSide,
+        onFill = viewModel::setFill,
+        onFillDefault = viewModel::setFillDefault,
+        onPageSide = viewModel::setPageSide,
     )
 
     LaunchedEffect(page) { viewModel.onPage(page) }
@@ -262,6 +276,9 @@ private fun PagedPages(
     onTap: () -> Unit,
 ) {
     val pager = rememberPagerState(initialPage = page) { state.pageCount }
+    val grab = remember { mutableFloatStateOf(0.5f) }
+    // A curl needs the shape of the page, to fold the picture and not the black around it.
+    LaunchedEffect(turn) { if (turn == ComicTurn.Curl) viewModel.loadAspects() }
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect(onPage) }
     LaunchedEffect(jump) {
         if (jump != null) {
@@ -269,8 +286,8 @@ private fun PagedPages(
             onJumped()
         }
     }
-    HorizontalPager(state = pager, reverseLayout = rightToLeft, modifier = Modifier.fillMaxSize(), key = { it }) { index ->
-        Box(Modifier.fillMaxSize().pageTurn(turn, pager, index, rightToLeft)) { Page(viewModel, index, onTap) }
+    HorizontalPager(state = pager, reverseLayout = rightToLeft, modifier = Modifier.fillMaxSize().trackGrab(grab), key = { it }) { index ->
+        Box(Modifier.fillMaxSize().pageTurn(turn, pager, index, rightToLeft, grab) { viewModel.aspects.value[index] }) { Page(viewModel, index, onTap) }
     }
 }
 
@@ -288,6 +305,7 @@ private fun DoublePages(
     onTap: () -> Unit,
 ) {
     val pager = rememberPagerState(initialPage = screenIndexOf(screens, page)) { screens.size }
+    val grab = remember { mutableFloatStateOf(0.5f) }
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { onPage(screens[it].first()) } }
     LaunchedEffect(jump) {
         if (jump != null) {
@@ -295,24 +313,32 @@ private fun DoublePages(
             onJumped()
         }
     }
-    HorizontalPager(state = pager, reverseLayout = rightToLeft, modifier = Modifier.fillMaxSize(), key = { it }) { screen ->
+    HorizontalPager(state = pager, reverseLayout = rightToLeft, modifier = Modifier.fillMaxSize().trackGrab(grab), key = { it }) { screen ->
         val pages = screens[screen]
-        if (turn == ComicTurn.Flip) {
-            FlipSpread(viewModel, screens, screen, pager, rightToLeft, onTap)
+        if (turn == ComicTurn.Curl) {
+            CurlSpread(viewModel, screens, screen, pager, rightToLeft, grab, onTap)
             return@HorizontalPager
         }
-        Box(Modifier.fillMaxSize().pageTurn(turn, pager, screen, rightToLeft)) {
+        Box(Modifier.fillMaxSize().pageTurn(turn, pager, screen, rightToLeft, grab) { viewModel.aspects.value[pages.first()] }) {
         ZoomableBox(onTap = onTap) { zoomed ->
             Row(zoomed.fillMaxSize()) {
                 // Facing pages of a right-to-left book sit the other way round, and touch at the spine.
                 val ordered = if (rightToLeft) pages.reversed() else pages
-                ordered.forEachIndexed { position, index ->
-                    val alignment = when {
-                        pages.size == 1 -> Alignment.Center
-                        position == 0 -> Alignment.CenterEnd
-                        else -> Alignment.CenterStart
+                val look = rememberDoubleLook(viewModel, rightToLeft)
+                if (isLonePage(pages, look.aspects)) {
+                    // A page alone lies on its side with a plain page beside it (nothing beside the cover), as in a book.
+                    val half = Modifier.weight(1f).fillMaxHeight()
+                    Half(viewModel, pages, rightSide = false, rightToLeft, look, half)
+                    Half(viewModel, pages, rightSide = true, rightToLeft, look, half)
+                } else {
+                    ordered.forEachIndexed { position, index ->
+                        val alignment = when {
+                            pages.size == 1 -> Alignment.Center
+                            position == 0 -> Alignment.CenterEnd
+                            else -> Alignment.CenterStart
+                        }
+                        PageImage(viewModel, index, alignment, Modifier.weight(1f).fillMaxHeight())
                     }
-                    PageImage(viewModel, index, alignment, Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }

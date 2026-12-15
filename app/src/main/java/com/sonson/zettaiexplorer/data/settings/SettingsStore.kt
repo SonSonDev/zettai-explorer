@@ -10,7 +10,12 @@ import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.ComicLandscape
 import com.sonson.zettaiexplorer.domain.ComicPages
 import com.sonson.zettaiexplorer.domain.ComicTurn
+import com.sonson.zettaiexplorer.domain.ComicFill
+import com.sonson.zettaiexplorer.domain.ComicFilling
+import com.sonson.zettaiexplorer.domain.decodeFillings
 import com.sonson.zettaiexplorer.domain.decodeLonePages
+import com.sonson.zettaiexplorer.domain.encodeFillings
+import com.sonson.zettaiexplorer.domain.withFilling
 import com.sonson.zettaiexplorer.domain.encodeLonePages
 import com.sonson.zettaiexplorer.domain.withLonePages
 import com.sonson.zettaiexplorer.domain.ComicScroll
@@ -105,7 +110,10 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
 
     private val comicTurnKey = stringPreferencesKey("comic_turn")
 
-    override val comicTurn: Flow<ComicTurn> = dataStore.data.map { enumOrDefault(it[comicTurnKey], ComicTurn.Slide) }
+    override val comicTurn: Flow<ComicTurn> = dataStore.data.map { prefs ->
+        // "Flip", the first turn on the spine, became the curl.
+        enumOrDefault(prefs[comicTurnKey]?.replace("Flip", "Curl"), ComicTurn.Slide)
+    }
 
     override suspend fun setComicTurn(turn: ComicTurn) {
         dataStore.edit { it[comicTurnKey] = turn.name }
@@ -126,6 +134,23 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
 
     override suspend fun setComicLonePages(path: String, pages: Set<Int>) {
         dataStore.edit { it[comicLoneKey] = encodeLonePages(withLonePages(decodeLonePages(it[comicLoneKey]), path, pages)) }
+    }
+
+    private val comicFillKey = stringPreferencesKey("comic_fill")
+
+    override val comicFill: Flow<ComicFill> = dataStore.data.map { enumOrDefault(it[comicFillKey], ComicFill.White) }
+
+    override suspend fun setComicFill(fill: ComicFill) {
+        dataStore.edit { it[comicFillKey] = fill.name }
+    }
+
+    private val comicFillingKey = stringPreferencesKey("comic_filling")
+
+    override suspend fun comicFilling(path: String): ComicFilling =
+        decodeFillings(dataStore.data.first()[comicFillingKey]).firstOrNull { it.first == path }?.second ?: ComicFilling()
+
+    override suspend fun setComicFilling(path: String, filling: ComicFilling) {
+        dataStore.edit { it[comicFillingKey] = encodeFillings(withFilling(decodeFillings(it[comicFillingKey]), path, filling)) }
     }
 
     val appearance: Flow<Appearance> = dataStore.data.map { prefs ->

@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.data.settings
 
+import com.sonson.zettaiexplorer.domain.ComicFill
+import com.sonson.zettaiexplorer.domain.ComicFilling
 import com.sonson.zettaiexplorer.domain.ComicLandscape
 import com.sonson.zettaiexplorer.domain.ComicPages
 import com.sonson.zettaiexplorer.domain.ComicTurn
@@ -34,6 +36,16 @@ interface ComicMemory {
     suspend fun comicLonePages(path: String): Set<Int>
 
     suspend fun setComicLonePages(path: String, pages: Set<Int>)
+
+    /** The colour of the plain page beside a page alone, for the comics that do not choose their own. */
+    val comicFill: Flow<ComicFill>
+
+    suspend fun setComicFill(fill: ComicFill)
+
+    /** The side and colour the comic at [path] chose for its pages alone. */
+    suspend fun comicFilling(path: String): ComicFilling
+
+    suspend fun setComicFilling(path: String, filling: ComicFilling)
 
     val comicTurn: Flow<ComicTurn>
 

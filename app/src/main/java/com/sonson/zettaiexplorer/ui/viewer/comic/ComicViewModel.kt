@@ -8,12 +8,15 @@ import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.comic.ComicBook
 import com.sonson.zettaiexplorer.data.comic.ComicProgressLog
 import com.sonson.zettaiexplorer.data.settings.ComicMemory
+import com.sonson.zettaiexplorer.domain.ComicFill
+import com.sonson.zettaiexplorer.domain.ComicFilling
 import com.sonson.zettaiexplorer.domain.ComicLandscape
 import com.sonson.zettaiexplorer.domain.ComicLayout
 import com.sonson.zettaiexplorer.domain.ComicPages
 import com.sonson.zettaiexplorer.domain.ComicTurn
 import com.sonson.zettaiexplorer.domain.ComicReading
 import com.sonson.zettaiexplorer.domain.ComicScroll
+import com.sonson.zettaiexplorer.domain.ComicSide
 import com.sonson.zettaiexplorer.domain.MaxRenderPixels
 import com.sonson.zettaiexplorer.domain.ReadingDirection
 import com.sonson.zettaiexplorer.domain.progressAfter
@@ -90,6 +93,30 @@ class ComicViewModel(
         viewModelScope.launch { memory.setComicLonePages(file.path, next) }
     }
 
+    /** The colour of the plain page beside a page alone, for every comic that does not choose its own. */
+    val fillDefault: StateFlow<ComicFill> = memory.comicFill.stateIn(viewModelScope, SharingStarted.Eagerly, ComicFill.White)
+
+    fun setFillDefault(fill: ComicFill) {
+        viewModelScope.launch { memory.setComicFill(fill) }
+    }
+
+    /** This comic's own side and colour for its pages alone. */
+    private val _filling = MutableStateFlow(ComicFilling())
+    val filling: StateFlow<ComicFilling> = _filling.asStateFlow()
+
+    fun setSide(side: ComicSide) = keepFilling(_filling.value.copy(side = side))
+
+    /** [page], when alone, lies on [side] (Natural follows the comic's side). */
+    fun setPageSide(page: Int, side: ComicSide) = keepFilling(_filling.value.withPageSide(page, side))
+
+    /** The colour of this comic's plain pages; null goes back to the default. */
+    fun setFill(fill: ComicFill?) = keepFilling(_filling.value.copy(fill = fill))
+
+    private fun keepFilling(next: ComicFilling) {
+        _filling.value = next
+        viewModelScope.launch { memory.setComicFilling(file.path, next) }
+    }
+
     /** Width over height of each page, filled as the headers are read, so the vertical strip keeps its place. */
     private val _aspects = MutableStateFlow<Map<Int, Float>>(emptyMap())
     val aspects: StateFlow<Map<Int, Float>> = _aspects.asStateFlow()
@@ -102,6 +129,7 @@ class ComicViewModel(
                 val opened = withContext(dispatcher) { ComicBook.open(file) }
                 book = opened
                 _lone.value = memory.comicLonePages(file.path)
+                _filling.value = memory.comicFilling(file.path)
                 if (opened.pageCount == 0) {
                     ComicState.Empty
                 } else {
@@ -180,6 +208,11 @@ class ComicViewModel(
         val bytes = book?.page(index) ?: return null
         return try {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+                // The shape of a page is known as soon as it is read, without waiting for the headers of all the others.
+                if (info.size.width > 0 && info.size.height > 0) {
+                    val aspect = info.size.width.toFloat() / info.size.height
+                    _aspects.update { if (index in it) it else it + (index to aspect) }
+                }
                 val pixels = info.size.width.toLong() * info.size.height
                 if (pixels > MaxRenderPixels) {
                     val factor = sqrt(MaxRenderPixels.toDouble() / pixels)

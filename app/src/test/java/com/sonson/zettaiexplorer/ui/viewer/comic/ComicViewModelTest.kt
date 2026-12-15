@@ -61,6 +61,15 @@ private class FakeMemory : ComicMemory {
     override suspend fun setComicLonePages(path: String, pages: Set<Int>) {
         lonePages[path] = pages
     }
+    override val comicFill = MutableStateFlow(com.sonson.zettaiexplorer.domain.ComicFill.White)
+    override suspend fun setComicFill(fill: com.sonson.zettaiexplorer.domain.ComicFill) {
+        comicFill.value = fill
+    }
+    val fillings = mutableMapOf<String, com.sonson.zettaiexplorer.domain.ComicFilling>()
+    override suspend fun comicFilling(path: String) = fillings[path] ?: com.sonson.zettaiexplorer.domain.ComicFilling()
+    override suspend fun setComicFilling(path: String, filling: com.sonson.zettaiexplorer.domain.ComicFilling) {
+        fillings[path] = filling
+    }
     override val comicScroll = MutableStateFlow(ComicScroll.Paged)
     override suspend fun setComicScroll(scroll: ComicScroll) {
         comicScroll.value = scroll
@@ -191,8 +200,29 @@ class ComicViewModelTest {
         val memory = FakeMemory()
         val viewModel = viewModel(comic(pages = 2), memory = memory)
         assertEquals(ComicTurn.Slide, viewModel.turn.value)
-        viewModel.setTurn(ComicTurn.Flip)
-        assertEquals(ComicTurn.Flip, memory.comicTurn.value)
-        assertEquals(ComicTurn.Flip, viewModel.turn.value)
+        viewModel.setTurn(ComicTurn.Curl)
+        assertEquals(ComicTurn.Curl, memory.comicTurn.value)
+        assertEquals(ComicTurn.Curl, viewModel.turn.value)
+    }
+
+    @Test
+    fun `the side and the colour of the pages alone are kept per comic and the default apart`() = runTest(dispatcher) {
+        val memory = FakeMemory()
+        val file = comic(pages = 2)
+        val viewModel = viewModel(file, memory = memory)
+        viewModel.setSide(com.sonson.zettaiexplorer.domain.ComicSide.Left)
+        viewModel.setFill(com.sonson.zettaiexplorer.domain.ComicFill.Black)
+        viewModel.setFillDefault(com.sonson.zettaiexplorer.domain.ComicFill.Paper)
+        assertEquals(
+            com.sonson.zettaiexplorer.domain.ComicFilling(
+                com.sonson.zettaiexplorer.domain.ComicSide.Left,
+                com.sonson.zettaiexplorer.domain.ComicFill.Black,
+            ),
+            memory.fillings[file.path],
+        )
+        assertEquals(com.sonson.zettaiexplorer.domain.ComicFill.Paper, memory.comicFill.value)
+        viewModel.setFill(null)
+        assertEquals(null, viewModel.filling.value.fill)
+        assertEquals(com.sonson.zettaiexplorer.domain.ComicSide.Left, viewModel.filling.value.side)
     }
 }

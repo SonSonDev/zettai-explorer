@@ -666,7 +666,7 @@
     <string name="comic_turn_none">Aucun</string>
     <string name="comic_turn_slide">Glissement</string>
     <string name="comic_turn_fade">Fondu</string>
-    <string name="comic_turn_flip">Page tournée</string>
+    <string name="comic_turn_curl">Page tournée</string>
     <string name="comic_in_landscape">En paysage</string>
     <string name="comic_landscape_strip">Bande horizontale</string>
     <string name="library_menu">Ouvrir le menu</string>
@@ -799,4 +799,17 @@
     <string name="ftp_user_invalid">1 à 32 caractères, sans espace ni accent, autre que « anonymous »</string>
     <string name="ftp_show">Afficher</string>
     <string name="ftp_hide">Masquer</string>
+    <string name="comic_side">Page seule</string>
+    <string name="comic_side_natural">Comme un livre</string>
+    <string name="comic_side_left">Gauche</string>
+    <string name="comic_side_right">Droite</string>
+    <string name="comic_fill_this">Page de remplissage (ce comic)</string>
+    <string name="comic_fill_default">Couleur par défaut (tous les comics)</string>
+    <string name="comic_fill_follow_default">Défaut</string>
+    <string name="comic_fill_white">Blanc</string>
+    <string name="comic_fill_black">Noir</string>
+    <string name="comic_fill_paper">Papier</string>
+    <string name="comic_fill_gray">Gris</string>
+    <string name="comic_page_side">Page %1$d, seule</string>
+    <string name="comic_side_follow">Comme le comic</string>
 </resources>
