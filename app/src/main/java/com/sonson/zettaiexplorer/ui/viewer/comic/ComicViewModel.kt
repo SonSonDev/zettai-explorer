@@ -28,6 +28,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -165,15 +166,31 @@ class ComicViewModel(
     /** The reading direction of this comic: top to bottom is the vertical scroll, a sideways one the paged scroll with that direction. */
     fun chooseReading(reading: ComicReading) = keepOverrides(_overrides.value.copy(reading = reading))
 
-    /** Reads every page's size once, the first time the strip is shown. */
+    /**
+     * Reads every page's size once, the first time a layout needs them. A few readers, each on its own handle of the archive (one
+     * handle reads one entry at a time), take the pages in turn, so a long comic is known in a fraction of the time.
+     */
     fun loadAspects() {
         val count = (state.value as? ComicState.Ready)?.pageCount ?: return
         if (aspectsAsked) return
         aspectsAsked = true
         viewModelScope.launch {
-            for (index in 0 until count) {
-                val aspect = withContext(dispatcher) { book?.readPage(index, ::aspectOf) } ?: continue
-                _aspects.update { it + (index to aspect) }
+            val readers = minOf(AspectReaders, count)
+            val extra = withContext(dispatcher) { List(readers - 1) { runCatching { ComicBook.open(file) }.getOrNull() } }
+            val books = listOf(book) + extra
+            try {
+                coroutineScope {
+                    books.forEachIndexed { reader, handle ->
+                        launch(dispatcher) {
+                            for (index in reader until count step books.size) {
+                                val aspect = handle?.readPage(index, ::aspectOf) ?: continue
+                                _aspects.update { it + (index to aspect) }
+                            }
+                        }
+                    }
+                }
+            } finally {
+                extra.forEach { it?.close() }
             }
         }
     }
@@ -228,5 +245,8 @@ class ComicViewModel(
     private companion object {
         /** A pair, and the half of the next screen that a turn lands with. */
         const val KeptPages = 4
+
+        /** Handles of the archive that read page shapes at the same time. */
+        const val AspectReaders = 4
     }
 }

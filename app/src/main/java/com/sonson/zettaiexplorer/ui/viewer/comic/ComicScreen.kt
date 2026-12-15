@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -198,7 +199,8 @@ private fun Reader(
                         DoublePages(viewModel, screens, page, rightToLeft, turn, jump, { page = it }, { jump = null }, toggleChrome)
                     }
                 } else {
-                    PagedPages(viewModel, state, page, rightToLeft, turn, jump, { page = it }, { jump = null }, toggleChrome)
+                    // Facing pages depend on the shape of every page: showing one page meanwhile made the screen jump.
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(32.dp)) }
                 }
             ComicLayout.Vertical, ComicLayout.Sideways -> StripPages(
                 viewModel, state, page, jump, { page = it }, { jump = null }, toggleChrome,
