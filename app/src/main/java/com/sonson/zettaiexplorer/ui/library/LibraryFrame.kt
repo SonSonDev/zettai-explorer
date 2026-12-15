@@ -46,4 +46,6 @@ internal fun LibraryLinks.closing(close: () -> Unit) = LibraryLinks(
     inPanel = inPanel,
     onOpenLibrary = { close(); onOpenLibrary(it) },
     onExplorer = { close(); onExplorer() },
+    onVault = { close(); onVault() },
+    onSettings = { close(); onSettings() },
 )

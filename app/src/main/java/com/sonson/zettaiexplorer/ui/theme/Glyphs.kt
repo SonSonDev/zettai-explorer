@@ -467,6 +467,14 @@ object Glyphs {
         }
     }
 
+    val Padlock: ImageVector by lazy {
+        glyph("Padlock") {
+            moveTo(6f, 11f); horizontalLineTo(18f); verticalLineTo(20f); horizontalLineTo(6f); close()
+            moveTo(8.5f, 11f); verticalLineTo(8f); curveTo(8.5f, 4.5f, 15.5f, 4.5f, 15.5f, 8f); verticalLineTo(11f)
+            moveTo(12f, 14.5f); verticalLineTo(16.5f)
+        }
+    }
+
     val Funnel: ImageVector by lazy {
         glyph("Funnel") {
             moveTo(4f, 5f); horizontalLineTo(20f); lineTo(14f, 12.5f); verticalLineTo(19f); lineTo(10f, 17f); verticalLineTo(12.5f); close()

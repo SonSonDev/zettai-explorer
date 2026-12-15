@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.ui.library.PanelFooter
 import com.sonson.zettaiexplorer.domain.HomeEntry
 import com.sonson.zettaiexplorer.domain.HomeSection
 import com.sonson.zettaiexplorer.domain.StorageRoot
@@ -49,19 +51,22 @@ internal fun DrawerPanel(
     currentEntry: HomeEntry? = null,
 ) {
     val volumes = state.roots.ifEmpty { listOf(StorageRoot(state.root.path, null, true)) }
-    LazyColumn(modifier) {
-        item(key = "header") { DrawerHeader() }
-        item(key = "divider") { HorizontalDivider(Modifier.padding(bottom = 8.dp)) }
-        homeEntryItems(state, actions, outsideExplorer, currentEntry)
-        item(key = "divider-volumes") { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-        items(volumes, key = { "volume-${it.path}" }) { volume ->
-            PaneRow(
-                label = volume.label ?: stringResource(R.string.storage_root),
-                selected = !outsideExplorer && !state.home && !state.inTypeView && !state.favouritesView && state.dir.path == volume.path,
-                icon = Glyphs.Drive,
-                onClick = { actions.onNavigate(volume.dir) },
-            )
+    Column(modifier) {
+        LazyColumn(Modifier.weight(1f)) {
+            item(key = "header") { DrawerHeader() }
+            item(key = "divider") { HorizontalDivider(Modifier.padding(bottom = 8.dp)) }
+            homeEntryItems(state, actions, outsideExplorer, currentEntry)
+            item(key = "divider-volumes") { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+            items(volumes, key = { "volume-${it.path}" }) { volume ->
+                PaneRow(
+                    label = volume.label ?: stringResource(R.string.storage_root),
+                    selected = !outsideExplorer && !state.home && !state.inTypeView && !state.favouritesView && state.dir.path == volume.path,
+                    icon = Glyphs.Drive,
+                    onClick = { actions.onNavigate(volume.dir) },
+                )
+            }
         }
+        PanelFooter(actions.onOpenVault, actions.onOpenSettings)
     }
 }
 

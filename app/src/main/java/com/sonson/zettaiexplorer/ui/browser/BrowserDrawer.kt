@@ -83,6 +83,14 @@ internal fun PhoneDrawer(
             close()
             actions.onOpenEntry(entry)
         },
+        onOpenVault = {
+            close()
+            actions.onOpenVault()
+        },
+        onOpenSettings = {
+            close()
+            actions.onOpenSettings()
+        },
     )
     // A page without a panel (a viewer opened from a notification, say) must not keep one half open.
     LaunchedEffect(available) { if (!available) progress.snapTo(0f) }

@@ -84,7 +84,37 @@ fun SectionMenuButton() {
  * Where the section bar leads: the other libraries, in the home page's order ([layout]), and back to the explorer. [inPanel] is false
  * when the bar sits at the bottom of the screen instead.
  */
-class LibraryLinks(val layout: HomeLayout, val onOpenLibrary: (HomeEntry) -> Unit, val onExplorer: () -> Unit, val inPanel: Boolean = true)
+class LibraryLinks(
+    val layout: HomeLayout,
+    val onOpenLibrary: (HomeEntry) -> Unit,
+    val onExplorer: () -> Unit,
+    val inPanel: Boolean = true,
+    /** The vault, after unlocking it, and the Settings: reachable from the foot of every panel. */
+    val onVault: () -> Unit = {},
+    val onSettings: () -> Unit = {},
+)
+
+/** Two quiet rows at the foot of a panel, above the section bar: the vault and the Settings. */
+@Composable
+fun PanelFooter(onVault: () -> Unit, onSettings: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalDivider()
+        FooterRow(stringResource(R.string.vault_title), Glyphs.Padlock, onVault)
+        FooterRow(stringResource(R.string.settings_title), Glyphs.Sliders, onSettings)
+    }
+}
+
+@Composable
+private fun FooterRow(label: String, icon: ImageVector, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
 
 /** The bar that switches between the explorer ([current] null) and the libraries. */
 @Composable
@@ -115,6 +145,7 @@ fun LibraryPanel(library: HomeEntry, links: LibraryLinks, modifier: Modifier = M
             }
             content()
         }
+        PanelFooter(links.onVault, links.onSettings)
         if (links.inPanel) SectionBar(links, library)
     }
 }

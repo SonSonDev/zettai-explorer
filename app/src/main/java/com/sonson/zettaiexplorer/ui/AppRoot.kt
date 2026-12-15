@@ -303,6 +303,8 @@ fun AppRoot(
         backStack.add(page)
     }
     val panelActions = BrowserActions(
+        onOpenVault = { whenUnlocked { backStack.add(Screen.Vault) } },
+        onOpenSettings = { backStack.add(Screen.Settings) },
         onNavigate = { dir ->
             toExplorer()
             browser.open(dir)
@@ -340,6 +342,8 @@ fun AppRoot(
         inPanel = !tabs,
         onOpenLibrary = { showPage(if (it == HomeEntry.Gallery) Screen.Gallery else if (it == HomeEntry.Music) Screen.Music else Screen.ComicLibrary) },
         onExplorer = panelActions.onGoHome,
+        onVault = { whenUnlocked { backStack.add(Screen.Vault) } },
+        onSettings = { backStack.add(Screen.Settings) },
     )
     // Gallery, Music and Comics each have their own panel; a wide window keeps it beside the page instead of in the drawer.
     val library: (@Composable (close: () -> Unit) -> Unit)? = when (top) {
