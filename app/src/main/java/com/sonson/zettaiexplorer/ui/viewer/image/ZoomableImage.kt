@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.unit.IntSize
 import coil3.compose.AsyncImage
 import com.sonson.zettaiexplorer.ui.theme.Motion
@@ -48,9 +51,33 @@ fun ZoomableImage(file: File, contentDescription: String?, onTap: () -> Unit, mo
     }
 }
 
-/** The zoom gestures of a picture around any [content], which applies the modifier it is given to what must move. */
+/**
+ * The zoom gestures of a picture around any [content], which applies the modifier it is given to what must move. A single tap is
+ * only known once no second tap follows, so [onTap] comes one double tap delay late: [doubleTapMillis] shortens that wait
+ * (null keeps the system's, about 300 ms) at the price of a double tap that must be quicker.
+ */
 @Composable
-fun ZoomableBox(onTap: () -> Unit, modifier: Modifier = Modifier, content: @Composable (Modifier) -> Unit) {
+fun ZoomableBox(
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+    doubleTapMillis: Long? = null,
+    content: @Composable (Modifier) -> Unit,
+) {
+    val base = LocalViewConfiguration.current
+    val configuration = remember(base, doubleTapMillis) {
+        if (doubleTapMillis == null) {
+            base
+        } else {
+            object : ViewConfiguration by base {
+                override val doubleTapTimeoutMillis: Long = doubleTapMillis
+            }
+        }
+    }
+    CompositionLocalProvider(LocalViewConfiguration provides configuration) { ZoomableBoxContent(onTap, modifier, content) }
+}
+
+@Composable
+private fun ZoomableBoxContent(onTap: () -> Unit, modifier: Modifier, content: @Composable (Modifier) -> Unit) {
     var zoom by remember { mutableStateOf(Zoom()) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val scope = rememberCoroutineScope()

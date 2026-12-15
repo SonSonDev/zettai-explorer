@@ -53,7 +53,7 @@ fun CurlSpread(
     val look = rememberDoubleLook(viewModel, rightToLeft)
     fun offset() = pager.getOffsetDistanceInPages(screen)
     Box(Modifier.fillMaxSize().stayInPlace(pager, screen, rightToLeft)) {
-        ZoomableBox(onTap = onTap) { zoomed ->
+        ZoomableBox(onTap = onTap, doubleTapMillis = ComicDoubleTapMillis) { zoomed ->
             Box(zoomed.fillMaxSize()) {
                 Row(Modifier.fillMaxSize()) {
                     // The staying half: shown while this screen is the one in view or leaving, not while it waits.

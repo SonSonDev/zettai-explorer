@@ -321,7 +321,7 @@ private fun DoublePages(
             return@HorizontalPager
         }
         Box(Modifier.fillMaxSize().pageTurn(turn, pager, screen, rightToLeft, grab) { viewModel.aspects.value[pages.first()] }) {
-        ZoomableBox(onTap = onTap) { zoomed ->
+        ZoomableBox(onTap = onTap, doubleTapMillis = ComicDoubleTapMillis) { zoomed ->
             Row(zoomed.fillMaxSize()) {
                 // Facing pages of a right-to-left book sit the other way round, and touch at the spine.
                 val ordered = if (rightToLeft) pages.reversed() else pages
@@ -419,6 +419,9 @@ private const val UsualPageAspect = 0.7f
 
 private val SidePanelWidth = 340.dp
 
+/** A tap on a page waits this long for a second one before it shows the bars: shorter than the system's, so they come sooner. */
+internal const val ComicDoubleTapMillis = 180L
+
 /** The bars fade quickly: the page is what is read, the bars only a moment. */
 private const val BarsFadeMillis = 100
 
@@ -494,7 +497,7 @@ private fun Page(viewModel: ComicViewModel, index: Int, onTap: () -> Unit) {
         PageLoad.Failed -> Box(Modifier.fillMaxSize().clickable(onClick = onTap)) {
             Message(stringResource(R.string.error_comic_page, index + 1))
         }
-        is PageLoad.Ready -> ZoomableBox(onTap = onTap) { zoomed ->
+        is PageLoad.Ready -> ZoomableBox(onTap = onTap, doubleTapMillis = ComicDoubleTapMillis) { zoomed ->
             Image(
                 bitmap = current.bitmap.asImageBitmap(),
                 contentDescription = stringResource(R.string.pdf_page_description, index + 1),
