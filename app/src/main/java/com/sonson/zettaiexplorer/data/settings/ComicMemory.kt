@@ -1,9 +1,10 @@
 package com.sonson.zettaiexplorer.data.settings
 
 import com.sonson.zettaiexplorer.domain.ComicFill
-import com.sonson.zettaiexplorer.domain.ComicFilling
+import com.sonson.zettaiexplorer.domain.ComicOverrides
 import com.sonson.zettaiexplorer.domain.ComicLandscape
 import com.sonson.zettaiexplorer.domain.ComicPages
+import com.sonson.zettaiexplorer.domain.ComicReading
 import com.sonson.zettaiexplorer.domain.ComicTurn
 import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.ReadingDirection
@@ -43,11 +44,22 @@ interface ComicMemory {
     suspend fun setComicFill(fill: ComicFill)
 
     /** The side and colour the comic at [path] chose for its pages alone. */
-    suspend fun comicFilling(path: String): ComicFilling
+    suspend fun comicOverrides(path: String): ComicOverrides
 
-    suspend fun setComicFilling(path: String, filling: ComicFilling)
+    suspend fun setComicOverrides(path: String, overrides: ComicOverrides)
 
     val comicTurn: Flow<ComicTurn>
 
     suspend fun setComicTurn(turn: ComicTurn)
+}
+
+/** The default reading choice: the vertical scroll, or the paged one with a direction (the direction kept when scrolling down). */
+suspend fun ComicMemory.setDefaultReading(reading: ComicReading) {
+    when (reading) {
+        ComicReading.TopToBottom -> setComicScroll(ComicScroll.Vertical)
+        ComicReading.LeftToRight, ComicReading.RightToLeft -> {
+            setComicDirection(if (reading == ComicReading.RightToLeft) ReadingDirection.RightToLeft else ReadingDirection.LeftToRight)
+            setComicScroll(ComicScroll.Paged)
+        }
+    }
 }

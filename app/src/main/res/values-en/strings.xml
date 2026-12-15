@@ -809,4 +809,8 @@
     <string name="comic_fill_gray">Gray</string>
     <string name="comic_page_side">Page %1$d, alone</string>
     <string name="comic_side_follow">Like the comic</string>
+    <string name="settings_cat_comics">Comics</string>
+    <string name="settings_cat_comics_summary">Default reading: direction, pages, page turn, filler page</string>
+    <string name="settings_comics_hint">Applies to every comic. The reading panel of a comic only changes that comic, and can go back to these settings.</string>
+    <string name="comic_use_defaults">Back to the default settings</string>
 </resources>

@@ -59,7 +59,8 @@ class ComicPanelState(
     val side: ComicSide,
     /** The own colour of this comic for the plain page beside a page alone; null follows [fillDefault]. */
     val fill: ComicFill?,
-    val fillDefault: ComicFill,
+    /** Whether this comic sets some reading choice apart from the defaults of the Settings. */
+    val hasOwnReading: Boolean,
     /** The page on screen when it is alone and not a double page, else null. */
     val pageAlone: Int?,
     val pageSide: Map<Int, ComicSide>,
@@ -74,7 +75,7 @@ class ComicPanelActions(
     val onAlone: (page: Int, alone: Boolean) -> Unit,
     val onSide: (ComicSide) -> Unit,
     val onFill: (ComicFill?) -> Unit,
-    val onFillDefault: (ComicFill) -> Unit,
+    val onUseDefaults: () -> Unit,
     val onPageSide: (page: Int, ComicSide) -> Unit,
 )
 
@@ -178,8 +179,6 @@ fun ComicSettingsPanel(state: ComicPanelState, actions: ComicPanelActions, modif
             }
             Caption(R.string.comic_fill_this)
             FillRow(state.fill, actions.onFill, withDefault = true)
-            Caption(R.string.comic_fill_default)
-            FillRow(state.fillDefault, { actions.onFillDefault(it ?: state.fillDefault) }, withDefault = false)
         }
         Caption(R.string.comic_in_landscape)
         Choice(
@@ -193,6 +192,11 @@ fun ComicSettingsPanel(state: ComicPanelState, actions: ComicPanelActions, modif
             },
             onSelect = actions.onLandscape,
         )
+        androidx.compose.material3.TextButton(
+            onClick = actions.onUseDefaults,
+            enabled = state.hasOwnReading,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.comic_use_defaults)) }
     }
 }
 
@@ -209,7 +213,7 @@ private fun Toggle(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun <T> Choice(
+internal fun <T> Choice(
     values: List<T>,
     selected: T,
     label: (T) -> Int,
@@ -250,7 +254,7 @@ private fun Caption(text: Int) = Text(
 /** The colours of the plain page as round swatches; [withDefault] adds a first chip that follows the default. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FillRow(selected: ComicFill?, onSelect: (ComicFill?) -> Unit, withDefault: Boolean) {
+internal fun FillRow(selected: ComicFill?, onSelect: (ComicFill?) -> Unit, withDefault: Boolean) {
     FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -295,4 +299,24 @@ private fun FillRow(selected: ComicFill?, onSelect: (ComicFill?) -> Unit, withDe
             }
         }
     }
+}
+
+internal fun readingLabel(reading: ComicReading) = when (reading) {
+    ComicReading.TopToBottom -> R.string.comic_direction_top_to_bottom
+    ComicReading.LeftToRight -> R.string.comic_left_to_right
+    ComicReading.RightToLeft -> R.string.comic_right_to_left
+}
+
+internal fun pagesLabel(pages: ComicPages) = if (pages == ComicPages.Single) R.string.comic_pages_one else R.string.comic_pages_two
+
+internal fun turnLabel(turn: ComicTurn) = when (turn) {
+    ComicTurn.None -> R.string.comic_turn_none
+    ComicTurn.Slide -> R.string.comic_turn_slide
+    ComicTurn.Fade -> R.string.comic_turn_fade
+    ComicTurn.Curl -> R.string.comic_turn_curl
+}
+
+internal fun landscapeLabel(choice: ComicLandscape) = when (choice) {
+    ComicLandscape.SameAsPortrait -> R.string.comic_landscape_same
+    ComicLandscape.Strip -> R.string.comic_landscape_strip
 }

@@ -7,7 +7,17 @@ import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.files.FileSource
 import com.sonson.zettaiexplorer.data.files.VolumeSource
 import com.sonson.zettaiexplorer.data.settings.SettingsStore
+import com.sonson.zettaiexplorer.data.settings.setDefaultReading
 import com.sonson.zettaiexplorer.domain.Appearance
+import com.sonson.zettaiexplorer.domain.ComicDefaults
+import com.sonson.zettaiexplorer.domain.ComicFill
+import com.sonson.zettaiexplorer.domain.ComicLandscape
+import com.sonson.zettaiexplorer.domain.ComicLayout
+import com.sonson.zettaiexplorer.domain.ComicPages
+import com.sonson.zettaiexplorer.domain.ComicReading
+import com.sonson.zettaiexplorer.domain.ComicScroll
+import com.sonson.zettaiexplorer.domain.ComicTurn
+import com.sonson.zettaiexplorer.domain.comicReading
 import com.sonson.zettaiexplorer.domain.ExcludedFolderInput
 import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.domain.SectionFolders
@@ -22,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -73,6 +84,48 @@ class SettingsViewModel(
 
     /** Which entries the home page shows and in what order; null while it is being read. */
     val homeLayout: StateFlow<HomeLayout?> = store.homeLayout.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The reading defaults of the comics; null while they are being read. */
+    val comicDefaults: StateFlow<ComicDefaults?> = combine(
+        store.comicDirection,
+        store.comicScroll,
+        store.comicPages,
+        store.comicTurn,
+        store.comicFirstAlone,
+    ) { direction, scroll, pages, turn, firstAlone ->
+        ComicDefaults(
+            reading = comicReading(if (scroll == ComicScroll.Vertical) ComicLayout.Vertical else ComicLayout.Paged, direction),
+            pages = pages,
+            turn = turn,
+            firstAlone = firstAlone,
+        )
+    }.combine(store.comicLandscape) { defaults, landscape -> defaults.copy(landscape = landscape) }
+        .combine(store.comicFill) { defaults, fill -> defaults.copy(fill = fill) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setComicReading(reading: ComicReading) {
+        operationScope.launch { store.setDefaultReading(reading) }
+    }
+
+    fun setComicPages(pages: ComicPages) {
+        operationScope.launch { store.setComicPages(pages) }
+    }
+
+    fun setComicTurn(turn: ComicTurn) {
+        operationScope.launch { store.setComicTurn(turn) }
+    }
+
+    fun setComicFirstAlone(alone: Boolean) {
+        operationScope.launch { store.setComicFirstAlone(alone) }
+    }
+
+    fun setComicLandscape(choice: ComicLandscape) {
+        operationScope.launch { store.setComicLandscape(choice) }
+    }
+
+    fun setComicFill(fill: ComicFill) {
+        operationScope.launch { store.setComicFill(fill) }
+    }
 
     private val _form = MutableStateFlow(ExclusionForm())
     val form: StateFlow<ExclusionForm> = _form.asStateFlow()

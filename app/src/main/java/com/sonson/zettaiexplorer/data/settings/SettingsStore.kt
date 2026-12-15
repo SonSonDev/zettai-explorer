@@ -11,11 +11,11 @@ import com.sonson.zettaiexplorer.domain.ComicLandscape
 import com.sonson.zettaiexplorer.domain.ComicPages
 import com.sonson.zettaiexplorer.domain.ComicTurn
 import com.sonson.zettaiexplorer.domain.ComicFill
-import com.sonson.zettaiexplorer.domain.ComicFilling
-import com.sonson.zettaiexplorer.domain.decodeFillings
+import com.sonson.zettaiexplorer.domain.ComicOverrides
+import com.sonson.zettaiexplorer.domain.decodeOverrides
 import com.sonson.zettaiexplorer.domain.decodeLonePages
-import com.sonson.zettaiexplorer.domain.encodeFillings
-import com.sonson.zettaiexplorer.domain.withFilling
+import com.sonson.zettaiexplorer.domain.encodeOverrides
+import com.sonson.zettaiexplorer.domain.withOverrides
 import com.sonson.zettaiexplorer.domain.encodeLonePages
 import com.sonson.zettaiexplorer.domain.withLonePages
 import com.sonson.zettaiexplorer.domain.ComicScroll
@@ -144,13 +144,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
         dataStore.edit { it[comicFillKey] = fill.name }
     }
 
-    private val comicFillingKey = stringPreferencesKey("comic_filling")
+    private val comicOverridesKey = stringPreferencesKey("comic_filling")
 
-    override suspend fun comicFilling(path: String): ComicFilling =
-        decodeFillings(dataStore.data.first()[comicFillingKey]).firstOrNull { it.first == path }?.second ?: ComicFilling()
+    override suspend fun comicOverrides(path: String): ComicOverrides =
+        decodeOverrides(dataStore.data.first()[comicOverridesKey]).firstOrNull { it.first == path }?.second ?: ComicOverrides()
 
-    override suspend fun setComicFilling(path: String, filling: ComicFilling) {
-        dataStore.edit { it[comicFillingKey] = encodeFillings(withFilling(decodeFillings(it[comicFillingKey]), path, filling)) }
+    override suspend fun setComicOverrides(path: String, overrides: ComicOverrides) {
+        dataStore.edit { it[comicOverridesKey] = encodeOverrides(withOverrides(decodeOverrides(it[comicOverridesKey]), path, overrides)) }
     }
 
     val appearance: Flow<Appearance> = dataStore.data.map { prefs ->

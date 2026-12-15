@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -129,8 +130,7 @@ private fun Reader(
     val turn by viewModel.turn.collectAsStateWithLifecycle()
     val firstAlone by viewModel.firstAlone.collectAsStateWithLifecycle()
     val lone by viewModel.lone.collectAsStateWithLifecycle()
-    val filling by viewModel.filling.collectAsStateWithLifecycle()
-    val fillDefault by viewModel.fillDefault.collectAsStateWithLifecycle()
+    val overrides by viewModel.overrides.collectAsStateWithLifecycle()
     val aspects by viewModel.aspects.collectAsStateWithLifecycle()
     val layout = comicLayout(scroll, landscapeChoice, landscape, pagesChoice)
     // Facing pages depend on the shape of every page: until they are known the pages are shown one by one, where one is.
@@ -144,7 +144,8 @@ private fun Reader(
     var page by rememberSaveable { mutableIntStateOf(state.startPage) }
     var jump by remember { mutableStateOf<Int?>(null) }
     var draggedPage by remember { mutableStateOf<Int?>(null) }
-    var chromeVisible by rememberSaveable { mutableStateOf(true) }
+    // The bars start hidden: a comic opens on its page alone.
+    var chromeVisible by rememberSaveable { mutableStateOf(false) }
     var panel by rememberSaveable { mutableStateOf(false) }
     // The bars and the panel go together: a tap on the page hides both, and Back closes the panel first.
     val toggleChrome = {
@@ -165,15 +166,15 @@ private fun Reader(
         firstAlone = firstAlone,
         markable = screens.firstOrNull { page in it }.orEmpty().filter { !isSpread(aspects[it]) },
         alone = lone,
-        side = filling.side,
-        fill = filling.fill,
-        fillDefault = fillDefault,
+        side = overrides.side,
+        fill = overrides.fill,
+        hasOwnReading = overrides.hasReadingChoices,
         // The page on screen, when it is alone: it can lie on a side of its own.
         pageAlone = screens.firstOrNull { page in it }?.singleOrNull()?.takeIf { !isSpread(aspects[it]) },
-        pageSide = filling.pageSides,
+        pageSide = overrides.pageSides,
     )
     val panelActions = ComicPanelActions(
-        onReading = { viewModel.chooseReading(it, layout) },
+        onReading = viewModel::chooseReading,
         onLandscape = viewModel::setLandscape,
         onPages = viewModel::setPages,
         onTurn = viewModel::setTurn,
@@ -181,7 +182,7 @@ private fun Reader(
         onAlone = viewModel::setLone,
         onSide = viewModel::setSide,
         onFill = viewModel::setFill,
-        onFillDefault = viewModel::setFillDefault,
+        onUseDefaults = viewModel::useDefaultReading,
         onPageSide = viewModel::setPageSide,
     )
 
@@ -205,7 +206,7 @@ private fun Reader(
                 rightToLeft = rightToLeft,
             )
         }
-        AnimatedVisibility(chromeVisible, Modifier.align(Alignment.TopCenter).then(clear), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(chromeVisible, Modifier.align(Alignment.TopCenter).then(clear), enter = fadeIn(tween(BarsFadeMillis)), exit = fadeOut(tween(BarsFadeMillis))) {
             TopBar(
                 name = name,
                 position = stringResource(R.string.pdf_position, (draggedPage ?: page) + 1, state.pageCount),
@@ -236,7 +237,7 @@ private fun Reader(
                 modifier = Modifier.padding(16.dp).then(if (chromeVisible) Modifier else Modifier.navigationBarsPadding()),
             ) { Text(stringResource(R.string.comic_next, nextTitle), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        AnimatedVisibility(chromeVisible, enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(chromeVisible, enter = fadeIn(tween(BarsFadeMillis)), exit = fadeOut(tween(BarsFadeMillis))) {
             BottomBar(
                 page = draggedPage ?: page,
                 pageCount = state.pageCount,
@@ -417,6 +418,9 @@ private fun StripPage(viewModel: ComicViewModel, index: Int, aspect: Float?, sid
 private const val UsualPageAspect = 0.7f
 
 private val SidePanelWidth = 340.dp
+
+/** The bars fade quickly: the page is what is read, the bars only a moment. */
+private const val BarsFadeMillis = 100
 
 /** While a comic is read the screen stays on, and the system bars follow the reader's own; both are given back on leaving. */
 @Composable

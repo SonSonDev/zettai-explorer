@@ -9,9 +9,8 @@ import com.sonson.zettaiexplorer.data.comic.ComicBook
 import com.sonson.zettaiexplorer.data.comic.ComicProgressLog
 import com.sonson.zettaiexplorer.data.settings.ComicMemory
 import com.sonson.zettaiexplorer.domain.ComicFill
-import com.sonson.zettaiexplorer.domain.ComicFilling
+import com.sonson.zettaiexplorer.domain.ComicOverrides
 import com.sonson.zettaiexplorer.domain.ComicLandscape
-import com.sonson.zettaiexplorer.domain.ComicLayout
 import com.sonson.zettaiexplorer.domain.ComicPages
 import com.sonson.zettaiexplorer.domain.ComicTurn
 import com.sonson.zettaiexplorer.domain.ComicReading
@@ -33,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -56,35 +56,48 @@ class ComicViewModel(
     val state: StateFlow<ComicState> = _state.asStateFlow()
     private var book: ComicBook? = null
 
-    val direction: StateFlow<ReadingDirection> =
-        memory.comicDirection.stateIn(viewModelScope, SharingStarted.Eagerly, ReadingDirection.LeftToRight)
+    /** What this comic sets apart from the defaults of the Settings: its reading choices and how its pages alone lie. */
+    private val _overrides = MutableStateFlow(ComicOverrides())
+    val overrides: StateFlow<ComicOverrides> = _overrides.asStateFlow()
 
-    val scroll: StateFlow<ComicScroll> = memory.comicScroll.stateIn(viewModelScope, SharingStarted.Eagerly, ComicScroll.Paged)
+    // Each reading choice is the comic's own when it has one, else the default kept in the Settings.
+    val direction: StateFlow<ReadingDirection> = combine(memory.comicDirection, _overrides) { default, own ->
+        when (own.reading) {
+            ComicReading.RightToLeft -> ReadingDirection.RightToLeft
+            ComicReading.LeftToRight -> ReadingDirection.LeftToRight
+            else -> default
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, ReadingDirection.LeftToRight)
 
-    val landscape: StateFlow<ComicLandscape> =
-        memory.comicLandscape.stateIn(viewModelScope, SharingStarted.Eagerly, ComicLandscape.SameAsPortrait)
+    val scroll: StateFlow<ComicScroll> = combine(memory.comicScroll, _overrides) { default, own ->
+        when (own.reading) {
+            ComicReading.TopToBottom -> ComicScroll.Vertical
+            null -> default
+            else -> ComicScroll.Paged
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, ComicScroll.Paged)
 
-    val pages: StateFlow<ComicPages> = memory.comicPages.stateIn(viewModelScope, SharingStarted.Eagerly, ComicPages.Single)
+    val landscape: StateFlow<ComicLandscape> = combine(memory.comicLandscape, _overrides) { default, own -> own.landscape ?: default }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ComicLandscape.SameAsPortrait)
 
-    val turn: StateFlow<ComicTurn> = memory.comicTurn.stateIn(viewModelScope, SharingStarted.Eagerly, ComicTurn.Slide)
+    val pages: StateFlow<ComicPages> = combine(memory.comicPages, _overrides) { default, own -> own.pages ?: default }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ComicPages.Single)
 
-    fun setTurn(turn: ComicTurn) {
-        viewModelScope.launch { memory.setComicTurn(turn) }
-    }
+    val turn: StateFlow<ComicTurn> = combine(memory.comicTurn, _overrides) { default, own -> own.turn ?: default }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ComicTurn.Slide)
 
-    val firstAlone: StateFlow<Boolean> = memory.comicFirstAlone.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    fun setTurn(turn: ComicTurn) = keepOverrides(_overrides.value.copy(turn = turn))
+
+    val firstAlone: StateFlow<Boolean> = combine(memory.comicFirstAlone, _overrides) { default, own -> own.firstAlone ?: default }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     /** The pages of this comic that stand alone in the double layout (the reader's own correction of the pairing). */
     private val _lone = MutableStateFlow<Set<Int>>(emptySet())
     val lone: StateFlow<Set<Int>> = _lone.asStateFlow()
 
-    fun setPages(pages: ComicPages) {
-        viewModelScope.launch { memory.setComicPages(pages) }
-    }
+    fun setPages(pages: ComicPages) = keepOverrides(_overrides.value.copy(pages = pages))
 
-    fun setFirstAlone(alone: Boolean) {
-        viewModelScope.launch { memory.setComicFirstAlone(alone) }
-    }
+    fun setFirstAlone(alone: Boolean) = keepOverrides(_overrides.value.copy(firstAlone = alone))
 
     /** Page [page] stands alone (or pairs again) from now on, and the choice is kept for this comic. */
     fun setLone(page: Int, alone: Boolean) {
@@ -93,28 +106,23 @@ class ComicViewModel(
         viewModelScope.launch { memory.setComicLonePages(file.path, next) }
     }
 
-    /** The colour of the plain page beside a page alone, for every comic that does not choose its own. */
-    val fillDefault: StateFlow<ComicFill> = memory.comicFill.stateIn(viewModelScope, SharingStarted.Eagerly, ComicFill.White)
+    /** This comic's reading choices go back to the defaults of the Settings. */
+    fun useDefaultReading() = keepOverrides(_overrides.value.withDefaultReading())
 
-    fun setFillDefault(fill: ComicFill) {
-        viewModelScope.launch { memory.setComicFill(fill) }
-    }
-
-    /** This comic's own side and colour for its pages alone. */
-    private val _filling = MutableStateFlow(ComicFilling())
-    val filling: StateFlow<ComicFilling> = _filling.asStateFlow()
-
-    fun setSide(side: ComicSide) = keepFilling(_filling.value.copy(side = side))
+    fun setSide(side: ComicSide) = keepOverrides(_overrides.value.copy(side = side))
 
     /** [page], when alone, lies on [side] (Natural follows the comic's side). */
-    fun setPageSide(page: Int, side: ComicSide) = keepFilling(_filling.value.withPageSide(page, side))
+    fun setPageSide(page: Int, side: ComicSide) = keepOverrides(_overrides.value.withPageSide(page, side))
 
-    /** The colour of this comic's plain pages; null goes back to the default. */
-    fun setFill(fill: ComicFill?) = keepFilling(_filling.value.copy(fill = fill))
+    /** The colour of this comic's plain pages; null follows the default colour of the Settings. */
+    fun setFill(fill: ComicFill?) = keepOverrides(_overrides.value.copy(fill = fill))
 
-    private fun keepFilling(next: ComicFilling) {
-        _filling.value = next
-        viewModelScope.launch { memory.setComicFilling(file.path, next) }
+    /** The default colour of the plain page beside a page alone, set in the Settings. */
+    val fillDefault: StateFlow<ComicFill> = memory.comicFill.stateIn(viewModelScope, SharingStarted.Eagerly, ComicFill.White)
+
+    private fun keepOverrides(next: ComicOverrides) {
+        _overrides.value = next
+        viewModelScope.launch { memory.setComicOverrides(file.path, next) }
     }
 
     /** Width over height of each page, filled as the headers are read, so the vertical strip keeps its place. */
@@ -129,7 +137,7 @@ class ComicViewModel(
                 val opened = withContext(dispatcher) { ComicBook.open(file) }
                 book = opened
                 _lone.value = memory.comicLonePages(file.path)
-                _filling.value = memory.comicFilling(file.path)
+                _overrides.value = memory.comicOverrides(file.path)
                 if (opened.pageCount == 0) {
                     ComicState.Empty
                 } else {
@@ -152,27 +160,10 @@ class ComicViewModel(
         }
     }
 
-    fun setLandscape(choice: ComicLandscape) {
-        viewModelScope.launch { memory.setComicLandscape(choice) }
-    }
+    fun setLandscape(choice: ComicLandscape) = keepOverrides(_overrides.value.copy(landscape = choice))
 
-    /**
-     * Top to bottom is the vertical scroll; a sideways direction is the other scroll, with that direction. On a screen showing
-     * the horizontal strip the portrait choice stays as it is: only the direction applies there.
-     */
-    fun chooseReading(reading: ComicReading, layout: ComicLayout) {
-        viewModelScope.launch {
-            when (reading) {
-                ComicReading.TopToBottom -> memory.setComicScroll(ComicScroll.Vertical)
-                ComicReading.LeftToRight, ComicReading.RightToLeft -> {
-                    memory.setComicDirection(
-                        if (reading == ComicReading.RightToLeft) ReadingDirection.RightToLeft else ReadingDirection.LeftToRight,
-                    )
-                    if (layout != ComicLayout.Sideways) memory.setComicScroll(ComicScroll.Paged)
-                }
-            }
-        }
-    }
+    /** The reading direction of this comic: top to bottom is the vertical scroll, a sideways one the paged scroll with that direction. */
+    fun chooseReading(reading: ComicReading) = keepOverrides(_overrides.value.copy(reading = reading))
 
     /** Reads every page's size once, the first time the strip is shown. */
     fun loadAspects() {

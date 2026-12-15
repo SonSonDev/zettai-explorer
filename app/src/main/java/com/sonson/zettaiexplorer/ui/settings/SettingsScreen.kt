@@ -47,6 +47,7 @@ import kotlinx.serialization.Serializable
 enum class SettingsPage(val title: Int, val summary: Int) {
     Appearance(R.string.settings_cat_appearance, R.string.settings_cat_appearance_summary),
     Folders(R.string.settings_cat_folders, R.string.settings_cat_folders_summary),
+    Comics(R.string.settings_cat_comics, R.string.settings_cat_comics_summary),
     Html(R.string.settings_html_title, R.string.settings_cat_html_summary),
     Data(R.string.settings_data_title, R.string.settings_cat_data_summary),
 }
@@ -54,6 +55,7 @@ enum class SettingsPage(val title: Int, val summary: Int) {
 private fun SettingsPage.icon(): ImageVector = when (this) {
     SettingsPage.Appearance -> Glyphs.Contrast
     SettingsPage.Folders -> Glyphs.Folder
+    SettingsPage.Comics -> Glyphs.Book
     SettingsPage.Html -> Glyphs.Html
     SettingsPage.Data -> Glyphs.Drive
 }
@@ -112,6 +114,7 @@ fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfe
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     val htmlNetwork by viewModel.htmlNetwork.collectAsStateWithLifecycle()
     val homeLayout by viewModel.homeLayout.collectAsStateWithLifecycle()
+    val comicDefaults by viewModel.comicDefaults.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val data = rememberDataTransferActions(transfer, snackbar)
@@ -139,6 +142,10 @@ fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfe
                     FolderSection.entries.forEach { section ->
                         item(key = "section:${section.name}") { SectionRow(section, sections?.get(section)) { onOpenSection(section) } }
                     }
+                }
+                SettingsPage.Comics -> {
+                    item { Hint(R.string.settings_comics_hint) }
+                    item { comicDefaults?.let { ComicDefaultsSection(it, viewModel) } }
                 }
                 SettingsPage.Html -> {
                     item { htmlNetwork?.let { SwitchRow(R.string.settings_html_network, it, viewModel::setHtmlNetwork) } }

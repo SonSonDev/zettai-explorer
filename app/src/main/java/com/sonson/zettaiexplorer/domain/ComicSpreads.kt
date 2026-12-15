@@ -65,20 +65,34 @@ enum class ComicFill(val argb: Long) {
     Gray(0xFF808080),
 }
 
-/** What one comic keeps about its pages alone: the side, and a colour of its own ([fill] null follows the default). */
-data class ComicFilling(
+/**
+ * What one comic keeps of its own: how its single pages lie (the [side], a [pageSides] entry for one page, the filler [fill]) and
+ * the reading choices it sets apart from the defaults of the Settings ([reading] and the rest; null follows the default).
+ */
+data class ComicOverrides(
     val side: ComicSide = ComicSide.Natural,
     val fill: ComicFill? = null,
     /** A side of its own for single pages (the others follow [side]); Natural is never kept here. */
     val pageSides: Map<Int, ComicSide> = emptyMap(),
+    val reading: ComicReading? = null,
+    val pages: ComicPages? = null,
+    val turn: ComicTurn? = null,
+    val firstAlone: Boolean? = null,
+    val landscape: ComicLandscape? = null,
 ) {
-    val isDefault: Boolean get() = side == ComicSide.Natural && fill == null && pageSides.isEmpty()
+    val isDefault: Boolean get() = this == ComicOverrides()
+
+    /** Whether any reading choice (not the pages alone) is set apart from the defaults. */
+    val hasReadingChoices: Boolean get() = reading != null || pages != null || turn != null || firstAlone != null || landscape != null
 
     /** The side [page] lies on when it is alone: its own, else the comic's. */
     fun sideOf(page: Int): ComicSide = pageSides[page] ?: side
 
-    fun withPageSide(page: Int, side: ComicSide): ComicFilling =
+    fun withPageSide(page: Int, side: ComicSide): ComicOverrides =
         copy(pageSides = if (side == ComicSide.Natural) pageSides - page else pageSides + (page to side))
+
+    /** Every reading choice back to the defaults. */
+    fun withDefaultReading(): ComicOverrides = copy(reading = null, pages = null, turn = null, firstAlone = null, landscape = null)
 }
 
 /** Whether a page alone lies on the right half: [side] chosen, else the right in left to right and the left in right to left. */
@@ -89,32 +103,59 @@ fun loneOnRight(side: ComicSide, rightToLeft: Boolean): Boolean = when (side) {
 }
 
 /**
- * The fillings of each remembered comic as stored: one `Side,Fill,3:Left;7:Right<TAB>path` line each (Fill empty for the default,
- * the last part for the pages with a side of their own), newest first.
+ * The overrides of each remembered comic as stored: one line each, newest first, the parts separated by commas and the path after
+ * a tab: `Side,Fill,3:Left;7:Right,Reading,Pages,Turn,FirstAlone,Landscape<TAB>path`. An empty part is no override. A line from an
+ * earlier version with fewer parts reads as having none of the later ones.
  */
-fun decodeFillings(stored: String?): List<Pair<String, ComicFilling>> = stored.orEmpty().lineSequence().mapNotNull { line ->
+fun decodeOverrides(stored: String?): List<Pair<String, ComicOverrides>> = stored.orEmpty().lineSequence().mapNotNull { line ->
     val tab = line.indexOf('\t')
     if (tab <= 0 || tab == line.lastIndex) return@mapNotNull null
     val parts = line.substring(0, tab).split(',')
+    fun part(i: Int) = parts.getOrNull(i)
     fun side(name: String?) = ComicSide.entries.firstOrNull { it.name == name } ?: ComicSide.Natural
     val pageSides = parts.getOrElse(2) { "" }.split(';').mapNotNull { entry ->
         val page = entry.substringBefore(':').toIntOrNull()?.takeIf { it >= 0 } ?: return@mapNotNull null
         side(entry.substringAfter(':', "")).takeIf { it != ComicSide.Natural }?.let { page to it }
     }.toMap()
-    val filling = ComicFilling(
-        side(parts.getOrNull(0)),
-        ComicFill.entries.firstOrNull { it.name == parts.getOrNull(1) },
-        pageSides,
+    val overrides = ComicOverrides(
+        side = side(part(0)),
+        fill = ComicFill.entries.firstOrNull { it.name == part(1) },
+        pageSides = pageSides,
+        reading = ComicReading.entries.firstOrNull { it.name == part(3) },
+        pages = ComicPages.entries.firstOrNull { it.name == part(4) },
+        turn = ComicTurn.entries.firstOrNull { it.name == part(5) },
+        firstAlone = part(6)?.toBooleanStrictOrNull(),
+        landscape = ComicLandscape.entries.firstOrNull { it.name == part(7) },
     )
-    if (filling.isDefault) null else line.substring(tab + 1) to filling
+    if (overrides.isDefault) null else line.substring(tab + 1) to overrides
 }.toList()
 
-fun encodeFillings(comics: List<Pair<String, ComicFilling>>): String =
-    comics.joinToString("\n") { (path, f) -> "${f.side.name},${f.fill?.name.orEmpty()},${f.pageSides.entries.sortedBy { it.key }.joinToString(";") { "${it.key}:${it.value.name}" }}\t$path" }
-
-/** [comics] with [path] now holding [filling] in front (the default takes it out); the oldest beyond [MaxLoneComics] go. */
-fun withFilling(comics: List<Pair<String, ComicFilling>>, path: String, filling: ComicFilling): List<Pair<String, ComicFilling>> {
-    val others = comics.filter { it.first != path }
-    if (filling.isDefault || '\n' in path) return others
-    return (listOf(path to filling) + others).take(MaxLoneComics)
+fun encodeOverrides(comics: List<Pair<String, ComicOverrides>>): String = comics.joinToString("\n") { (path, o) ->
+    listOf(
+        o.side.name,
+        o.fill?.name.orEmpty(),
+        o.pageSides.entries.sortedBy { it.key }.joinToString(";") { "${it.key}:${it.value.name}" },
+        o.reading?.name.orEmpty(),
+        o.pages?.name.orEmpty(),
+        o.turn?.name.orEmpty(),
+        o.firstAlone?.toString().orEmpty(),
+        o.landscape?.name.orEmpty(),
+    ).joinToString(",") + "\t$path"
 }
+
+/** [comics] with [path] now holding [overrides] in front (none at all takes it out); the oldest beyond [MaxLoneComics] go. */
+fun withOverrides(comics: List<Pair<String, ComicOverrides>>, path: String, overrides: ComicOverrides): List<Pair<String, ComicOverrides>> {
+    val others = comics.filter { it.first != path }
+    if (overrides.isDefault || '\n' in path) return others
+    return (listOf(path to overrides) + others).take(MaxLoneComics)
+}
+
+/** The reading defaults of every comic, set in the Settings; a comic can set its own apart (see [ComicOverrides]). */
+data class ComicDefaults(
+    val reading: ComicReading = ComicReading.LeftToRight,
+    val pages: ComicPages = ComicPages.Single,
+    val turn: ComicTurn = ComicTurn.Slide,
+    val firstAlone: Boolean = true,
+    val landscape: ComicLandscape = ComicLandscape.SameAsPortrait,
+    val fill: ComicFill = ComicFill.White,
+)

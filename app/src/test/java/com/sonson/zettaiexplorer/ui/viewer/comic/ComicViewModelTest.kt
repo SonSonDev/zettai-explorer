@@ -65,10 +65,10 @@ private class FakeMemory : ComicMemory {
     override suspend fun setComicFill(fill: com.sonson.zettaiexplorer.domain.ComicFill) {
         comicFill.value = fill
     }
-    val fillings = mutableMapOf<String, com.sonson.zettaiexplorer.domain.ComicFilling>()
-    override suspend fun comicFilling(path: String) = fillings[path] ?: com.sonson.zettaiexplorer.domain.ComicFilling()
-    override suspend fun setComicFilling(path: String, filling: com.sonson.zettaiexplorer.domain.ComicFilling) {
-        fillings[path] = filling
+    val overrideMap = mutableMapOf<String, com.sonson.zettaiexplorer.domain.ComicOverrides>()
+    override suspend fun comicOverrides(path: String) = overrideMap[path] ?: com.sonson.zettaiexplorer.domain.ComicOverrides()
+    override suspend fun setComicOverrides(path: String, overrides: com.sonson.zettaiexplorer.domain.ComicOverrides) {
+        overrideMap[path] = overrides
     }
     override val comicScroll = MutableStateFlow(ComicScroll.Paged)
     override suspend fun setComicScroll(scroll: ComicScroll) {
@@ -120,69 +120,49 @@ class ComicViewModelTest {
     }
 
     @Test
-    fun `the landscape choice is set and kept`() = runTest(dispatcher) {
+    fun `the landscape choice is this comic's own and the default stays`() = runTest(dispatcher) {
         val memory = FakeMemory()
-        val viewModel = viewModel(comic(pages = 2), memory = memory)
+        val file = comic(pages = 2)
+        val viewModel = viewModel(file, memory = memory)
         viewModel.setLandscape(ComicLandscape.Strip)
-        assertEquals(ComicLandscape.Strip, memory.comicLandscape.value)
         assertEquals(ComicLandscape.Strip, viewModel.landscape.value)
+        assertEquals(ComicLandscape.SameAsPortrait, memory.comicLandscape.value)
+        assertEquals(ComicLandscape.Strip, memory.overrideMap[file.path]?.landscape)
     }
 
     @Test
-    fun `top to bottom is the vertical scroll and keeps the direction`() = runTest(dispatcher) {
+    fun `top to bottom is the vertical scroll and keeps the default direction`() = runTest(dispatcher) {
         val memory = FakeMemory()
         memory.comicDirection.value = ReadingDirection.RightToLeft
         val viewModel = viewModel(comic(pages = 2), memory = memory)
-        viewModel.chooseReading(ComicReading.TopToBottom, ComicLayout.Paged)
-        assertEquals(ComicScroll.Vertical, memory.comicScroll.value)
-        assertEquals(ReadingDirection.RightToLeft, memory.comicDirection.value)
+        viewModel.chooseReading(ComicReading.TopToBottom)
+        assertEquals(ComicScroll.Vertical, viewModel.scroll.value)
+        assertEquals(ReadingDirection.RightToLeft, viewModel.direction.value)
     }
 
     @Test
-    fun `a sideways direction sets the direction and the paged scroll`() = runTest(dispatcher) {
+    fun `a sideways direction is the paged scroll with that direction, over a vertical default`() = runTest(dispatcher) {
         val memory = FakeMemory()
         memory.comicScroll.value = ComicScroll.Vertical
         val viewModel = viewModel(comic(pages = 2), memory = memory)
-        viewModel.chooseReading(ComicReading.RightToLeft, ComicLayout.Vertical)
-        assertEquals(ReadingDirection.RightToLeft, memory.comicDirection.value)
-        assertEquals(ComicScroll.Paged, memory.comicScroll.value)
-    }
-
-    @Test
-    fun `in the horizontal strip only the direction changes`() = runTest(dispatcher) {
-        val memory = FakeMemory()
-        memory.comicScroll.value = ComicScroll.Vertical
-        val viewModel = viewModel(comic(pages = 2), memory = memory)
-        viewModel.chooseReading(ComicReading.RightToLeft, ComicLayout.Sideways)
-        assertEquals(ReadingDirection.RightToLeft, memory.comicDirection.value)
+        assertEquals(ComicScroll.Vertical, viewModel.scroll.value)
+        viewModel.chooseReading(ComicReading.RightToLeft)
+        assertEquals(ReadingDirection.RightToLeft, viewModel.direction.value)
+        assertEquals(ComicScroll.Paged, viewModel.scroll.value)
         assertEquals(ComicScroll.Vertical, memory.comicScroll.value)
     }
 
     @Test
-    fun `the panel shows the vertical strip as top to bottom, else the kept direction`() {
-        assertEquals(ComicReading.TopToBottom, comicReading(ComicLayout.Vertical, ReadingDirection.RightToLeft))
-        assertEquals(ComicReading.RightToLeft, comicReading(ComicLayout.Sideways, ReadingDirection.RightToLeft))
-        assertEquals(ComicReading.LeftToRight, comicReading(ComicLayout.Paged, ReadingDirection.LeftToRight))
-    }
-
-    @Test
-    fun `a page marked alone is kept for this comic and can be taken back`() = runTest(dispatcher) {
+    fun `a change of the default shows unless the comic chose its own, and the defaults can be taken back`() = runTest(dispatcher) {
         val memory = FakeMemory()
-        val file = comic(pages = 6)
-        val viewModel = viewModel(file, memory = memory)
-        viewModel.setLone(3, true)
-        assertEquals(setOf(3), viewModel.lone.value)
-        assertEquals(setOf(3), memory.lonePages[file.path])
-        viewModel.setLone(3, false)
-        assertEquals(emptySet<Int>(), memory.lonePages[file.path])
-    }
-
-    @Test
-    fun `the marked pages of a comic come back when it is opened again`() = runTest(dispatcher) {
-        val memory = FakeMemory()
-        val file = comic(pages = 6)
-        memory.lonePages[file.path] = setOf(2, 4)
-        assertEquals(setOf(2, 4), viewModel(file, memory = memory).lone.value)
+        val viewModel = viewModel(comic(pages = 2), memory = memory)
+        viewModel.setTurn(ComicTurn.Fade)
+        memory.comicTurn.value = ComicTurn.Curl
+        memory.comicPages.value = ComicPages.Double
+        assertEquals(ComicTurn.Fade, viewModel.turn.value)
+        assertEquals(ComicPages.Double, viewModel.pages.value)
+        viewModel.useDefaultReading()
+        assertEquals(ComicTurn.Curl, viewModel.turn.value)
     }
 
     @Test
@@ -201,7 +181,6 @@ class ComicViewModelTest {
         val viewModel = viewModel(comic(pages = 2), memory = memory)
         assertEquals(ComicTurn.Slide, viewModel.turn.value)
         viewModel.setTurn(ComicTurn.Curl)
-        assertEquals(ComicTurn.Curl, memory.comicTurn.value)
         assertEquals(ComicTurn.Curl, viewModel.turn.value)
     }
 
@@ -212,17 +191,15 @@ class ComicViewModelTest {
         val viewModel = viewModel(file, memory = memory)
         viewModel.setSide(com.sonson.zettaiexplorer.domain.ComicSide.Left)
         viewModel.setFill(com.sonson.zettaiexplorer.domain.ComicFill.Black)
-        viewModel.setFillDefault(com.sonson.zettaiexplorer.domain.ComicFill.Paper)
         assertEquals(
-            com.sonson.zettaiexplorer.domain.ComicFilling(
+            com.sonson.zettaiexplorer.domain.ComicOverrides(
                 com.sonson.zettaiexplorer.domain.ComicSide.Left,
                 com.sonson.zettaiexplorer.domain.ComicFill.Black,
             ),
-            memory.fillings[file.path],
+            memory.overrideMap[file.path],
         )
-        assertEquals(com.sonson.zettaiexplorer.domain.ComicFill.Paper, memory.comicFill.value)
         viewModel.setFill(null)
-        assertEquals(null, viewModel.filling.value.fill)
-        assertEquals(com.sonson.zettaiexplorer.domain.ComicSide.Left, viewModel.filling.value.side)
+        assertEquals(null, viewModel.overrides.value.fill)
+        assertEquals(com.sonson.zettaiexplorer.domain.ComicSide.Left, viewModel.overrides.value.side)
     }
 }

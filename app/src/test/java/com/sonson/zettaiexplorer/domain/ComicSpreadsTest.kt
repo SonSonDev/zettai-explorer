@@ -78,7 +78,7 @@ class ComicSpreadsTest {
     }
 }
 
-class ComicFillingTest {
+class ComicOverridesTest {
     @org.junit.Test
     fun `a page alone follows the turn's side unless the comic chose one`() {
         org.junit.Assert.assertTrue(loneOnRight(ComicSide.Natural, rightToLeft = false))
@@ -89,26 +89,26 @@ class ComicFillingTest {
 
     @org.junit.Test
     fun `fillings round trip, newest first, and the default is not kept`() {
-        val a = ComicFilling(ComicSide.Left, ComicFill.Black)
-        val b = ComicFilling(ComicSide.Natural, ComicFill.Paper)
-        var list = withFilling(emptyList(), "/x/a.cbz", a)
-        list = withFilling(list, "/x/b.cbz", b)
-        org.junit.Assert.assertEquals(listOf("/x/b.cbz" to b, "/x/a.cbz" to a), decodeFillings(encodeFillings(list)))
-        list = withFilling(list, "/x/a.cbz", ComicFilling())
+        val a = ComicOverrides(ComicSide.Left, ComicFill.Black)
+        val b = ComicOverrides(ComicSide.Natural, ComicFill.Paper)
+        var list = withOverrides(emptyList(), "/x/a.cbz", a)
+        list = withOverrides(list, "/x/b.cbz", b)
+        org.junit.Assert.assertEquals(listOf("/x/b.cbz" to b, "/x/a.cbz" to a), decodeOverrides(encodeOverrides(list)))
+        list = withOverrides(list, "/x/a.cbz", ComicOverrides())
         org.junit.Assert.assertEquals(listOf("/x/b.cbz" to b), list)
     }
 
     @org.junit.Test
     fun `a page can lie on a side of its own and the others follow the comic`() {
-        val f = ComicFilling(ComicSide.Left).withPageSide(6, ComicSide.Right).withPageSide(9, ComicSide.Natural)
+        val f = ComicOverrides(ComicSide.Left).withPageSide(6, ComicSide.Right).withPageSide(9, ComicSide.Natural)
         org.junit.Assert.assertEquals(ComicSide.Right, f.sideOf(6))
         org.junit.Assert.assertEquals(ComicSide.Left, f.sideOf(9))
-        org.junit.Assert.assertEquals(listOf("/x/a.cbz" to f), decodeFillings(encodeFillings(listOf("/x/a.cbz" to f))))
+        org.junit.Assert.assertEquals(listOf("/x/a.cbz" to f), decodeOverrides(encodeOverrides(listOf("/x/a.cbz" to f))))
         org.junit.Assert.assertTrue(f.withPageSide(6, ComicSide.Natural).copy(side = ComicSide.Natural).isDefault)
     }
 
     @org.junit.Test
     fun `a stored line with unknown words reads as the default or is dropped`() {
-        org.junit.Assert.assertEquals(emptyList<Any>(), decodeFillings("Zzz,Nope\t/x/a.cbz\nbad"))
+        org.junit.Assert.assertEquals(emptyList<Any>(), decodeOverrides("Zzz,Nope\t/x/a.cbz\nbad"))
     }
 }

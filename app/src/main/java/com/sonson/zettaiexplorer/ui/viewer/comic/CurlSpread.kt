@@ -102,9 +102,9 @@ internal class DoubleLook(val aspects: Map<Int, Float>, val loneOnRight: (page: 
 @Composable
 internal fun rememberDoubleLook(viewModel: ComicViewModel, rightToLeft: Boolean): DoubleLook {
     val aspects by viewModel.aspects.collectAsStateWithLifecycle()
-    val filling by viewModel.filling.collectAsStateWithLifecycle()
+    val overrides by viewModel.overrides.collectAsStateWithLifecycle()
     val default by viewModel.fillDefault.collectAsStateWithLifecycle()
-    return DoubleLook(aspects, { loneOnRight(filling.sideOf(it), rightToLeft) }, Color((filling.fill ?: default).argb))
+    return DoubleLook(aspects, { loneOnRight(overrides.sideOf(it), rightToLeft) }, Color((overrides.fill ?: default).argb))
 }
 
 /**
