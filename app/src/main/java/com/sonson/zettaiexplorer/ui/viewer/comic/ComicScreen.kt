@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.ui.viewer.comic
 
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -9,10 +10,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,6 +20,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -29,15 +31,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -64,9 +67,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
-import com.sonson.zettaiexplorer.domain.ComicLandscape
 import com.sonson.zettaiexplorer.domain.ComicLayout
+import com.sonson.zettaiexplorer.domain.ComicTurn
 import com.sonson.zettaiexplorer.domain.comicLayout
+import com.sonson.zettaiexplorer.domain.comicReading
+import com.sonson.zettaiexplorer.domain.comicScreens
+import com.sonson.zettaiexplorer.domain.isSpread
+import com.sonson.zettaiexplorer.domain.screenIndexOf
+import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.domain.ReadingDirection
 import com.sonson.zettaiexplorer.ui.viewer.ZoomableStrip
 import com.sonson.zettaiexplorer.ui.viewer.image.ZoomableBox
@@ -115,35 +123,98 @@ private fun Reader(
     val landscapeChoice by viewModel.landscape.collectAsStateWithLifecycle()
     val window = LocalWindowInfo.current.containerSize
     val landscape = window.width > window.height
-    val layout = comicLayout(scroll, landscapeChoice, landscape)
+    val pagesChoice by viewModel.pages.collectAsStateWithLifecycle()
+    val turn by viewModel.turn.collectAsStateWithLifecycle()
+    val firstAlone by viewModel.firstAlone.collectAsStateWithLifecycle()
+    val lone by viewModel.lone.collectAsStateWithLifecycle()
+    val aspects by viewModel.aspects.collectAsStateWithLifecycle()
+    val layout = comicLayout(scroll, landscapeChoice, landscape, pagesChoice)
+    // Facing pages depend on the shape of every page: until they are known the pages are shown one by one, where one is.
+    val shapesKnown = aspects.size >= state.pageCount
+    LaunchedEffect(layout) { if (layout == ComicLayout.Double) viewModel.loadAspects() }
+    val screens = remember(state.pageCount, aspects, firstAlone, lone, layout) {
+        if (layout == ComicLayout.Double && shapesKnown) comicScreens(state.pageCount, aspects, firstAlone, lone) else emptyList()
+    }
     val rightToLeft = direction == ReadingDirection.RightToLeft
     // The page on screen, shared by both layouts: switching from one to the other stays where one was.
     var page by rememberSaveable { mutableIntStateOf(state.startPage) }
     var jump by remember { mutableStateOf<Int?>(null) }
     var draggedPage by remember { mutableStateOf<Int?>(null) }
     var chromeVisible by rememberSaveable { mutableStateOf(true) }
-    val toggleChrome = { chromeVisible = !chromeVisible }
+    var panel by rememberSaveable { mutableStateOf(false) }
+    // The bars and the panel go together: a tap on the page hides both, and Back closes the panel first.
+    val toggleChrome = {
+        chromeVisible = !chromeVisible
+        panel = false
+    }
+    BackHandler(enabled = panel) { panel = false }
+    // On a wide-and-short screen the panel sits on the side, so that it does not hide the page's height.
+    val side = panel && chromeVisible && landscape
+    val clear = if (side) Modifier.padding(end = SidePanelWidth) else Modifier
+    val reading = comicReading(layout, direction)
+    val panelState = ComicPanelState(
+        layout = layout,
+        reading = reading,
+        landscape = landscapeChoice,
+        pages = pagesChoice,
+        turn = turn,
+        firstAlone = firstAlone,
+        markable = screens.firstOrNull { page in it }.orEmpty().filter { !isSpread(aspects[it]) },
+        alone = lone,
+    )
+    val panelActions = ComicPanelActions(
+        onReading = { viewModel.chooseReading(it, layout) },
+        onLandscape = viewModel::setLandscape,
+        onPages = viewModel::setPages,
+        onTurn = viewModel::setTurn,
+        onFirstAlone = viewModel::setFirstAlone,
+        onAlone = viewModel::setLone,
+    )
 
     LaunchedEffect(page) { viewModel.onPage(page) }
     ScreenWhileReading(chromeVisible)
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         when (layout) {
-            ComicLayout.Paged -> PagedPages(viewModel, state, page, rightToLeft, jump, { page = it }, { jump = null }, toggleChrome)
+            ComicLayout.Paged -> PagedPages(viewModel, state, page, rightToLeft, turn, jump, { page = it }, { jump = null }, toggleChrome)
+            ComicLayout.Double ->
+                if (shapesKnown) {
+                    key(firstAlone, lone) {
+                        DoublePages(viewModel, screens, page, rightToLeft, turn, jump, { page = it }, { jump = null }, toggleChrome)
+                    }
+                } else {
+                    PagedPages(viewModel, state, page, rightToLeft, turn, jump, { page = it }, { jump = null }, toggleChrome)
+                }
             ComicLayout.Vertical, ComicLayout.Sideways -> StripPages(
                 viewModel, state, page, jump, { page = it }, { jump = null }, toggleChrome,
                 sideways = layout == ComicLayout.Sideways,
                 rightToLeft = rightToLeft,
             )
         }
-        AnimatedVisibility(chromeVisible, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(chromeVisible, Modifier.align(Alignment.TopCenter).then(clear), enter = fadeIn(), exit = fadeOut()) {
             TopBar(
                 name = name,
                 position = stringResource(R.string.pdf_position, (draggedPage ?: page) + 1, state.pageCount),
                 onBack = onBack,
+                panelOpen = panel,
+                onPanel = { panel = !panel },
             )
         }
-        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (side) {
+            ComicSettingsPanel(
+                panelState,
+                panelActions,
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .fillMaxHeight()
+                    .width(SidePanelWidth)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState()),
+            )
+        }
+        Column(Modifier.align(Alignment.BottomCenter).then(clear), horizontalAlignment = Alignment.CenterHorizontally) {
         // Offered on the last page, with or without the bars: reading is usually done with them hidden.
         if (nextTitle != null && page == state.pageCount - 1) {
             PrimaryButton(
@@ -155,9 +226,15 @@ private fun Reader(
             BottomBar(
                 page = draggedPage ?: page,
                 pageCount = state.pageCount,
-                layout = layout,
-                landscapeChoice = landscapeChoice,
+                directed = layout != ComicLayout.Vertical,
                 rightToLeft = rightToLeft,
+                panel = if (panel && !landscape) {
+                    {
+                        ComicSettingsPanel(panelState, panelActions)
+                    }
+                } else {
+                    null
+                },
                 onDrag = { draggedPage = it },
                 onDragEnd = {
                     draggedPage?.let {
@@ -166,9 +243,6 @@ private fun Reader(
                     }
                     draggedPage = null
                 },
-                onToggleScroll = viewModel::toggleScroll,
-                onToggleDirection = viewModel::toggleDirection,
-                onToggleLandscape = viewModel::toggleLandscape,
             )
         }
         }
@@ -181,6 +255,7 @@ private fun PagedPages(
     state: ComicState.Ready,
     page: Int,
     rightToLeft: Boolean,
+    turn: ComicTurn,
     jump: Int?,
     onPage: (Int) -> Unit,
     onJumped: () -> Unit,
@@ -195,7 +270,53 @@ private fun PagedPages(
         }
     }
     HorizontalPager(state = pager, reverseLayout = rightToLeft, modifier = Modifier.fillMaxSize(), key = { it }) { index ->
-        Page(viewModel, index, onTap)
+        Box(Modifier.fillMaxSize().pageTurn(turn, pager, index, rightToLeft)) { Page(viewModel, index, onTap) }
+    }
+}
+
+/** Facing pages: each screen holds one or two pages ([screens]), zoomed together, the first of a pair on the side the book opens. */
+@Composable
+private fun DoublePages(
+    viewModel: ComicViewModel,
+    screens: List<List<Int>>,
+    page: Int,
+    rightToLeft: Boolean,
+    turn: ComicTurn,
+    jump: Int?,
+    onPage: (Int) -> Unit,
+    onJumped: () -> Unit,
+    onTap: () -> Unit,
+) {
+    val pager = rememberPagerState(initialPage = screenIndexOf(screens, page)) { screens.size }
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { onPage(screens[it].first()) } }
+    LaunchedEffect(jump) {
+        if (jump != null) {
+            pager.scrollToPage(screenIndexOf(screens, jump))
+            onJumped()
+        }
+    }
+    HorizontalPager(state = pager, reverseLayout = rightToLeft, modifier = Modifier.fillMaxSize(), key = { it }) { screen ->
+        val pages = screens[screen]
+        if (turn == ComicTurn.Flip) {
+            FlipSpread(viewModel, screens, screen, pager, rightToLeft, onTap)
+            return@HorizontalPager
+        }
+        Box(Modifier.fillMaxSize().pageTurn(turn, pager, screen, rightToLeft)) {
+        ZoomableBox(onTap = onTap) { zoomed ->
+            Row(zoomed.fillMaxSize()) {
+                // Facing pages of a right-to-left book sit the other way round, and touch at the spine.
+                val ordered = if (rightToLeft) pages.reversed() else pages
+                ordered.forEachIndexed { position, index ->
+                    val alignment = when {
+                        pages.size == 1 -> Alignment.Center
+                        position == 0 -> Alignment.CenterEnd
+                        else -> Alignment.CenterStart
+                    }
+                    PageImage(viewModel, index, alignment, Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+        }
+        }
     }
 }
 
@@ -269,6 +390,8 @@ private fun StripPage(viewModel: ComicViewModel, index: Int, aspect: Float?, sid
 
 private const val UsualPageAspect = 0.7f
 
+private val SidePanelWidth = 340.dp
+
 /** While a comic is read the screen stays on, and the system bars follow the reader's own; both are given back on leaving. */
 @Composable
 private fun ScreenWhileReading(chromeVisible: Boolean) {
@@ -287,22 +410,17 @@ private fun ScreenWhileReading(chromeVisible: Boolean) {
     }
 }
 
-/** Go to a page with the slider (mirrored for a right-to-left book), and switch the scroll and the reading direction. */
+/** Go to a page with the slider (mirrored for a right-to-left book), under the reading panel when it is open. */
 @Composable
 private fun BottomBar(
     page: Int,
     pageCount: Int,
-    layout: ComicLayout,
-    landscapeChoice: ComicLandscape,
+    directed: Boolean,
     rightToLeft: Boolean,
+    panel: (@Composable () -> Unit)?,
     onDrag: (Int) -> Unit,
     onDragEnd: () -> Unit,
-    onToggleScroll: () -> Unit,
-    onToggleDirection: () -> Unit,
-    onToggleLandscape: () -> Unit,
 ) {
-    // The vertical strip reads downwards: the direction only means something for pages that follow sideways.
-    val directed = layout != ComicLayout.Vertical
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -310,7 +428,9 @@ private fun BottomBar(
             .navigationBarsPadding()
             .padding(horizontal = 12.dp),
     ) {
+        panel?.invoke()
         val description = stringResource(R.string.comic_go_to_page)
+        // The vertical strip reads downwards: the direction only means something for pages that follow sideways.
         val sliderDirection = if (directed && rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
         CompositionLocalProvider(LocalLayoutDirection provides sliderDirection) {
             Slider(
@@ -322,38 +442,17 @@ private fun BottomBar(
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
             )
         }
-        // One line when there is room (landscape), wrapped when there is not.
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            // The sideways strip replaces the portrait choice: its button would change nothing on screen.
-            if (layout != ComicLayout.Sideways) {
-                TextButton(onClick = onToggleScroll) {
-                    Text(stringResource(if (layout == ComicLayout.Paged) R.string.comic_paged else R.string.comic_vertical))
-                }
-            }
-            if (directed) {
-                TextButton(onClick = onToggleDirection) {
-                    Text(stringResource(if (rightToLeft) R.string.comic_right_to_left else R.string.comic_left_to_right))
-                }
-            }
-            TextButton(onClick = onToggleLandscape) {
-                Text(
-                    stringResource(
-                        if (landscapeChoice == ComicLandscape.Strip) R.string.comic_landscape_strip else R.string.comic_landscape_same,
-                    ),
-                )
-            }
-        }
     }
 }
 
-private sealed interface PageLoad {
+internal sealed interface PageLoad {
     data object Loading : PageLoad
     data class Ready(val bitmap: Bitmap) : PageLoad
     data object Failed : PageLoad
 }
 
 @Composable
-private fun pageLoad(viewModel: ComicViewModel, index: Int) = produceState<PageLoad>(PageLoad.Loading, viewModel, index) {
+internal fun pageLoad(viewModel: ComicViewModel, index: Int) = produceState<PageLoad>(PageLoad.Loading, viewModel, index) {
     value = viewModel.page(index)?.let { PageLoad.Ready(it) } ?: PageLoad.Failed
 }
 
@@ -376,8 +475,33 @@ private fun Page(viewModel: ComicViewModel, index: Int, onTap: () -> Unit) {
     }
 }
 
+/** A page on its own, without gestures (the screen around it zooms): placed at [alignment] in its room. */
 @Composable
-private fun TopBar(name: String, position: String?, onBack: () -> Unit) {
+internal fun PageImage(viewModel: ComicViewModel, index: Int, alignment: Alignment, modifier: Modifier) {
+    val load by pageLoad(viewModel, index)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        when (val current = load) {
+            PageLoad.Loading -> CircularProgressIndicator()
+            PageLoad.Failed -> Text(stringResource(R.string.error_comic_page, index + 1), style = MaterialTheme.typography.bodyLarge)
+            is PageLoad.Ready -> Image(
+                bitmap = current.bitmap.asImageBitmap(),
+                contentDescription = stringResource(R.string.pdf_page_description, index + 1),
+                contentScale = ContentScale.Fit,
+                alignment = alignment,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopBar(
+    name: String,
+    position: String?,
+    onBack: () -> Unit,
+    panelOpen: Boolean = false,
+    onPanel: (() -> Unit)? = null,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -393,7 +517,16 @@ private fun TopBar(name: String, position: String?, onBack: () -> Unit) {
             modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
         )
         if (position != null) {
-            Text(position, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp))
+            Text(position, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = if (onPanel == null) 12.dp else 0.dp))
+        }
+        if (onPanel != null) {
+            IconButton(onClick = onPanel) {
+                Icon(
+                    Glyphs.Layout,
+                    contentDescription = stringResource(R.string.comic_settings),
+                    tint = if (panelOpen) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                )
+            }
         }
     }
 }

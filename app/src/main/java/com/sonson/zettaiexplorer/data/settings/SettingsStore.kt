@@ -8,6 +8,11 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sonson.zettaiexplorer.domain.Appearance
 import com.sonson.zettaiexplorer.domain.ComicLandscape
+import com.sonson.zettaiexplorer.domain.ComicPages
+import com.sonson.zettaiexplorer.domain.ComicTurn
+import com.sonson.zettaiexplorer.domain.decodeLonePages
+import com.sonson.zettaiexplorer.domain.encodeLonePages
+import com.sonson.zettaiexplorer.domain.withLonePages
 import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.ComicSort
 import com.sonson.zettaiexplorer.domain.DefaultLargeFileMb
@@ -88,6 +93,39 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
 
     override suspend fun setComicScroll(scroll: ComicScroll) {
         dataStore.edit { it[comicScrollKey] = scroll.name }
+    }
+
+    private val comicPagesKey = stringPreferencesKey("comic_pages")
+
+    override val comicPages: Flow<ComicPages> = dataStore.data.map { enumOrDefault(it[comicPagesKey], ComicPages.Single) }
+
+    override suspend fun setComicPages(pages: ComicPages) {
+        dataStore.edit { it[comicPagesKey] = pages.name }
+    }
+
+    private val comicTurnKey = stringPreferencesKey("comic_turn")
+
+    override val comicTurn: Flow<ComicTurn> = dataStore.data.map { enumOrDefault(it[comicTurnKey], ComicTurn.Slide) }
+
+    override suspend fun setComicTurn(turn: ComicTurn) {
+        dataStore.edit { it[comicTurnKey] = turn.name }
+    }
+
+    private val comicFirstAloneKey = booleanPreferencesKey("comic_first_alone")
+
+    override val comicFirstAlone: Flow<Boolean> = dataStore.data.map { it[comicFirstAloneKey] ?: true }
+
+    override suspend fun setComicFirstAlone(alone: Boolean) {
+        dataStore.edit { it[comicFirstAloneKey] = alone }
+    }
+
+    private val comicLoneKey = stringPreferencesKey("comic_lone_pages")
+
+    override suspend fun comicLonePages(path: String): Set<Int> =
+        decodeLonePages(dataStore.data.first()[comicLoneKey]).firstOrNull { it.first == path }?.second.orEmpty()
+
+    override suspend fun setComicLonePages(path: String, pages: Set<Int>) {
+        dataStore.edit { it[comicLoneKey] = encodeLonePages(withLonePages(decodeLonePages(it[comicLoneKey]), path, pages)) }
     }
 
     val appearance: Flow<Appearance> = dataStore.data.map { prefs ->

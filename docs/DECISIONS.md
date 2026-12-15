@@ -45,6 +45,27 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - Then chosen: its files also show in the libraries while it is open (over staying inside the vault, recommended); it locks after 5 minutes outside the app (over at once, recommended); export as a password archive (over taking files out, or none).
 - The export is to be a 7z (the zip writer at hand cannot set a password; no new library) wrapping one tar, so that file names are hidden too.
 
+## 2026-12-15 — Comic reader: the page turn in two pages turns on the middle (fix)
+- The developer saw the turn start from the right edge of the right page instead of the middle of the book. In two pages a screen is now two halves and a turn is a half swinging over the middle (`FlipSpread`); the half landing on the other side is drawn by the screen before it, because the pager draws whole screens in one order and the two halves need opposite orders. A page alone on a screen is drawn as two clipped halves of one picture.
+- Pages are decoded once and kept (the last four, `ComicViewModel.page`): the two halves of a picture, the pair and the half a turn lands with would otherwise decode the same page several times.
+- Rejected: custom drawing with a camera matrix on a canvas (more code for the same look), a pager of half pages (breaks the swipe by screen).
+
+## 2026-12-15 — Comic reader: page turn animations
+- Asked by the developer: a choice of animations in the panel. Four: None, Slide (the pager's, the default), Fade, Page turn.
+- One mechanism for the three others: each page of the pager cancels the sideways move the pager gives it and the lower page lies on top (a fixed `zIndex` by number), so one rule serves both directions; it is read while drawing (`getOffsetDistanceInPages` in a `graphicsLayer`), with no recomposition. No library.
+- Rejected: a true curl with a folding corner (needs a custom shader or canvas mesh, with no gain for reading); turning only the right half in two pages (the pager moves whole screens; to do later if wanted).
+
+## 2026-12-15 — Comic reader: double page, spreads told by their shape
+- Asked by the developer, who feared that comics holding double pages already would shift the pairs. Chosen: automatic by shape plus a manual correction.
+- A page wider than tall stands alone and the pairing restarts after it: the double page stands for two printed pages, so the pairs that follow stay as in the book. The cover stands alone by default (a switch). Rejected: a fixed "pair every two pages" (every spread would shift the rest), and marking every page by hand (too long on a big comic).
+- The rare page alone in the scan (advertisement, blank) is corrected by a chip per page on screen, kept per comic. Kept in the settings file by path, last 50 comics, as the video places are, rather than a database column (a Room migration, its test and the export format for a convenience mark). Cost: a renamed or moved comic loses its marks, and they are not exported.
+- Shapes are read for every page before the layout shows (the strip already did it); until then one page at a time, so the pairs do not move while reading. Only the paged scroll has it: the vertical scroll and the horizontal strip already show pages side by side or in a column.
+
+## 2026-12-15 — Comic reader: a reading panel in place of three text buttons
+- Asked by the developer: a reader settings interface like another reader's panel (joined buttons over the page). A layout icon in the top bar opens it: above the slider upright, on the side (340 dp) in landscape.
+- Same stored settings (direction, scroll, landscape), no new one: "Top to bottom" is the vertical scroll shown as a third direction, so the direction and the scroll read as one choice. In the horizontal strip only the direction changes (the portrait choice is kept) and top to bottom is off.
+- Rejected: a bottom sheet (hides the page and cannot be tried while reading), new settings (page layout, zoom, brightness) with no request behind them.
+
 ## 2026-12-14 — Comics: a button for the next one
 - Chosen by the developer over swiping past the end. The list that follows is fixed at opening and travels with the screen key, because "In progress" reorders while reading.
 - PDF smoothness, proposed the same day, was dropped: the 2026-10-25 entry already records that the developer found the reader very good.

@@ -635,8 +635,6 @@
     <string name="comic_go_to_page">Go to page</string>
     <string name="comic_left_to_right">Left to right</string>
     <string name="comic_right_to_left">Right to left</string>
-    <string name="comic_paged">Page by page</string>
-    <string name="comic_vertical">Vertical scroll</string>
     <string name="shortcut_comics">Comics</string>
     <string name="comic_library_title">Comics</string>
     <string name="comic_library_empty">No comic (.cbz) found in the folders read.</string>
@@ -651,8 +649,23 @@
         <item quantity="other">Take the %d tags written in the files</item>
     </plurals>
     <string name="comic_file_tag">+ %1$s</string>
-    <string name="comic_landscape_same">Landscape: as in portrait</string>
-    <string name="comic_landscape_strip">Landscape: horizontal strip</string>
+    <string name="comic_landscape_same">As in portrait</string>
+    <string name="comic_settings">Reading settings</string>
+    <string name="comic_reading_direction">Reading direction</string>
+    <string name="comic_direction_top_to_bottom">Top to bottom</string>
+    <string name="comic_pages">Pages</string>
+    <string name="comic_pages_one">One page</string>
+    <string name="comic_pages_two">Two pages</string>
+    <string name="comic_first_alone">First page alone</string>
+    <string name="comic_alone_pages">Pages on their own</string>
+    <string name="comic_alone_page">Page %1$d</string>
+    <string name="comic_turn">Page turn</string>
+    <string name="comic_turn_none">None</string>
+    <string name="comic_turn_slide">Slide</string>
+    <string name="comic_turn_fade">Fade</string>
+    <string name="comic_turn_flip">Page turn</string>
+    <string name="comic_in_landscape">In landscape</string>
+    <string name="comic_landscape_strip">Horizontal strip</string>
     <string name="library_menu">Open the menu</string>
     <string name="library_filter">Filter</string>
     <string name="library_sort">Sort</string>

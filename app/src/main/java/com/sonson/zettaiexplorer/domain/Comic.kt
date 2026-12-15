@@ -10,12 +10,28 @@ enum class ComicScroll { Paged, Vertical }
 enum class ComicLandscape { SameAsPortrait, Strip }
 
 /** How the pages are laid out right now. */
-enum class ComicLayout { Paged, Vertical, Sideways }
+enum class ComicLayout { Paged, Double, Vertical, Sideways }
 
-fun comicLayout(scroll: ComicScroll, landscapeChoice: ComicLandscape, landscape: Boolean): ComicLayout = when {
+fun comicLayout(
+    scroll: ComicScroll,
+    landscapeChoice: ComicLandscape,
+    landscape: Boolean,
+    pages: ComicPages = ComicPages.Single,
+): ComicLayout = when {
     landscape && landscapeChoice == ComicLandscape.Strip -> ComicLayout.Sideways
     scroll == ComicScroll.Vertical -> ComicLayout.Vertical
+    pages == ComicPages.Double -> ComicLayout.Double
     else -> ComicLayout.Paged
+}
+
+/** The reading panel's one choice of direction: down the strip, or sideways either way. */
+enum class ComicReading { TopToBottom, LeftToRight, RightToLeft }
+
+/** What the panel shows as chosen: the vertical strip reads downwards whatever the kept direction. */
+fun comicReading(layout: ComicLayout, direction: ReadingDirection): ComicReading = when {
+    layout == ComicLayout.Vertical -> ComicReading.TopToBottom
+    direction == ReadingDirection.RightToLeft -> ComicReading.RightToLeft
+    else -> ComicReading.LeftToRight
 }
 
 /** Where a comic was left: the [page] (from 0) of [pageCount], whether its last page was reached, and when. */

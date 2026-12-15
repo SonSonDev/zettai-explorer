@@ -9,6 +9,10 @@ import com.sonson.zettaiexplorer.data.comic.ComicBook
 import com.sonson.zettaiexplorer.data.comic.ComicProgressLog
 import com.sonson.zettaiexplorer.data.settings.ComicMemory
 import com.sonson.zettaiexplorer.domain.ComicLandscape
+import com.sonson.zettaiexplorer.domain.ComicLayout
+import com.sonson.zettaiexplorer.domain.ComicPages
+import com.sonson.zettaiexplorer.domain.ComicTurn
+import com.sonson.zettaiexplorer.domain.ComicReading
 import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.MaxRenderPixels
 import com.sonson.zettaiexplorer.domain.ReadingDirection
@@ -19,7 +23,9 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +61,35 @@ class ComicViewModel(
     val landscape: StateFlow<ComicLandscape> =
         memory.comicLandscape.stateIn(viewModelScope, SharingStarted.Eagerly, ComicLandscape.SameAsPortrait)
 
+    val pages: StateFlow<ComicPages> = memory.comicPages.stateIn(viewModelScope, SharingStarted.Eagerly, ComicPages.Single)
+
+    val turn: StateFlow<ComicTurn> = memory.comicTurn.stateIn(viewModelScope, SharingStarted.Eagerly, ComicTurn.Slide)
+
+    fun setTurn(turn: ComicTurn) {
+        viewModelScope.launch { memory.setComicTurn(turn) }
+    }
+
+    val firstAlone: StateFlow<Boolean> = memory.comicFirstAlone.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** The pages of this comic that stand alone in the double layout (the reader's own correction of the pairing). */
+    private val _lone = MutableStateFlow<Set<Int>>(emptySet())
+    val lone: StateFlow<Set<Int>> = _lone.asStateFlow()
+
+    fun setPages(pages: ComicPages) {
+        viewModelScope.launch { memory.setComicPages(pages) }
+    }
+
+    fun setFirstAlone(alone: Boolean) {
+        viewModelScope.launch { memory.setComicFirstAlone(alone) }
+    }
+
+    /** Page [page] stands alone (or pairs again) from now on, and the choice is kept for this comic. */
+    fun setLone(page: Int, alone: Boolean) {
+        val next = if (alone) _lone.value + page else _lone.value - page
+        _lone.value = next
+        viewModelScope.launch { memory.setComicLonePages(file.path, next) }
+    }
+
     /** Width over height of each page, filled as the headers are read, so the vertical strip keeps its place. */
     private val _aspects = MutableStateFlow<Map<Int, Float>>(emptyMap())
     val aspects: StateFlow<Map<Int, Float>> = _aspects.asStateFlow()
@@ -66,6 +101,7 @@ class ComicViewModel(
             _state.value = try {
                 val opened = withContext(dispatcher) { ComicBook.open(file) }
                 book = opened
+                _lone.value = memory.comicLonePages(file.path)
                 if (opened.pageCount == 0) {
                     ComicState.Empty
                 } else {
@@ -88,14 +124,26 @@ class ComicViewModel(
         }
     }
 
-    fun toggleLandscape() {
-        val next = if (landscape.value == ComicLandscape.SameAsPortrait) ComicLandscape.Strip else ComicLandscape.SameAsPortrait
-        viewModelScope.launch { memory.setComicLandscape(next) }
+    fun setLandscape(choice: ComicLandscape) {
+        viewModelScope.launch { memory.setComicLandscape(choice) }
     }
 
-    fun toggleScroll() {
-        val next = if (scroll.value == ComicScroll.Paged) ComicScroll.Vertical else ComicScroll.Paged
-        viewModelScope.launch { memory.setComicScroll(next) }
+    /**
+     * Top to bottom is the vertical scroll; a sideways direction is the other scroll, with that direction. On a screen showing
+     * the horizontal strip the portrait choice stays as it is: only the direction applies there.
+     */
+    fun chooseReading(reading: ComicReading, layout: ComicLayout) {
+        viewModelScope.launch {
+            when (reading) {
+                ComicReading.TopToBottom -> memory.setComicScroll(ComicScroll.Vertical)
+                ComicReading.LeftToRight, ComicReading.RightToLeft -> {
+                    memory.setComicDirection(
+                        if (reading == ComicReading.RightToLeft) ReadingDirection.RightToLeft else ReadingDirection.LeftToRight,
+                    )
+                    if (layout != ComicLayout.Sideways) memory.setComicScroll(ComicScroll.Paged)
+                }
+            }
+        }
     }
 
     /** Reads every page's size once, the first time the strip is shown. */
@@ -117,15 +165,20 @@ class ComicViewModel(
         return if (options.outWidth > 0 && options.outHeight > 0) options.outWidth.toFloat() / options.outHeight else null
     }
 
-    fun toggleDirection() {
-        val next = if (direction.value == ReadingDirection.LeftToRight) ReadingDirection.RightToLeft else ReadingDirection.LeftToRight
-        viewModelScope.launch { memory.setComicDirection(next) }
-    }
+    /** The pages decoded last, newest last: a page seen by two parts of the screen (the halves of a spread) is decoded once. */
+    private val decoded = LinkedHashMap<Int, Deferred<Bitmap?>>()
 
     /** Page [index] decoded, at most [MaxRenderPixels] large, or null when it cannot be read. */
-    suspend fun page(index: Int): Bitmap? = withContext(dispatcher) {
-        val bytes = book?.page(index) ?: return@withContext null
-        try {
+    suspend fun page(index: Int): Bitmap? {
+        val shared = decoded.remove(index) ?: viewModelScope.async(dispatcher) { decode(index) }
+        decoded[index] = shared
+        while (decoded.size > KeptPages) decoded.remove(decoded.keys.first())
+        return shared.await()
+    }
+
+    private fun decode(index: Int): Bitmap? {
+        val bytes = book?.page(index) ?: return null
+        return try {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
                 val pixels = info.size.width.toLong() * info.size.height
                 if (pixels > MaxRenderPixels) {
@@ -147,4 +200,9 @@ class ComicViewModel(
     }
 
     override fun onCleared() = close()
+
+    private companion object {
+        /** A pair, and the half of the next screen that a turn lands with. */
+        const val KeptPages = 4
+    }
 }

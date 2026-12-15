@@ -256,6 +256,11 @@ Step 3: same emulator: switch to the strip on the same page, scrolling, double t
 landscape and back, switch back to page by page. Not checked: the pinch, a real webtoon with very tall pages, hundreds of
 pages, a tablet, a real phone, the release build.
 
+Page turn in two pages, on the middle (2026-12-15, after the developer saw it turn from the right edge): tests, lint and debug build green. **Not seen on screen by Claude**: the turn on the middle, the sense of the swing, the shadow, right to left, a cover or spread cut in halves, zoom, speed. The four pages kept in memory can reach 190 MB for pages at the 12 million pixel cap: to watch on a big comic.
+Page turn (2026-12-15): one unit test of the ViewModel (default, kept); tests, lint and debug build green. **Not seen on screen at all**: whether the lower page really lies on top in the pager (`zIndex`), the sense of the 3D turn, the shadow, right to left, the double layout, zoom while turning, speed of a swipe. These are the first things to look at.
+Double page (2026-12-15): unit-tested (`ComicSpreadsTest`: cover alone, pairs, a spread that keeps the following pairs as in the book, a spread that breaks a pair, a page marked alone, unknown shape, every page once and in order, the layout rule, the stored marks; `ComicViewModelTest`: marks kept per comic and read back, the pages and cover choices); tests, lint and debug build green. **Not checked on screen yet**: the two pages together, the spine alignment, right to left, the zoom of a pair, the chips, a real comic with spreads, a very large comic (reading every shape first), rotation, tablet.
+Reading panel (2026-12-15): unit-tested (`ComicViewModelTest`: top to bottom keeps the direction, a sideways direction sets the paged scroll, the strip changes only the direction, what the panel shows as chosen); tests, lint and debug build green. **Not checked on screen yet**: the panel upright and in landscape, the strip choices, Back closing the panel, dark mode, a large font, a tablet.
+
 ## Comic library
 Step 1: unit-tested (`ComicLibraryTest`, the home layout). API emulator, debug build: home tile, wall with a cover and a damaged
 file, after forcing the media index to scan files pushed by adb. Not checked: many comics (speed, memory), rotation, tablet,
