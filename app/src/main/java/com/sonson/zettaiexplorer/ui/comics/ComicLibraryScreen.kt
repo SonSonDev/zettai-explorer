@@ -8,6 +8,7 @@ import com.sonson.zettaiexplorer.ui.library.SectionMenuButton
 import com.sonson.zettaiexplorer.domain.ComicStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListScope
+import com.sonson.zettaiexplorer.ui.browser.styledTag
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
@@ -181,7 +182,6 @@ private fun LazyListScope.fileTags(content: ComicLibraryState.Content, onTake: (
                 val order = compareByDescending<String> { used.getValue(it) > 0 }.thenByDescending { used.getValue(it) }.thenBy { it.lowercase() }
                 perTag.keys.sortedWith(order).forEach { tag ->
                     val known = used.getValue(tag) > 0
-                    val label = stringResource(R.string.comic_file_tag, tag)
                     val several = if (content.selection.size > 1) " (${perTag.getValue(tag)})" else ""
                     val accent = MaterialTheme.colorScheme.primary
                     FilterChip(
@@ -191,7 +191,7 @@ private fun LazyListScope.fileTags(content: ComicLibraryState.Content, onTake: (
                         label = {
                             Text(
                                 buildAnnotatedString {
-                                    append(label + several)
+                                    append(styledTag(tag, before = "+ ", after = several))
                                     if (known) withStyle(SpanStyle(color = accent)) { append(" · ${used.getValue(tag)}") }
                                 },
                             )

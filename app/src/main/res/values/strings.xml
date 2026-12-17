@@ -646,7 +646,6 @@
     <string name="comic_read">Lu</string>
     <string name="comic_in_progress">En cours, page %1$d sur %2$d</string>
     <string name="comic_filter_remove">Retirer ce filtre</string>
-    <string name="comic_file_tag">+ %1$s</string>
     <string name="comic_landscape_same">Comme en portrait</string>
     <string name="comic_settings">Réglages de lecture</string>
     <string name="comic_pages_title">Pages</string>

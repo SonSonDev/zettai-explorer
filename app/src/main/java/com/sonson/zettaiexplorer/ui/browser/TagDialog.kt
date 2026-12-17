@@ -49,7 +49,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -160,7 +165,7 @@ fun TagDialog(
                                         selected = !partial,
                                         onClick = { onToggle(tag) },
                                         label = {
-                                            Text(if (partial) "$tag  ${carrying(tag)}/$selectedCount" else tag, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(styledTag(tag, if (partial) "  ${carrying(tag)}/$selectedCount" else ""), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         },
                                         trailingIcon = if (partial) null else ({ ChipIcon(Icons.Default.Close, R.string.tags_remove) }),
                                     )
@@ -210,6 +215,21 @@ fun TagDialog(
                 }
             }
         }
+    }
+}
+
+/**
+ * A whole tag as text: the namespace ("artist:") dimmed and the value in bold, so the value reads first. [before] is put in front
+ * and [after] behind, in the plain style.
+ */
+@Composable
+internal fun styledTag(tag: String, after: String = "", before: String = ""): AnnotatedString {
+    val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    return buildAnnotatedString {
+        append(before)
+        if (':' in tag) withStyle(SpanStyle(color = dim)) { append(tag.substringBefore(':') + ":") }
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(tagValue(tag)) }
+        append(after)
     }
 }
 
