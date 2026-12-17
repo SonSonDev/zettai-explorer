@@ -3,6 +3,9 @@ package com.sonson.zettaiexplorer.ui.browser
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -102,7 +105,7 @@ fun TagDialog(
     // With no tag yet the only thing to do is to type one, so the keyboard opens; with tags in use, ticking them comes first.
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (allTags.isEmpty()) focus.requestFocus() }
-    SideSheet(onDismiss = onDone) { close ->
+    SideSheet(onDismiss = onDone) {
         // The panel shrinks by the keyboard's height rather than hiding behind it.
         Column(Modifier.imePadding().fillMaxSize()) {
             Text(
@@ -130,7 +133,7 @@ fun TagDialog(
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LazyColumn(Modifier.weight(1f)) {
+            LazyColumn(Modifier.weight(1f), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
                 // Keeps the list at its top when rows arrive late (the tags read from a comic's file): a list holds on to the first
                 // item it shows, which would otherwise be a group, leaving the new block above the screen.
                 item(key = "top") { Spacer(Modifier.height(1.dp)) }
@@ -205,11 +208,6 @@ fun TagDialog(
                         )
                     }
                 }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Spacer(Modifier.weight(1f))
-                PrimaryButton(onClick = close) { Text(stringResource(R.string.tags_done)) }
             }
         }
     }
