@@ -121,6 +121,9 @@ class AppContainer(context: Context) {
     val collections = CollectionStore(database.collections())
     val sectionFolders = SectionFolderStore(database.sectionFolders(), vault::holds)
     val comicProgress = ComicProgressStore(database.comicProgress())
+
+    /** The files opened lately (the Recents page); not part of the data export. */
+    val recents = com.sonson.zettaiexplorer.data.recents.RecentStore(database.recents())
     val tidyRules = TidyRuleStore(database.tidyRules())
     val vaultArchive = VaultArchive(vault.root, database.backup(), Dispatchers.IO)
     val ruleRunner = RuleRunner(fileSource, tags, exclusions)
@@ -168,6 +171,7 @@ class AppContainer(context: Context) {
         collections.moved(from, to)
         sectionFolders.moved(from, to)
         comicProgress.moved(from, to)
+        recents.moved(from, to)
         tidyRules.moved(from, to)
     })
 
@@ -197,6 +201,7 @@ class AppContainer(context: Context) {
         exclusions = exclusions,
         sectionFolders = sectionFolders,
         favourites = favourites,
+        recents = recents,
         volumes = volumes,
         trash = { fileOperations.listTrash().let { items -> items.size to items.sumOf { it.sizeBytes } } },
         downloadsDir = File(storageRoot, "Download").path,

@@ -160,6 +160,7 @@ fun BrowserScreen(
     onOpenAudio: (String) -> Unit,
     miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenRecents: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenTidy: () -> Unit,
     onOpenVault: () -> Unit,
@@ -236,6 +237,7 @@ fun BrowserScreen(
                     HomeEntry.Favourites -> viewModel.openFavourites()
                     HomeEntry.Downloads -> viewModel.open(File(state.primaryDir, "Download"))
                     HomeEntry.Trash -> onOpenTrash()
+                    HomeEntry.Recents -> onOpenRecents()
                     else -> entry.typeFilter?.let(viewModel::openType)
                 }
             },

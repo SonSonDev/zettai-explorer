@@ -40,6 +40,7 @@ Each feature has its own file in `docs/spec/` (the detail of what it does, its l
 | F19 | Comic reader (CBZ) | done | [spec/F19-comic-reader.md](spec/F19-comic-reader.md) | Comic reader (CBZ): pages, double page, strip, page turn and curl, the page grid and removing pages. |
 | F20 | Comic library | done | [spec/F20-comic-library.md](spec/F20-comic-library.md) | Comic library: the wall of covers, progress, namespaced tags, tags from ComicInfo.xml. |
 | F21 | Tidy up (files by type) | done | [spec/F21-tidy-up.md](spec/F21-tidy-up.md) | Tidy up: move files by extension from a folder to another. |
+| F24 | Recent files | done | [spec/F24-recents.md](spec/F24-recents.md) | The Recent tile and page: files opened lately by day, filter by type, clear. |
 | F23 | From other apps (open with, share) | done | [spec/F23-from-other-apps.md](spec/F23-from-other-apps.md) | Open with and share to the app. |
 | F22 | FTP transfer | done | [spec/F22-ftp.md](spec/F22-ftp.md) | FTP transfer: the phone serves its files to a computer on the local network. |
 | F7 | Private vault (phase 3) | done | [spec/F07-vault.md](spec/F07-vault.md) | Private vault: lock, move in and out, password export, libraries, destination. |
@@ -50,7 +51,6 @@ Each feature has its own file in `docs/spec/` (the detail of what it does, its l
 ## Idea backlog (not committed)
 - **Tags from the file name** (kept for later, not needed for now, 2026-12-14): `[Group (Artist)] Title (Parody) [language]` would propose `group:`, `artist:`, `parody:` and `language:` in the tag panel.
 Sorted by the developer on 2026-12-14; nothing is being built yet.
-- **Recents** (interesting): the last files opened, and a "Resume" row on the home page.
 - **Code and docs health** (done 2026-12-17): `AppRoot` and this file were split (the detail of each feature is now in `docs/spec/`).
 - **Check on a real phone** (agreed) what was only seen on emulators (`docs/CHECKS.md`): FTP from Windows, fingerprint and 5-minute lock of the vault, a card, a large vault.
 - Turned down: an automatic backup of the app's data (the manual export stays).

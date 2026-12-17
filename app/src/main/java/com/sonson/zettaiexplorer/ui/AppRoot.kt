@@ -91,7 +91,10 @@ import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameScreen
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameViewModel
+import com.sonson.zettaiexplorer.data.recents.RecentStore
+import com.sonson.zettaiexplorer.domain.isRecordable
 import com.sonson.zettaiexplorer.ui.receive.ReceiveViewModel
+import com.sonson.zettaiexplorer.ui.recents.RecentsViewModel
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.theme.Motion
@@ -137,6 +140,8 @@ fun AppRoot(
     newArchive: (String) -> ArchiveViewModel,
     newComic: (String) -> ComicViewModel,
     newReceive: (List<String>) -> ReceiveViewModel,
+    newRecents: () -> RecentsViewModel,
+    recents: RecentStore,
     newTextEdit: (String) -> TextEditViewModel,
     newSongTagEdit: (String) -> SongTagEditViewModel,
     newSongTagBatch: (List<String>) -> SongTagBatchViewModel,
@@ -207,8 +212,21 @@ fun AppRoot(
 
     // The side panel belongs to the pages that list things; a viewer, an editor, a form or the player is full screen and has none.
     val top = backStack.lastOrNull()
+    // A file shown by a viewer is noted for the Recents page (never one from the vault, and only the file opened, not those swiped to).
+    val shownFile = when (top) {
+        is Screen.Media -> top.path
+        is Screen.PdfViewer -> top.path
+        is Screen.Comic -> top.path
+        is Screen.TextViewer -> top.path
+        is Screen.HtmlViewer -> top.path
+        is Screen.Archive -> top.path
+        else -> null
+    }
+    LaunchedEffect(shownFile) {
+        if (shownFile != null && isRecordable(shownFile) && !vaultSession.holds(shownFile)) recents.record(shownFile)
+    }
     val twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
-    val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Settings ||
+    val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Recents || top is Screen.Settings ||
         top is Screen.Exports || top is Screen.Rules || top is Screen.Tidy || top is Screen.Duplicates || top is Screen.Cleanup
     val onBrowser = top is Screen.Browser
 
@@ -286,6 +304,7 @@ fun AppRoot(
                 HomeEntry.Music -> showPage(Screen.Music)
                 HomeEntry.Comics -> showPage(Screen.ComicLibrary)
                 HomeEntry.Trash -> showPage(Screen.Trash)
+                HomeEntry.Recents -> showPage(Screen.Recents)
                 HomeEntry.Favourites -> {
                     toExplorer()
                     browser.openFavourites()
@@ -339,7 +358,7 @@ fun AppRoot(
         player = player, ftp = ftp, ftpLogin = ftpLogin, keepLit = keepLit, onFtpKeepScreenOn = onFtpKeepScreenOn,
         newMediaViewer = newMediaViewer, newImageEditor = newImageEditor, newVideoEditor = newVideoEditor,
         newDuplicates = newDuplicates, newCleanup = newCleanup, newTerminal = newTerminal, newHtmlViewer = newHtmlViewer,
-        newArchive = newArchive, newComic = newComic, newReceive = newReceive, newTextEdit = newTextEdit, newSongTagEdit = newSongTagEdit,
+        newArchive = newArchive, newComic = newComic, newReceive = newReceive, newRecents = newRecents, newTextEdit = newTextEdit, newSongTagEdit = newSongTagEdit,
         newSongTagBatch = newSongTagBatch,
         twoPane = twoPane, libraryLinks = libraryLinks, browserState = browserState, comicsState = comicsState,
         vaultState = vaultState, vaultOpen = vaultOpen, context = context, editOutcomes = editOutcomes,
@@ -356,6 +375,7 @@ fun AppRoot(
             is Screen.Music -> HomeEntry.Music
             is Screen.ComicLibrary -> HomeEntry.Comics
             is Screen.Trash -> HomeEntry.Trash
+            is Screen.Recents -> HomeEntry.Recents
             else -> null
         },
     ) {
@@ -393,6 +413,7 @@ fun AppRoot(
                     },
                     miniPlayer = { pad -> MiniPlayer(player, padNavigationBar = pad, onOpen = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) }) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
+                    onOpenRecents = { backStack.add(Screen.Recents) },
                     onOpenRules = { backStack.add(Screen.Rules) },
                     onOpenTidy = { backStack.add(Screen.Tidy) },
                     onOpenVault = { whenUnlocked { backStack.add(Screen.Vault) } },

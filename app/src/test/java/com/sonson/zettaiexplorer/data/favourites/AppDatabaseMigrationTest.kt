@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.favourites.Migration6To7
+import com.sonson.zettaiexplorer.data.recents.RecentStore
 import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.SortRule
@@ -322,6 +323,22 @@ class AppDatabaseMigrationTest {
             tidy.moved("/s/Music", "/s/Songs")
             tidy.moved("/s/Down", "/s/Other")
             assertEquals(listOf(TidyRule(1, listOf("mp3", "flac"), "/s/Download", "/s/Songs")), tidy.rules.first())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun migratingFromVersionNineKeepsEverythingAndCreatesTheRecents() = runBlocking {
+        val file = fileFromSchema(9)
+        driver.open(file.path).use { it.execSQL("INSERT INTO favourite (path, addedAt) VALUES ('/s/a.jpg', 42)") }
+        val database = open(file)
+        try {
+            assertEquals(listOf("/s/a.jpg"), database.favourites().all().map { it.path })
+            val recents = RecentStore(database.recents())
+            assertEquals(emptyList<String>(), recents.all.first().map { it.path })
+            recents.record("/s/a.jpg") // the new table works
+            assertEquals(listOf("/s/a.jpg"), recents.all.first().map { it.path })
         } finally {
             database.close()
         }

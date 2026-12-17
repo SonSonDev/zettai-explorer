@@ -9,6 +9,7 @@ import com.sonson.zettaiexplorer.domain.ComicSort
 import com.sonson.zettaiexplorer.domain.comicLibrary
 import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
+import com.sonson.zettaiexplorer.data.recents.RecentStore
 import com.sonson.zettaiexplorer.data.gallery.MediaIndex
 import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.domain.GalleryFilter
@@ -67,6 +68,7 @@ class HomeCounter(
     private val exclusions: ExclusionStore,
     private val sectionFolders: SectionFolderStore,
     private val favourites: FavouriteStore,
+    private val recents: RecentStore,
     private val volumes: VolumeSource,
     /** The number of items in the trash and what they weigh. */
     private val trash: suspend () -> Pair<Int, Long>,
@@ -102,6 +104,8 @@ class HomeCounter(
             HomeCounts(mapOf(HomeEntry.Comics to books.size), mapOf(HomeEntry.Comics to books.sumOf { it.sizeBytes }))
         }
         part { HomeCounts(mapOf(HomeEntry.Favourites to favourites.paths.first().size)) }
+        // A file that was deleted since is not counted (the page drops it too).
+        part { HomeCounts(mapOf(HomeEntry.Recents to recents.all.first().count { File(it.path).exists() })) }
         part {
             val (items, bytes) = trash()
             HomeCounts(mapOf(HomeEntry.Trash to items), mapOf(HomeEntry.Trash to bytes))

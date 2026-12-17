@@ -2,6 +2,12 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-17 — Recent files: a tile and a page, no "Resume" card
+- Chosen by the developer from three mock-ups: a **tile** in the home Libraries plus a **page grouped by day** with type filters (a strip of recents on the home page and a "Resume" card were turned down).
+- Noted in one place (`AppRoot`, from the screen on top of the back stack), so every way into a viewer counts and each viewer stays unaware. Cost: a file swiped to in the media viewer is not noted, only the one opened.
+- Room table `recent_file(path, openedAt)`, schema 10 by an automatic migration, capped at 200. Out of the data export on purpose: it is history, not what the user organised. The vault never records.
+- A new `HomeEntry.Recents` is added at the end of the Libraries section (existing layouts get it appended); the library side panels do not list it.
+
 ## 2026-12-17 — FTP quick settings tile
 - A `TileService` (`work/FtpTileService`) starts the existing `FtpService` and stops `FtpShare`; it holds no server logic. It starts read and write like the page's defaults, since a tile has no switches (the trash still catches every delete or replace).
 - Without the notification permission a tap opens the FTP page (`AppLink.Ftp`) instead of starting: a running server must never go unseen, and only a page can ask for the permission.
