@@ -729,7 +729,6 @@
     <string name="tags_others">Autres</string>
     <string name="tags_tab_all">Tous</string>
     <string name="tags_remove">Retirer</string>
-    <string name="comic_file_offered">Proposés par le fichier</string>
     <string name="comic_display">Affichage</string>
     <string name="comic_short_titles">Titres courts</string>
     <string name="comic_next">Suivante : %1$s</string>
@@ -879,4 +878,5 @@
     <string name="manage_tags_merge_title">Fusionner en une seule étiquette</string>
     <string name="manage_tags_files_untouched">Seules les étiquettes de l\'app changent, aucun fichier n\'est touché.</string>
     <string name="manage_tags_manage">Gérer</string>
+    <string name="tags_tab_file">Fichier</string>
 </resources>

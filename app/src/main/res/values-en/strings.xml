@@ -726,7 +726,6 @@
     <string name="tags_others">Others</string>
     <string name="tags_tab_all">All</string>
     <string name="tags_remove">Remove</string>
-    <string name="comic_file_offered">Written in the file</string>
     <string name="comic_display">Display</string>
     <string name="comic_short_titles">Short titles</string>
     <string name="comic_next">Next: %1$s</string>
@@ -876,4 +875,5 @@
     <string name="manage_tags_merge_title">Merge into one tag</string>
     <string name="manage_tags_files_untouched">Only the app\'s own tags change, no file is touched.</string>
     <string name="manage_tags_manage">Manage</string>
+    <string name="tags_tab_file">File</string>
 </resources>

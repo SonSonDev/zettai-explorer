@@ -75,6 +75,9 @@ import com.sonson.zettaiexplorer.ui.theme.SideSheet
 /** How many tags a group shows before "n more". */
 private const val GroupPreview = 8
 
+/** The focus value of the "File" tab: no namespace can be named like this. */
+private const val FileTab = "\u0000file"
+
 /**
  * Tags of the selection, in a panel on the right. One field filters the tags in use and, when nothing matches exactly, offers to
  * create what is typed (the keyboard's Done key does too). What the selection carries comes first: a tap takes it off, or, for a tag
@@ -94,8 +97,10 @@ fun TagDialog(
     tagged: Collection<List<String>>,
     selectedCount: Int = 1,
     carrying: (String) -> Int = { 0 },
-    /** Rows of the caller's own, between what the selection carries and the tags in use. */
-    header: LazyListScope.() -> Unit = {},
+    /** How many tags the items' own files propose; above zero, a "File" tab shows [fileTags]. */
+    fileTagCount: Int = 0,
+    /** The rows of the "File" tab. */
+    fileTags: LazyListScope.() -> Unit = {},
 ) {
     var typed by remember { mutableStateOf("") }
     var focused by remember { mutableStateOf<String?>(null) }
@@ -103,10 +108,20 @@ fun TagDialog(
     // Counted once: counts that followed each tap would move the chips under the finger.
     val usage = remember { tagUsage(tagged) }
     val query = typed.trim()
-    val groups = tagGroups(filterTags(allTags, query), usage).filter { focused == null || it.namespace == focused }
+    val hasFile = fileTagCount > 0
+    // The "File" tab opens by itself when the files propose something (they are read a moment after the panel opens), unless a tab was
+    // chosen already; it goes away when everything was taken. Typing leaves it, to filter or create among the tags in use.
+    var chose by remember { mutableStateOf(false) }
+    LaunchedEffect(hasFile) {
+        if (hasFile && !chose) focused = FileTab
+        if (!hasFile && focused == FileTab) focused = null
+    }
+    val onFile = focused == FileTab && query.isEmpty()
+    val namespace = focused.takeIf { it != FileTab }
+    val groups = if (onFile) emptyList() else tagGroups(filterTags(allTags, query), usage).filter { namespace == null || it.namespace == namespace }
     val tabs = remember(allTags) { tagGroups(allTags, usage) }
     val carried = allTags.filter { checkOf(it) != ToggleableState.Off }
-    val made = newTagName(typed, focused)
+    val made = newTagName(typed, namespace)
     val canCreate = made != null && canCreateTag(allTags, made)
     fun create() {
         made?.let(onCreate)
@@ -138,16 +153,29 @@ fun TagDialog(
             )
             // One tab per namespace, always in sight: a tap shows that namespace alone (everything of it, and what is typed is
             // created in it). Fixed by every tag in use, not by what the filter leaves, so the tabs do not jump while typing.
-            if (tabs.size > 1) {
+            if (tabs.size > 1 || hasFile) {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChip(selected = focused == null, onClick = { focused = null }, label = { Text(stringResource(R.string.tags_tab_all)) })
+                    if (hasFile) {
+                        val accent = MaterialTheme.colorScheme.primary
+                        FilterChip(
+                            selected = focused == FileTab,
+                            onClick = { chose = true; focused = FileTab },
+                            label = {
+                                Text(buildAnnotatedString {
+                                    append(stringResource(R.string.tags_tab_file) + " ")
+                                    withStyle(SpanStyle(color = accent)) { append("$fileTagCount") }
+                                }, maxLines = 1)
+                            },
+                        )
+                    }
+                    FilterChip(selected = focused == null, onClick = { chose = true; focused = null }, label = { Text(stringResource(R.string.tags_tab_all)) })
                     tabs.forEach { group ->
                         FilterChip(
                             selected = focused == group.namespace,
-                            onClick = { focused = group.namespace },
+                            onClick = { chose = true; focused = group.namespace },
                             label = { Text("${group.namespace.ifEmpty { stringResource(R.string.tags_others) }} ${group.tags.size}", maxLines = 1) },
                         )
                     }
@@ -190,18 +218,18 @@ fun TagDialog(
                         }
                     }
                 }
-                header()
+                if (onFile) fileTags()
                 groups.forEach { group ->
                     item(key = "group:${group.namespace}") {
                         // Everything is shown while searching or looking at one group; otherwise the first few and "n more".
-                        val all = query.isNotEmpty() || focused != null || group.namespace in expanded
+                        val all = query.isNotEmpty() || namespace != null || group.namespace in expanded
                         val shown = if (all) group.tags else group.tags.take(GroupPreview)
                         Column {
-                            if (focused == null) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                            if (namespace == null) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                             GroupTitle(
                                 group.namespace.ifEmpty { stringResource(R.string.tags_others) },
                                 count = group.tags.size,
-                                onClick = if (focused == null) ({ focused = group.namespace }) else null,
+                                onClick = if (namespace == null) ({ chose = true; focused = group.namespace }) else null,
                             )
                             TagChips {
                                 shown.forEach { tag ->
@@ -219,7 +247,7 @@ fun TagDialog(
                         }
                     }
                 }
-                if (groups.isEmpty() && !canCreate) {
+                if (groups.isEmpty() && !canCreate && !onFile) {
                     item(key = "none") {
                         Text(
                             stringResource(R.string.tags_none),

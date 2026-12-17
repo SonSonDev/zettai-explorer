@@ -160,7 +160,8 @@ fun ComicLibraryScreen(
             tagged = content.tags.values,
             selectedCount = content.selection.size,
             carrying = content::carrying,
-            header = { fileTags(content, viewModel::takeFileTag) },
+            fileTagCount = content.offered.values.flatten().distinct().size,
+            fileTags = { fileTags(content, viewModel::takeFileTag) },
         )
     }
 }
@@ -173,7 +174,6 @@ private fun LazyListScope.fileTags(content: ComicLibraryState.Content, onTake: (
     if (offered.isEmpty()) return
     item(key = "file-tags") {
         Column {
-            GroupTitle(stringResource(R.string.comic_file_offered))
             TagChips {
                 // With several comics a tag goes to those whose file proposes it, and the count says how many.
                 val perTag = offered.values.flatten().groupingBy { it }.eachCount()
