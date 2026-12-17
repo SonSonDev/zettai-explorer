@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.KeyboardActions
@@ -75,7 +77,7 @@ private const val GroupPreview = 8
  * Tags of the selection, in a panel on the right. One field filters the tags in use and, when nothing matches exactly, offers to
  * create what is typed (the keyboard's Done key does too). What the selection carries comes first: a tap takes it off, or, for a tag
  * only some items carry ("3/5"), puts it on all of them. Then the tags in use as chips, one group per namespace, the most used first.
- * A tap on a group's title shows that group alone, and what is then typed is created in it. The caller passes live values, so a change
+ * A row of tabs (All, then one per namespace, with its count) shows one namespace alone, and what is then typed is created in it; a tap on a group's title does the same. The caller passes live values, so a change
  * is visible at once; the explorer, the Gallery, the media viewer and the comics share this panel. Closing it leaves selection mode,
  * which the caller does.
  */
@@ -100,6 +102,7 @@ fun TagDialog(
     val usage = remember { tagUsage(tagged) }
     val query = typed.trim()
     val groups = tagGroups(filterTags(allTags, query), usage).filter { focused == null || it.namespace == focused }
+    val tabs = remember(allTags) { tagGroups(allTags, usage) }
     val carried = allTags.filter { checkOf(it) != ToggleableState.Off }
     val made = newTagName(typed, focused)
     val canCreate = made != null && canCreateTag(allTags, made)
@@ -127,14 +130,21 @@ fun TagDialog(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (canCreate) create() }),
             )
-            focused?.let { namespace ->
-                Row(Modifier.padding(horizontal = 16.dp)) {
-                    InputChip(
-                        selected = true,
-                        onClick = { focused = null },
-                        label = { Text(namespace.ifEmpty { stringResource(R.string.tags_others) }) },
-                        trailingIcon = { ChipIcon(Icons.Default.Close, R.string.tags_all_groups) },
-                    )
+            // One tab per namespace, always in sight: a tap shows that namespace alone (everything of it, and what is typed is
+            // created in it). Fixed by every tag in use, not by what the filter leaves, so the tabs do not jump while typing.
+            if (tabs.size > 1) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(selected = focused == null, onClick = { focused = null }, label = { Text(stringResource(R.string.tags_tab_all)) })
+                    tabs.forEach { group ->
+                        FilterChip(
+                            selected = focused == group.namespace,
+                            onClick = { focused = group.namespace },
+                            label = { Text("${group.namespace.ifEmpty { stringResource(R.string.tags_others) }} ${group.tags.size}", maxLines = 1) },
+                        )
+                    }
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

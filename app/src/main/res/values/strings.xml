@@ -727,7 +727,7 @@
     <plurals name="tags_on_selection"><item quantity="one">Sur cet élément</item><item quantity="other">Sur les %d éléments</item></plurals>
     <plurals name="tags_more"><item quantity="one">+ %d autre</item><item quantity="other">+ %d autres</item></plurals>
     <string name="tags_others">Autres</string>
-    <string name="tags_all_groups">Voir tous les groupes</string>
+    <string name="tags_tab_all">Tous</string>
     <string name="tags_remove">Retirer</string>
     <string name="comic_file_offered">Proposés par le fichier</string>
     <string name="comic_display">Affichage</string>

@@ -724,7 +724,7 @@
     <plurals name="tags_on_selection"><item quantity="one">On this item</item><item quantity="other">On the %d items</item></plurals>
     <plurals name="tags_more"><item quantity="one">+ %d more</item><item quantity="other">+ %d more</item></plurals>
     <string name="tags_others">Others</string>
-    <string name="tags_all_groups">Show every group</string>
+    <string name="tags_tab_all">All</string>
     <string name="tags_remove">Remove</string>
     <string name="comic_file_offered">Written in the file</string>
     <string name="comic_display">Display</string>
