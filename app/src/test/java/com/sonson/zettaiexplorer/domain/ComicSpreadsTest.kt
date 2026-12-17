@@ -78,6 +78,46 @@ class ComicSpreadsTest {
     }
 }
 
+class PartnerlessPagesTest {
+    private fun partnerless(count: Int, aspects: Map<Int, Float> = emptyMap(), firstAlone: Boolean = true, alone: Set<Int> = emptySet()) =
+        partnerlessPages(comicScreens(count, aspects, firstAlone, alone), aspects, firstAlone, alone)
+
+    @Test
+    fun `twelve pages with the cover alone leave the last page without a partner`() {
+        assertEquals(setOf(11), partnerless(12))
+    }
+
+    @Test
+    fun `an odd number of pages after the cover pairs up to the end`() {
+        assertEquals(emptySet<Int>(), partnerless(11))
+    }
+
+    @Test
+    fun `without a lone cover twelve pages pair up completely`() {
+        assertEquals(emptySet<Int>(), partnerless(12, firstAlone = false))
+    }
+
+    @Test
+    fun `the cover, a spread and a marked page stand alone by nature, not for lack of a partner`() {
+        // 0 cover, 1-2 pair, 3 spread, 4 marked alone, 5-6 pair.
+        assertEquals(emptySet<Int>(), partnerless(7, aspects = mapOf(3 to 1.4f), alone = setOf(4)))
+    }
+
+    @Test
+    fun `a page followed by a spread has no partner`() {
+        // 0 cover, 1-2 pair, 3 then the spread 4: page 3 is left over.
+        assertEquals(setOf(3), partnerless(5, aspects = mapOf(4 to 1.4f)))
+    }
+
+    @Test
+    fun `a book puts a page without a partner where a pair starts`() {
+        assertEquals(false, loneOnRight(ComicSide.Natural, rightToLeft = false, partnerless = true))
+        assertEquals(true, loneOnRight(ComicSide.Natural, rightToLeft = true, partnerless = true))
+        // A side chosen by the reader always wins.
+        assertEquals(true, loneOnRight(ComicSide.Right, rightToLeft = false, partnerless = true))
+    }
+}
+
 class ComicOverridesTest {
     @org.junit.Test
     fun `a page alone follows the turn's side unless the comic chose one`() {

@@ -19,7 +19,7 @@ fun isSpread(aspect: Float?): Boolean = aspect != null && aspect > 1f
  * as a portrait page.
  */
 fun comicScreens(pageCount: Int, aspects: Map<Int, Float>, firstAlone: Boolean, alone: Set<Int>): List<List<Int>> {
-    fun single(page: Int) = (page == 0 && firstAlone) || page in alone || isSpread(aspects[page])
+    fun single(page: Int) = standsAlone(page, aspects, firstAlone, alone)
     val screens = mutableListOf<List<Int>>()
     var page = 0
     while (page < pageCount) {
@@ -33,6 +33,17 @@ fun comicScreens(pageCount: Int, aspects: Map<Int, Float>, firstAlone: Boolean, 
     }
     return screens
 }
+
+/** Whether [page] stands by itself by nature: the cover (when [firstAlone]), a page marked in [alone] or a spread. */
+fun standsAlone(page: Int, aspects: Map<Int, Float>, firstAlone: Boolean, alone: Set<Int>): Boolean =
+    (page == 0 && firstAlone) || page in alone || isSpread(aspects[page])
+
+/**
+ * The pages that are alone on their screen only because no partner is left for them (the last page of an odd run, a page followed by a
+ * spread or by a page marked alone). Such a page is the first of an unfinished pair, so a book shows it on the side a pair starts.
+ */
+fun partnerlessPages(screens: List<List<Int>>, aspects: Map<Int, Float>, firstAlone: Boolean, alone: Set<Int>): Set<Int> =
+    screens.mapNotNull { it.singleOrNull() }.filterNot { standsAlone(it, aspects, firstAlone, alone) }.toSet()
 
 fun screenIndexOf(screens: List<List<Int>>, page: Int): Int = screens.indexOfFirst { page in it }.coerceAtLeast(0)
 
@@ -95,9 +106,13 @@ data class ComicOverrides(
     fun withDefaultReading(): ComicOverrides = copy(reading = null, pages = null, turn = null, firstAlone = null, landscape = null)
 }
 
-/** Whether a page alone lies on the right half: [side] chosen, else the right in left to right and the left in right to left. */
-fun loneOnRight(side: ComicSide, rightToLeft: Boolean): Boolean = when (side) {
-    ComicSide.Natural -> !rightToLeft
+/**
+ * Whether a page alone lies on the right half: [side] chosen, else where a book puts it. A page that stands alone (cover, spread, marked)
+ * takes the place of a whole page, on the right in left to right and on the left in right to left; a [partnerless] page is the first of
+ * a pair that never was, on the left in left to right and on the right in right to left.
+ */
+fun loneOnRight(side: ComicSide, rightToLeft: Boolean, partnerless: Boolean = false): Boolean = when (side) {
+    ComicSide.Natural -> if (partnerless) rightToLeft else !rightToLeft
     ComicSide.Left -> false
     ComicSide.Right -> true
 }

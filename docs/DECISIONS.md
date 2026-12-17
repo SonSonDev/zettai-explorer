@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+
+## 2026-12-17 — A page without a partner lies where a pair starts
+Decision: in two pages, a page that is alone only because no partner is left (12 pages with a lone cover: page 12) lies on the side a pair starts, left in left to right and right in right to left, instead of the cover's side. The cover, a page marked alone and a spread keep the old rule; a side chosen by the reader still wins. Why: a printed book puts a last odd page on the left of its spread, and the same side as the cover looked wrong. Alternative rejected: leaving it, with the side fixed by hand per page. Pure rule `partnerlessPages` + `loneOnRight(..., partnerless)` in `ComicSpreads.kt`, tested.
+
 ## 2026-12-17 — compileSdk 37.2, Compose BOM 2026.12.00 and Coil 3.7.0 together
 - The deferred bump of the checkpoint, done: `compileSdk` 37 with minor API level 2 (SDK platform 37.2 was installed; `targetSdk` 37 and `minSdk` 34 unchanged), BOM 2026.12.00 (Compose 1.13) and Coil 3.7.0 (versions checked on Google Maven and Maven Central that day). Tests, lint and the debug build green; the Tags page was seen working on an emulator.
 - Done the same day: the four `Slider`s go through `ui/theme/ControlledSlider` (Material's slider now keeps its value in a `SliderState`; the helper puts the caller's value in it at each composition, as the old overload did) and `ModalSheet` uses `rememberBottomSheetState` (hidden at first, hidden and expanded only). Seen working on an emulator: the comic page slider (right to left) and the viewer's actions sheet.

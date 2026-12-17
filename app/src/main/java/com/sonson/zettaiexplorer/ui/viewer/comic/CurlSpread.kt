@@ -12,6 +12,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +28,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.zIndex
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.isSpread
+import com.sonson.zettaiexplorer.domain.comicScreens
 import com.sonson.zettaiexplorer.domain.loneOnRight
+import com.sonson.zettaiexplorer.domain.partnerlessPages
 import com.sonson.zettaiexplorer.ui.viewer.image.ZoomableBox
 
 /**
@@ -104,7 +107,12 @@ internal fun rememberDoubleLook(viewModel: ComicViewModel, rightToLeft: Boolean)
     val aspects by viewModel.aspects.collectAsStateWithLifecycle()
     val overrides by viewModel.overrides.collectAsStateWithLifecycle()
     val default by viewModel.fillDefault.collectAsStateWithLifecycle()
-    return DoubleLook(aspects, { loneOnRight(overrides.sideOf(it), rightToLeft) }, Color((overrides.fill ?: default).argb))
+    val firstAlone by viewModel.firstAlone.collectAsStateWithLifecycle()
+    val lone by viewModel.lone.collectAsStateWithLifecycle()
+    val partnerless = remember(aspects, firstAlone, lone) {
+        partnerlessPages(comicScreens(aspects.size, aspects, firstAlone, lone), aspects, firstAlone, lone)
+    }
+    return DoubleLook(aspects, { loneOnRight(overrides.sideOf(it), rightToLeft, it in partnerless) }, Color((overrides.fill ?: default).argb))
 }
 
 /**

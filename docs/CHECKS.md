@@ -358,3 +358,6 @@ Emulator, light theme: on the FTP page the password is typed hidden, "Show" reve
 
 ## Text editor on the state-based field (2026-12-17)
 Emulator: typing in the editor shows the text, Save becomes active, Back asks "Discard the changes?" and Discard leaves the file unchanged (size and content checked). Not checked: a real save after typing, a very long file (1 MiB), selection and clipboard.
+
+## Page without a partner (2026-12-17)
+Unit tests (`PartnerlessPagesTest`, 6 cases: 12 pages, 11 pages, no lone cover, cover/spread/marked page, page before a spread, the side rule). Emulator, a 12-page test comic in two pages, left to right: the cover lies on the right, page 12 lies on the left with the filler on its right. Not checked by hand: right to left (covered by the unit test only), the page curl and fade turns with such a page, a page before a spread.
