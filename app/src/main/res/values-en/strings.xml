@@ -664,6 +664,22 @@
     <string name="comic_pages_remove_failed_body">The comic could not be rewritten. It was left as it was.</string>
     <string name="comic_pages_remove_no_space">There is not enough room to rewrite the comic. Nothing was changed.</string>
     <string name="comic_pages_remove_ok">OK</string>
+    <plurals name="receive_title">
+        <item quantity="one">Receive %d file</item>
+        <item quantity="other">Receive %d files</item>
+    </plurals>
+    <string name="receive_title_waiting">Receive</string>
+    <string name="receive_copying">Reading the files… %1$d / %2$d</string>
+    <string name="receive_nothing">No file could be read.</string>
+    <string name="receive_nothing_shared">Nothing to receive: only files can be shared to the app.</string>
+    <plurals name="receive_skipped">
+        <item quantity="one">%d file could not be read and is not received.</item>
+        <item quantity="other">%d files could not be read and are not received.</item>
+    </plurals>
+    <string name="receive_choose">Choose a folder…</string>
+    <string name="receive_vault">Into the vault…</string>
+    <string name="receive_picker_title">Save to</string>
+    <string name="receive_here">Save here</string>
     <string name="incoming_cannot_open">This file cannot be opened here.</string>
     <string name="incoming_unreadable">This file could not be read.</string>
     <string name="comic_remove_this_page">Remove page %1$d</string>

@@ -19,6 +19,8 @@ import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesScreen
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
 import com.sonson.zettaiexplorer.ui.ftp.FtpScreen
+import com.sonson.zettaiexplorer.ui.receive.ReceiveScreen
+import com.sonson.zettaiexplorer.ui.receive.ReceiveViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsPageScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsScreen
@@ -184,5 +186,19 @@ internal fun EntryProviderScope<NavKey>.toolEntries(nav: AppNav) = with(nav) {
             }
             CleanupScreen(viewModel = cleanup, onBack = pop)
         }
-        entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = pop) }
+        entry<Screen.Receive> { key ->
+        val receive: ReceiveViewModel = viewModel(key = "receive:${key.session}", factory = viewModelFactory { initializer { newReceive(key.uris) } })
+        ReceiveScreen(
+            viewModel = receive,
+            onBack = pop,
+            // The explorer opens on the destination and moves the files in: clashes asked, a background job, a cancel.
+            onChoose = { paths, destination ->
+                pop()
+                browser.open(destination)
+                browser.moveInto(paths, destination)
+            },
+            onVault = { paths -> whenUnlocked { vault.moveIn(paths) } },
+        )
+    }
+    entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = pop) }
 }

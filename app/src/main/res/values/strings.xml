@@ -667,6 +667,22 @@
     <string name="comic_pages_remove_failed_body">Le comic n\'a pas pu être réécrit. Il est resté tel qu\'il était.</string>
     <string name="comic_pages_remove_no_space">Il n\'y a pas assez de place pour réécrire le comic. Rien n\'a été changé.</string>
     <string name="comic_pages_remove_ok">OK</string>
+    <plurals name="receive_title">
+        <item quantity="one">Recevoir %d fichier</item>
+        <item quantity="other">Recevoir %d fichiers</item>
+    </plurals>
+    <string name="receive_title_waiting">Recevoir</string>
+    <string name="receive_copying">Lecture des fichiers… %1$d / %2$d</string>
+    <string name="receive_nothing">Aucun fichier n\'a pu être lu.</string>
+    <string name="receive_nothing_shared">Rien à recevoir : seuls des fichiers peuvent être partagés vers l\'app.</string>
+    <plurals name="receive_skipped">
+        <item quantity="one">%d fichier n\'a pas pu être lu et n\'est pas reçu.</item>
+        <item quantity="other">%d fichiers n\'ont pas pu être lus et ne sont pas reçus.</item>
+    </plurals>
+    <string name="receive_choose">Choisir un dossier…</string>
+    <string name="receive_vault">Dans le coffre…</string>
+    <string name="receive_picker_title">Enregistrer dans</string>
+    <string name="receive_here">Enregistrer ici</string>
     <string name="incoming_cannot_open">Ce fichier ne peut pas être ouvert ici.</string>
     <string name="incoming_unreadable">Ce fichier n\'a pas pu être lu.</string>
     <string name="comic_remove_this_page">Supprimer la page %1$d</string>

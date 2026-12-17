@@ -33,6 +33,12 @@ class ScreenForFileTest {
         assertNull(screenForFile(file("i.mp3"), 1))
     }
 
+    @Test fun `shared links never travel through a notification intent`() {
+        val link = AppLink.Receive(listOf("content://example/1"))
+        assertNull(link.argument)
+        assertNull(AppLink.from(link.target, link.argument))
+    }
+
     @Test fun `a view link survives its trip through an intent`() {
         val link = AppLink.View("/storage/emulated/0/a.pdf")
         assertEquals(link, AppLink.from(link.target, link.argument))

@@ -10,6 +10,7 @@ import com.sonson.zettaiexplorer.ui.vault.VaultViewModel
 import android.os.Environment
 import com.sonson.zettaiexplorer.ui.tidy.TidyViewModel
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -21,6 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sonson.zettaiexplorer.ui.AppLink
+import com.sonson.zettaiexplorer.ui.receive.ReceiveViewModel
 import com.sonson.zettaiexplorer.ui.AppRoot
 import com.sonson.zettaiexplorer.ui.cleanup.CleanupViewModel
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
@@ -68,12 +70,28 @@ class MainActivity : ComponentActivity() {
             container.links.trySend(link)
             return
         }
+        if (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_SEND_MULTIPLE) {
+            val shared = sharedLinks(intent)
+            if (shared.isEmpty()) Toast.makeText(this, R.string.receive_nothing_shared, Toast.LENGTH_LONG).show() else container.links.trySend(AppLink.Receive(shared))
+            return
+        }
         // Another app asked to open a file: the real path when there is one, else a copy in the cache.
         val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return
         lifecycleScope.launch {
             val path = container.incoming.resolve(uri)
             if (path != null) container.links.trySend(AppLink.View(path)) else Toast.makeText(this@MainActivity, R.string.incoming_unreadable, Toast.LENGTH_LONG).show()
         }
+    }
+
+    /** The links to the files another app shared; none when it only sent text. */
+    @Suppress("DEPRECATION")
+    private fun sharedLinks(intent: Intent): List<String> {
+        val uris = if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+        } else {
+            listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
+        }
+        return uris.map { it.toString() }
     }
 
     private val vault get() = (application as ZettaiExplorerApp).container.vault
@@ -258,6 +276,9 @@ class MainActivity : ComponentActivity() {
                         },
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
                         newComic = { path -> ComicViewModel(File(path), container.settings, container.comicProgress, remover = container.comicPageRemover) },
+                        newReceive = { uris ->
+                            ReceiveViewModel(uris, container.incoming, container.volumes, container.fileSource, container.fileOperations, Dispatchers.IO, container.appScope)
+                        },
                         newArchive = { path -> ArchiveViewModel(File(path), container.archiveRunner, container.archiveTracker) },
                         newTextEdit = { path -> TextEditViewModel(path, container.textEditor) },
                         newSongTagEdit ={ path -> SongTagEditViewModel(path, container.songTags, container.coverImage::prepare) },

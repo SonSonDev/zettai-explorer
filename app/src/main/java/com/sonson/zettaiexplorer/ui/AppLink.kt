@@ -14,6 +14,9 @@ sealed interface AppLink {
 
     data class OpenFolder(val path: String) : AppLink
 
+    /** Files another app shared to the app (links to read, in the order sent). */
+    data class Receive(val uris: List<String>) : AppLink
+
     /** A file another app asked us to open: shown by the viewer that fits its type. */
     data class View(val path: String) : AppLink
 
@@ -24,6 +27,7 @@ sealed interface AppLink {
             is OpenFile -> TargetFile
             is OpenFolder -> TargetFolder
             is View -> TargetView
+            is Receive -> TargetReceive
         }
 
     /** The path the link carries, null for the list. */
@@ -33,6 +37,8 @@ sealed interface AppLink {
             is OpenFile -> path
             is OpenFolder -> path
             is View -> path
+            // Links to read are never written into a notification.
+            is Receive -> null
         }
 
     companion object {
@@ -43,6 +49,7 @@ sealed interface AppLink {
         private const val TargetFile = "file"
         private const val TargetFolder = "folder"
         private const val TargetView = "view"
+        private const val TargetReceive = "receive"
 
         /** The link written by [target] and [path], or null when they say nothing known (a normal launch has no extras). */
         fun from(target: String?, path: String?): AppLink? = when (target) {

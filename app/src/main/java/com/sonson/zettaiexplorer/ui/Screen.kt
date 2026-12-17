@@ -48,6 +48,12 @@ sealed interface Screen : NavKey {
     @Serializable data class Archive(val path: String) : Screen
 
     /**
+     * Files another app shared to this one: [uris] are the links to read (good only while the app stays open), [session] is new at each
+     * share so a second one never finds the screen of the first.
+     */
+    @Serializable data class Receive(val uris: List<String>, val session: Long) : Screen
+
+    /**
      * The form that edits the tags of the song at [path] (title, artist, album...), opened from the music library and the player.
      * [session] is new at each opening, so a second edit of the same song starts a fresh form instead of finding the saved one.
      */

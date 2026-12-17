@@ -91,6 +91,7 @@ import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameScreen
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameViewModel
+import com.sonson.zettaiexplorer.ui.receive.ReceiveViewModel
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.theme.Motion
@@ -135,6 +136,7 @@ fun AppRoot(
     newHtmlViewer: () -> HtmlViewerViewModel,
     newArchive: (String) -> ArchiveViewModel,
     newComic: (String) -> ComicViewModel,
+    newReceive: (List<String>) -> ReceiveViewModel,
     newTextEdit: (String) -> TextEditViewModel,
     newSongTagEdit: (String) -> SongTagEditViewModel,
     newSongTagBatch: (List<String>) -> SongTagBatchViewModel,
@@ -174,6 +176,7 @@ fun AppRoot(
             // Nothing to show once the queue was closed: the app then just opens where it was.
             AppLink.Player -> if (player.state.value.active && backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player)
             is AppLink.OpenFile -> if (File(link.path).isFile) backStack.add(Screen.Media(link.path, solo = true, session = System.nanoTime()))
+            is AppLink.Receive -> backStack.add(Screen.Receive(link.uris, System.nanoTime()))
             is AppLink.View -> {
                 val screen = screenForFile(link.path, System.nanoTime())
                 if (screen != null) backStack.add(screen) else Toast.makeText(appContext, R.string.incoming_cannot_open, Toast.LENGTH_LONG).show()
@@ -248,6 +251,8 @@ fun AppRoot(
                 browser.moveEach(moves)
                 browser.clearSelection()
                 gallery.clearSelection()
+                // Files shared to the app were on their way to the vault: the page that asked is done.
+                if (top is Screen.Receive) pop()
             }
         }
     }
@@ -333,7 +338,7 @@ fun AppRoot(
         player = player, ftp = ftp, ftpLogin = ftpLogin, keepLit = keepLit, onFtpKeepScreenOn = onFtpKeepScreenOn,
         newMediaViewer = newMediaViewer, newImageEditor = newImageEditor, newVideoEditor = newVideoEditor,
         newDuplicates = newDuplicates, newCleanup = newCleanup, newTerminal = newTerminal, newHtmlViewer = newHtmlViewer,
-        newArchive = newArchive, newComic = newComic, newTextEdit = newTextEdit, newSongTagEdit = newSongTagEdit,
+        newArchive = newArchive, newComic = newComic, newReceive = newReceive, newTextEdit = newTextEdit, newSongTagEdit = newSongTagEdit,
         newSongTagBatch = newSongTagBatch,
         twoPane = twoPane, libraryLinks = libraryLinks, browserState = browserState, comicsState = comicsState,
         vaultState = vaultState, vaultOpen = vaultOpen, context = context, editOutcomes = editOutcomes,

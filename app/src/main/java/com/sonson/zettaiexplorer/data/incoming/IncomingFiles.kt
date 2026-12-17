@@ -37,6 +37,11 @@ class IncomingFiles(private val context: Context, private val io: CoroutineDispa
         }
     }
 
+    /** Deletes the folder [copyAll] made for [files], when nothing is going to use them. */
+    suspend fun discard(files: List<File>) = withContext(io) {
+        files.mapNotNull { it.parentFile?.parentFile }.distinct().filter { it.parentFile == root }.forEach { it.deleteRecursively() }
+    }
+
     /** Deletes what the cache holds from a former launch. */
     suspend fun clearOld(maxAgeMillis: Long = DayMillis) = withContext(io) {
         val limit = System.currentTimeMillis() - maxAgeMillis

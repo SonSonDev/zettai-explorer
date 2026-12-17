@@ -2,6 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-17 — Share to the app: read into the cache first, then the explorer's move
+- A share link is valid only while the app is open and has no path, so the files are copied to the cache at once (with progress), then the user chooses a folder or the vault.
+- The last step reuses the explorer's background move (clash questions, progress, cancel) instead of a second copy engine; the cache copy is what gets moved. Back before choosing deletes the copies.
+- Rejected: saving straight into a fixed folder (no choice), and a copy engine of its own.
+
 ## 2026-12-17 — Open with: real path when there is one, else a copy in the cache
 - Offered for pictures, PDF, CBZ, archives and Markdown (the developer's list); not for video, audio, HTML or text, which would compete with the apps that already own them.
 - The app works on file paths (all-files access), not on streams. A link that names a real file of the shared storage is used in place; any other is copied to `cache/incoming` and opened from there. Rejected: refusing what has no path (a mail attachment is the usual case), and reading everything through the stream (every viewer would change).
