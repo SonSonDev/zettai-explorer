@@ -656,6 +656,17 @@
     <string name="comic_settings">Réglages de lecture</string>
     <string name="comic_pages_title">Pages</string>
     <string name="comic_pages_open">Voir les pages en miniatures</string>
+    <string name="comic_pages_remove">Supprimer les pages choisies</string>
+    <plurals name="comic_pages_remove_title">
+        <item quantity="one">Supprimer %d page du comic ?</item>
+        <item quantity="other">Supprimer %d pages du comic ?</item>
+    </plurals>
+    <string name="comic_pages_remove_body">Le comic est réécrit sans ces pages. L\'ancienne version va dans la corbeille, d\'où vous pouvez la restaurer.</string>
+    <string name="comic_pages_remove_confirm">Supprimer</string>
+    <string name="comic_pages_remove_failed">Pages non supprimées</string>
+    <string name="comic_pages_remove_failed_body">Le comic n\'a pas pu être réécrit. Il est resté tel qu\'il était.</string>
+    <string name="comic_pages_remove_no_space">Il n\'y a pas assez de place pour réécrire le comic. Rien n\'a été changé.</string>
+    <string name="comic_pages_remove_ok">OK</string>
     <string name="comic_reading_direction">Sens de lecture</string>
     <string name="comic_direction_top_to_bottom">Haut en bas</string>
     <string name="comic_pages">Pages</string>

@@ -27,6 +27,9 @@ class ComicBook private constructor(
 
     val pageCount: Int = names.size
 
+    /** The archive entries that are pages, in reading order. */
+    val pageNames: List<String> get() = names
+
     /** The picture of page [index], or null when it cannot be read (damaged, protected, too big) or the book is closed. */
     fun page(index: Int): ByteArray? = synchronized(lock) {
         if (closed) return null
@@ -84,22 +87,25 @@ class ComicBook private constructor(
     companion object {
         /** @throws IOException when the file is missing or is not a zip. */
         fun open(file: File, maxPageBytes: Int = MaxPageBytes): ComicBook {
-            // Old tools wrote the local code page in the names: read them as Latin-1 when they are not UTF-8.
-            val zip = try {
-                openZip(file, Charsets.UTF_8)
-            } catch (_: IllegalArgumentException) {
-                openZip(file, Charsets.ISO_8859_1)
-            }
+            val zip = openComicZip(file)
             val names = zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toList()
             // At the root as a rule; some tools nest everything in one folder.
             val info = names.filter { it.substringAfterLast('/').equals("ComicInfo.xml", ignoreCase = true) }.minByOrNull { it.length }
             return ComicBook(zip, comicPageNames(names), maxPageBytes, info)
         }
 
-        private fun openZip(file: File, charset: java.nio.charset.Charset): ZipFile = try {
-            ZipFile(file, charset)
-        } catch (e: ZipException) {
-            throw IOException("not a readable zip", e)
-        }
     }
+}
+
+/** Opens a comic zip; old tools wrote the local code page in the names, read as Latin-1 when they are not UTF-8. */
+internal fun openComicZip(file: File): ZipFile = try {
+    openZip(file, Charsets.UTF_8)
+} catch (_: IllegalArgumentException) {
+    openZip(file, Charsets.ISO_8859_1)
+}
+
+private fun openZip(file: File, charset: java.nio.charset.Charset): ZipFile = try {
+    ZipFile(file, charset)
+} catch (e: ZipException) {
+    throw IOException("not a readable zip", e)
 }

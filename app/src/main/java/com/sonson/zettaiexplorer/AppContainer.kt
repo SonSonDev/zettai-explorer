@@ -172,6 +172,12 @@ class AppContainer(context: Context) {
     })
 
     /** Rewrites a plain text file safely (working copy, check, swap; the old file goes to the trash). */
+    /** Takes pages out of a comic (rewrite aside, check, swap; the old file goes to the trash), then tells the media index. */
+    val comicPageRemover = com.sonson.zettaiexplorer.data.comic.ComicPageRemover(Dispatchers.IO, fileOperations) { path ->
+        mediaIndex.rescan(listOf(path))
+        forgetPictures()
+    }
+
     val textEditor = com.sonson.zettaiexplorer.data.text.TextFileEditor(Dispatchers.IO, fileOperations)
 
     /** Rewrites a song's own tags safely (copy, write, check, then swap; the old file goes to the trash). The library behind it sits in [JaudiotaggerTagEditor]. */

@@ -7,7 +7,10 @@ import android.util.LruCache
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.comic.ComicBook
+import com.sonson.zettaiexplorer.data.comic.ComicPageRemover
 import com.sonson.zettaiexplorer.data.comic.ComicProgressLog
+import com.sonson.zettaiexplorer.data.comic.PageRemoval
+import com.sonson.zettaiexplorer.data.comic.PageRemovalFailure
 import com.sonson.zettaiexplorer.data.settings.ComicMemory
 import com.sonson.zettaiexplorer.domain.ComicFill
 import com.sonson.zettaiexplorer.domain.ComicOverrides
@@ -19,6 +22,8 @@ import com.sonson.zettaiexplorer.domain.ComicScroll
 import com.sonson.zettaiexplorer.domain.ComicSide
 import com.sonson.zettaiexplorer.domain.MaxRenderPixels
 import com.sonson.zettaiexplorer.domain.ReadingDirection
+import com.sonson.zettaiexplorer.domain.afterRemoval
+import com.sonson.zettaiexplorer.domain.pageToShowAfterRemoval
 import com.sonson.zettaiexplorer.domain.progressAfter
 import com.sonson.zettaiexplorer.domain.thumbnailSize
 import java.io.File
@@ -54,6 +59,8 @@ class ComicViewModel(
     private val progress: ComicProgressLog,
     private val clock: () -> Long = System::currentTimeMillis,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** Takes pages out of the file; null when this comic cannot be changed. */
+    private val remover: ComicPageRemover? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow<ComicState>(ComicState.Loading)
     val state: StateFlow<ComicState> = _state.asStateFlow()
@@ -136,25 +143,86 @@ class ComicViewModel(
 
     init {
         viewModelScope.launch {
-            _state.value = try {
-                val opened = withContext(dispatcher) { ComicBook.open(file) }
-                book = opened
-                _lone.value = memory.comicLonePages(file.path)
-                _overrides.value = memory.comicOverrides(file.path)
-                if (opened.pageCount == 0) {
-                    ComicState.Empty
-                } else {
-                    val start = progress.get(file.path)?.resumePage?.coerceIn(0, opened.pageCount - 1) ?: 0
-                    ComicState.Ready(opened.pageCount, start)
-                }
-            } catch (_: IOException) {
-                ComicState.Failed
-            }
+            _lone.value = memory.comicLonePages(file.path)
+            _overrides.value = memory.comicOverrides(file.path)
+            open(start = null)
         }
+    }
+
+    /** Opens the archive and shows it on [start], or where it was left. */
+    private suspend fun open(start: Int?) {
+        _state.value = try {
+            val opened = withContext(dispatcher) { ComicBook.open(file) }
+            book = opened
+            if (opened.pageCount == 0) {
+                ComicState.Empty
+            } else {
+                val page = start ?: progress.get(file.path)?.resumePage ?: 0
+                ComicState.Ready(opened.pageCount, page.coerceIn(0, opened.pageCount - 1))
+            }
+        } catch (_: IOException) {
+            ComicState.Failed
+        }
+    }
+
+    /** The page the reader last settled on, to come back to it after the file is rewritten. */
+    private var currentPage = 0
+
+    private val _removalFailure = MutableStateFlow<PageRemovalFailure?>(null)
+
+    /** Why the last removal of pages did not happen (the comic is then as it was); null once the message is dismissed. */
+    val removalFailure: StateFlow<PageRemovalFailure?> = _removalFailure.asStateFlow()
+
+    fun dismissRemovalFailure() {
+        _removalFailure.value = null
+    }
+
+    private var removing = false
+
+    /**
+     * Takes the pages [pages] out of the comic: the file is rewritten without them (the old one goes to the trash) and opened again on
+     * the page that now lies where the reader was. What the comic keeps per page follows its page. A failure leaves the comic as it was.
+     */
+    fun removePages(pages: Set<Int>) {
+        val rewrite = remover ?: return
+        val count = (state.value as? ComicState.Ready)?.pageCount ?: return
+        val chosen = pages.filter { it in 0 until count }.toSet()
+        if (removing || chosen.isEmpty() || chosen.size >= count) return
+        removing = true
+        viewModelScope.launch {
+            val before = currentPage
+            // The file is replaced under the reader: nothing may hold it meanwhile.
+            _state.value = ComicState.Loading
+            book?.close()
+            book = null
+            val result = rewrite.remove(file.path, chosen)
+            when (result) {
+                is PageRemoval.Removed -> {
+                    _lone.value = _lone.value.afterRemoval(chosen)
+                    memory.setComicLonePages(file.path, _lone.value)
+                    keepOverrides(_overrides.value.afterRemoval(chosen))
+                    forgetPages()
+                    open(start = pageToShowAfterRemoval(before, chosen, result.pageCount))
+                }
+                is PageRemoval.Failed -> {
+                    _removalFailure.value = result.reason
+                    open(start = before)
+                }
+            }
+            removing = false
+        }
+    }
+
+    private fun forgetPages() {
+        _aspects.value = emptyMap()
+        aspectsAsked = false
+        decoded.clear()
+        thumbnails.evictAll()
     }
 
     /** The reader settled on page [index]: remembered for the next opening. */
     fun onPage(index: Int) {
+        currentPage = index
         val count = (state.value as? ComicState.Ready)?.pageCount ?: return
         viewModelScope.launch {
             val before = progress.get(file.path)

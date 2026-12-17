@@ -243,7 +243,7 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
-                        newComic = { path -> ComicViewModel(File(path), container.settings, container.comicProgress) },
+                        newComic = { path -> ComicViewModel(File(path), container.settings, container.comicProgress, remover = container.comicPageRemover) },
                         newArchive = { path -> ArchiveViewModel(File(path), container.archiveRunner, container.archiveTracker) },
                         newTextEdit = { path -> TextEditViewModel(path, container.textEditor) },
                         newSongTagEdit ={ path -> SongTagEditViewModel(path, container.songTags, container.coverImage::prepare) },

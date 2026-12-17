@@ -557,6 +557,7 @@ fun AppRoot(
                     name = File(key.path).name,
                     viewModel = comic,
                     onBack = ::pop,
+                    canRemovePages = !vaultSession.holds(key.path),
                     nextTitle = next?.let { path ->
                         val title = File(path).nameWithoutExtension
                         if ((comicsState as? ComicLibraryState.Content)?.shortTitles == true) shortTitle(title) else title

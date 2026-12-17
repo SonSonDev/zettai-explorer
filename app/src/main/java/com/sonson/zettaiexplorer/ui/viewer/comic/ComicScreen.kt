@@ -1,6 +1,8 @@
 package com.sonson.zettaiexplorer.ui.viewer.comic
 
+import com.sonson.zettaiexplorer.data.comic.PageRemovalFailure
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -31,6 +33,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,15 +94,38 @@ import kotlinx.coroutines.flow.filterNotNull
  * the system's, the screen stays on, and the comic opens where it was left.
  */
 @Composable
-fun ComicScreen(name: String, viewModel: ComicViewModel, onBack: () -> Unit, nextTitle: String? = null, onNext: () -> Unit = {}) {
+fun ComicScreen(
+    name: String,
+    viewModel: ComicViewModel,
+    onBack: () -> Unit,
+    nextTitle: String? = null,
+    onNext: () -> Unit = {},
+    /** Whether pages can be taken out of the file (not for a comic of the vault: the old file would go to the trash in clear). */
+    canRemovePages: Boolean = true,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     DisposableEffect(viewModel) {
         // A rotation disposes the screen too, and comes back to the same ViewModel.
         onDispose { if (context.findActivity()?.isChangingConfigurations != true) viewModel.close() }
     }
+    val failure by viewModel.removalFailure.collectAsStateWithLifecycle()
+    failure?.let { reason ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissRemovalFailure,
+            title = { Text(stringResource(R.string.comic_pages_remove_failed)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (reason == PageRemovalFailure.NoSpace) R.string.comic_pages_remove_no_space else R.string.comic_pages_remove_failed_body,
+                    ),
+                )
+            },
+            confirmButton = { QuietButton(onClick = viewModel::dismissRemovalFailure) { Text(stringResource(R.string.comic_pages_remove_ok)) } },
+        )
+    }
     when (val current = state) {
-        is ComicState.Ready -> Reader(name, viewModel, current, onBack, nextTitle, onNext)
+        is ComicState.Ready -> Reader(name, viewModel, current, onBack, nextTitle, onNext, canRemovePages)
         else -> Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
             TopBar(name = name, position = null, onBack = onBack)
             Box(Modifier.fillMaxSize()) {
@@ -121,6 +147,7 @@ private fun Reader(
     onBack: () -> Unit,
     nextTitle: String?,
     onNext: () -> Unit,
+    canRemovePages: Boolean,
 ) {
     val direction by viewModel.direction.collectAsStateWithLifecycle()
     val scroll by viewModel.scroll.collectAsStateWithLifecycle()
@@ -277,6 +304,7 @@ private fun Reader(
                     grid = false
                 },
                 onClose = { grid = false },
+                onRemove = if (canRemovePages) viewModel::removePages else null,
             )
         }
     }
