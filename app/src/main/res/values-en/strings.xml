@@ -651,6 +651,8 @@
     <string name="comic_file_tag">+ %1$s</string>
     <string name="comic_landscape_same">As in portrait</string>
     <string name="comic_settings">Reading settings</string>
+    <string name="comic_pages_title">Pages</string>
+    <string name="comic_pages_open">Show the pages as thumbnails</string>
     <string name="comic_reading_direction">Reading direction</string>
     <string name="comic_direction_top_to_bottom">Top to bottom</string>
     <string name="comic_pages">Pages</string>

@@ -137,6 +137,15 @@ object Glyphs {
         }
     }
 
+    /** Small pages in rows: the page of thumbnails. */
+    val Thumbnails: ImageVector by lazy {
+        glyph("Thumbnails") {
+            for (x in listOf(4f, 9.5f, 15f)) for (y in listOf(4f, 9.5f, 15f)) {
+                moveTo(x, y); horizontalLineTo(x + 5f); verticalLineTo(y + 5f); horizontalLineTo(x); close()
+            }
+        }
+    }
+
     val Crop: ImageVector by lazy {
         glyph("Crop") {
             moveTo(7f, 3f); verticalLineTo(17f); horizontalLineTo(21f)

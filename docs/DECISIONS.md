@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-17 — Comic page grid: thumbnails to jump, pages deleted from the CBZ
+- Asked for: a page of thumbnails to move fast through a comic and to pick pages to remove from it. Opened from a button of the reader; a tap goes to the page, a long press selects, Delete asks first.
+- Deleting rewrites the zip: kept entries are copied as they are into a hidden `.part`, read back, then the old CBZ goes to the trash (restorable) and the copy takes its name, as the text editor saves. Chosen over a copy next to it: the comic keeps its name, tags and favourites. Reading place, "pages on their own" marks and the cover cache are shifted to the new numbering.
+
 ## 2026-12-14 — FTP: the login can be chosen
 - Asked for: retyping a new password each time is tiresome. A user and password can be set; an empty password keeps the old behaviour, which stays the default.
 - The password is stored encrypted (AES-GCM, key in the Android Keystore, no library). At least 6 characters: FTP lets a device on the network try again and again.

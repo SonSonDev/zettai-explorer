@@ -148,12 +148,14 @@ private fun Reader(
     // The bars start hidden: a comic opens on its page alone.
     var chromeVisible by rememberSaveable { mutableStateOf(false) }
     var panel by rememberSaveable { mutableStateOf(false) }
+    var grid by rememberSaveable { mutableStateOf(false) }
     // The bars and the panel go together: a tap on the page hides both, and Back closes the panel first.
     val toggleChrome = {
         chromeVisible = !chromeVisible
         panel = false
     }
     BackHandler(enabled = panel) { panel = false }
+    BackHandler(enabled = grid) { grid = false }
     // On a wide-and-short screen the panel sits on the side, so that it does not hide the page's height.
     val side = panel && chromeVisible && landscape
     val clear = if (side) Modifier.padding(end = SidePanelWidth) else Modifier
@@ -215,6 +217,7 @@ private fun Reader(
                 onBack = onBack,
                 panelOpen = panel,
                 onPanel = { panel = !panel },
+                onPages = { grid = true; panel = false },
             )
         }
         if (side) {
@@ -262,6 +265,19 @@ private fun Reader(
                 },
             )
         }
+        }
+        if (grid) {
+            ComicPagesGrid(
+                viewModel = viewModel,
+                pageCount = state.pageCount,
+                current = page,
+                onOpen = {
+                    jump = it
+                    page = it
+                    grid = false
+                },
+                onClose = { grid = false },
+            )
         }
     }
 }
@@ -536,6 +552,7 @@ private fun TopBar(
     onBack: () -> Unit,
     panelOpen: Boolean = false,
     onPanel: (() -> Unit)? = null,
+    onPages: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(horizontal = 4.dp),
@@ -553,6 +570,11 @@ private fun TopBar(
         )
         if (position != null) {
             Text(position, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = if (onPanel == null) 12.dp else 0.dp))
+        }
+        if (onPages != null) {
+            IconButton(onClick = onPages) {
+                Icon(Glyphs.Thumbnails, contentDescription = stringResource(R.string.comic_pages_open))
+            }
         }
         if (onPanel != null) {
             IconButton(onClick = onPanel) {

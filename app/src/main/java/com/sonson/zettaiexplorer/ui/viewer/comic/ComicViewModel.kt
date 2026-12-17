@@ -3,6 +3,7 @@ package com.sonson.zettaiexplorer.ui.viewer.comic
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.util.LruCache
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.comic.ComicBook
@@ -19,6 +20,7 @@ import com.sonson.zettaiexplorer.domain.ComicSide
 import com.sonson.zettaiexplorer.domain.MaxRenderPixels
 import com.sonson.zettaiexplorer.domain.ReadingDirection
 import com.sonson.zettaiexplorer.domain.progressAfter
+import com.sonson.zettaiexplorer.domain.thumbnailSize
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -235,6 +237,30 @@ class ComicViewModel(
         }
     }
 
+    private val thumbnails = object : LruCache<Int, Bitmap>(ThumbnailCacheBytes) {
+        override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
+    }
+
+    /** A small picture of page [index] for the page grid, or null when it cannot be read. Kept for a while: scrolling back is free. */
+    suspend fun thumbnail(index: Int): Bitmap? {
+        thumbnails.get(index)?.let { return it }
+        val made = withContext(dispatcher) { decodeThumbnail(index) } ?: return null
+        thumbnails.put(index, made)
+        return made
+    }
+
+    private fun decodeThumbnail(index: Int): Bitmap? {
+        val bytes = book?.page(index) ?: return null
+        return try {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+                val (width, height) = thumbnailSize(info.size.width, info.size.height, ThumbnailSide)
+                if (width > 0 && height > 0) decoder.setTargetSize(width, height)
+            }
+        } catch (_: IOException) {
+            null
+        }
+    }
+
     /** The reader is left for good: the ViewModel outlives the screen, the open zip must not. */
     fun close() {
         book?.close()
@@ -248,5 +274,9 @@ class ComicViewModel(
 
         /** Handles of the archive that read page shapes at the same time. */
         const val AspectReaders = 4
+
+        /** The longest side of a thumbnail, and how much memory the ones kept may take. */
+        const val ThumbnailSide = 400
+        const val ThumbnailCacheBytes = 24 * 1024 * 1024
     }
 }

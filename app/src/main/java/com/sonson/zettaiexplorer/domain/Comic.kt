@@ -108,3 +108,14 @@ fun comicsAfter(list: List<String>, path: String): List<String> {
     val at = list.indexOf(path)
     return if (at < 0) emptyList() else list.drop(at + 1).take(MaxFollowing)
 }
+
+/**
+ * The size of a page's thumbnail: its longest side is [longest] pixels, its shape is kept and it is never enlarged.
+ * Returns the pair (width, height).
+ */
+fun thumbnailSize(width: Int, height: Int, longest: Int): Pair<Int, Int> {
+    val big = maxOf(width, height)
+    if (big <= longest || width <= 0 || height <= 0) return width to height
+    val factor = longest.toDouble() / big
+    return (width * factor).toInt().coerceAtLeast(1) to (height * factor).toInt().coerceAtLeast(1)
+}
