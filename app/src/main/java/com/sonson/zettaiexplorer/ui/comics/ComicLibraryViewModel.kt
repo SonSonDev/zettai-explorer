@@ -11,6 +11,14 @@ import com.sonson.zettaiexplorer.domain.comicsOfStatus
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonson.zettaiexplorer.data.comic.ComicIndex
+import com.sonson.zettaiexplorer.data.files.RenameResult
+import com.sonson.zettaiexplorer.domain.FileEntry
+import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.domain.NameProblem
+import com.sonson.zettaiexplorer.domain.checkName
+import com.sonson.zettaiexplorer.ui.browser.RenamePrompt
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import com.sonson.zettaiexplorer.domain.ComicProgress
 import com.sonson.zettaiexplorer.domain.comicsWithTags
 import com.sonson.zettaiexplorer.domain.sameTag
@@ -31,6 +39,12 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** What the screen tells the user once, in a snackbar. */
+sealed interface ComicLibraryEvent {
+    data class Trashed(val count: Int) : ComicLibraryEvent
+    data object RenameFailed : ComicLibraryEvent
+}
 
 sealed interface ComicLibraryState {
     data object Loading : ComicLibraryState
@@ -54,6 +68,12 @@ sealed interface ComicLibraryState {
         /** The vault is open (the panel offers "vault only"), and only its comics are listed. */
         val vaultOpen: Boolean = false,
         val vaultOnly: Boolean = false,
+        /** The rename dialog of the single picked comic, null when it is closed. */
+        val rename: RenamePrompt? = null,
+        /** The "move to the trash" question is open. */
+        val confirmDelete: Boolean = false,
+        /** The picked comics can be renamed or trashed: none of them is in the vault, whose files are not the app's to rename here. */
+        val changeable: Boolean = true,
     ) : ComicLibraryState {
         val selecting: Boolean get() = selection.isNotEmpty()
 
@@ -96,6 +116,13 @@ class ComicLibraryViewModel(
     /** Whether the vault is open, and every file it holds (for "vault only"). */
     private val vaultOpen: Flow<Boolean> = flowOf(false),
     vaultAll: Flow<List<File>> = flowOf(emptyList()),
+    /** Renames one comic without overwriting (see `FileOperations.rename`). */
+    private val renameFile: suspend (String, String) -> RenameResult = { _, _ -> RenameResult.Failed },
+    /** Moves comics to the trash (see `FileOperations.delete`). */
+    private val trashFiles: suspend (List<String>) -> Unit = {},
+    /** Tells the media index that these paths changed, so the wall does not lag behind the disk. */
+    private val rescan: suspend (List<String>) -> Unit = {},
+    private val inVault: (String) -> Boolean = { false },
 ) : ViewModel() {
     private val indexed = MutableStateFlow<List<IndexedComic>?>(null)
     private val failed = MutableStateFlow(false)
@@ -128,11 +155,19 @@ class ComicLibraryViewModel(
 
     private val filter = MutableStateFlow<Set<String>>(emptySet())
     private val selection = MutableStateFlow<Set<String>>(emptySet())
+    private val renamePrompt = MutableStateFlow<RenamePrompt?>(null)
+    private val askDelete = MutableStateFlow(false)
+    private val picks = combine(selection, renamePrompt, askDelete) { picked, rename, delete -> Picks(picked, rename, delete) }
+
+    private data class Picks(val selection: Set<String>, val rename: RenamePrompt?, val confirmDelete: Boolean)
+
+    private val _events = Channel<ComicLibraryEvent>(Channel.BUFFERED)
+    val events: Flow<ComicLibraryEvent> = _events.receiveAsFlow()
     private val status = MutableStateFlow(ComicStatus.All)
 
     private val fromFiles = MutableStateFlow<Map<String, List<String>>>(emptyMap())
 
-    private val marks = combine(progress, tags, filter, selection, fromFiles) { read, tagged, narrowed, picked, proposed ->
+    private val marks = combine(progress, tags, filter, picks, fromFiles) { read, tagged, narrowed, picked, proposed ->
         Marks(read, tagged, narrowed, picked, proposed)
     }
 
@@ -140,7 +175,7 @@ class ComicLibraryViewModel(
         val progress: Map<String, ComicProgress>,
         val tags: Map<String, List<String>>,
         val filter: Set<String>,
-        val selection: Set<String>,
+        val selection: Picks,
         val fromFiles: Map<String, List<String>>,
     )
 
@@ -159,7 +194,10 @@ class ComicLibraryViewModel(
                     status = status,
                     shortTitles = short,
                     // A picked comic that left the library is no longer picked.
-                    selection = marks.selection.intersect(all.mapTo(HashSet()) { it.path }),
+                    selection = marks.selection.selection.intersect(all.mapTo(HashSet()) { it.path }),
+                    rename = marks.selection.rename,
+                    confirmDelete = marks.selection.confirmDelete,
+                    changeable = marks.selection.selection.none(inVault),
                     fromFiles = marks.fromFiles,
                     vaultOpen = vault.first,
                     vaultOnly = vault.second,
@@ -229,6 +267,77 @@ class ComicLibraryViewModel(
     fun createTag(typed: String) {
         val picked = (state.value as? ComicLibraryState.Content)?.selection?.toList().orEmpty()
         if (picked.isNotEmpty()) viewModelScope.launch { addTag(picked, typed) }
+    }
+
+    /** Opens the rename dialog for the single picked comic. */
+    fun requestRename() {
+        val path = selection.value.singleOrNull()?.takeIf { !inVault(it) } ?: return
+        val name = File(path).name
+        renamePrompt.value = RenamePrompt(path, name, name)
+    }
+
+    fun setRenameText(text: String) = renamePrompt.update { prompt ->
+        prompt?.let {
+            val problem = checkName(text.trim(), it.originalName)
+            // "Unchanged" needs no message: the confirm button is simply disabled.
+            it.copy(name = text, problem = problem.takeUnless { p -> p == NameProblem.Unchanged })
+        }
+    }
+
+    fun dismissRename() = renamePrompt.update { null }
+
+    fun confirmRename() {
+        val prompt = renamePrompt.value ?: return
+        val newName = prompt.name.trim()
+        if (checkName(newName, prompt.originalName) != null) return
+        viewModelScope.launch {
+            when (val result = renameFile(prompt.path, newName)) {
+                is RenameResult.Renamed -> {
+                    renamePrompt.value = null
+                    selection.value = emptySet()
+                    rescan(listOf(prompt.path, result.newPath))
+                    refresh()
+                }
+                is RenameResult.Invalid -> renamePrompt.update { it?.copy(problem = result.problem) }
+                RenameResult.SourceMissing, RenameResult.Failed -> {
+                    renamePrompt.value = null
+                    _events.send(ComicLibraryEvent.RenameFailed)
+                    refresh()
+                }
+            }
+        }
+    }
+
+    /** Asks before the picked comics go to the trash. */
+    fun requestDelete() {
+        if (selection.value.isNotEmpty() && selection.value.none(inVault)) askDelete.value = true
+    }
+
+    fun dismissDelete() = askDelete.update { false }
+
+    /** The files that would be moved to the trash, with their weight. */
+    fun pickedSize(): Long = (state.value as? ComicLibraryState.Content)?.let { c -> c.all.filter { it.path in c.selection }.sumOf { it.sizeBytes } } ?: 0L
+
+    /** What the batch rename page needs for the picked comics, in the order of the wall. */
+    fun pickedEntries(): List<FileEntry> {
+        val content = state.value as? ComicLibraryState.Content ?: return emptyList()
+        if (!content.changeable) return emptyList()
+        return content.comics.filter { it.path in content.selection }.map {
+            FileEntry(it.path, File(it.path).name, FileType.Comic, it.sizeBytes, it.modifiedMillis)
+        }
+    }
+
+    fun confirmDelete() {
+        val paths = selection.value.toList()
+        askDelete.value = false
+        if (paths.isEmpty()) return
+        viewModelScope.launch {
+            trashFiles(paths)
+            selection.value = emptySet()
+            rescan(paths)
+            refresh()
+            _events.send(ComicLibraryEvent.Trashed(paths.size))
+        }
     }
 
     /** Reads the index again. What is shown stays until the new list is there. */

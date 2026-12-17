@@ -248,6 +248,10 @@ class MainActivity : ComponentActivity() {
                                     vaultFiles = container.vaultLibrary.files(FolderSection.Comics),
                                     vaultOpen = container.vaultLibrary.isOpen,
                                     vaultAll = container.vaultLibrary.everything(),
+                                    renameFile = container.fileOperations::rename,
+                                    trashFiles = { paths -> container.fileOperations.delete(paths) },
+                                    rescan = container.mediaIndex::rescan,
+                                    inVault = container.vault::holds,
                                 )
                             }
                         },

@@ -2,6 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-17 — Comics wall: rename and delete reuse the explorer's flows
+- Chosen by the developer among rename, delete, move or copy to, and share or mark read (only the first two). Delete goes to the trash after a question, never forever; rename is the explorer's dialog (one) or batch rename page (several), so there is one rename rule in the app.
+- Not offered for vault comics (their files are managed from the vault). Moving or copying to a folder, sharing and "mark unread" are left for later.
+- The wall comes from the system media index, which lags: after a rename or a trash the paths are rescanned before the wall reads the index again.
+
 ## 2026-12-17 — Recent files: a tile and a page, no "Resume" card
 - Chosen by the developer from three mock-ups: a **tile** in the home Libraries plus a **page grouped by day** with type filters (a strip of recents on the home page and a "Resume" card were turned down).
 - Noted in one place (`AppRoot`, from the screen on top of the back stack), so every way into a viewer counts and each viewer stays unaware. Cost: a file swiped to in the media viewer is not noted, only the one opened.

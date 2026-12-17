@@ -60,6 +60,7 @@ internal fun EntryProviderScope<NavKey>.libraryEntries(nav: AppNav) = with(nav) 
                         backStack.add(Screen.Comic(path, System.nanoTime(), comicsAfter(wall.map { it.path }, path)))
                     },
                     onOpenSettings = { backStack.add(Screen.Settings) },
+                    onBatchRename = { entries -> backStack.add(Screen.BatchRename(browser.openBatchRenameOf(entries))) },
                 )
             }
         }

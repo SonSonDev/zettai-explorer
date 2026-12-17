@@ -683,6 +683,10 @@
     <string name="receive_vault">Dans le coffre…</string>
     <string name="receive_picker_title">Enregistrer dans</string>
     <string name="receive_here">Enregistrer ici</string>
+    <plurals name="comic_library_trashed">
+        <item quantity="one">%d BD placée dans la corbeille.</item>
+        <item quantity="other">%d BD placées dans la corbeille.</item>
+    </plurals>
     <string name="shortcut_recents">Récents</string>
     <string name="recents_kind_all">Tout</string>
     <string name="recents_kind_documents">Documents</string>

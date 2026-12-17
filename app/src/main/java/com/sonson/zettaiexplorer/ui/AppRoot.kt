@@ -445,6 +445,8 @@ fun AppRoot(
                                 browser.clearSelection()
                                 browser.refresh()
                                 gallery.refresh()
+                                comics.clearSelection()
+                                comics.refresh()
                             }
                         },
                     )

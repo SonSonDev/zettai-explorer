@@ -9,6 +9,15 @@ import com.sonson.zettaiexplorer.domain.ComicStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListScope
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
+import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
+import com.sonson.zettaiexplorer.ui.browser.DeleteDialog
+import com.sonson.zettaiexplorer.ui.browser.RenameDialog
+import com.sonson.zettaiexplorer.domain.FileEntry
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.platform.LocalResources
 import com.sonson.zettaiexplorer.ui.browser.TagDialog
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.selected
@@ -53,6 +62,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,12 +89,30 @@ import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 private const val CoverAspect = 0.7f
 
 @Composable
-fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Unit, onOpenSettings: () -> Unit) {
+fun ComicLibraryScreen(
+    viewModel: ComicLibraryViewModel,
+    onOpen: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    /** Several comics to rename: the batch rename page takes them. */
+    onBatchRename: (List<FileEntry>) -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.refresh() }
     var sheet by rememberSaveable { mutableStateOf(Sheet.None) }
     val content = state as? ComicLibraryState.Content
     BackHandler(enabled = content?.selecting == true) { viewModel.clearSelection() }
+    val snackbarHost = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            snackbarHost.showSnackbar(
+                when (event) {
+                    is ComicLibraryEvent.Trashed -> resources.getQuantityString(R.plurals.comic_library_trashed, event.count, event.count)
+                    ComicLibraryEvent.RenameFailed -> resources.getString(R.string.rename_failed)
+                },
+            )
+        }
+    }
     ComicLibraryContent(
         state = state,
         onOpen = onOpen,
@@ -98,7 +126,16 @@ fun ComicLibraryScreen(viewModel: ComicLibraryViewModel, onOpen: (String) -> Uni
             sheet = Sheet.Tag
         },
         onToggleFilter = viewModel::toggleFilter,
+        onRename = { if ((content?.selection?.size ?: 0) > 1) onBatchRename(viewModel.pickedEntries()) else viewModel.requestRename() },
+        onDelete = viewModel::requestDelete,
+        snackbarHost = snackbarHost,
     )
+    content?.rename?.let { prompt ->
+        RenameDialog(prompt, viewModel::setRenameText, viewModel::confirmRename, viewModel::dismissRename)
+    }
+    if (content?.confirmDelete == true) {
+        DeleteDialog(content.selection.size, viewModel::confirmDelete, viewModel::dismissDelete, sizeBytes = viewModel.pickedSize())
+    }
     if (content != null && sheet == Sheet.Tag && content.selecting) {
         TagDialog(
             allTags = content.allTags,
@@ -158,12 +195,26 @@ private fun ComicLibraryContent(
     onClearSelection: () -> Unit = {},
     onTag: () -> Unit = {},
     onToggleFilter: (String) -> Unit = {},
+    onRename: () -> Unit = {},
+    onDelete: () -> Unit = {},
+    snackbarHost: SnackbarHostState = SnackbarHostState(),
 ) {
     val content = state as? ComicLibraryState.Content
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
             if (content?.selecting == true) {
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
+                Row(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // The destructive action sits alone on the far side, away from the frequent ones.
+                    if (content.changeable) {
+                        QuietButton(onClick = onDelete) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (content.changeable) SecondaryButton(onClick = onRename) { Text(stringResource(R.string.action_rename)) }
                     PrimaryButton(onClick = onTag) { Text(stringResource(R.string.tags_title)) }
                 }
             }

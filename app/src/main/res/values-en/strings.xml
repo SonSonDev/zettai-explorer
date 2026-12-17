@@ -680,6 +680,10 @@
     <string name="receive_vault">Into the vault…</string>
     <string name="receive_picker_title">Save to</string>
     <string name="receive_here">Save here</string>
+    <plurals name="comic_library_trashed">
+        <item quantity="one">%d comic moved to the trash.</item>
+        <item quantity="other">%d comics moved to the trash.</item>
+    </plurals>
     <string name="shortcut_recents">Recent</string>
     <string name="recents_kind_all">All</string>
     <string name="recents_kind_documents">Documents</string>

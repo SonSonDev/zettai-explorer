@@ -451,6 +451,13 @@ class BrowserViewModel(
         return id
     }
 
+    /** Remembers [entries] (picked somewhere else than the explorer, like the comics wall) for the batch rename page; returns its number. */
+    fun openBatchRenameOf(entries: List<FileEntry>): Long {
+        val id = System.nanoTime()
+        batches[id] = entries
+        return id
+    }
+
     /** The entries of the batch [id], empty when it is unknown (the app was restarted since). */
     fun batchRenameEntries(id: Long): List<FileEntry> = batches[id].orEmpty()
 
