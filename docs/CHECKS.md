@@ -266,6 +266,9 @@ Page grid and removal of pages (2026-12-17): unit-tested (`ComicThumbnailTest`, 
 ## F20 step 5 — Rename and delete on the wall (2026-12-17)
 Unit-tested (`ComicLibraryChangeTest`, 8 cases: rename flow and refresh, a taken name keeps the dialog, an unchanged or invalid name is never sent, a failed rename is told once, delete asks first then trashes and says how many, dismissing trashes nothing, a vault comic is refused, the batch page gets the picked comics in wall order). API 37 emulator, debug build: a copy of a comic picked by long press, "Rename" typed to a new name, the file and the wall show the new name; "Delete" shows the question with the weight, confirm: the comic leaves the wall, the snackbar says so and the file is in the trash folder. Not checked: the batch rename of several comics from the wall, a vault comic (by code only), restoring from the Trash page, a tablet.
 
+## F20 — Selection look (2026-12-17)
+API 37 emulator, debug build: two picked covers framed and tinted, the others and their titles dimmed. Not checked: light theme, a tablet, a large font scale.
+
 ## F24 — Recent files (2026-12-17)
 Unit-tested (`RecentsTest`: the headings by calendar day, a future time, grouping, filter, what is recordable; `RecentStoreTest`: reopening moves to the top, the cap, forget and clear, a renamed folder; `AppDatabaseMigrationTest`: 9 to 10 keeps the favourites and creates the table). API 37 emulator, debug build installed over a version 9 database: nothing lost; a comic and a PDF opened from adb links appear under "Today", the tile shows 2, a tap on a row reopens the comic, the Comics filter keeps one row. Not checked: "Clear" with its dialog, a file deleted since (dropped from the list), the vault not recording, "Yesterday" and the older headings on real data, the tablet pane and the drawer entry.
 

@@ -27,8 +27,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.InputChip
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
@@ -292,7 +293,7 @@ private fun Wall(state: ComicLibraryState.Content, onOpen: (String) -> Unit, onT
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(state.comics, key = { it.path }) { comic -> Cell(comic, state.progress[comic.path], comic.path in state.selection, Modifier, onClick, onToggleSelect) }
+        items(state.comics, key = { it.path }) { comic -> Cell(comic, state.progress[comic.path], comic.path in state.selection, state.selecting, Modifier, onClick, onToggleSelect) }
     }
 }
 
@@ -302,6 +303,8 @@ private fun Cell(
     comic: IndexedComic,
     progress: ComicProgress?,
     picked: Boolean,
+    /** A selection is going on: the covers that are not picked step back, so the picked ones stand out. */
+    selecting: Boolean,
     modifier: Modifier,
     onClick: (String) -> Unit,
     onLongClick: (String) -> Unit,
@@ -320,7 +323,9 @@ private fun Cell(
             },
     ) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(CoverAspect).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            Modifier.fillMaxWidth().aspectRatio(CoverAspect).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                // Drawn over the cover: a thick frame says "picked" without relying on colour alone (the others are dimmed too).
+                .then(if (picked) Modifier.border(3.dp, MaterialTheme.colorScheme.primary) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             // The icon stays under the cover while it loads, and alone when there is none.
@@ -332,13 +337,9 @@ private fun Cell(
                 modifier = Modifier.fillMaxSize(),
             )
             if (picked) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)))
-                Icon(
-                    Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.TopStart).padding(4.dp).background(MaterialTheme.colorScheme.surface, CircleShape).size(24.dp),
-                )
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)))
+            } else if (selecting) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
             }
             if (progress?.finished == true) {
                 Icon(
@@ -358,7 +359,7 @@ private fun Cell(
             style = MaterialTheme.typography.bodySmall,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = 4.dp).alpha(if (selecting && !picked) 0.5f else 1f),
         )
     }
 }
