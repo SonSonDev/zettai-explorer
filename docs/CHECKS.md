@@ -348,3 +348,6 @@ vault folder and run, a picture moved from the Gallery, and the line reading "Va
 vault line while locked (the prompt), a large batch.
 
 Vault only and the vault/Settings rows of the panels (2026-12-15): unit-tested for the Comics library (the vault's comics alone, the others back, off after the vault closes); tests, lint and debug build green. **Not checked on a device**: the switch and the rows on screen (the emulators were in use by another session), Gallery and Music in vault-only mode, a large vault.
+
+## Quality pass on the recent screens (2026-12-17)
+API 37 emulator, light theme, font scale 1.6: Tags page, Recent page and Manage tags page read well. Fixed on the Tags page: a picked tag now shows a check mark (the fill alone was too faint in the light theme), chips are at least 48 dp high and their text no longer overflows at a large font. Still not checked by hand: tablet, TalkBack, the tag panel and the comics wall at a large font, French wording.
