@@ -35,7 +35,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.sonson.zettaiexplorer.ui.theme.ControlledSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -293,7 +293,7 @@ fun ViewerBottomBar(player: MediaPlayerState?, onTouch: () -> Unit, onMore: () -
                 Icon(if (player.isPlaying) Glyphs.Pause else Glyphs.Play, contentDescription = label, tint = Color.White, modifier = Modifier.size(28.dp))
             }
             Text(formatDuration(player.positionMs), color = Color.White, style = MaterialTheme.typography.labelMedium)
-            Slider(
+            ControlledSlider(
                 value = if (player.durationMs > 0) player.positionMs.coerceIn(0L, player.durationMs).toFloat() else 0f,
                 onValueChange = {
                     onTouch()

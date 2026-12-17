@@ -24,7 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
+import com.sonson.zettaiexplorer.ui.theme.ControlledSlider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -233,7 +233,7 @@ private fun SeekBar(durationMs: Long, positionMs: Long, actions: PlayerActions, 
     val position = positionMs.coerceIn(0L, durationMs.coerceAtLeast(0L))
     val seekDescription = stringResource(R.string.player_seek)
     Column(modifier.fillMaxWidth()) {
-        Slider(
+        ControlledSlider(
             value = position.toFloat(),
             onValueChange = {
                 actions.onSeekStart()

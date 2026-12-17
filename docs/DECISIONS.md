@@ -4,7 +4,8 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 ## 2026-12-17 — compileSdk 37.2, Compose BOM 2026.12.00 and Coil 3.7.0 together
 - The deferred bump of the checkpoint, done: `compileSdk` 37 with minor API level 2 (SDK platform 37.2 was installed; `targetSdk` 37 and `minSdk` 34 unchanged), BOM 2026.12.00 (Compose 1.13) and Coil 3.7.0 (versions checked on Google Maven and Maven Central that day). Tests, lint and the debug build green; the Tags page was seen working on an emulator.
-- Left as warnings, to do when an API is touched anyway: `Slider` (5 places), `PasswordVisualTransformation` (FTP, vault), `BasicTextField` (text editor), `rememberModalBottomSheetState` (`ui/theme/Sheets.kt`).
+- Done the same day: the four `Slider`s go through `ui/theme/ControlledSlider` (Material's slider now keeps its value in a `SliderState`; the helper puts the caller's value in it at each composition, as the old overload did) and `ModalSheet` uses `rememberBottomSheetState` (hidden at first, hidden and expanded only). Seen working on an emulator: the comic page slider (right to left) and the viewer's actions sheet.
+- Left as warnings: `PasswordVisualTransformation` (FTP, vault) and `BasicTextField` (text editor). Their replacements (`SecureTextField`, state-based `TextFieldState`) change how the text is held, so they are a separate task for the password fields of the vault and the FTP server.
 
 ## 2026-12-17 — Tags page: combinable tags with a result list (mock-up A)
 - A home tile opens a page where tags are picked to narrow a list of everything that carries all of them, rather than a tag list with one result page per tag (no combination) or a mix with the Manage page (browsing and administering stay apart). The counts on the other chips are what would be left if they were picked too, so a pick never leads to an empty result unless asked. The tile counts the tags in use.

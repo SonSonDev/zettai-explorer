@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.sonson.zettaiexplorer.ui.theme.ControlledSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -125,7 +125,7 @@ private fun AdjustSlider(label: Int, value: Int, onChange: (Int) -> Unit, onFini
     val name = stringResource(label)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(96.dp))
-        Slider(
+        ControlledSlider(
             value = value.toFloat(),
             onValueChange = { onChange(it.roundToInt()) },
             onValueChangeFinished = onFinished,

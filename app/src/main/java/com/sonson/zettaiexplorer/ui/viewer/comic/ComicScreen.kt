@@ -40,7 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.sonson.zettaiexplorer.ui.theme.ControlledSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -533,7 +533,7 @@ private fun BottomBar(
         // The vertical strip reads downwards: the direction only means something for pages that follow sideways.
         val sliderDirection = if (directed && rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
         CompositionLocalProvider(LocalLayoutDirection provides sliderDirection) {
-            Slider(
+            ControlledSlider(
                 value = page.toFloat(),
                 onValueChange = { onDrag(it.roundToInt()) },
                 onValueChangeFinished = onDragEnd,
