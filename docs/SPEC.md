@@ -40,6 +40,7 @@ Each feature has its own file in `docs/spec/` (the detail of what it does, its l
 | F19 | Comic reader (CBZ) | done | [spec/F19-comic-reader.md](spec/F19-comic-reader.md) | Comic reader (CBZ): pages, double page, strip, page turn and curl, the page grid and removing pages. |
 | F20 | Comic library | done | [spec/F20-comic-library.md](spec/F20-comic-library.md) | Comic library: the wall of covers, progress, namespaced tags, tags from ComicInfo.xml. |
 | F21 | Tidy up (files by type) | done | [spec/F21-tidy-up.md](spec/F21-tidy-up.md) | Tidy up: move files by extension from a folder to another. |
+| F23 | From other apps (open with, share) | in progress | [spec/F23-from-other-apps.md](spec/F23-from-other-apps.md) | Open with (done) and share to the app (planned). |
 | F22 | FTP transfer | done | [spec/F22-ftp.md](spec/F22-ftp.md) | FTP transfer: the phone serves its files to a computer on the local network. |
 | F7 | Private vault (phase 3) | done | [spec/F07-vault.md](spec/F07-vault.md) | Private vault: lock, move in and out, password export, libraries, destination. |
 | F8 | Editing (phase 4) | in progress | [spec/F08-editing.md](spec/F08-editing.md) | Image editor (crop, light, filters, hide, location) and video editor (trim, crop, speed, GIF, exports list). |
@@ -49,8 +50,7 @@ Each feature has its own file in `docs/spec/` (the detail of what it does, its l
 ## Idea backlog (not committed)
 - **Tags from the file name** (kept for later, not needed for now, 2026-12-14): `[Group (Artist)] Title (Parody) [language]` would propose `group:`, `artist:`, `parody:` and `language:` in the tag panel.
 Sorted by the developer on 2026-12-14; nothing is being built yet.
-- **Receive from other apps** (wanted): "Share → Zettai Explorer", then choose the folder to save into (also into the vault).
-- **Open with Zettai Explorer** (wanted): offer the app to the system for CBZ, PDF, pictures, archives and Markdown opened elsewhere.
+- **Receive from other apps** (in progress, F23): "Share → Zettai Explorer", then choose the folder to save into (also into the vault). "Open with" is done.
 - **Recents** (interesting): the last files opened, and a "Resume" row on the home page.
 - **FTP shortcut** (agreed): a quick settings tile that starts and stops the server.
 - **Code and docs health** (done 2026-12-17): `AppRoot` and this file were split (the detail of each feature is now in `docs/spec/`).

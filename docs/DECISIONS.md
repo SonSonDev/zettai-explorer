@@ -2,6 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-17 — Open with: real path when there is one, else a copy in the cache
+- Offered for pictures, PDF, CBZ, archives and Markdown (the developer's list); not for video, audio, HTML or text, which would compete with the apps that already own them.
+- The app works on file paths (all-files access), not on streams. A link that names a real file of the shared storage is used in place; any other is copied to `cache/incoming` and opened from there. Rejected: refusing what has no path (a mail attachment is the usual case), and reading everything through the stream (every viewer would change).
+- Only paths under `/storage/` or `/sdcard/` are taken from a link, so a provider cannot make the app show its own private files.
+
 ## 2026-12-17 — AppRoot split into screens by family
 - `AppRoot` was 844 lines, 690 of them one composable. The screens of the navigation moved, unchanged, into three files (libraries, tools, viewers) as extension functions of `EntryProviderScope`; what they share travels in a plain `AppNav` holder rebuilt at each recomposition, so they read the same values as before. The explorer and the batch rename stay in `AppRoot`, which keeps the back stack, the vault logic and the panels.
 - Rejected: one file per screen (about 30 tiny files for little gain) and a ViewModel for the navigation (a change of behaviour, not a split).

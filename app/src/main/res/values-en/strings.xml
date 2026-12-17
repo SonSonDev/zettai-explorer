@@ -664,6 +664,8 @@
     <string name="comic_pages_remove_failed_body">The comic could not be rewritten. It was left as it was.</string>
     <string name="comic_pages_remove_no_space">There is not enough room to rewrite the comic. Nothing was changed.</string>
     <string name="comic_pages_remove_ok">OK</string>
+    <string name="incoming_cannot_open">This file cannot be opened here.</string>
+    <string name="incoming_unreadable">This file could not be read.</string>
     <string name="comic_remove_this_page">Remove page %1$d</string>
     <string name="comic_remove_page_title">Remove page %1$d from the comic?</string>
     <string name="comic_reading_direction">Reading direction</string>

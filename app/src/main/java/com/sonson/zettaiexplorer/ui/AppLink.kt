@@ -14,12 +14,16 @@ sealed interface AppLink {
 
     data class OpenFolder(val path: String) : AppLink
 
+    /** A file another app asked us to open: shown by the viewer that fits its type. */
+    data class View(val path: String) : AppLink
+
     val target: String
         get() = when (this) {
             Exports -> TargetExports
             Player -> TargetPlayer
             is OpenFile -> TargetFile
             is OpenFolder -> TargetFolder
+            is View -> TargetView
         }
 
     /** The path the link carries, null for the list. */
@@ -28,6 +32,7 @@ sealed interface AppLink {
             Exports, Player -> null
             is OpenFile -> path
             is OpenFolder -> path
+            is View -> path
         }
 
     companion object {
@@ -37,6 +42,7 @@ sealed interface AppLink {
         private const val TargetPlayer = "player"
         private const val TargetFile = "file"
         private const val TargetFolder = "folder"
+        private const val TargetView = "view"
 
         /** The link written by [target] and [path], or null when they say nothing known (a normal launch has no extras). */
         fun from(target: String?, path: String?): AppLink? = when (target) {
@@ -44,7 +50,28 @@ sealed interface AppLink {
             TargetPlayer -> Player
             TargetFile -> path?.takeIf { it.isNotBlank() }?.let(::OpenFile)
             TargetFolder -> path?.takeIf { it.isNotBlank() }?.let(::OpenFolder)
+            TargetView -> path?.takeIf { it.isNotBlank() }?.let(::View)
             else -> null
         }
+    }
+}
+
+/**
+ * The screen that shows the file at [path] when another app asks to open it, by its type; null when no viewer of the app fits (audio plays
+ * through the player and is not offered to the system, a file of another type is not either). [session] is new at each opening.
+ */
+fun screenForFile(path: String, session: Long): Screen? {
+    val file = java.io.File(path)
+    if (!file.isFile) return null
+    return when (com.sonson.zettaiexplorer.domain.fileTypeOf(file.name, false)) {
+        com.sonson.zettaiexplorer.domain.FileType.Image,
+        com.sonson.zettaiexplorer.domain.FileType.Gif,
+        com.sonson.zettaiexplorer.domain.FileType.Video -> Screen.Media(path, solo = true, session = session)
+        com.sonson.zettaiexplorer.domain.FileType.Pdf -> Screen.PdfViewer(path)
+        com.sonson.zettaiexplorer.domain.FileType.Comic -> Screen.Comic(path, session)
+        com.sonson.zettaiexplorer.domain.FileType.Html, com.sonson.zettaiexplorer.domain.FileType.Markdown -> Screen.HtmlViewer(path)
+        com.sonson.zettaiexplorer.domain.FileType.Text -> Screen.TextViewer(path)
+        com.sonson.zettaiexplorer.domain.FileType.Archive -> Screen.Archive(path)
+        else -> null
     }
 }

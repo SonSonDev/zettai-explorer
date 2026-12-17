@@ -10,6 +10,7 @@ import com.sonson.zettaiexplorer.ui.vault.VaultViewModel
 import android.os.Environment
 import com.sonson.zettaiexplorer.ui.tidy.TidyViewModel
 import android.content.Intent
+import android.widget.Toast
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -61,8 +62,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun deliver(intent: Intent?) {
-        val link = AppLink.from(intent?.getStringExtra(AppLink.ExtraTarget), intent?.getStringExtra(AppLink.ExtraPath)) ?: return
-        (application as ZettaiExplorerApp).container.links.trySend(link)
+        val container = (application as ZettaiExplorerApp).container
+        val link = AppLink.from(intent?.getStringExtra(AppLink.ExtraTarget), intent?.getStringExtra(AppLink.ExtraPath))
+        if (link != null) {
+            container.links.trySend(link)
+            return
+        }
+        // Another app asked to open a file: the real path when there is one, else a copy in the cache.
+        val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return
+        lifecycleScope.launch {
+            val path = container.incoming.resolve(uri)
+            if (path != null) container.links.trySend(AppLink.View(path)) else Toast.makeText(this@MainActivity, R.string.incoming_unreadable, Toast.LENGTH_LONG).show()
+        }
     }
 
     private val vault get() = (application as ZettaiExplorerApp).container.vault
@@ -89,7 +100,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as ZettaiExplorerApp).container
         // A launch from a notification carries where to go; a rotation does not deliver it twice.
-        if (savedInstanceState == null) deliver(intent)
+        if (savedInstanceState == null) {
+            deliver(intent)
+            container.appScope.launch { container.incoming.clearOld() }
+        }
         // Finds again a queue that kept playing while the app was away.
         container.player.connect()
         setContent {

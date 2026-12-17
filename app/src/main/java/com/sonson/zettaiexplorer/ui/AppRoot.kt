@@ -146,6 +146,7 @@ fun AppRoot(
     onFtpKeepScreenOn: (Boolean) -> Unit,
 ) {
     val backStack = rememberNavBackStack(Screen.Browser)
+    val appContext = LocalContext.current
     // Lit on every page while the server runs, if asked. A flag of the window, so a page that lights the screen for itself
     // (comic, vault) and lets go does not turn it off.
     val ftpState by ftp.state.collectAsStateWithLifecycle()
@@ -173,6 +174,10 @@ fun AppRoot(
             // Nothing to show once the queue was closed: the app then just opens where it was.
             AppLink.Player -> if (player.state.value.active && backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player)
             is AppLink.OpenFile -> if (File(link.path).isFile) backStack.add(Screen.Media(link.path, solo = true, session = System.nanoTime()))
+            is AppLink.View -> {
+                val screen = screenForFile(link.path, System.nanoTime())
+                if (screen != null) backStack.add(screen) else Toast.makeText(appContext, R.string.incoming_cannot_open, Toast.LENGTH_LONG).show()
+            }
             is AppLink.OpenFolder -> {
                 val folder = File(link.path)
                 if (folder.isDirectory) {

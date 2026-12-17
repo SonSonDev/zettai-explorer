@@ -178,6 +178,9 @@ class AppContainer(context: Context) {
         forgetPictures()
     }
 
+    /** Brings what other apps hand over (a link to open, files shared to the app) to files the app can use. */
+    val incoming = com.sonson.zettaiexplorer.data.incoming.IncomingFiles(appContext, Dispatchers.IO)
+
     val textEditor = com.sonson.zettaiexplorer.data.text.TextFileEditor(Dispatchers.IO, fileOperations)
 
     /** Rewrites a song's own tags safely (copy, write, check, then swap; the old file goes to the trash). The library behind it sits in [JaudiotaggerTagEditor]. */

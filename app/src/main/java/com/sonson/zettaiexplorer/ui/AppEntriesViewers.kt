@@ -16,6 +16,7 @@ import com.sonson.zettaiexplorer.domain.shortTitle
 import com.sonson.zettaiexplorer.ui.archive.ArchiveScreen
 import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
 import com.sonson.zettaiexplorer.ui.browser.Listing
+import com.sonson.zettaiexplorer.domain.isInsideStorage
 import com.sonson.zettaiexplorer.ui.comics.ComicLibraryState
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorScreen
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
@@ -46,7 +47,8 @@ internal fun EntryProviderScope<NavKey>.viewerEntries(nav: AppNav) = with(nav) {
                 name = File(key.path).name,
                 viewModel = comic,
                 onBack = pop,
-                canRemovePages = !vaultSession.holds(key.path),
+                // A copy in the cache (a file another app handed over) is not the user's file: nothing to rewrite there.
+            canRemovePages = !vaultSession.holds(key.path) && isInsideStorage(key.path),
                 nextTitle = next?.let { path ->
                     val title = File(path).nameWithoutExtension
                     if ((comicsState as? ComicLibraryState.Content)?.shortTitles == true) shortTitle(title) else title
