@@ -351,3 +351,5 @@ Vault only and the vault/Settings rows of the panels (2026-12-15): unit-tested f
 
 ## Quality pass on the recent screens (2026-12-17)
 API 37 emulator, light theme, font scale 1.6: Tags page, Recent page and Manage tags page read well. Fixed on the Tags page: a picked tag now shows a check mark (the fill alone was too faint in the light theme), chips are at least 48 dp high and their text no longer overflows at a large font. Still not checked by hand: tablet, TalkBack, the tag panel and the comics wall at a large font, French wording.
+Tablet size (2026-12-17, same emulator set to 1600x2560 at 280 dpi, then reset): the home page shows two panes with Tags in the side list and as a tile (count 4), and the Tags page uses the full width with its chips on one line. Not checked: TalkBack, the comics wall and Manage tags on a tablet, a real tablet.
+
