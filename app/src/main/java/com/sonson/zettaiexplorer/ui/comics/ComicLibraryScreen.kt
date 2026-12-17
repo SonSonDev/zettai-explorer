@@ -2,7 +2,6 @@ package com.sonson.zettaiexplorer.ui.comics
 
 import com.sonson.zettaiexplorer.domain.namespaceOfNone
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import com.sonson.zettaiexplorer.ui.browser.GroupTitle
 import com.sonson.zettaiexplorer.ui.browser.TagChips
 import com.sonson.zettaiexplorer.ui.library.SectionMenuButton
@@ -31,6 +30,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
@@ -174,24 +176,25 @@ private fun LazyListScope.fileTags(content: ComicLibraryState.Content, onTake: (
             TagChips {
                 // With several comics a tag goes to those whose file proposes it, and the count says how many.
                 val perTag = offered.values.flatten().groupingBy { it }.eachCount()
-                // Tags already in use on other comics first (the most used first), filled; new ones after, alphabetical, outlined.
+                // Tags already in use on other comics first (the most used first), with their number of uses; new ones after, alphabetical.
                 val used = perTag.keys.associateWith(content::usedBy)
                 val order = compareByDescending<String> { used.getValue(it) > 0 }.thenByDescending { used.getValue(it) }.thenBy { it.lowercase() }
                 perTag.keys.sortedWith(order).forEach { tag ->
                     val known = used.getValue(tag) > 0
                     val label = stringResource(R.string.comic_file_tag, tag)
                     val several = if (content.selection.size > 1) " (${perTag.getValue(tag)})" else ""
+                    val accent = MaterialTheme.colorScheme.primary
                     FilterChip(
                         selected = false,
                         onClick = { onTake(tag) },
-                        label = { Text(label + several) },
-                        colors = if (known) {
-                            FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                labelColor = MaterialTheme.colorScheme.onPrimary,
+                        // The number in the accent colour is how many comics carry the tag already; it is only there for a tag in use.
+                        label = {
+                            Text(
+                                buildAnnotatedString {
+                                    append(label + several)
+                                    if (known) withStyle(SpanStyle(color = accent)) { append(" · ${used.getValue(tag)}") }
+                                },
                             )
-                        } else {
-                            FilterChipDefaults.filterChipColors()
                         },
                     )
                 }
