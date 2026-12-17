@@ -859,4 +859,21 @@
     <string name="settings_comics_hint">Applies to every comic. The reading panel of a comic only changes that comic, and can go back to these settings.</string>
     <string name="comic_use_defaults">Back to the default settings</string>
     <string name="library_vault_only">Vault only</string>
+    <string name="manage_tags_title">Manage tags</string>
+    <string name="manage_tags_filter">Filter tags</string>
+    <string name="manage_tags_empty">No tags yet. Add some from the Tags panel of a selection.</string>
+    <string name="manage_tags_empty_filter">No tag matches.</string>
+    <string name="manage_tags_merge">Merge</string>
+    <string name="manage_tags_more">Actions</string>
+    <string name="manage_tags_rename_group">Rename the group</string>
+    <string name="manage_tags_rename_title">Rename the tag</string>
+    <string name="manage_tags_rename_group_title">Rename the group \"%1$s\"</string>
+    <string name="manage_tags_name">Name</string>
+    <string name="manage_tags_will_merge">This name already exists: the two tags will be merged.</string>
+    <string name="manage_tags_group_merges">Some already exist and will be merged.</string>
+    <string name="manage_tags_nothing">Nothing to change.</string>
+    <string name="manage_tags_delete_title">Delete \"%1$s\"?</string>
+    <string name="manage_tags_merge_title">Merge into one tag</string>
+    <string name="manage_tags_files_untouched">Only the app\'s own tags change, no file is touched.</string>
+    <string name="manage_tags_manage">Manage</string>
 </resources>

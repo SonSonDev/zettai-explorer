@@ -16,6 +16,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -24,6 +25,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sonson.zettaiexplorer.ui.AppLink
 import com.sonson.zettaiexplorer.ui.receive.ReceiveViewModel
 import com.sonson.zettaiexplorer.ui.recents.RecentsViewModel
+import com.sonson.zettaiexplorer.ui.tags.LocalOpenTagManager
+import com.sonson.zettaiexplorer.ui.tags.ManageTagsViewModel
 import com.sonson.zettaiexplorer.ui.AppRoot
 import com.sonson.zettaiexplorer.ui.cleanup.CleanupViewModel
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
@@ -133,6 +136,7 @@ class MainActivity : ComponentActivity() {
             val appearance by settingsViewModel.appearance.collectAsStateWithLifecycle()
             val chosen = appearance ?: return@setContent
             ZettaiExplorerTheme(chosen) {
+              CompositionLocalProvider(LocalOpenTagManager provides { container.links.trySend(AppLink.ManageTags) }) {
                 PermissionGate {
                     val viewModel: BrowserViewModel = viewModel(
                         factory = viewModelFactory {
@@ -282,6 +286,7 @@ class MainActivity : ComponentActivity() {
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
                         newComic = { path -> ComicViewModel(File(path), container.settings, container.comicProgress, remover = container.comicPageRemover) },
                         newRecents = { RecentsViewModel(container.recents, Dispatchers.IO) },
+                        newManageTags = { ManageTagsViewModel(container.tags, Dispatchers.IO) },
                         recents = container.recents,
                         newReceive = { uris ->
                             ReceiveViewModel(uris, container.incoming, container.volumes, container.fileSource, container.fileOperations, Dispatchers.IO, container.appScope)
@@ -318,6 +323,7 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 }
+              }
             }
         }
     }

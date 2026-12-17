@@ -39,6 +39,7 @@ import com.sonson.zettaiexplorer.domain.HomeEntry
 import com.sonson.zettaiexplorer.ui.browser.glyph
 import com.sonson.zettaiexplorer.ui.browser.label
 import com.sonson.zettaiexplorer.ui.browser.rememberDataTransferActions
+import com.sonson.zettaiexplorer.ui.tags.LocalOpenTagManager
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import kotlinx.serialization.Serializable
 
@@ -118,6 +119,7 @@ fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfe
     val form by viewModel.form.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val data = rememberDataTransferActions(transfer, snackbar)
+    val openTags = LocalOpenTagManager.current
     Scaffold(topBar = { SettingsTopBar(page.title, onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         LazyColumn(Modifier.padding(padding)) {
             when (page) {
@@ -152,6 +154,7 @@ fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfe
                     item { Hint(R.string.settings_html_hint, small = true) }
                 }
                 SettingsPage.Data -> {
+                    openTags?.let { open -> item { ActionRow(R.string.manage_tags_title, Glyphs.Tag, open) } }
                     item { ActionRow(R.string.export_data, Glyphs.TrayUp, data.onExport) }
                     item { ActionRow(R.string.import_data, Glyphs.TrayDown, data.onImport) }
                 }

@@ -2,6 +2,11 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-17 — Manage tags: one page, one database update per change
+- Asked by the developer: rename, delete, rename a namespace, merge. Placed on its own page (not long-press in the panel, which sits beside the taps that put tags on), opened from the tag panel and from Settings through a `CompositionLocal` (`LocalOpenTagManager`, backed by `AppLink.ManageTags`) so the four screens sharing the panel pass nothing down.
+- Renaming onto an existing tag is a merge, announced in the dialog; `UPDATE OR REPLACE` on `(path, name)` keeps one row per item. A namespace rename is one update per tag, not one transaction: a crash halfway leaves a half-renamed group that can be renamed again, and nothing is lost.
+- The plan (what becomes what, what merges) is pure functions in `domain/TagManage.kt`, tested without a database.
+
 ## 2026-12-17 — Comics wall: rename and delete reuse the explorer's flows
 - Chosen by the developer among rename, delete, move or copy to, and share or mark read (only the first two). Delete goes to the trash after a question, never forever; rename is the explorer's dialog (one) or batch rename page (several), so there is one rename rule in the app.
 - Not offered for vault comics (their files are managed from the vault). Moving or copying to a folder, sharing and "mark unread" are left for later.

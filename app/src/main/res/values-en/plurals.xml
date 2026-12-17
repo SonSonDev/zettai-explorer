@@ -76,4 +76,8 @@
         <item quantity="one">%1$d file sent to the trash</item>
         <item quantity="other">%1$d files sent to the trash</item>
     </plurals>
+    <plurals name="manage_tags_items"><item quantity="one">%d item</item><item quantity="other">%d items</item></plurals>
+    <plurals name="manage_tags_group_changes"><item quantity="one">%d tag will be renamed.</item><item quantity="other">%d tags will be renamed.</item></plurals>
+    <plurals name="manage_tags_delete_body"><item quantity="one">It will be taken off %d item.</item><item quantity="other">It will be taken off %d items.</item></plurals>
+    <plurals name="manage_tags_merge_body"><item quantity="one">%d item carries one of them.</item><item quantity="other">%d items carry one of them.</item></plurals>
 </resources>

@@ -4,6 +4,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase
 import com.sonson.zettaiexplorer.data.favourites.AppDatabase_Impl
+import com.sonson.zettaiexplorer.domain.TagChange
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -105,5 +106,35 @@ class TagStoreTest {
         store.moved("/s/a.jpg", "/s/b.jpg")
 
         assertEquals(mapOf("/s/b.jpg" to listOf("voyage")), tags())
+    }
+
+    @Test
+    fun renamingATagChangesItEverywhere() = runBlocking {
+        store.add(listOf("/s/a", "/s/b"), "voyage")
+        store.add(listOf("/s/b"), "autre")
+
+        store.rename(listOf(TagChange("voyage", "trip", merges = false)))
+
+        assertEquals(mapOf("/s/a" to listOf("trip"), "/s/b" to listOf("autre", "trip")), tags())
+    }
+
+    @Test
+    fun renamingToATagInUseMergesWithoutDuplicates() = runBlocking {
+        store.add(listOf("/s/a", "/s/b"), "ann")
+        store.add(listOf("/s/b", "/s/c"), "ann-lee")
+
+        store.rename(listOf(TagChange("ann", "ann-lee", merges = true)))
+
+        assertEquals(mapOf("/s/a" to listOf("ann-lee"), "/s/b" to listOf("ann-lee"), "/s/c" to listOf("ann-lee")), tags())
+    }
+
+    @Test
+    fun deletingATagEverywhereKeepsTheOthers() = runBlocking {
+        store.add(listOf("/s/a", "/s/b"), "voyage")
+        store.add(listOf("/s/a"), "garde")
+
+        store.deleteEverywhere("voyage")
+
+        assertEquals(mapOf("/s/a" to listOf("garde")), tags())
     }
 }

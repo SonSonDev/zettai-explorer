@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.data.tags
 
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import com.sonson.zettaiexplorer.domain.TagChange
 import com.sonson.zettaiexplorer.domain.cleanTagName
 import com.sonson.zettaiexplorer.domain.sameTag
 import kotlinx.coroutines.flow.Flow
@@ -37,4 +38,10 @@ class TagStore(
 
     /** [from] was moved or renamed to [to]: the tags on it, and on everything below it, follow. */
     suspend fun moved(from: String, to: String) = dao.move(from, to)
+
+    /** Gives every item that carries [from] the tag [to] instead (several tags may be passed: they all become [to]). */
+    suspend fun rename(changes: Collection<TagChange>) = changes.forEach { dao.rename(it.from, it.to) }
+
+    /** Takes [name] off every item. The files are not touched. */
+    suspend fun deleteEverywhere(name: String) = dao.deleteEverywhere(name)
 }

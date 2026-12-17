@@ -26,6 +26,7 @@ import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.ui.library.LibraryLinks
 import com.sonson.zettaiexplorer.ui.receive.ReceiveViewModel
 import com.sonson.zettaiexplorer.ui.recents.RecentsViewModel
+import com.sonson.zettaiexplorer.ui.tags.ManageTagsViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.terminal.TerminalViewModel
@@ -78,6 +79,7 @@ internal class AppNav(
     val newComic: (String) -> ComicViewModel,
     val newReceive: (List<String>) -> ReceiveViewModel,
     val newRecents: () -> RecentsViewModel,
+    val newManageTags: () -> ManageTagsViewModel,
     val newTextEdit: (String) -> TextEditViewModel,
     val newSongTagEdit: (String) -> SongTagEditViewModel,
     val newSongTagBatch: (List<String>) -> SongTagBatchViewModel,

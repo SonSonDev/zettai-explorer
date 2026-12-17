@@ -21,6 +21,8 @@ import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
 import com.sonson.zettaiexplorer.ui.ftp.FtpScreen
 import com.sonson.zettaiexplorer.ui.recents.RecentsScreen
 import com.sonson.zettaiexplorer.ui.recents.RecentsViewModel
+import com.sonson.zettaiexplorer.ui.tags.ManageTagsScreen
+import com.sonson.zettaiexplorer.ui.tags.ManageTagsViewModel
 import com.sonson.zettaiexplorer.ui.receive.ReceiveScreen
 import com.sonson.zettaiexplorer.ui.receive.ReceiveViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesScreen
@@ -203,6 +205,10 @@ internal fun EntryProviderScope<NavKey>.toolEntries(nav: AppNav) = with(nav) {
         )
     }
     entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = pop) }
+    entry<Screen.ManageTags> {
+        val manageModel: ManageTagsViewModel = viewModel(factory = viewModelFactory { initializer { newManageTags() } })
+        ManageTagsScreen(viewModel = manageModel, onBack = pop)
+    }
     entry<Screen.Recents> {
         val recentsModel: RecentsViewModel = viewModel(factory = viewModelFactory { initializer { newRecents() } })
         RecentsScreen(viewModel = recentsModel, onBack = pop, onOpen = { path -> follow(AppLink.View(path)) })

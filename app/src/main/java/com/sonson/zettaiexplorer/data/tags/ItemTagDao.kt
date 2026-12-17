@@ -26,4 +26,11 @@ interface ItemTagDao {
             "WHERE path = :from OR substr(path, 1, length(:from) + 1) = :from || '/'",
     )
     suspend fun move(from: String, to: String)
+
+    /** Gives [from] the name [to] on every item; an item that carries [to] already keeps one row (a merge). */
+    @Query("UPDATE OR REPLACE item_tag SET name = :to WHERE name = :from")
+    suspend fun rename(from: String, to: String)
+
+    @Query("DELETE FROM item_tag WHERE name = :name")
+    suspend fun deleteEverywhere(name: String)
 }

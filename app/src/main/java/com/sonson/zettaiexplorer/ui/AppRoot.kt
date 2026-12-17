@@ -95,6 +95,7 @@ import com.sonson.zettaiexplorer.data.recents.RecentStore
 import com.sonson.zettaiexplorer.domain.isRecordable
 import com.sonson.zettaiexplorer.ui.receive.ReceiveViewModel
 import com.sonson.zettaiexplorer.ui.recents.RecentsViewModel
+import com.sonson.zettaiexplorer.ui.tags.ManageTagsViewModel
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.theme.Motion
@@ -141,6 +142,7 @@ fun AppRoot(
     newComic: (String) -> ComicViewModel,
     newReceive: (List<String>) -> ReceiveViewModel,
     newRecents: () -> RecentsViewModel,
+    newManageTags: () -> ManageTagsViewModel,
     recents: RecentStore,
     newTextEdit: (String) -> TextEditViewModel,
     newSongTagEdit: (String) -> SongTagEditViewModel,
@@ -182,6 +184,7 @@ fun AppRoot(
             AppLink.Player -> if (player.state.value.active && backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player)
             is AppLink.OpenFile -> if (File(link.path).isFile) backStack.add(Screen.Media(link.path, solo = true, session = System.nanoTime()))
             AppLink.Ftp -> if (backStack.lastOrNull() != Screen.Ftp) backStack.add(Screen.Ftp)
+            AppLink.ManageTags -> if (backStack.lastOrNull() != Screen.ManageTags) backStack.add(Screen.ManageTags)
             is AppLink.Receive -> backStack.add(Screen.Receive(link.uris, System.nanoTime()))
             is AppLink.View -> {
                 val screen = screenForFile(link.path, System.nanoTime())
@@ -358,7 +361,7 @@ fun AppRoot(
         player = player, ftp = ftp, ftpLogin = ftpLogin, keepLit = keepLit, onFtpKeepScreenOn = onFtpKeepScreenOn,
         newMediaViewer = newMediaViewer, newImageEditor = newImageEditor, newVideoEditor = newVideoEditor,
         newDuplicates = newDuplicates, newCleanup = newCleanup, newTerminal = newTerminal, newHtmlViewer = newHtmlViewer,
-        newArchive = newArchive, newComic = newComic, newReceive = newReceive, newRecents = newRecents, newTextEdit = newTextEdit, newSongTagEdit = newSongTagEdit,
+        newArchive = newArchive, newComic = newComic, newReceive = newReceive, newRecents = newRecents, newManageTags = newManageTags, newTextEdit = newTextEdit, newSongTagEdit = newSongTagEdit,
         newSongTagBatch = newSongTagBatch,
         twoPane = twoPane, libraryLinks = libraryLinks, browserState = browserState, comicsState = comicsState,
         vaultState = vaultState, vaultOpen = vaultOpen, context = context, editOutcomes = editOutcomes,

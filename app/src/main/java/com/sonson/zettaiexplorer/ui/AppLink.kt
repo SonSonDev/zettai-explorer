@@ -17,6 +17,9 @@ sealed interface AppLink {
     /** The FTP page: where the quick settings tile sends the app when it cannot start the server by itself. */
     data object Ftp : AppLink
 
+    /** The page that manages the tags (rename, merge, delete), opened from the tag panel and the settings. */
+    data object ManageTags : AppLink
+
     /** Files another app shared to the app (links to read, in the order sent). */
     data class Receive(val uris: List<String>) : AppLink
 
@@ -28,6 +31,7 @@ sealed interface AppLink {
             Exports -> TargetExports
             Player -> TargetPlayer
             Ftp -> TargetFtp
+            ManageTags -> TargetManageTags
             is OpenFile -> TargetFile
             is OpenFolder -> TargetFolder
             is View -> TargetView
@@ -37,7 +41,7 @@ sealed interface AppLink {
     /** The path the link carries, null for the list. */
     val argument: String?
         get() = when (this) {
-            Exports, Player, Ftp -> null
+            Exports, Player, Ftp, ManageTags -> null
             is OpenFile -> path
             is OpenFolder -> path
             is View -> path
@@ -51,6 +55,7 @@ sealed interface AppLink {
         private const val TargetExports = "exports"
         private const val TargetPlayer = "player"
         private const val TargetFtp = "ftp"
+        private const val TargetManageTags = "tags"
         private const val TargetFile = "file"
         private const val TargetFolder = "folder"
         private const val TargetView = "view"
@@ -61,6 +66,7 @@ sealed interface AppLink {
             TargetExports -> Exports
             TargetPlayer -> Player
             TargetFtp -> Ftp
+            TargetManageTags -> ManageTags
             TargetFile -> path?.takeIf { it.isNotBlank() }?.let(::OpenFile)
             TargetFolder -> path?.takeIf { it.isNotBlank() }?.let(::OpenFolder)
             TargetView -> path?.takeIf { it.isNotBlank() }?.let(::View)

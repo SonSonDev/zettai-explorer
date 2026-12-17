@@ -67,6 +67,8 @@ import com.sonson.zettaiexplorer.domain.newTagName
 import com.sonson.zettaiexplorer.domain.tagGroups
 import com.sonson.zettaiexplorer.domain.tagUsage
 import com.sonson.zettaiexplorer.domain.tagValue
+import com.sonson.zettaiexplorer.ui.tags.LocalOpenTagManager
+import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.ui.theme.SideSheet
 
@@ -116,11 +118,15 @@ fun TagDialog(
     SideSheet(onDismiss = onDone) {
         // The panel shrinks by the keyboard's height rather than hiding behind it.
         Column(Modifier.imePadding().fillMaxSize()) {
-            Text(
-                stringResource(R.string.tags_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.tags_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                )
+                // Renaming, merging and deleting tags happens on its own page.
+                LocalOpenTagManager.current?.let { open -> QuietButton(onClick = open) { Text(stringResource(R.string.manage_tags_manage)) } }
+            }
             OutlinedTextField(
                 value = typed,
                 onValueChange = { typed = it },

@@ -73,6 +73,9 @@ sealed interface Screen : NavKey {
     /** The terminal, starting in the folder [path]; [session] is new at each opening so a second one starts with an empty log. */
     @Serializable data object Ftp : Screen
 
+    /** Rename, merge and delete the tags. */
+    @Serializable data object ManageTags : Screen
+
     /** The files opened lately, by day. */
     @Serializable data object Recents : Screen
     @Serializable data class Terminal(val path: String, val session: Long) : Screen

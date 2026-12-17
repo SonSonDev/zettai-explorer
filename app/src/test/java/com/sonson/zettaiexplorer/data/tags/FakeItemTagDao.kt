@@ -24,4 +24,12 @@ class FakeItemTagDao : ItemTagDao {
             if (it.path == from || it.path.startsWith("$from/")) it.copy(path = to + it.path.substring(from.length)) else it
         }.distinct()
     }
+
+    override suspend fun rename(from: String, to: String) {
+        rows.value = rows.value.map { if (it.name == from) it.copy(name = to) else it }.distinct()
+    }
+
+    override suspend fun deleteEverywhere(name: String) {
+        rows.value = rows.value.filterNot { it.name == name }
+    }
 }

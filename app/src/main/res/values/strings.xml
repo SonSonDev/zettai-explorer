@@ -862,4 +862,21 @@
     <string name="settings_comics_hint">Valable pour tous les comics. Le panneau de lecture d’un comic règle seulement ce comic, et peut revenir à ces réglages.</string>
     <string name="comic_use_defaults">Revenir aux réglages par défaut</string>
     <string name="library_vault_only">Coffre seulement</string>
+    <string name="manage_tags_title">Gérer les étiquettes</string>
+    <string name="manage_tags_filter">Filtrer les étiquettes</string>
+    <string name="manage_tags_empty">Aucune étiquette pour l\'instant. Pose-en depuis le panneau Étiquettes d\'une sélection.</string>
+    <string name="manage_tags_empty_filter">Aucune étiquette ne correspond.</string>
+    <string name="manage_tags_merge">Fusionner</string>
+    <string name="manage_tags_more">Actions</string>
+    <string name="manage_tags_rename_group">Renommer le groupe</string>
+    <string name="manage_tags_rename_title">Renommer l\'étiquette</string>
+    <string name="manage_tags_rename_group_title">Renommer le groupe « %1$s »</string>
+    <string name="manage_tags_name">Nom</string>
+    <string name="manage_tags_will_merge">Ce nom existe déjà : les deux étiquettes seront fusionnées.</string>
+    <string name="manage_tags_group_merges">Certaines existent déjà et seront fusionnées.</string>
+    <string name="manage_tags_nothing">Rien à changer.</string>
+    <string name="manage_tags_delete_title">Supprimer « %1$s » ?</string>
+    <string name="manage_tags_merge_title">Fusionner en une seule étiquette</string>
+    <string name="manage_tags_files_untouched">Seules les étiquettes de l\'app changent, aucun fichier n\'est touché.</string>
+    <string name="manage_tags_manage">Gérer</string>
 </resources>
