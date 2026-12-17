@@ -2,6 +2,7 @@ package com.sonson.zettaiexplorer.ui.comics
 
 import com.sonson.zettaiexplorer.domain.namespaceOfNone
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import com.sonson.zettaiexplorer.ui.browser.GroupTitle
 import com.sonson.zettaiexplorer.ui.browser.TagChips
 import com.sonson.zettaiexplorer.ui.library.SectionMenuButton
@@ -171,14 +172,27 @@ private fun LazyListScope.fileTags(content: ComicLibraryState.Content, onTake: (
         Column {
             GroupTitle(stringResource(R.string.comic_file_offered))
             TagChips {
-                // One by one too; with several comics a tag goes to those whose file proposes it, and the count says how many.
-                val perTag = offered.values.flatten().groupingBy { it }.eachCount().toSortedMap()
-                perTag.forEach { (tag, comics) ->
+                // With several comics a tag goes to those whose file proposes it, and the count says how many.
+                val perTag = offered.values.flatten().groupingBy { it }.eachCount()
+                // Tags already in use on other comics first (the most used first), filled; new ones after, alphabetical, outlined.
+                val used = perTag.keys.associateWith(content::usedBy)
+                val order = compareByDescending<String> { used.getValue(it) > 0 }.thenByDescending { used.getValue(it) }.thenBy { it.lowercase() }
+                perTag.keys.sortedWith(order).forEach { tag ->
+                    val known = used.getValue(tag) > 0
                     val label = stringResource(R.string.comic_file_tag, tag)
+                    val several = if (content.selection.size > 1) " (${perTag.getValue(tag)})" else ""
                     FilterChip(
                         selected = false,
                         onClick = { onTake(tag) },
-                        label = { Text(if (content.selection.size > 1) "$label ($comics)" else label) },
+                        label = { Text(label + several) },
+                        colors = if (known) {
+                            FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                labelColor = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        } else {
+                            FilterChipDefaults.filterChipColors()
+                        },
                     )
                 }
             }

@@ -90,6 +90,9 @@ sealed interface ComicLibraryState {
                 asTagsInUse(fromFiles[path].orEmpty(), allTags).filter { proposed -> tags[path].orEmpty().none { sameTag(it, proposed) } }
             }.filterValues { it.isNotEmpty() }
 
+        /** How many comics of the app carry [tag] already: a proposed tag that is in use elsewhere is shown first. */
+        fun usedBy(tag: String): Int = tags.values.count { list -> list.any { sameTag(it, tag) } }
+
         /** How many picked comics carry [tag]. */
         fun carrying(tag: String): Int = selection.count { path -> tags[path].orEmpty().any { sameTag(it, tag) } }
     }
