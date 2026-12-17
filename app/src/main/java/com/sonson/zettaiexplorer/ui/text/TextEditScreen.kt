@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,17 +84,7 @@ fun TextEditScreen(path: String, viewModel: TextEditViewModel, onSaved: () -> Un
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                     }
-                    BasicTextField(
-                        value = s.text,
-                        onValueChange = viewModel::onTextChange,
-                        enabled = !s.saving,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                    )
+                    EditorField(s.text, s.saving, viewModel::onTextChange)
                 }
             }
         }
@@ -106,6 +98,26 @@ fun TextEditScreen(path: String, viewModel: TextEditViewModel, onSaved: () -> Un
             dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.editor_discard_keep)) } },
         )
     }
+}
+
+/**
+ * The text field. It holds the text itself ([TextFieldState]) and tells the ViewModel at each change; the ViewModel's own copy is what
+ * Save writes. It starts from [initial] only: the text is never replaced from outside while the file is being edited.
+ */
+@Composable
+private fun EditorField(initial: String, saving: Boolean, onTextChange: (String) -> Unit) {
+    val field = remember { TextFieldState(initial) }
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(onTextChange) }
+    BasicTextField(
+        state = field,
+        readOnly = saving,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurface,
+        ),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    )
 }
 
 private fun failureMessage(reason: TextSaveFailure): Int = when (reason) {

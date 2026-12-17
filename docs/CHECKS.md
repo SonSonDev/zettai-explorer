@@ -355,3 +355,6 @@ Tablet size (2026-12-17, same emulator set to 1600x2560 at 280 dpi, then reset):
 
 ## Secure password fields (2026-12-17)
 Emulator, light theme: on the FTP page the password is typed hidden, "Show" reveals it and "Hide" hides it again; the server was not started. Not checked by hand: the vault export/import dialog (same component; the vault lock was not unlocked on the emulator), the FTP start with a typed password, the saved FTP login restoring into the field.
+
+## Text editor on the state-based field (2026-12-17)
+Emulator: typing in the editor shows the text, Save becomes active, Back asks "Discard the changes?" and Discard leaves the file unchanged (size and content checked). Not checked: a real save after typing, a very long file (1 MiB), selection and clipboard.
