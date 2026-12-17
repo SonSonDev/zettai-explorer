@@ -17,6 +17,13 @@ sealed interface AppLink {
     /** The FTP page: where the quick settings tile sends the app when it cannot start the server by itself. */
     data object Ftp : AppLink
 
+    /** The pages the launcher's shortcuts open. */
+    data object Recents : AppLink
+
+    data object Comics : AppLink
+
+    data object Gallery : AppLink
+
     /** The page that manages the tags (rename, merge, delete), opened from the tag panel and the settings. */
     data object ManageTags : AppLink
 
@@ -32,6 +39,9 @@ sealed interface AppLink {
             Player -> TargetPlayer
             Ftp -> TargetFtp
             ManageTags -> TargetManageTags
+            Recents -> TargetRecents
+            Comics -> TargetComics
+            Gallery -> TargetGallery
             is OpenFile -> TargetFile
             is OpenFolder -> TargetFolder
             is View -> TargetView
@@ -41,7 +51,7 @@ sealed interface AppLink {
     /** The path the link carries, null for the list. */
     val argument: String?
         get() = when (this) {
-            Exports, Player, Ftp, ManageTags -> null
+            Exports, Player, Ftp, ManageTags, Recents, Comics, Gallery -> null
             is OpenFile -> path
             is OpenFolder -> path
             is View -> path
@@ -56,6 +66,9 @@ sealed interface AppLink {
         private const val TargetPlayer = "player"
         private const val TargetFtp = "ftp"
         private const val TargetManageTags = "tags"
+        private const val TargetRecents = "recents"
+        private const val TargetComics = "comics"
+        private const val TargetGallery = "gallery"
         private const val TargetFile = "file"
         private const val TargetFolder = "folder"
         private const val TargetView = "view"
@@ -67,6 +80,9 @@ sealed interface AppLink {
             TargetPlayer -> Player
             TargetFtp -> Ftp
             TargetManageTags -> ManageTags
+            TargetRecents -> Recents
+            TargetComics -> Comics
+            TargetGallery -> Gallery
             TargetFile -> path?.takeIf { it.isNotBlank() }?.let(::OpenFile)
             TargetFolder -> path?.takeIf { it.isNotBlank() }?.let(::OpenFolder)
             TargetView -> path?.takeIf { it.isNotBlank() }?.let(::View)

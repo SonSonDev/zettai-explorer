@@ -879,4 +879,5 @@
     <string name="manage_tags_files_untouched">Seules les étiquettes de l\'app changent, aucun fichier n\'est touché.</string>
     <string name="manage_tags_manage">Gérer</string>
     <string name="tags_tab_file">Fichier</string>
+    <string name="shortcut_ftp">FTP</string>
 </resources>

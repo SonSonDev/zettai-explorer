@@ -2,6 +2,9 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-17 — Launcher shortcuts: static, through the app links
+- Four static shortcuts (Recent, Comics, Gallery, FTP) rather than dynamic ones: nothing to keep up to date and no code at run time. They reuse `AppLink`, so the activity has one way in. A static shortcut cannot use a manifest placeholder for its target package, hence a `shortcut_package` string per build type (`resValues` turned on).
+
 ## 2026-12-17 — Checkpoint after the comics, tags and recents work (225 commits, about 85 since the last one)
 - **Found**: dependencies behind on 10 libraries; `DECISIONS.md` at 441 lines; `ComicLibraryScreen` at 401 lines (others over 400: `ComicScreen`, `BrowserViewModel`, `BrowserScreen`, `Glyphs`, `VideoEditorScreen`, `AppRoot`, `BrowserTopBar`, `GalleryViewModel`, `LibraryPanel`); the tags proposed by comic files (order, `takeFileTag`, `usedBy`) have no test of their own; no TODO, no secret in Git, no open question.
 - **Done**: the log was archived up to 2026-11-12 (`docs/archive/DECISIONS-2026.md`, 352 lines left). Updated, one commit each, tests, lint and the debug build green, and the app started on an emulator: AGP 9.5.1 to 9.5.3; Navigation 3 1.2.2, Lifecycle 2.11.1, Core KTX 1.20.0; commonmark 0.33.0 and XZ 1.13; Kotlin 2.5.0 with KSP 2.3.16 (a feature release: it compiled without a change to the code).

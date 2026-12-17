@@ -184,6 +184,9 @@ fun AppRoot(
             AppLink.Player -> if (player.state.value.active && backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player)
             is AppLink.OpenFile -> if (File(link.path).isFile) backStack.add(Screen.Media(link.path, solo = true, session = System.nanoTime()))
             AppLink.Ftp -> if (backStack.lastOrNull() != Screen.Ftp) backStack.add(Screen.Ftp)
+            AppLink.Recents -> if (backStack.lastOrNull() != Screen.Recents) backStack.add(Screen.Recents)
+            AppLink.Comics -> if (backStack.lastOrNull() != Screen.ComicLibrary) backStack.add(Screen.ComicLibrary)
+            AppLink.Gallery -> if (backStack.lastOrNull() != Screen.Gallery) backStack.add(Screen.Gallery)
             AppLink.ManageTags -> if (backStack.lastOrNull() != Screen.ManageTags) backStack.add(Screen.ManageTags)
             is AppLink.Receive -> backStack.add(Screen.Receive(link.uris, System.nanoTime()))
             is AppLink.View -> {

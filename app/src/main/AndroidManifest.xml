@@ -46,6 +46,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long press on the launcher icon: Recent, Comics, Gallery and the FTP transfer. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- Open with: pictures, PDF, comics, archives and Markdown opened from another app. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

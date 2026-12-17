@@ -876,4 +876,5 @@
     <string name="manage_tags_files_untouched">Only the app\'s own tags change, no file is touched.</string>
     <string name="manage_tags_manage">Manage</string>
     <string name="tags_tab_file">File</string>
+    <string name="shortcut_ftp">FTP</string>
 </resources>

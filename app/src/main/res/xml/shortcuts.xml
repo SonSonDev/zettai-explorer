@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="recents"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_recents"
+        android:shortcutShortLabel="@string/shortcut_recents">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.sonson.zettaiexplorer.MainActivity"
+            android:targetPackage="@string/shortcut_package">
+            <extra android:name="link_target" android:value="recents" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="comics"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_comics"
+        android:shortcutShortLabel="@string/shortcut_comics">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.sonson.zettaiexplorer.MainActivity"
+            android:targetPackage="@string/shortcut_package">
+            <extra android:name="link_target" android:value="comics" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="gallery"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_gallery"
+        android:shortcutShortLabel="@string/shortcut_gallery">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.sonson.zettaiexplorer.MainActivity"
+            android:targetPackage="@string/shortcut_package">
+            <extra android:name="link_target" android:value="gallery" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="ftp"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_ftp"
+        android:shortcutShortLabel="@string/shortcut_ftp">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.sonson.zettaiexplorer.MainActivity"
+            android:targetPackage="@string/shortcut_package">
+            <extra android:name="link_target" android:value="ftp" />
+        </intent>
+    </shortcut>
+</shortcuts>
