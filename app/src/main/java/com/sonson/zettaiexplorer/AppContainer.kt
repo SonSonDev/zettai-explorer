@@ -202,6 +202,7 @@ class AppContainer(context: Context) {
         sectionFolders = sectionFolders,
         favourites = favourites,
         recents = recents,
+        tags = tags,
         volumes = volumes,
         trash = { fileOperations.listTrash().let { items -> items.size to items.sumOf { it.sizeBytes } } },
         downloadsDir = File(storageRoot, "Download").path,
