@@ -264,6 +264,13 @@ class ComicLibraryViewModel(
         }
     }
 
+    /** Gives one proposed tag to every picked comic whose file proposes it. */
+    fun takeFileTag(tag: String) {
+        val offered = (state.value as? ComicLibraryState.Content)?.offered ?: return
+        val paths = offered.filterValues { tag in it }.keys.toList()
+        if (paths.isNotEmpty()) viewModelScope.launch { addTag(paths, tag) }
+    }
+
     fun createTag(typed: String) {
         val picked = (state.value as? ComicLibraryState.Content)?.selection?.toList().orEmpty()
         if (picked.isNotEmpty()) viewModelScope.launch { addTag(picked, typed) }
