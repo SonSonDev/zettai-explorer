@@ -297,7 +297,7 @@ private fun Wall(state: ComicLibraryState.Content, onOpen: (String) -> Unit, onT
     }
 }
 
-/** A cover and its title; a line under the cover says how far an open comic was read, a mark that it is finished. */
+/** A cover and its title; a line at the bottom of the cover says how far an open comic was read (nothing once it is finished). */
 @Composable
 private fun Cell(
     comic: IndexedComic,
@@ -341,14 +341,7 @@ private fun Cell(
             } else if (selecting) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
             }
-            if (progress?.finished == true) {
-                Icon(
-                    Icons.Default.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).background(MaterialTheme.colorScheme.primary).padding(2.dp).size(16.dp),
-                )
-            } else if (progress != null) {
+            if (progress != null && !progress.finished) {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(MaterialTheme.colorScheme.surface)) {
                     Box(Modifier.fillMaxWidth(progress.fraction).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
                 }
