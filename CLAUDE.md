@@ -10,9 +10,9 @@
 
 ## Stack (checked 2026-10-24, versions re-checked 2026-12-17 on Google Maven and Maven Central, see DECISIONS.md — re-check online before upgrading or adding anything)
 - Kotlin 2.5.0, AGP 9.5.3 (updated 2026-12-17, versions checked that day; Gradle 9.9.1 since 2026-11-15; the Gradle daemon is pinned to JetBrains JDK 25 by `gradle/gradle-daemon-jvm.properties`), Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`.
-- Jetpack Compose (BOM 2026.09.00 = Compose UI 1.12.1; material3 version resolved by the BOM), Material 3 as theme base,
+- Jetpack Compose (BOM 2026.12.00 = Compose UI 1.13, `compileSdk` 37.2 since 2026-12-17; material3 version resolved by the BOM), Material 3 as theme base,
   `material-icons-core`, single `Activity`, Lifecycle 2.11.1, `ViewModel` + `StateFlow`, Navigation 3 (1.2.2, saved
-  `rememberNavBackStack` of `@Serializable` keys), Coil 3.6.3 (compose, gif, video), Media3 1.11.1 (`exoplayer`, `ui-compose`; `@UnstableApi` opt-in
+  `rememberNavBackStack` of `@Serializable` keys), Coil 3.7.0 (compose, gif, video), Media3 1.11.1 (`exoplayer`, `ui-compose`; `@UnstableApi` opt-in
   limited to the video screen and the playback package).
 - WorkManager 2.12.0 (background copy/move, added 2026-10-24, version checked that day).
 - Media3 Session 1.11.1 (`media3-session`, audio player service and media notification; added 2026-10-26, version checked that day; Apache-2.0).

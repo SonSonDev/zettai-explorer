@@ -33,7 +33,9 @@ val gitVersionName = git("describe", "--tags", "--match", "v*")?.removePrefix("v
 android {
     namespace = "com.sonson.zettaiexplorer"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
