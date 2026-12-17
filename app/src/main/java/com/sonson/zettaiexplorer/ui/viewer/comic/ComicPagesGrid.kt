@@ -37,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -70,8 +72,9 @@ internal fun ComicPagesGrid(
     onRemove: ((Set<Int>) -> Unit)? = null,
 ) {
     val state = rememberLazyGridState(initialFirstVisibleItemIndex = current)
-    var picked by remember { mutableStateOf(emptySet<Int>()) }
-    var asking by remember { mutableStateOf(false) }
+    // Kept across a rotation, as the layer itself is.
+    var picked by rememberSaveable(stateSaver = PickedSaver) { mutableStateOf(emptySet<Int>()) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val picking = picked.isNotEmpty()
     // Registered after the reader's own: it is the first to see Back.
     BackHandler(enabled = picking) { picked = emptySet() }
@@ -208,6 +211,8 @@ private fun Thumbnail(
         )
     }
 }
+
+private val PickedSaver = listSaver<Set<Int>, Int>(save = { it.toList() }, restore = { it.toSet() })
 
 private val CellMinWidth = 104.dp
 

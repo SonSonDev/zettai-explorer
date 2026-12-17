@@ -1,6 +1,7 @@
 package com.sonson.zettaiexplorer.ui.viewer.comic
 
 import com.sonson.zettaiexplorer.data.comic.PageRemovalFailure
+import com.sonson.zettaiexplorer.ui.theme.DangerButton
 import com.sonson.zettaiexplorer.ui.theme.PrimaryButton
 import com.sonson.zettaiexplorer.ui.theme.QuietButton
 import android.graphics.Bitmap
@@ -176,6 +177,7 @@ private fun Reader(
     var chromeVisible by rememberSaveable { mutableStateOf(false) }
     var panel by rememberSaveable { mutableStateOf(false) }
     var grid by rememberSaveable { mutableStateOf(false) }
+    var askRemove by rememberSaveable { mutableStateOf(false) }
     // The bars and the panel go together: a tap on the page hides both, and Back closes the panel first.
     val toggleChrome = {
         chromeVisible = !chromeVisible
@@ -199,6 +201,8 @@ private fun Reader(
         side = overrides.side,
         fill = overrides.fill,
         hasOwnReading = overrides.hasReadingChoices,
+        // Two pages on screen would leave "this page" ambiguous: the grid does that.
+        removablePage = if (!canRemovePages || state.pageCount < 2) null else if (layout == ComicLayout.Double) screens.firstOrNull { page in it }?.singleOrNull() else page,
         // The page on screen, when it is alone: it can lie on a side of its own.
         pageAlone = screens.firstOrNull { page in it }?.singleOrNull()?.takeIf { !isSpread(aspects[it]) },
         pageSide = overrides.pageSides,
@@ -214,10 +218,27 @@ private fun Reader(
         onFill = viewModel::setFill,
         onUseDefaults = viewModel::useDefaultReading,
         onPageSide = viewModel::setPageSide,
+        onRemovePage = { askRemove = true },
     )
 
     LaunchedEffect(page) { viewModel.onPage(page) }
     ScreenWhileReading(chromeVisible)
+    val removable = panelState.removablePage
+    if (askRemove && removable != null) {
+        AlertDialog(
+            onDismissRequest = { askRemove = false },
+            title = { Text(stringResource(R.string.comic_remove_page_title, removable + 1)) },
+            text = { Text(stringResource(R.string.comic_pages_remove_body)) },
+            confirmButton = {
+                DangerButton(onClick = {
+                    askRemove = false
+                    panel = false
+                    viewModel.removePages(setOf(removable))
+                }) { Text(stringResource(R.string.comic_pages_remove_confirm)) }
+            },
+            dismissButton = { QuietButton(onClick = { askRemove = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         when (layout) {

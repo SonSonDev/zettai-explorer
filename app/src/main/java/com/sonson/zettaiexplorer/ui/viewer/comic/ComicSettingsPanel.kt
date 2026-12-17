@@ -61,6 +61,8 @@ class ComicPanelState(
     val fill: ComicFill?,
     /** Whether this comic sets some reading choice apart from the defaults of the Settings. */
     val hasOwnReading: Boolean,
+    /** The page on screen when it can be taken out of the comic (one page on screen, comic not in the vault); null hides the button. */
+    val removablePage: Int? = null,
     /** The page on screen when it is alone and not a double page, else null. */
     val pageAlone: Int?,
     val pageSide: Map<Int, ComicSide>,
@@ -76,6 +78,7 @@ class ComicPanelActions(
     val onSide: (ComicSide) -> Unit,
     val onFill: (ComicFill?) -> Unit,
     val onUseDefaults: () -> Unit,
+    val onRemovePage: () -> Unit = {},
     val onPageSide: (page: Int, ComicSide) -> Unit,
 )
 
@@ -197,6 +200,13 @@ fun ComicSettingsPanel(state: ComicPanelState, actions: ComicPanelActions, modif
             enabled = state.hasOwnReading,
             modifier = Modifier.heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.comic_use_defaults)) }
+        state.removablePage?.let { page ->
+            androidx.compose.material3.TextButton(
+                onClick = actions.onRemovePage,
+                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.comic_remove_this_page, page + 1)) }
+        }
     }
 }
 

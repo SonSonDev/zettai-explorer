@@ -667,6 +667,8 @@
     <string name="comic_pages_remove_failed_body">Le comic n\'a pas pu être réécrit. Il est resté tel qu\'il était.</string>
     <string name="comic_pages_remove_no_space">Il n\'y a pas assez de place pour réécrire le comic. Rien n\'a été changé.</string>
     <string name="comic_pages_remove_ok">OK</string>
+    <string name="comic_remove_this_page">Supprimer la page %1$d</string>
+    <string name="comic_remove_page_title">Supprimer la page %1$d du comic ?</string>
     <string name="comic_reading_direction">Sens de lecture</string>
     <string name="comic_direction_top_to_bottom">Haut en bas</string>
     <string name="comic_pages">Pages</string>
