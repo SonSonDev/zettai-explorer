@@ -2,6 +2,14 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-17 — AppRoot split into screens by family
+- `AppRoot` was 844 lines, 690 of them one composable. The screens of the navigation moved, unchanged, into three files (libraries, tools, viewers) as extension functions of `EntryProviderScope`; what they share travels in a plain `AppNav` holder rebuilt at each recomposition, so they read the same values as before. The explorer and the batch rename stay in `AppRoot`, which keeps the back stack, the vault logic and the panels.
+- Rejected: one file per screen (about 30 tiny files for little gain) and a ViewModel for the navigation (a change of behaviour, not a split).
+
+## 2026-12-17 — The SPEC is split by feature
+- `SPEC.md` had grown to 124 KB, and it is imported into every session. It now holds the scope, the screens and a table of features with their status (7 KB); each feature's detail lives in `docs/spec/<feature>.md`, read on demand. Text moved word for word, nothing reworded.
+- Rejected: shortening the text (it records choices that are hard to rebuild), and importing every file (the same cost as before).
+
 ## 2026-12-17 — Comic page grid: thumbnails to jump, pages deleted from the CBZ
 - Asked for: a page of thumbnails to move fast through a comic and to pick pages to remove from it. Opened from a button of the reader; a tap goes to the page, a long press selects, Delete asks first.
 - Deleting rewrites the zip: kept entries are copied as they are into a hidden `.part`, read back, then the old CBZ goes to the trash (restorable) and the copy takes its name, as the text editor saves. Chosen over a copy next to it: the comic keeps its name, tags and favourites. Reading place, "pages on their own" marks and the cover cache are shifted to the new numbering.

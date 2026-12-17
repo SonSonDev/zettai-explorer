@@ -7,7 +7,7 @@ Status: phase 1 implemented (explorer, viewers, file operations, trash, backgrou
   hosts `AppRoot`.
 - `AppContainer` / `ZettaiExplorerApp` — manual dependency container (no DI framework) held by the `Application`; `ZettaiExplorerApp`
   also provides the shared Coil `ImageLoader` (animated GIF/WebP decoder, video-frame decoder).
-- `ui/AppRoot` — Navigation 3 (the `Screen` keys live in `ui/Screen.kt`): `Screen` keys (`Browser`, `Media(path)`, `PdfViewer(path)`, `Trash`, `Rules`, `Settings`) on a `rememberNavBackStack` (serializable keys, saved with the activity) back
+- `ui/AppRoot` (443 lines since 2026-12-17: the back stack, the vault, the panels and the explorer and batch-rename screens) with the other screens of the navigation in `ui/AppEntriesLibraries`, `AppEntriesTools` and `AppEntriesViewers` (extension functions of `EntryProviderScope`, the code moved unchanged) which read what they share from `ui/AppNav` (the back stack, `pop`, `follow`, `whenUnlocked`, the ViewModels and factories, and the values `AppRoot` computes) — Navigation 3 (the `Screen` keys live in `ui/Screen.kt`): `Screen` keys (`Browser`, `Media(path)`, `PdfViewer(path)`, `Trash`, `Rules`, `Settings`) on a `rememberNavBackStack` (serializable keys, saved with the activity) back
   stack, `NavDisplay` + `entryProvider`.
 - `data/pdf/PdfDocument` — wraps the platform `PdfRenderer`: one lock around every access (the renderer allows one
   open page and is not thread-safe), `render(index, widthPx)` returns a white-backed bitmap, `close()` is idempotent.

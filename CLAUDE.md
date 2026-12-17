@@ -35,14 +35,14 @@
 
 ## Project documentation
 - @docs/BRIEF.md — goal, ambition, scale, constraints (the why)
-- @docs/SPEC.md — features, behaviour, scope, status
+- @docs/SPEC.md — scope, screens and the table of features with their status; **the detail of each feature is in `docs/spec/<feature>.md`** (not imported: read the file of the feature you touch)
 - `docs/ARCHITECTURE.md` — code map and data flows (read when touching structure)
 - `docs/DESIGN.md` — visual direction, tokens, UX rules (read for any UI work; use the `design-ui` skill in apply mode)
 - `docs/DECISIONS.md` — decision log, newest first
 - `docs/CHECKS.md` — how each feature was checked and what was not (moved out of the SPEC; not imported, read it when a feature is touched)
 - `docs/QUESTIONS.md` — doubtful behaviours awaiting the developer's answer
 - **Docs are always in sync with the code, without being asked, in the same change:**
-  behaviour → SPEC · structure → ARCHITECTURE · any technical/product choice (even in discussion) → DECISIONS.
+  behaviour → the feature's file in `docs/spec/` (and its row in SPEC when the status changes) · structure → ARCHITECTURE · any technical/product choice (even in discussion) → DECISIONS.
   End each task by stating which docs were updated (or none). If doc and code disagree, say so.
 - Context budget: only BRIEF and SPEC are `@`-imported; each doc < ~400 lines; archive old decisions to `docs/archive/`.
 

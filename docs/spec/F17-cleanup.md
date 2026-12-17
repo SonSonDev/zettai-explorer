@@ -1,0 +1,10 @@
+# F17 — Storage clean-up
+
+Part of the product specification (`docs/SPEC.md` lists every feature and links here).
+
+Status: `done` (2026-11-15; unit-tested and checked on an API 36 emulator, debug build: `docs/CHECKS.md`; choices: DECISIONS 2026-11-15)
+"Cleanup" in the Tools fold of the explorer's overflow menu (also on the home page) opens a page with the side panel, like Duplicates. It walks **every mounted volume** (no index, so it is right after any move), skipping the excluded folders, hidden files and folders, the internal trash and links to folders, and lists what is most likely worth removing. Three chips, each list scanned the first time it is chosen (a progress bar shows the walk, results appear as it goes):
+- **Large files**: every file of at least a chosen size, **biggest first**. A second row of chips sets the size (**50 MB, 100 MB, 500 MB, 1 GB**, decimal megabytes, 100 MB by default), kept across launches; choosing another one scans again.
+- **APK**: every `.apk`, **oldest first** (not only the old ones: the developer chose to see them all).
+- **Screenshots**: the pictures (and GIFs) lying **directly in a folder called "Screenshots" or "Screenshot"**, anywhere, case ignored, **oldest first**. A screenshot named `Screenshot_...` elsewhere is not listed.
+A row shows a checkbox, the name, the size, the date and the folder. **Nothing is picked for the user**: a tap picks or drops a file, "Select all" picks the list on screen, and choosing another chip drops the pick. A bottom bar shows "n files picked · size freed", **Clear** and **Delete**, which asks first (the shared question: "Move n items to the trash?", the size, "You can restore them from the Trash") and moves the picked files to the trash (restorable from the Trash screen). The trashing runs on the application scope, so it finishes if the page is closed; the explorer and the Gallery are read again when the page closes after a deletion. Not doing: pictures, thumbnails or opening a file from the page, old downloads, a scheduled or automatic clean-up, a total per category before choosing, cache of other apps (not reachable without Shizuku).

@@ -4,30 +4,19 @@ import com.sonson.zettaiexplorer.data.ftp.FtpLoginStore
 import com.sonson.zettaiexplorer.data.ftp.FtpState
 import android.view.WindowManager
 import com.sonson.zettaiexplorer.data.ftp.FtpShare
-import com.sonson.zettaiexplorer.work.FtpService
-import com.sonson.zettaiexplorer.ui.ftp.FtpScreen
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import com.sonson.zettaiexplorer.ui.tidy.TidyFolder
 import android.widget.Toast
-import com.sonson.zettaiexplorer.ui.settings.VaultFolders
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import com.sonson.zettaiexplorer.R
 import androidx.compose.ui.platform.LocalContext
 import coil3.SingletonImageLoader
 import com.sonson.zettaiexplorer.data.vault.VaultSession
 import com.sonson.zettaiexplorer.ui.vault.VaultViewModel
-import com.sonson.zettaiexplorer.ui.vault.VaultScreen
-import com.sonson.zettaiexplorer.ui.vault.VaultOpeners
 import com.sonson.zettaiexplorer.ui.vault.VaultPicker
 import com.sonson.zettaiexplorer.ui.vault.unlockVault
-import com.sonson.zettaiexplorer.ui.tidy.TidyScreen
 import com.sonson.zettaiexplorer.ui.tidy.TidyViewModel
 import com.sonson.zettaiexplorer.domain.comicsAfter
-import com.sonson.zettaiexplorer.domain.shortTitle
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -43,53 +32,30 @@ import com.sonson.zettaiexplorer.ui.comics.ComicLibraryState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
-import com.sonson.zettaiexplorer.ui.library.LibraryFrame
 import com.sonson.zettaiexplorer.ui.library.LibraryLinks
-import com.sonson.zettaiexplorer.ui.library.libraryPaneWidth
 import com.sonson.zettaiexplorer.ui.library.closing
 import com.sonson.zettaiexplorer.ui.comics.ComicPanel
 import com.sonson.zettaiexplorer.ui.audio.MusicPanel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryPanel
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerViewModel
-import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerScreen
-import com.sonson.zettaiexplorer.ui.viewer.media.viewerList
 import com.sonson.zettaiexplorer.domain.FileEntry
-import com.sonson.zettaiexplorer.domain.FolderSection
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.fileTypeOf
 import com.sonson.zettaiexplorer.domain.audioQueue
 import com.sonson.zettaiexplorer.domain.audioInfoOf
-import com.sonson.zettaiexplorer.domain.audioQueueOf
-import com.sonson.zettaiexplorer.ui.comics.ComicLibraryScreen
 import com.sonson.zettaiexplorer.ui.comics.ComicLibraryViewModel
-import com.sonson.zettaiexplorer.ui.audio.AudioLibraryActions
-import com.sonson.zettaiexplorer.ui.audio.AudioLibraryScreen
 import com.sonson.zettaiexplorer.ui.audio.AudioLibraryViewModel
-import com.sonson.zettaiexplorer.ui.audio.SongTagBatchScreen
 import com.sonson.zettaiexplorer.ui.audio.SongTagBatchViewModel
-import com.sonson.zettaiexplorer.ui.audio.SongTagEditScreen
 import com.sonson.zettaiexplorer.ui.audio.SongTagEditViewModel
-import com.sonson.zettaiexplorer.domain.TrackInfo
 import com.sonson.zettaiexplorer.playback.PlayerController
 import com.sonson.zettaiexplorer.ui.player.MiniPlayer
-import com.sonson.zettaiexplorer.ui.player.PlayerScreen
-import com.sonson.zettaiexplorer.ui.cleanup.CleanupScreen
 import com.sonson.zettaiexplorer.ui.cleanup.CleanupViewModel
-import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesScreen
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
-import com.sonson.zettaiexplorer.ui.exports.ExportsScreen
-import com.sonson.zettaiexplorer.ui.terminal.TerminalScreen
 import com.sonson.zettaiexplorer.ui.terminal.TerminalViewModel
-import com.sonson.zettaiexplorer.ui.archive.ArchiveScreen
 import com.sonson.zettaiexplorer.ui.archive.ArchiveViewModel
-import com.sonson.zettaiexplorer.data.files.ClipboardMode
-import com.sonson.zettaiexplorer.ui.html.HtmlViewerScreen
-import com.sonson.zettaiexplorer.ui.text.TextEditScreen
 import com.sonson.zettaiexplorer.ui.text.TextEditViewModel
-import com.sonson.zettaiexplorer.ui.text.TextViewerScreen
 import com.sonson.zettaiexplorer.ui.html.HtmlViewerViewModel
 import com.sonson.zettaiexplorer.ui.exports.ExportsViewModel
-import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorScreen
 import com.sonson.zettaiexplorer.ui.videoeditor.VideoEditorViewModel
 import java.io.File
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -102,7 +68,6 @@ import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.Flow
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -122,27 +87,18 @@ import com.sonson.zettaiexplorer.ui.browser.BrowserScreen
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.browser.Listing
 import com.sonson.zettaiexplorer.ui.editor.EditOutcome
-import com.sonson.zettaiexplorer.ui.editor.ImageEditorScreen
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
-import com.sonson.zettaiexplorer.ui.gallery.GalleryScreen
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameScreen
 import com.sonson.zettaiexplorer.ui.batchrename.BatchRenameViewModel
-import com.sonson.zettaiexplorer.ui.rules.RulesScreen
-import com.sonson.zettaiexplorer.ui.settings.SettingsSectionScreen
-import com.sonson.zettaiexplorer.ui.settings.SettingsPageScreen
-import com.sonson.zettaiexplorer.ui.settings.SettingsScreen
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.theme.Motion
-import com.sonson.zettaiexplorer.ui.trash.TrashScreen
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
-import com.sonson.zettaiexplorer.ui.viewer.comic.ComicScreen
 import com.sonson.zettaiexplorer.ui.viewer.comic.ComicViewModel
-import com.sonson.zettaiexplorer.ui.viewer.pdf.PdfViewerScreen
 
 /** The file at [path] as a one-item list for the viewer, or null when it is gone. */
-private fun soloEntry(path: String): FileEntry? {
+internal fun soloEntry(path: String): FileEntry? {
     val file = File(path)
     if (!file.isFile) return null
     return FileEntry(path, file.name, fileTypeOf(file.name, false), file.length(), file.lastModified())
@@ -365,6 +321,18 @@ fun AppRoot(
     val showTabs = tabs && (onBrowser || library != null) && !selecting && !WindowInsets.isImeVisible
     // Tapping the explorer's tab while in it goes to its home; coming from a library, it shows the explorer as it was left.
     val tabLinks = LibraryLinks(browserState.homeLayout, libraryLinks.onOpenLibrary, { if (onBrowser) panelActions.onGoHome() else toExplorer() })
+    val nav = AppNav(
+        backStack = backStack, pop = ::pop, follow = ::follow, whenUnlocked = ::whenUnlocked,
+        browser = browser, gallery = gallery, music = music, comics = comics, trash = trash, rules = rules, tidy = tidy,
+        vault = vault, vaultSession = vaultSession, transfer = transfer, settings = settings, exports = exports,
+        player = player, ftp = ftp, ftpLogin = ftpLogin, keepLit = keepLit, onFtpKeepScreenOn = onFtpKeepScreenOn,
+        newMediaViewer = newMediaViewer, newImageEditor = newImageEditor, newVideoEditor = newVideoEditor,
+        newDuplicates = newDuplicates, newCleanup = newCleanup, newTerminal = newTerminal, newHtmlViewer = newHtmlViewer,
+        newArchive = newArchive, newComic = newComic, newTextEdit = newTextEdit, newSongTagEdit = newSongTagEdit,
+        newSongTagBatch = newSongTagBatch,
+        twoPane = twoPane, libraryLinks = libraryLinks, browserState = browserState, comicsState = comicsState,
+        vaultState = vaultState, vaultOpen = vaultOpen, context = context, editOutcomes = editOutcomes,
+    )
     PhoneDrawer(
         sheet = library,
         state = browserState,
@@ -450,378 +418,9 @@ fun AppRoot(
                     )
                 }
             }
-            entry<Screen.Gallery> {
-                LibraryFrame(twoPane, { GalleryPanel(gallery, libraryLinks, close = {}) }) {
-                    GalleryScreen(
-                        paneWidth = if (twoPane) libraryPaneWidth() else 0.dp,
-                        viewModel = gallery,
-                        onOpenMedia = { path -> backStack.add(Screen.Media(path, fromGallery = true, session = System.nanoTime())) },
-                        onBack = ::pop,
-                        onProcessImages = { paths, options -> browser.processImages(paths, options) },
-                        onMoveToVault = { paths -> whenUnlocked { vault.moveIn(paths) } },
-                        // Back to the explorer, on the destination, where the paste asks about clashes and shows its progress banner.
-                        onTransfer = { paths, destination, mode ->
-                            pop()
-                            browser.open(destination)
-                            if (mode == ClipboardMode.Cut) browser.moveInto(paths, destination) else browser.copyInto(paths, destination)
-                        },
-                    )
-                }
-            }
-            entry<Screen.ComicLibrary> {
-                LibraryFrame(twoPane, { ComicPanel(comics, libraryLinks, close = {}) }) {
-                    ComicLibraryScreen(
-                        viewModel = comics,
-                        onOpen = { path ->
-                            val wall = (comics.state.value as? ComicLibraryState.Content)?.comics.orEmpty()
-                            backStack.add(Screen.Comic(path, System.nanoTime(), comicsAfter(wall.map { it.path }, path)))
-                        },
-                        onOpenSettings = { backStack.add(Screen.Settings) },
-                    )
-                }
-            }
-            entry<Screen.Music> {
-                LibraryFrame(twoPane, { MusicPanel(music, libraryLinks, close = {}) }) {
-                    AudioLibraryScreen(
-                        viewModel = music,
-                        player = player,
-                        actions = AudioLibraryActions(
-                            // The player screen opens over the library; Back returns here, with the mini-player at the foot.
-                            onPlay = { songs, index, shuffle ->
-                                audioQueueOf(songs, index)?.let {
-                                    player.start(it, shuffle = if (shuffle) true else null)
-                                    backStack.add(Screen.Player)
-                                }
-                            },
-                            onEditTags = { paths ->
-                                when (paths.size) {
-                                    0 -> Unit
-                                    // Editing tags keeps the old file in the trash, outside the vault.
-                                    else -> if (paths.any(vaultSession::holds)) {
-                                        Toast.makeText(context, R.string.vault_no_tag_edit, Toast.LENGTH_LONG).show()
-                                    } else if (paths.size == 1) {
-                                        backStack.add(Screen.SongTagEdit(paths.single(), System.nanoTime()))
-                                    } else {
-                                        backStack.add(Screen.SongTagBatch(music.openBatch(paths)))
-                                    }
-                                }
-                            },
-                            onOpenPlayer = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) },
-                            onOpenSettings = { backStack.add(Screen.Settings) },
-                            onBack = ::pop,
-                        ),
-                    )
-                }
-            }
-            entry<Screen.Player> { PlayerScreen(controller = player, onEditTags = { path -> backStack.add(Screen.SongTagEdit(path, System.nanoTime())) }, onBack = ::pop, canEdit = { !vaultSession.holds(it) }) }
-            entry<Screen.SongTagBatch> { key ->
-                val paths = music.batchPaths(key.session)
-                // The list of songs is gone (the app was restarted): nothing to edit, back to the library.
-                if (paths.isEmpty()) {
-                    LaunchedEffect(key) { pop() }
-                } else {
-                    val batch: SongTagBatchViewModel = viewModel(key = "songbatch:${key.session}", factory = viewModelFactory { initializer { newSongTagBatch(paths) } })
-                    SongTagBatchScreen(
-                        viewModel = batch,
-                        onClose = { saved ->
-                            pop()
-                            music.clearSelection()
-                            music.refresh()
-                            saved.forEach { (path, tags) ->
-                                player.trackRewritten(path, TrackInfo(tags.title.ifEmpty { File(path).nameWithoutExtension }, tags.artist, tags.album))
-                            }
-                        },
-                        onBack = ::pop,
-                    )
-                }
-            }
-            entry<Screen.SongTagEdit> { key ->
-                val edit: SongTagEditViewModel = viewModel(key = "songtags:${key.path}:${key.session}", factory = viewModelFactory { initializer { newSongTagEdit(key.path) } })
-                SongTagEditScreen(
-                    viewModel = edit,
-                    onSaved = { path, tags ->
-                        pop()
-                        // The library lists the file by its new tags; a queue that holds the file reads the new one and shows them too.
-                        music.refresh()
-                        player.trackRewritten(path, TrackInfo(tags.title.ifEmpty { File(path).nameWithoutExtension }, tags.artist, tags.album))
-                    },
-                    onBack = ::pop,
-                )
-            }
-            entry<Screen.PdfViewer> { key -> if (vaultOpen || !vaultSession.holds(key.path)) PdfViewerScreen(path = key.path, onBack = ::pop) }
-            entry<Screen.Comic> { key ->
-                if (!vaultOpen && vaultSession.holds(key.path)) return@entry
-                val comic: ComicViewModel = viewModel(key = "comic-${key.session}", factory = viewModelFactory { initializer { newComic(key.path) } })
-                val next = key.following.firstOrNull()
-                ComicScreen(
-                    name = File(key.path).name,
-                    viewModel = comic,
-                    onBack = ::pop,
-                    canRemovePages = !vaultSession.holds(key.path),
-                    nextTitle = next?.let { path ->
-                        val title = File(path).nameWithoutExtension
-                        if ((comicsState as? ComicLibraryState.Content)?.shortTitles == true) shortTitle(title) else title
-                    },
-                    // In place of the one just read: Back still leads to where the first one was opened.
-                    onNext = { next?.let { backStack[backStack.lastIndex] = Screen.Comic(it, System.nanoTime(), key.following.drop(1)) } },
-                )
-            }
-            entry<Screen.TextViewer> { key ->
-                TextViewerScreen(path = key.path, onEdit = { backStack.add(Screen.TextEdit(key.path, fromViewer = true)) }, onBack = ::pop)
-            }
-            entry<Screen.TextEdit> { key ->
-                val edit: TextEditViewModel = viewModel(key = "textedit:${key.path}", factory = viewModelFactory { initializer { newTextEdit(key.path) } })
-                TextEditScreen(
-                    path = key.path,
-                    viewModel = edit,
-                    // The viewer under the editor still shows the old text: replace it with a fresh one.
-                    onSaved = {
-                        pop()
-                        if (key.fromViewer) {
-                            pop()
-                            backStack.add(Screen.TextViewer(key.path))
-                        }
-                    },
-                    onBack = ::pop,
-                )
-            }
-            entry<Screen.HtmlViewer> { key ->
-                val html: HtmlViewerViewModel = viewModel(factory = viewModelFactory { initializer { newHtmlViewer() } })
-                HtmlViewerScreen(path = key.path, viewModel = html, onBack = ::pop)
-            }
-            entry<Screen.Archive> { key ->
-                val archive: ArchiveViewModel = viewModel(key = key.path, factory = viewModelFactory { initializer { newArchive(key.path) } })
-                ArchiveScreen(
-                    name = File(key.path).name,
-                    viewModel = archive,
-                    onBack = ::pop,
-                    onShowFolder = { path -> follow(AppLink.OpenFolder(path)) },
-                )
-            }
-            entry<Screen.Vault> {
-                VaultScreen(
-                    viewModel = vault,
-                    moving = browserState.progress != null,
-                    openers = VaultOpeners(
-                        media = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
-                        comic = { path, following -> backStack.add(Screen.Comic(path, System.nanoTime(), following)) },
-                        pdf = { path -> backStack.add(Screen.PdfViewer(path)) },
-                    ),
-                    onMove = browser::moveEach,
-                    onBack = ::pop,
-                )
-            }
-            entry<Screen.Tidy> {
-                val vaultName = stringResource(R.string.vault_title)
-                TidyScreen(
-                    viewModel = tidy,
-                    busy = browserState.progress != null,
-                    // The explorer shows the progress and the result, like any paste.
-                    onMove = { moves ->
-                        val move = {
-                            pop()
-                            browser.moveEach(moves)
-                        }
-                        if (moves.values.any { vaultSession.holds(it.path) }) whenUnlocked(move) else move()
-                    },
-                    onBack = ::pop,
-                    folderName = { path ->
-                        when {
-                            !vaultSession.holds(path) -> File(path).name
-                            // Its folders are only named while it is open.
-                            !vaultOpen -> vaultName
-                            else -> vaultName + path.removePrefix(vaultSession.root.path)
-                        }
-                    },
-                    onPickVault = { whenUnlocked { tidy.pick(TidyFolder.Vault) } },
-                )
-            }
-            entry<Screen.Rules> {
-                // Confirming a run goes back to the explorer, where the paste shows its banner and asks about clashes.
-                RulesScreen(
-                    viewModel = rules,
-                    onRun = { paths, destination ->
-                        pop()
-                        browser.moveInto(paths, destination)
-                    },
-                    onBack = ::pop,
-                )
-            }
-            entry<Screen.Settings> { SettingsScreen(onOpen = { backStack.add(Screen.SettingsSection(it)) }, onBack = ::pop) }
-            entry<Screen.SettingsSection> { key ->
-                SettingsPageScreen(
-                    page = key.page,
-                    viewModel = settings,
-                    transfer = transfer,
-                    onOpenSection = { backStack.add(Screen.SectionFolders(it.name)) },
-                    onBack = ::pop,
-                )
-            }
-            entry<Screen.SectionFolders> { key ->
-                FolderSection.entries.firstOrNull { it.name == key.section }?.let { section ->
-                    val chosen by vault.libraryFolders.collectAsStateWithLifecycle()
-                    // Only the three libraries can show vault files; the file types list the storages.
-                    val isLibrary = section == FolderSection.Gallery || section == FolderSection.Music || section == FolderSection.Comics
-                    val vaultTitle = stringResource(R.string.vault_title)
-                    SettingsSectionScreen(
-                        section,
-                        settings,
-                        onBack = ::pop,
-                        vault = if (!isLibrary) null else VaultFolders(
-                            open = vaultOpen,
-                            folders = chosen[section].orEmpty(),
-                            label = { path -> vaultTitle + path.removePrefix(vaultSession.root.path) },
-                            onAdd = { vault.addLibraryFolder(section) },
-                            onUnlock = { whenUnlocked {} },
-                            onRemove = { path -> vault.removeLibraryFolder(section, path) },
-                        ),
-                    )
-                }
-            }
-            entry<Screen.Exports> {
-                ExportsScreen(
-                    viewModel = exports,
-                    onBack = ::pop,
-                    onOpenFile = { path -> follow(AppLink.OpenFile(path)) },
-                    onOpenFolder = { path -> follow(AppLink.OpenFolder(path)) },
-                )
-            }
-            entry<Screen.Ftp> {
-                val context = LocalContext.current
-                val scope = rememberCoroutineScope()
-                FtpScreen(
-                    state = ftp.state,
-                    keepScreenOn = keepLit,
-                    onKeepScreenOn = onFtpKeepScreenOn,
-                    login = ftpLogin.login,
-                    onStart = { readOnly, login ->
-                        scope.launch {
-                            // Saved first: the server reads it from there.
-                            if (login != null) ftpLogin.save(login)
-                            FtpService.start(context, readOnly)
-                        }
-                    },
-                    onStop = { scope.launch { ftp.stop() } },
-                    onBack = {
-                        // Files may have come in or gone meanwhile.
-                        browser.refresh()
-                        pop()
-                    },
-                )
-            }
-            entry<Screen.Terminal> { key ->
-                val terminal: TerminalViewModel = viewModel(
-                    key = "terminal:${key.session}",
-                    factory = viewModelFactory { initializer { newTerminal(key.path) } },
-                )
-                TerminalScreen(viewModel = terminal, onBack = ::pop)
-            }
-            entry<Screen.Duplicates> { key ->
-                val duplicates: DuplicatesViewModel = viewModel(
-                    key = "duplicates:${key.path}:${key.session}",
-                    factory = viewModelFactory { initializer { newDuplicates(key.path) } },
-                )
-                // What went to the trash leaves the explorer's folder and the Gallery out of date: they are read again once the screen has closed.
-                DisposableEffect(duplicates) {
-                    onDispose {
-                        if (duplicates.state.value.changed) {
-                            browser.refresh()
-                            gallery.refresh()
-                        }
-                    }
-                }
-                DuplicatesScreen(viewModel = duplicates, onBack = ::pop)
-            }
-            entry<Screen.Cleanup> {
-                val cleanup: CleanupViewModel = viewModel(factory = viewModelFactory { initializer { newCleanup() } })
-                // What went to the trash leaves the explorer's folder and the Gallery out of date: they are read again once the screen has closed.
-                DisposableEffect(cleanup) {
-                    onDispose {
-                        if (cleanup.state.value.changed) {
-                            browser.refresh()
-                            gallery.refresh()
-                        }
-                    }
-                }
-                CleanupScreen(viewModel = cleanup, onBack = ::pop)
-            }
-            entry<Screen.Trash> { TrashScreen(viewModel = trash, onBack = ::pop) }
-            entry<Screen.Media> { key ->
-                // The viewer takes a snapshot of the list it was opened from: the explorer's listing or the Gallery's, in list order.
-                val galleryState by gallery.state.collectAsStateWithLifecycle()
-                val confined = vaultSession.holds(key.path)
-                // Restored by a new process, where the vault is closed: the entry is about to be removed.
-                if (confined && !vaultOpen) return@entry
-                val shown = when {
-                    // From the Gallery a vault file is among the others.
-                    confined && !key.fromGallery -> vaultState.entries.orEmpty()
-                    key.solo -> emptyList()
-                    key.fromGallery -> galleryState.entries
-                    else -> (browserState.listing as? Listing.Content)?.entries.orEmpty()
-                }
-                val listing = viewerList(shown, key.path) { soloEntry(key.path) }
-                val viewer: MediaViewerViewModel = viewModel(
-                    key = "media:${key.fromGallery}:${key.solo}:${key.session}:${key.path}",
-                    factory = viewModelFactory { initializer { newMediaViewer(listing) } },
-                )
-                val activity = LocalActivity.current
-                // A delete or a rename made in the viewer leaves the lists out of date: reload them once the viewer has closed.
-                DisposableEffect(viewer) {
-                    onDispose {
-                        if (viewer.state.value.changed) {
-                            browser.refresh()
-                            gallery.refresh()
-                        }
-                        // Closed for good, not turned: nothing will look at this viewer again.
-                        if (activity?.isChangingConfigurations != true) viewer.release()
-                    }
-                }
-                MediaViewerScreen(
-                    confined = vaultSession::holds,
-                    viewModel = viewer,
-                    startPath = key.path,
-                    onBack = ::pop,
-                    onEdit = { path ->
-                        val session = System.nanoTime()
-                        // A video has its own editor.
-                        backStack.add(if (fileTypeOf(File(path).name, false) == FileType.Video) Screen.VideoEditor(path, session) else Screen.ImageEditor(path, session))
-                    },
-                    onProcessImages = { path, options -> browser.processImages(listOf(path), options) },
-                    edits = remember(editOutcomes) { editOutcomes.receiveAsFlow() },
-                )
-            }
-            entry<Screen.VideoEditor> { key ->
-                val editor: VideoEditorViewModel = viewModel(
-                    key = "video-editor:${key.path}:${key.session}",
-                    factory = viewModelFactory { initializer { newVideoEditor(key.path) } },
-                )
-                VideoEditorScreen(
-                    viewModel = editor,
-                    onClose = ::pop,
-                    // The export is already in the list: the user lands on it (Back then returns to the viewer) instead of a banner.
-                    onStarted = {
-                        pop()
-                        backStack.add(Screen.Exports)
-                    },
-                )
-            }
-            entry<Screen.ImageEditor> { key ->
-                val editor: ImageEditorViewModel = viewModel(
-                    key = "editor:${key.path}:${key.session}",
-                    factory = viewModelFactory { initializer { newImageEditor(key.path) } },
-                )
-                ImageEditorScreen(
-                    viewModel = editor,
-                    onClose = ::pop,
-                    onDone = { outcome ->
-                        editOutcomes.trySend(outcome)
-                        // The folder and the Gallery hold a new file, or a changed one.
-                        browser.refresh()
-                        gallery.refresh()
-                        pop()
-                    },
-                )
-            }
+            libraryEntries(nav)
+            toolEntries(nav)
+            viewerEntries(nav)
         },
     )
     }
