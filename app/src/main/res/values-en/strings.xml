@@ -817,6 +817,8 @@
     <string name="ftp_no_network">No Wi-Fi network (or a VPN is on).</string>
     <string name="ftp_could_not_start">The server could not start.</string>
     <string name="ftp_start">Start</string>
+    <string name="ftp_tile_no_network">No Wi-Fi</string>
+    <string name="ftp_tile_failed">Could not start</string>
     <string name="ftp_stop">Stop</string>
     <string name="ftp_address">Address</string>
     <string name="ftp_user">User</string>

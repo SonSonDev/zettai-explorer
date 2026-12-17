@@ -39,6 +39,10 @@ class ScreenForFileTest {
         assertNull(AppLink.from(link.target, link.argument))
     }
 
+    @Test fun `the tile link to the FTP page survives its trip through an intent`() {
+        assertEquals(AppLink.Ftp, AppLink.from(AppLink.Ftp.target, AppLink.Ftp.argument))
+    }
+
     @Test fun `a view link survives its trip through an intent`() {
         val link = AppLink.View("/storage/emulated/0/a.pdf")
         assertEquals(link, AppLink.from(link.target, link.argument))

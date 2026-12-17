@@ -176,6 +176,7 @@ fun AppRoot(
             // Nothing to show once the queue was closed: the app then just opens where it was.
             AppLink.Player -> if (player.state.value.active && backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player)
             is AppLink.OpenFile -> if (File(link.path).isFile) backStack.add(Screen.Media(link.path, solo = true, session = System.nanoTime()))
+            AppLink.Ftp -> if (backStack.lastOrNull() != Screen.Ftp) backStack.add(Screen.Ftp)
             is AppLink.Receive -> backStack.add(Screen.Receive(link.uris, System.nanoTime()))
             is AppLink.View -> {
                 val screen = screenForFile(link.path, System.nanoTime())

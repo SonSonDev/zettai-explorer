@@ -2,6 +2,10 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-17 — FTP quick settings tile
+- A `TileService` (`work/FtpTileService`) starts the existing `FtpService` and stops `FtpShare`; it holds no server logic. It starts read and write like the page's defaults, since a tile has no switches (the trash still catches every delete or replace).
+- Without the notification permission a tap opens the FTP page (`AppLink.Ftp`) instead of starting: a running server must never go unseen, and only a page can ask for the permission.
+
 ## 2026-12-17 — Share to the app: read into the cache first, then the explorer's move
 - A share link is valid only while the app is open and has no path, so the files are copied to the cache at once (with progress), then the user chooses a folder or the vault.
 - The last step reuses the explorer's background move (clash questions, progress, cancel) instead of a second copy engine; the cache copy is what gets moved. Back before choosing deletes the copies.

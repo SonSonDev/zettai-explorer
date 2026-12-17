@@ -51,7 +51,6 @@ Each feature has its own file in `docs/spec/` (the detail of what it does, its l
 - **Tags from the file name** (kept for later, not needed for now, 2026-12-14): `[Group (Artist)] Title (Parody) [language]` would propose `group:`, `artist:`, `parody:` and `language:` in the tag panel.
 Sorted by the developer on 2026-12-14; nothing is being built yet.
 - **Recents** (interesting): the last files opened, and a "Resume" row on the home page.
-- **FTP shortcut** (agreed): a quick settings tile that starts and stops the server.
 - **Code and docs health** (done 2026-12-17): `AppRoot` and this file were split (the detail of each feature is now in `docs/spec/`).
 - **Check on a real phone** (agreed) what was only seen on emulators (`docs/CHECKS.md`): FTP from Windows, fingerprint and 5-minute lock of the vault, a card, a large vault.
 - Turned down: an automatic backup of the app's data (the manual export stays).

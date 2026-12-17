@@ -14,6 +14,9 @@ sealed interface AppLink {
 
     data class OpenFolder(val path: String) : AppLink
 
+    /** The FTP page: where the quick settings tile sends the app when it cannot start the server by itself. */
+    data object Ftp : AppLink
+
     /** Files another app shared to the app (links to read, in the order sent). */
     data class Receive(val uris: List<String>) : AppLink
 
@@ -24,6 +27,7 @@ sealed interface AppLink {
         get() = when (this) {
             Exports -> TargetExports
             Player -> TargetPlayer
+            Ftp -> TargetFtp
             is OpenFile -> TargetFile
             is OpenFolder -> TargetFolder
             is View -> TargetView
@@ -33,7 +37,7 @@ sealed interface AppLink {
     /** The path the link carries, null for the list. */
     val argument: String?
         get() = when (this) {
-            Exports, Player -> null
+            Exports, Player, Ftp -> null
             is OpenFile -> path
             is OpenFolder -> path
             is View -> path
@@ -46,6 +50,7 @@ sealed interface AppLink {
         const val ExtraPath = "link_path"
         private const val TargetExports = "exports"
         private const val TargetPlayer = "player"
+        private const val TargetFtp = "ftp"
         private const val TargetFile = "file"
         private const val TargetFolder = "folder"
         private const val TargetView = "view"
@@ -55,6 +60,7 @@ sealed interface AppLink {
         fun from(target: String?, path: String?): AppLink? = when (target) {
             TargetExports -> Exports
             TargetPlayer -> Player
+            TargetFtp -> Ftp
             TargetFile -> path?.takeIf { it.isNotBlank() }?.let(::OpenFile)
             TargetFolder -> path?.takeIf { it.isNotBlank() }?.let(::OpenFolder)
             TargetView -> path?.takeIf { it.isNotBlank() }?.let(::View)

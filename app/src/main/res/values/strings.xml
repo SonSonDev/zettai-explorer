@@ -820,6 +820,8 @@
     <string name="ftp_no_network">Pas de réseau Wi-Fi (ou un VPN est actif).</string>
     <string name="ftp_could_not_start">Le serveur n’a pas pu démarrer.</string>
     <string name="ftp_start">Démarrer</string>
+    <string name="ftp_tile_no_network">Pas de Wi-Fi</string>
+    <string name="ftp_tile_failed">Échec du démarrage</string>
     <string name="ftp_stop">Arrêter</string>
     <string name="ftp_address">Adresse</string>
     <string name="ftp_user">Utilisateur</string>
