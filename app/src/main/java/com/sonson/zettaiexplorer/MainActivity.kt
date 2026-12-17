@@ -27,6 +27,7 @@ import com.sonson.zettaiexplorer.ui.receive.ReceiveViewModel
 import com.sonson.zettaiexplorer.ui.recents.RecentsViewModel
 import com.sonson.zettaiexplorer.ui.tags.LocalOpenTagManager
 import com.sonson.zettaiexplorer.ui.tags.ManageTagsViewModel
+import com.sonson.zettaiexplorer.ui.tags.TagsViewModel
 import com.sonson.zettaiexplorer.ui.AppRoot
 import com.sonson.zettaiexplorer.ui.cleanup.CleanupViewModel
 import com.sonson.zettaiexplorer.ui.duplicates.DuplicatesViewModel
@@ -287,6 +288,7 @@ class MainActivity : ComponentActivity() {
                         newComic = { path -> ComicViewModel(File(path), container.settings, container.comicProgress, remover = container.comicPageRemover) },
                         newRecents = { RecentsViewModel(container.recents, Dispatchers.IO) },
                         newManageTags = { ManageTagsViewModel(container.tags, Dispatchers.IO) },
+                        newTags = { TagsViewModel(container.tags, Dispatchers.IO) },
                         recents = container.recents,
                         newReceive = { uris ->
                             ReceiveViewModel(uris, container.incoming, container.volumes, container.fileSource, container.fileOperations, Dispatchers.IO, container.appScope)

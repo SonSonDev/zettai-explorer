@@ -99,4 +99,5 @@
     <plurals name="manage_tags_group_changes"><item quantity="one">%d étiquette va changer de nom.</item><item quantity="other">%d étiquettes vont changer de nom.</item></plurals>
     <plurals name="manage_tags_delete_body"><item quantity="one">Elle sera retirée de %d élément.</item><item quantity="other">Elle sera retirée de %d éléments.</item></plurals>
     <plurals name="manage_tags_merge_body"><item quantity="one">%d élément porte l\'une d\'elles.</item><item quantity="other">%d éléments portent l\'une d\'elles.</item></plurals>
+<plurals name="tags_browse_count"><item quantity="one">%d fichier</item><item quantity="many">%d fichiers</item><item quantity="other">%d fichiers</item></plurals>
 </resources>

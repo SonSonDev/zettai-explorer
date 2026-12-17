@@ -179,7 +179,7 @@ class SettingsViewModelTest {
         vm.moveHomeEntry(HomeEntry.Favourites, 0)
 
         assertEquals(
-            listOf(HomeEntry.Favourites, HomeEntry.Gallery, HomeEntry.Music, HomeEntry.Comics, HomeEntry.Recents),
+            listOf(HomeEntry.Favourites, HomeEntry.Gallery, HomeEntry.Music, HomeEntry.Comics, HomeEntry.Recents, HomeEntry.Tags),
             vm.homeLayout.value!!.entries(HomeSection.Libraries),
         )
     }

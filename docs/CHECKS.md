@@ -37,6 +37,9 @@
 How each feature of `docs/SPEC.md` was checked (emulator, build, date) and what was not. Moved out of the SPEC on 2026-10-25
 to keep the file that is read at every session short. Not imported with `@`: read it when a feature is touched.
 
+## Tags page (2026-12-17)
+API 37 emulator, debug build, dark theme: tile opens the page; picking one then two tags narrows the list and updates the counts; a tap on a comic opens the reader; Back keeps the picks. Unit tests on `browseTags`. Not checked: light theme, tablet, large font, TalkBack, French wording, a folder result, a large number of tags.
+
 ## F1 — Folder explorer
 
 - list view, grid view, thumbnails for images/GIF/video, sort, hidden toggle, back to parent,

@@ -78,6 +78,8 @@ sealed interface Screen : NavKey {
 
     /** The files opened lately, by day. */
     @Serializable data object Recents : Screen
+
+    @Serializable data object Tags : Screen
     @Serializable data class Terminal(val path: String, val session: Long) : Screen
 
     /** The search for identical files under [path]; [session] is new at each opening so a second search starts afresh. */

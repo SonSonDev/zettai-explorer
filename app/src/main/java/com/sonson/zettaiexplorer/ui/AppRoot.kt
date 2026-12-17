@@ -96,6 +96,7 @@ import com.sonson.zettaiexplorer.domain.isRecordable
 import com.sonson.zettaiexplorer.ui.receive.ReceiveViewModel
 import com.sonson.zettaiexplorer.ui.recents.RecentsViewModel
 import com.sonson.zettaiexplorer.ui.tags.ManageTagsViewModel
+import com.sonson.zettaiexplorer.ui.tags.TagsViewModel
 import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
 import com.sonson.zettaiexplorer.ui.theme.Motion
@@ -143,6 +144,7 @@ fun AppRoot(
     newReceive: (List<String>) -> ReceiveViewModel,
     newRecents: () -> RecentsViewModel,
     newManageTags: () -> ManageTagsViewModel,
+    newTags: () -> TagsViewModel,
     recents: RecentStore,
     newTextEdit: (String) -> TextEditViewModel,
     newSongTagEdit: (String) -> SongTagEditViewModel,
@@ -232,7 +234,7 @@ fun AppRoot(
         if (shownFile != null && isRecordable(shownFile) && !vaultSession.holds(shownFile)) recents.record(shownFile)
     }
     val twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
-    val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Recents || top is Screen.Settings ||
+    val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Recents || top is Screen.Tags || top is Screen.Settings ||
         top is Screen.Exports || top is Screen.Rules || top is Screen.Tidy || top is Screen.Duplicates || top is Screen.Cleanup
     val onBrowser = top is Screen.Browser
 
@@ -311,6 +313,7 @@ fun AppRoot(
                 HomeEntry.Comics -> showPage(Screen.ComicLibrary)
                 HomeEntry.Trash -> showPage(Screen.Trash)
                 HomeEntry.Recents -> showPage(Screen.Recents)
+                HomeEntry.Tags -> showPage(Screen.Tags)
                 HomeEntry.Favourites -> {
                     toExplorer()
                     browser.openFavourites()
@@ -364,7 +367,7 @@ fun AppRoot(
         player = player, ftp = ftp, ftpLogin = ftpLogin, keepLit = keepLit, onFtpKeepScreenOn = onFtpKeepScreenOn,
         newMediaViewer = newMediaViewer, newImageEditor = newImageEditor, newVideoEditor = newVideoEditor,
         newDuplicates = newDuplicates, newCleanup = newCleanup, newTerminal = newTerminal, newHtmlViewer = newHtmlViewer,
-        newArchive = newArchive, newComic = newComic, newReceive = newReceive, newRecents = newRecents, newManageTags = newManageTags, newTextEdit = newTextEdit, newSongTagEdit = newSongTagEdit,
+        newArchive = newArchive, newComic = newComic, newReceive = newReceive, newRecents = newRecents, newManageTags = newManageTags, newTags = newTags, newTextEdit = newTextEdit, newSongTagEdit = newSongTagEdit,
         newSongTagBatch = newSongTagBatch,
         twoPane = twoPane, libraryLinks = libraryLinks, browserState = browserState, comicsState = comicsState,
         vaultState = vaultState, vaultOpen = vaultOpen, context = context, editOutcomes = editOutcomes,
@@ -382,6 +385,7 @@ fun AppRoot(
             is Screen.ComicLibrary -> HomeEntry.Comics
             is Screen.Trash -> HomeEntry.Trash
             is Screen.Recents -> HomeEntry.Recents
+            is Screen.Tags -> HomeEntry.Tags
             else -> null
         },
     ) {
@@ -420,6 +424,7 @@ fun AppRoot(
                     miniPlayer = { pad -> MiniPlayer(player, padNavigationBar = pad, onOpen = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) }) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
                     onOpenRecents = { backStack.add(Screen.Recents) },
+                    onOpenTags = { backStack.add(Screen.Tags) },
                     onOpenRules = { backStack.add(Screen.Rules) },
                     onOpenTidy = { backStack.add(Screen.Tidy) },
                     onOpenVault = { whenUnlocked { backStack.add(Screen.Vault) } },

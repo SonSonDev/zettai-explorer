@@ -2,6 +2,9 @@
 One entry per decision, newest first. A decision is only changed by a new entry that supersedes it.
 Not logged: visual tweaks, tuning values, reverted trials.
 
+## 2026-12-17 — Tags page: combinable tags with a result list (mock-up A)
+- A home tile opens a page where tags are picked to narrow a list of everything that carries all of them, rather than a tag list with one result page per tag (no combination) or a mix with the Manage page (browsing and administering stay apart). The counts on the other chips are what would be left if they were picked too, so a pick never leads to an empty result unless asked. No home count on the tile for now.
+
 ## 2026-12-17 — Launcher shortcuts: static, through the app links
 - Four static shortcuts (Recent, Comics, Gallery, FTP) rather than dynamic ones: nothing to keep up to date and no code at run time. They reuse `AppLink`, so the activity has one way in. A static shortcut cannot use a manifest placeholder for its target package, hence a `shortcut_package` string per build type (`resValues` turned on).
 

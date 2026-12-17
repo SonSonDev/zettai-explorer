@@ -38,6 +38,7 @@ internal fun HomeEntry.label(): Int = typeFilter?.label() ?: when (this) {
     HomeEntry.Comics -> R.string.shortcut_comics
     HomeEntry.Favourites -> R.string.shortcut_favourites
     HomeEntry.Recents -> R.string.shortcut_recents
+    HomeEntry.Tags -> R.string.shortcut_tags
     HomeEntry.Downloads -> R.string.shortcut_downloads
     HomeEntry.Trash -> R.string.trash_title
     else -> error("an entry with a type has its own label")
@@ -49,6 +50,7 @@ internal fun HomeEntry.glyph(): ImageVector = typeFilter?.fileType()?.glyph() ?:
     HomeEntry.Comics -> Glyphs.Book
     HomeEntry.Favourites -> Glyphs.StarOutline
     HomeEntry.Recents -> Glyphs.Clock
+    HomeEntry.Tags -> Glyphs.Tag
     HomeEntry.Downloads -> Glyphs.TrayDown
     HomeEntry.Trash -> Glyphs.Trash
     else -> error("an entry with a type has its own icon")
@@ -68,6 +70,7 @@ internal fun HomeEntry.tint(): Color {
         HomeEntry.Comics -> tints.document
         HomeEntry.Favourites -> tints.folder
         HomeEntry.Recents -> tints.video
+        HomeEntry.Tags -> tints.folder
         HomeEntry.Downloads -> MaterialTheme.colorScheme.primary
         HomeEntry.Trash -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
