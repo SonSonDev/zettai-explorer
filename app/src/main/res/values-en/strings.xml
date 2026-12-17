@@ -644,10 +644,6 @@
     <string name="comic_read">Read</string>
     <string name="comic_in_progress">In progress, page %1$d of %2$d</string>
     <string name="comic_filter_remove">Remove this filter</string>
-    <plurals name="comic_take_file_tags">
-        <item quantity="one">Take the tag written in the file</item>
-        <item quantity="other">Take the %d tags written in the files</item>
-    </plurals>
     <string name="comic_file_tag">+ %1$s</string>
     <string name="comic_landscape_same">As in portrait</string>
     <string name="comic_settings">Reading settings</string>

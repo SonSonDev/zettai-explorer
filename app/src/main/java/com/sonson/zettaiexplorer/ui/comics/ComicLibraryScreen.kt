@@ -156,23 +156,21 @@ fun ComicLibraryScreen(
             tagged = content.tags.values,
             selectedCount = content.selection.size,
             carrying = content::carrying,
-            header = { fileTags(content, viewModel::takeFileTags, viewModel::takeFileTag) },
+            header = { fileTags(content, viewModel::takeFileTag) },
         )
     }
 }
 
 private enum class Sheet { None, Tag }
 
-/** What the picked comics' files write about themselves and they do not carry yet: all at once, or one by one for a single comic. */
-private fun LazyListScope.fileTags(content: ComicLibraryState.Content, onTakeAll: () -> Unit, onTake: (String) -> Unit) {
+/** What the picked comics' files write about themselves and they do not carry yet: one tag at a time. */
+private fun LazyListScope.fileTags(content: ComicLibraryState.Content, onTake: (String) -> Unit) {
     val offered = content.offered
     if (offered.isEmpty()) return
     item(key = "file-tags") {
-        val count = offered.values.sumOf { it.size }
         Column {
             GroupTitle(stringResource(R.string.comic_file_offered))
             TagChips {
-                FilterChip(selected = false, onClick = onTakeAll, label = { Text(pluralStringResource(R.plurals.comic_take_file_tags, count, count)) })
                 // One by one too; with several comics a tag goes to those whose file proposes it, and the count says how many.
                 val perTag = offered.values.flatten().groupingBy { it }.eachCount().toSortedMap()
                 perTag.forEach { (tag, comics) ->

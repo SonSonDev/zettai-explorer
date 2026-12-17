@@ -256,14 +256,6 @@ class ComicLibraryViewModel(
         }
     }
 
-    /** Gives every picked comic the tags its own file writes. */
-    fun takeFileTags() {
-        val offered = (state.value as? ComicLibraryState.Content)?.offered ?: return
-        viewModelScope.launch {
-            offered.forEach { (path, proposed) -> proposed.forEach { addTag(listOf(path), it) } }
-        }
-    }
-
     /** Gives one proposed tag to every picked comic whose file proposes it. */
     fun takeFileTag(tag: String) {
         val offered = (state.value as? ComicLibraryState.Content)?.offered ?: return
