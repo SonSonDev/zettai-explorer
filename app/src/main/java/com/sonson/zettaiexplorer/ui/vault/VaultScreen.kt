@@ -59,7 +59,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -357,22 +359,22 @@ private fun NewFolder(viewModel: VaultViewModel, onDismiss: () -> Unit) {
 /** Asks the password of an export, typed twice when it is being set. */
 @Composable
 private fun Password(twice: Boolean, onDismiss: () -> Unit, onDone: (CharArray) -> Unit) {
-    var first by remember { mutableStateOf("") }
-    var second by remember { mutableStateOf("") }
-    val valid = if (twice) first.length >= MinPasswordLength && first == second else first.isNotEmpty()
+    val first = remember { TextFieldState() }
+    val second = remember { TextFieldState() }
+    val valid = if (twice) first.text.length >= MinPasswordLength && first.text.contentEquals(second.text) else first.text.isNotEmpty()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (twice) R.string.vault_export else R.string.vault_import)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (twice) Text(stringResource(R.string.vault_password_rule, MinPasswordLength), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(first, { first = it }, label = { Text(stringResource(R.string.vault_password)) }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                OutlinedSecureTextField(first, label = { Text(stringResource(R.string.vault_password)) }, textObfuscationMode = TextObfuscationMode.Hidden)
                 if (twice) {
-                    OutlinedTextField(second, { second = it }, label = { Text(stringResource(R.string.vault_password_again)) }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                    OutlinedSecureTextField(second, label = { Text(stringResource(R.string.vault_password_again)) }, textObfuscationMode = TextObfuscationMode.Hidden)
                 }
             }
         },
-        confirmButton = { PrimaryButton(onClick = { onDone(first.toCharArray()) }, enabled = valid) { Text(stringResource(R.string.vault_continue)) } },
+        confirmButton = { PrimaryButton(onClick = { onDone(first.text.toString().toCharArray()) }, enabled = valid) { Text(stringResource(R.string.vault_continue)) } },
         dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

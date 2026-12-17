@@ -10,8 +10,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import android.Manifest
@@ -104,7 +105,8 @@ fun FtpContent(
     var readOnly by rememberSaveable { mutableStateOf(false) }
     // Not saveable: a password has no business in the saved state of the screen.
     var user by remember(saved) { mutableStateOf(saved?.user ?: FtpUser) }
-    var password by remember(saved) { mutableStateOf(saved?.password.orEmpty()) }
+    val passwordState = remember(saved) { TextFieldState(saved?.password.orEmpty()) }
+    val password = passwordState.text.toString()
     var visible by remember { mutableStateOf(false) }
     val userValid = isFtpUserValid(user)
     val passwordValid = isFtpPasswordValid(password)
@@ -139,14 +141,12 @@ fun FtpContent(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
+                    OutlinedSecureTextField(
+                        state = passwordState,
                         label = { Text(stringResource(R.string.ftp_password)) },
                         isError = !passwordValid,
                         supportingText = { Text(stringResource(if (passwordValid) R.string.ftp_password_empty else R.string.ftp_password_invalid)) },
-                        singleLine = true,
-                        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                        textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                         trailingIcon = { RevealButton(visible) { visible = !visible } },
                         modifier = Modifier.fillMaxWidth(),
