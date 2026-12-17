@@ -121,6 +121,7 @@ fun TagDialog(
     val groups = if (onFile) emptyList() else tagGroups(filterTags(allTags, query), usage).filter { namespace == null || it.namespace == namespace }
     val tabs = remember(allTags) { tagGroups(allTags, usage) }
     val carried = allTags.filter { checkOf(it) != ToggleableState.Off }
+    val showCarried = carried.isNotEmpty() && query.isEmpty() && focused == null
     val made = newTagName(typed, namespace)
     val canCreate = made != null && canCreateTag(allTags, made)
     fun create() {
@@ -198,7 +199,7 @@ fun TagDialog(
                         }
                     }
                 }
-                if (carried.isNotEmpty() && query.isEmpty() && focused == null) {
+                if (showCarried) {
                     item(key = "carried") {
                         Column {
                             GroupTitle(pluralStringResource(R.plurals.tags_on_selection, selectedCount, selectedCount))
@@ -219,13 +220,14 @@ fun TagDialog(
                     }
                 }
                 if (onFile) fileTags()
-                groups.forEach { group ->
+                groups.forEachIndexed { index, group ->
                     item(key = "group:${group.namespace}") {
                         // Everything is shown while searching or looking at one group; otherwise the first few and "n more".
                         val all = query.isNotEmpty() || namespace != null || group.namespace in expanded
                         val shown = if (all) group.tags else group.tags.take(GroupPreview)
                         Column {
-                            if (namespace == null) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                            // The first group sits right under the tabs' own line: a second one would double it.
+                            if (namespace == null && (index > 0 || canCreate || showCarried)) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                             GroupTitle(
                                 group.namespace.ifEmpty { stringResource(R.string.tags_others) },
                                 count = group.tags.size,
