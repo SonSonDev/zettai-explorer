@@ -174,3 +174,19 @@ fun <T> List<T>.movedTo(from: Int, to: Int): List<T> {
     moved.add(to.coerceIn(0, moved.size), item)
     return moved
 }
+
+/** The grid is 60 columns wide so that any of these counts of tiles per row divides it exactly. */
+const val HomeGridColumns = 60
+
+private val RowSizes = listOf(12, 10, 6, 5, 4, 3, 2, 1)
+
+/**
+ * How many tiles a section of [count] tiles puts on a row when at most [maxAcross] fit: the widest row that leaves no orphan tile on the
+ * last line (six file types are three by two, not five and one), unless that would leave the tiles at less than half the width they could have.
+ */
+fun homeRowSize(count: Int, maxAcross: Int): Int {
+    val fits = RowSizes.filter { it <= maxAcross.coerceAtLeast(1) }
+    val widest = fits.first()
+    val even = fits.firstOrNull { count % it == 0 } ?: return widest
+    return if (even * 2 > widest) even else widest
+}

@@ -8,6 +8,7 @@ Not logged: visual tweaks, tuning values, reverted trials.
 ## 2026-12-19 — Explorer opens on the folders; the home page is the new-tab page
 - Decision: the app starts on the internal storage's folders and the Explorer tab leads to the folders (`BrowserViewModel.leaveHome`, `startAtHome = false` from `MainActivity`); the tile grid stays as the page of a new tab and of Back from a volume's root. Step 1 of 3: the home page's content (search, places first, recent files, no duplicates of Gallery and Music) and the landscape grid come next.
 - Why: the Explorer was the only bottom tab that did not open its own content; Gallery, Music and Comics open on theirs. The panel (`DrawerPanel`) already lists places, types, Favourites, Recent and Tags.
+- Step 2 (same day): the page puts Storage first, dims zero-count tiles and picks each section's row size to avoid orphan tiles (`domain/homeRowSize`, grid of 60 columns). Not done yet, and to ask: a search field and recent files on the page, and whether to fold or hide the Images/Videos/Audio tiles that overlap Gallery and Music (they can already be hidden in Settings → Home).
 - Rejected: dropping the home page (a new tab would have no start page); a separate "Explorer library" screen (the folder view already is one).
 
 ## 2026-12-19 — No how-to text in the interface

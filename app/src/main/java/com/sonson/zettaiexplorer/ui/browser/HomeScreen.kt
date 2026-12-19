@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,6 +45,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.HomeEntry
+import com.sonson.zettaiexplorer.domain.HomeGridColumns
+import com.sonson.zettaiexplorer.domain.homeRowSize
 import com.sonson.zettaiexplorer.domain.HomeSection
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.formatCount
@@ -61,7 +64,8 @@ private sealed interface HomeTileItem {
 /**
  * The home page: the entries in three titled sections (Libraries, File types, Storage), each tile a coloured badge, the count in large
  * figures, the name and one line of detail (the weight of what it holds, or the room left on a volume with a thin gauge). Which entries
- * show and in what order comes from [BrowserState.homeLayout]; the mounted volumes are always first under Storage. A section with nothing
+ * show and in what order comes from [BrowserState.homeLayout]; the mounted volumes are always first under Storage, and Storage comes
+ * first on the page. A tile with a count of zero is dimmed. A section with nothing
  * left to show is not drawn.
  */
 @Composable
@@ -75,23 +79,25 @@ internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier:
         // How many ordinary tiles fit across. The grid has two columns per tile, so the storage tiles can be one and a half tiles wide
         // (two across on a phone): their name ("Internal storage") then fits on one line and their gauge has room.
         val across = ((maxWidth - 32.dp + 12.dp) / (HomeTileMinWidth * (1f + (fontScale - 1f) * 0.6f) + 12.dp)).toInt().coerceAtLeast(1)
-        val tileSpan = 2
-        val storageSpan = if (across >= 3) 3 else 2
+        // The storage tiles are wider than the others (two across on a phone) for their gauge and their name.
+        val storageAcross = if (across >= 4) across - 1 else if (across == 3) 2 else across
         LazyVerticalGrid(
-            columns = GridCells.Fixed(across * 2),
+            columns = GridCells.Fixed(HomeGridColumns),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            HomeSection.entries.forEach { section ->
+            // The places come first: they are what a file manager is for; the libraries and the types follow.
+            HomeSectionOrder.forEach { section ->
                 val tiles = buildList {
                     if (section == HomeSection.Storage) volumes.forEach { add(HomeTileItem.Volume(it)) }
                     state.homeLayout.visible(section).forEach { add(HomeTileItem.Entry(it)) }
                 }
                 if (tiles.isEmpty()) return@forEach
                 item(key = "header-${section.name}", span = { GridItemSpan(maxLineSpan) }) { SectionHeading(section) }
-                val span = if (section == HomeSection.Storage) storageSpan else tileSpan
+                // A row size that leaves no orphan tile on the last line, whatever the width (six types are three by two).
+                val span = HomeGridColumns / homeRowSize(tiles.size, if (section == HomeSection.Storage) storageAcross else across)
                 items(tiles, key = { tile -> tile.key() }, span = { GridItemSpan(span) }) { tile ->
                     // The Storage tiles are a little taller (a volume has a gauge under its name), all of them the same.
                     val minHeight = if (section == HomeSection.Storage) 112.dp else 96.dp
@@ -125,6 +131,9 @@ internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier:
         }
     }
 }
+
+/** Storage first, then the libraries and the file types (the order inside each section is the user's). */
+private val HomeSectionOrder = listOf(HomeSection.Storage, HomeSection.Libraries, HomeSection.FileTypes)
 
 private fun HomeTileItem.key(): String = when (this) {
     is HomeTileItem.Entry -> "entry-${entry.name}"
@@ -167,7 +176,7 @@ private fun HomeTile(
         shape = shape,
         color = Color.Transparent,
         border = BorderStroke(1.dp, tint.copy(alpha = 0.38f)),
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.fillMaxWidth().alpha(if (count == 0) 0.55f else 1f).clickable(role = Role.Button, onClick = onClick),
     ) {
         Column(Modifier.heightIn(min = minHeight).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
