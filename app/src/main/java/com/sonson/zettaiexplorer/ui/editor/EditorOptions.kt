@@ -171,12 +171,6 @@ internal fun HideOptions(state: EditorState, actions: EditorActions) {
         FilterChip(state.hideStyle == HideStyle.Pixelate, { actions.onHideStyle(HideStyle.Pixelate) }, { Text(stringResource(R.string.editor_hide_pixelate)) })
         FilterChip(state.hideStyle == HideStyle.Blur, { actions.onHideStyle(HideStyle.Blur) }, { Text(stringResource(R.string.editor_hide_blur)) })
     }
-    Text(
-        stringResource(R.string.editor_hide_hint),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    )
 }
 
 private fun filterName(filter: PhotoFilter): Int = when (filter) {

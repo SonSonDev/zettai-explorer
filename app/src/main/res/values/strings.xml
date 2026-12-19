@@ -172,7 +172,7 @@
     <string name="shortcut_downloads">Téléchargements</string>
     <string name="shortcut_favourites">Favoris</string>
     <string name="action_favourite">Favori</string>
-    <string name="empty_favourites">Aucun favori. Sélectionne des éléments, puis touche l’étoile.</string>
+    <string name="empty_favourites">Aucun favori.</string>
     <string name="favourite_missing">Introuvable</string>
     <string name="favourite_missing_message">Ce favori est introuvable (supprimé ou volume absent).</string>
     <string name="favourite_remove">Retirer</string>
@@ -180,7 +180,7 @@
     <string name="tags_title">Étiquettes</string>
     <string name="tags_filter_hint">Filtrer ou créer une étiquette</string>
     <string name="tags_create">Créer « %1$s »</string>
-    <string name="tags_none">Aucune étiquette pour l’instant. Tape un nom ci-dessus.</string>
+    <string name="tags_none">Aucune étiquette pour l’instant.</string>
     <string name="rules_title">Règles</string>
     <string name="badge_html">HTML</string>
     <string name="badge_markdown">MD</string>
@@ -321,7 +321,6 @@
     <string name="audio_unknown_artist">Artiste inconnu</string>
     <string name="audio_unknown_album">Album inconnu</string>
     <string name="audio_empty">Aucune musique trouvée.</string>
-    <string name="audio_empty_hint">Vérifiez les dossiers du lecteur dans les réglages. Une copie récente peut mettre un moment à apparaître.</string>
     <string name="audio_open_settings">Ouvrir les réglages</string>
     <string name="audio_error">La liste de musique n’a pas pu être lue.</string>
     <string name="audio_retry">Réessayer</string>
@@ -408,7 +407,6 @@
     <string name="editor_tool_hide">Masquer</string>
     <string name="editor_hide_pixelate">Pixelliser</string>
     <string name="editor_hide_blur">Flouter</string>
-    <string name="editor_hide_hint">Dessinez un rectangle sur l’image pour masquer une zone. Annuler retire la dernière.</string>
     <string name="editor_without_location">Retirer la localisation</string>
     <string name="viewer_details">Détails</string>
     <string name="details_size">Taille</string>
@@ -556,7 +554,6 @@
     <string name="home_file_types">Types de fichiers</string>
     <string name="home_storage">Stockage</string>
     <string name="settings_home_title">Accueil</string>
-    <string name="settings_home_hint">Faites glisser la poignée pour réordonner une entrée dans son bloc, et utilisez l’interrupteur pour la masquer. Ce choix vaut pour l’accueil, le tiroir et le panneau de la tablette. Les cartes SD s’affichent toujours.</string>
     <string name="settings_home_reset">Rétablir l’ordre par défaut</string>
     <string name="settings_home_move_up">Monter</string>
     <string name="settings_home_move_down">Descendre</string>
@@ -614,7 +611,7 @@
     <string name="action_zip">Zipper</string>
     <string name="terminal_title">Terminal</string>
     <string name="terminal_hint">Commande</string>
-    <string name="terminal_empty">Un shell Android, sans terminal complet : les commandes simples (ls, cat, mv, grep…) marchent, pas les programmes plein écran. « cd » change de dossier. Attention : « rm » ne passe pas par la corbeille.</string>
+    <string name="terminal_empty">Attention : « rm » ne passe pas par la corbeille.</string>
     <string name="terminal_send">Exécuter</string>
     <string name="terminal_stop">Arrêter</string>
     <string name="terminal_clear">Effacer</string>
@@ -736,7 +733,7 @@
     <string name="tidy_title">Ranger</string>
     <string name="tidy_add">Ajouter une ligne</string>
     <string name="tidy_edit">Modifier la ligne</string>
-    <string name="tidy_empty">Aucune ligne. Une ligne envoie les fichiers de certains types d\'un dossier vers un autre, par exemple les CBZ de Download vers Comics.</string>
+    <string name="tidy_empty">Aucune ligne.</string>
     <string name="tidy_extensions">Extensions (mp3, flac)</string>
     <string name="tidy_from">De</string>
     <string name="tidy_to">Vers</string>
@@ -777,7 +774,7 @@
     <string name="vault_move_in">Mettre au coffre</string>
     <string name="vault_take_out">Sortir du coffre</string>
     <string name="vault_choose">Choisir ce dossier</string>
-    <string name="vault_empty">Le coffre est vide. Sélectionnez des fichiers dans l\'explorateur, puis « Plus », « Mettre au coffre ».</string>
+    <string name="vault_empty">Le coffre est vide.</string>
     <string name="vault_folder_empty">Dossier vide.</string>
     <string name="vault_cannot_open">Ce type de fichier ne s\'ouvre pas encore depuis le coffre.</string>
     <string name="vault_erase_body">Ils sont supprimés définitivement, sans passer par la corbeille.</string>
@@ -836,7 +833,6 @@
     <string name="ftp_address">Adresse</string>
     <string name="ftp_user">Utilisateur</string>
     <string name="ftp_password">Mot de passe</string>
-    <string name="ftp_how">Tape l’adresse dans la barre de l’Explorateur Windows ou dans FileZilla. Le serveur s’arrête après 10 minutes sans activité.</string>
     <string name="ftp_notification">Serveur FTP en marche</string>
     <string name="ftp_keep_screen_on">Garder l’écran allumé</string>
     <string name="ftp_password_empty">Vide : un nouveau à chaque démarrage</string>
@@ -864,7 +860,7 @@
     <string name="library_vault_only">Coffre seulement</string>
     <string name="manage_tags_title">Gérer les étiquettes</string>
     <string name="manage_tags_filter">Filtrer les étiquettes</string>
-    <string name="manage_tags_empty">Aucune étiquette pour l\'instant. Pose-en depuis le panneau Étiquettes d\'une sélection.</string>
+    <string name="manage_tags_empty">Aucune étiquette pour l’instant.</string>
     <string name="manage_tags_empty_filter">Aucune étiquette ne correspond.</string>
     <string name="manage_tags_merge">Fusionner</string>
     <string name="manage_tags_more">Actions</string>
@@ -882,8 +878,7 @@
     <string name="tags_tab_file">Fichier</string>
     <string name="shortcut_ftp">FTP</string>
     <string name="shortcut_tags">Étiquettes</string>
-    <string name="tags_browse_empty">Aucune étiquette pour l\'instant. Ajoutez-en depuis un fichier, la galerie ou la bibliothèque de BD.</string>
-    <string name="tags_browse_hint">Touchez une ou plusieurs étiquettes pour voir les fichiers qui les portent toutes.</string>
+    <string name="tags_browse_empty">Aucune étiquette pour l’instant.</string>
     <string name="tags_browse_none">Aucun fichier ne porte toutes ces étiquettes.</string>
     <string name="tags_browse_clear">Tout retirer</string>
 </resources>

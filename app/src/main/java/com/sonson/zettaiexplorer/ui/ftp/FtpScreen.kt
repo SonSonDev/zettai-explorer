@@ -175,7 +175,6 @@ fun FtpContent(
                         }
                     }
                     if (state.readOnly) Text(stringResource(R.string.ftp_read_only_on))
-                    Text(stringResource(R.string.ftp_how), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     SwitchRow(R.string.ftp_keep_screen_on, keepScreenOn, onKeepScreenOn)
                     Button(onClick = onStop, modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(min = 160.dp)) { Text(stringResource(R.string.ftp_stop)) }
                 }

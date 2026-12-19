@@ -380,3 +380,6 @@ Code read of Tags, the comic reader and the comics wall: icon descriptions, 48 d
 
 ## Code organisation and previews (2026-12-19)
 Moved code only: the tag filter of the library panels, the video editor's option rows and the explorer's overflow menu each have their own file; tests, lint and the debug build green. Previews added for the Trash (light, selection in dark, empty) and the image editor (a picture in light, loading in dark); they compile, but were not rendered (no Android Studio here). Screens still without a preview, because they have no stateless content yet: exports, HTML viewer, rules, settings, text viewer and editor, tidy up, vault, video editor.
+
+## How-to texts removed (2026-12-19)
+Tests, lint and the debug build green. Emulator, FTP page before and after Start: no instruction line left (address, user, password, Stop). Not seen on screen: the other pages whose text was removed (vault, favourites, tidy up, Tags, Music, terminal, picture editor hide tool, Settings home), checked in code only.

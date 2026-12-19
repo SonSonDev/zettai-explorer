@@ -128,7 +128,6 @@ fun SettingsPageScreen(page: SettingsPage, viewModel: SettingsViewModel, transfe
                     item { appearance?.let { AppearanceSection(it, viewModel::setTheme, viewModel::setFont, tabsAtBottom == true, viewModel::setTabsAtBottom) } }
                     item { Divider() }
                     item { Heading(R.string.settings_home_title, Glyphs.Home) }
-                    item { Hint(R.string.settings_home_hint) }
                     item { homeLayout?.let { HomeSettingsSection(it, viewModel::moveHomeEntry, viewModel::showHomeEntry) } }
                     item { ActionRow(R.string.settings_home_reset, Glyphs.Undo, viewModel::resetHomeLayout) }
                 }

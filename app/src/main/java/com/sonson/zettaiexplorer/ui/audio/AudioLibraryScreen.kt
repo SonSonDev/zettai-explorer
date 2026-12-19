@@ -160,7 +160,7 @@ fun AudioLibraryContent(
                 when {
                     state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     state.failed && state.songs.isEmpty() -> Message(R.string.audio_error, Glyphs.Audio, R.string.audio_retry, onRetry)
-                    state.songs.isEmpty() -> Message(R.string.audio_empty, Glyphs.Audio, R.string.audio_open_settings, actions.onOpenSettings, R.string.audio_empty_hint)
+                    state.songs.isEmpty() -> Message(R.string.audio_empty, Glyphs.Audio, R.string.audio_open_settings, actions.onOpenSettings)
                     detail != null -> SongList(state.detailSongs, actions, state.selection, onToggleSelect, PaddingValues(), header = true)
                     else -> when (state.tab) {
                         AudioTab.Songs -> SongList(state.songs, actions, state.selection, onToggleSelect, PaddingValues(), header = true)
@@ -372,19 +372,10 @@ private fun AudioRow(
 
 /** An empty or error state: a large quiet icon, what happened, an optional hint and the one action that helps. */
 @Composable
-private fun Message(text: Int, icon: ImageVector, action: Int, onAction: () -> Unit, hint: Int? = null) {
+private fun Message(text: Int, icon: ImageVector, action: Int, onAction: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(56.dp))
         Text(stringResource(text), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
-        if (hint != null) {
-            Text(
-                stringResource(hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
         SecondaryButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(action)) }
     }
 }

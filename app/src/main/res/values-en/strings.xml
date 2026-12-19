@@ -172,7 +172,7 @@
     <string name="shortcut_downloads">Downloads</string>
     <string name="shortcut_favourites">Favourites</string>
     <string name="action_favourite">Favourite</string>
-    <string name="empty_favourites">No favourites yet. Select items, then tap the star.</string>
+    <string name="empty_favourites">No favourites yet.</string>
     <string name="favourite_missing">Not found</string>
     <string name="favourite_missing_message">This favourite cannot be found (deleted, or its volume is missing).</string>
     <string name="favourite_remove">Remove</string>
@@ -180,7 +180,7 @@
     <string name="tags_title">Tags</string>
     <string name="tags_filter_hint">Filter or create a tag</string>
     <string name="tags_create">Create \"%1$s\"</string>
-    <string name="tags_none">No tags yet. Type a name above.</string>
+    <string name="tags_none">No tags yet.</string>
     <string name="rules_title">Rules</string>
     <string name="badge_html">HTML</string>
     <string name="badge_markdown">MD</string>
@@ -321,7 +321,6 @@
     <string name="audio_unknown_artist">Unknown artist</string>
     <string name="audio_unknown_album">Unknown album</string>
     <string name="audio_empty">No music found.</string>
-    <string name="audio_empty_hint">Check the player folders in Settings. A fresh copy can take a moment to appear.</string>
     <string name="audio_open_settings">Open Settings</string>
     <string name="audio_error">The music list could not be read.</string>
     <string name="audio_retry">Retry</string>
@@ -408,7 +407,6 @@
     <string name="editor_tool_hide">Hide</string>
     <string name="editor_hide_pixelate">Pixelate</string>
     <string name="editor_hide_blur">Blur</string>
-    <string name="editor_hide_hint">Draw a rectangle on the picture to hide a zone. Undo takes the last one off.</string>
     <string name="editor_without_location">Remove the location</string>
     <string name="viewer_details">Details</string>
     <string name="details_size">Size</string>
@@ -555,7 +553,6 @@
     <string name="home_file_types">File types</string>
     <string name="home_storage">Storage</string>
     <string name="settings_home_title">Home</string>
-    <string name="settings_home_hint">Drag the handle to reorder an entry inside its block, and use the switch to hide it. This applies to the home page, the drawer and the tablet pane. SD cards are always shown.</string>
     <string name="settings_home_reset">Restore the default order</string>
     <string name="settings_home_move_up">Move up</string>
     <string name="settings_home_move_down">Move down</string>
@@ -611,7 +608,7 @@
     <string name="action_zip">Zip</string>
     <string name="terminal_title">Terminal</string>
     <string name="terminal_hint">Command</string>
-    <string name="terminal_empty">An Android shell, not a full terminal: simple commands (ls, cat, mv, grep…) work, full-screen programs do not. "cd" changes the folder. Careful: "rm" does not go through the trash.</string>
+    <string name="terminal_empty">Careful: "rm" does not go through the trash.</string>
     <string name="terminal_send">Run</string>
     <string name="terminal_stop">Stop</string>
     <string name="terminal_clear">Clear</string>
@@ -733,7 +730,7 @@
     <string name="tidy_title">Tidy up</string>
     <string name="tidy_add">Add a line</string>
     <string name="tidy_edit">Edit the line</string>
-    <string name="tidy_empty">No line yet. A line sends the files of some types from one folder to another, for example the CBZ of Download to Comics.</string>
+    <string name="tidy_empty">No line yet.</string>
     <string name="tidy_extensions">Extensions (mp3, flac)</string>
     <string name="tidy_from">From</string>
     <string name="tidy_to">To</string>
@@ -774,7 +771,7 @@
     <string name="vault_move_in">Move to vault</string>
     <string name="vault_take_out">Take out</string>
     <string name="vault_choose">Choose this folder</string>
-    <string name="vault_empty">The vault is empty. Select files in the explorer, then \"More\", \"Move to vault\".</string>
+    <string name="vault_empty">The vault is empty.</string>
     <string name="vault_folder_empty">Empty folder.</string>
     <string name="vault_cannot_open">This type of file cannot be opened from the vault yet.</string>
     <string name="vault_erase_body">They are deleted for good, without going to the trash.</string>
@@ -833,7 +830,6 @@
     <string name="ftp_address">Address</string>
     <string name="ftp_user">User</string>
     <string name="ftp_password">Password</string>
-    <string name="ftp_how">Type the address in the Windows Explorer path bar or in FileZilla. The server stops after 10 minutes without activity.</string>
     <string name="ftp_notification">FTP server running</string>
     <string name="ftp_keep_screen_on">Keep the screen on</string>
     <string name="ftp_password_empty">Empty: a new one at each start</string>
@@ -861,7 +857,7 @@
     <string name="library_vault_only">Vault only</string>
     <string name="manage_tags_title">Manage tags</string>
     <string name="manage_tags_filter">Filter tags</string>
-    <string name="manage_tags_empty">No tags yet. Add some from the Tags panel of a selection.</string>
+    <string name="manage_tags_empty">No tags yet.</string>
     <string name="manage_tags_empty_filter">No tag matches.</string>
     <string name="manage_tags_merge">Merge</string>
     <string name="manage_tags_more">Actions</string>
@@ -879,8 +875,7 @@
     <string name="tags_tab_file">File</string>
     <string name="shortcut_ftp">FTP</string>
     <string name="shortcut_tags">Tags</string>
-    <string name="tags_browse_empty">No tags yet. Add some from a file, the Gallery or the comic library.</string>
-    <string name="tags_browse_hint">Tap one or more tags to see the files that carry all of them.</string>
+    <string name="tags_browse_empty">No tags yet.</string>
     <string name="tags_browse_none">No file carries all these tags.</string>
     <string name="tags_browse_clear">Clear</string>
 </resources>

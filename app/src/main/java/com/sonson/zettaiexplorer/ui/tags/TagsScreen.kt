@@ -106,16 +106,7 @@ internal fun TagsContent(
                         }
                     }
                 }
-                if (state.picked.isEmpty()) {
-                    item(key = "hint") {
-                        Text(
-                            stringResource(R.string.tags_browse_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
-                    }
-                } else {
+                if (state.picked.isNotEmpty()) {
                     item(key = "count") {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(

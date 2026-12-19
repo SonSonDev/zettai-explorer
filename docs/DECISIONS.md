@@ -4,6 +4,11 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+
+## 2026-12-19 — No how-to text in the interface
+- Asked by the developer: the FTP page told how to type the address in Windows Explorer or FileZilla; the user knows how to use FTP and wants a clean interface. Removed everywhere: that FTP line (and the 10 minutes note, still in the spec), the vault, favourites and tidy-up empty states' instructions, the hint of the picture editor's hide tool, the home page reorder hint of the Settings, the hint of the Tags page, the hint of an empty Music library, and the "how to add tags" half of the three empty tag states. The terminal keeps only its `rm` warning.
+- Kept on purpose: what happens to the user's data (trash, copies, FTP not encrypted, vault password) and the one-line descriptions of Settings options. Rule added to `DESIGN.md`. The FTP page still opens with its paragraph on what the server does; left for the developer to say.
+
 ## 2026-12-19 — Checkpoint after the Compose 1.13 move and the comics page rule (12 commits since the last one)
 - **Found**: every dependency of the catalog is at its latest stable release (checked today on Google Maven and Maven Central; Media3 1.12, Room 3.1 and Lifecycle 2.12 exist only as release candidates); no deprecation warning, no TODO, nothing private in Git, no open question. `TextEditViewModel` and `TagsViewModel` had no test. Nine files are over 400 lines (`ComicScreen` 645, then `Glyphs`, `BrowserViewModel`, `VideoEditorScreen`, `BrowserScreen`, `AppRoot`, `BrowserTopBar`, `GalleryViewModel`, `LibraryPanel`); `DECISIONS.md` 372 lines and `CHECKS.md` 363, both under the limit.
 - **Done**: tests of both ViewModels (`TextEditViewModelTest` on real temp files: opening, refusals, changed flag, save, failed save; `TagsViewModelTest`: picks narrow and widen, clear, a deleted tag leaves the picks, a deleted file is not listed).
