@@ -26,15 +26,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -52,99 +48,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.ui.theme.SecondaryButton
-import com.sonson.zettaiexplorer.ui.archive.archiveMessage
-import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.HomeEntry
-import com.sonson.zettaiexplorer.domain.SortOrder
-import com.sonson.zettaiexplorer.domain.TypeFilter
 import com.sonson.zettaiexplorer.domain.selectedBytes
 import kotlinx.coroutines.launch
 import java.io.File
 
-/** Everything the explorer UI can ask for, so previews and tests can pass no-ops. */
-data class BrowserActions(
-    val onOpen: (FileEntry) -> Unit = {},
-    val onUp: () -> Unit = {},
-    val onSort: (SortOrder) -> Unit = {},
-    val onToggleHidden: () -> Unit = {},
-    val onToggleViewMode: () -> Unit = {},
-    val onNavigate: (File) -> Unit = {},
-    val onOpenType: (TypeFilter) -> Unit = {},
-    val onOpenFavourites: () -> Unit = {},
-    val onOpenGallery: () -> Unit = {},
-    val onOpenMusic: () -> Unit = {},
-    val onOpenComicLibrary: () -> Unit = {},
-    /** Shows the home page. */
-    val onGoHome: () -> Unit = {},
-    /** Opens an entry of the home page (also asked by the drawer and the tablet pane). */
-    val onOpenEntry: (HomeEntry) -> Unit = {},
-    val onFavourite: () -> Unit = {},
-    val onTags: () -> Unit = {},
-    val onToggleTag: (String) -> Unit = {},
-    val onCreateTag: (String) -> Unit = {},
-    val onCloseTags: () -> Unit = {},
-    val onToggleTree: (String) -> Unit = {},
-    val onOpenSearch: () -> Unit = {},
-    val onQueryChange: (String) -> Unit = {},
-    val onRetry: () -> Unit = {},
-    val onToggleSelect: (String) -> Unit = {},
-    val onClearSelection: () -> Unit = {},
-    val onSelectAll: () -> Unit = {},
-    val onCut: () -> Unit = {},
-    val onCopy: () -> Unit = {},
-    val onRename: () -> Unit = {},
-    val onShowFolder: () -> Unit = {},
-    val onRevealed: () -> Unit = {},
-    val onRenameText: (String) -> Unit = {},
-    val onConfirmRename: () -> Unit = {},
-    val onDismissRename: () -> Unit = {},
-    val onGoToPath: () -> Unit = {},
-    val onNewTab: () -> Unit = {},
-    val onSelectTab: (Int) -> Unit = {},
-    val onCloseTab: (Int) -> Unit = {},
-    val onGoToPathText: (String) -> Unit = {},
-    val onConfirmGoToPath: () -> Unit = {},
-    val onDismissGoToPath: () -> Unit = {},
-    val onCopyPath: () -> Unit = {},
-    val onProperties: () -> Unit = {},
-    val onDismissProperties: () -> Unit = {},
-    val onNewFolder: () -> Unit = {},
-    val onNewFile: () -> Unit = {},
-    val onEditText: () -> Unit = {},
-    val onNewFolderText: (String) -> Unit = {},
-    val onConfirmNewFolder: () -> Unit = {},
-    val onDismissNewFolder: () -> Unit = {},
-    val onShare: () -> Unit = {},
-    val onDelete: () -> Unit = {},
-    val onPaste: () -> Unit = {},
-    val onCancelPaste: () -> Unit = {},
-    val onCancelOperation: () -> Unit = {},
-    val onZip: () -> Unit = {},
-    /** Copies the selected pictures with the batch options chosen in the dialog (see [ImageBatchDialog]). */
-    val onProcessImages: (com.sonson.zettaiexplorer.domain.ImageBatchOptions) -> Unit = {},
-    val onConfirmDelete: () -> Unit = {},
-    val onDismissDelete: () -> Unit = {},
-    val onResolveConflict: (ConflictDecision) -> Unit = {},
-    val onOpenTrash: () -> Unit = {},
-    val onOpenRules: () -> Unit = {},
-    val onOpenTidy: () -> Unit = {},
-    val onOpenVault: () -> Unit = {},
-    val onMoveToVault: () -> Unit = {},
-    val onRefresh: () -> Unit = {},
-    val onOpenExports: () -> Unit = {},
-    val onOpenDuplicates: () -> Unit = {},
-    val onOpenCleanup: () -> Unit = {},
-    val onOpenTerminal: () -> Unit = {},
-    val onOpenFtp: () -> Unit = {},
-    val onOpenSettings: () -> Unit = {},
-    val onSaveRule: () -> Unit = {},
-    val onRuleName: (String) -> Unit = {},
-    val onRuleDestination: (String) -> Unit = {},
-    val onConfirmRule: () -> Unit = {},
-    val onDismissRule: () -> Unit = {},
-)
 
 @Composable
 fun BrowserScreen(
@@ -331,47 +241,6 @@ private fun selectedBytes(state: BrowserState): Long? =
 private fun selectedFiles(state: BrowserState): List<FileEntry> =
     (state.listing as? Listing.Content)?.entries.orEmpty()
         .filter { it.path in state.selection && it.type != FileType.Folder }
-
-/** Turns one-shot events into snackbars. */
-@Composable
-private fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostState, onEditText: (String) -> Unit) {
-    val resources = LocalResources.current
-    val context = LocalContext.current
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is BrowserEvent.DeleteFailed ->
-                    host.showSnackbar(resources.getQuantityString(R.plurals.delete_failed, event.count, event.count))
-                is BrowserEvent.PasteCancelled ->
-                    host.showSnackbar(resources.getString(R.string.paste_cancelled, event.done, event.total))
-                BrowserEvent.RenameFailed -> host.showSnackbar(resources.getString(R.string.rename_failed))
-                BrowserEvent.NewFolderFailed -> host.showSnackbar(resources.getString(R.string.new_folder_failed))
-                is BrowserEvent.NewFileCreated -> onEditText(event.path)
-                is BrowserEvent.RuleSaved -> host.showSnackbar(resources.getString(R.string.rule_saved, event.name))
-                is BrowserEvent.DestinationUnavailable ->
-                    host.showSnackbar(resources.getString(R.string.rule_destination_failed, event.path))
-                is BrowserEvent.FavouriteMissing -> {
-                    val result = host.showSnackbar(
-                        message = resources.getString(R.string.favourite_missing_message),
-                        actionLabel = resources.getString(R.string.favourite_remove),
-                        withDismissAction = true,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) viewModel.removeFavourite(event.path)
-                }
-                is BrowserEvent.ArchiveFinished -> host.showSnackbar(archiveMessage(context, event.result))
-                is BrowserEvent.Pasted -> {
-                    val r = event.result
-                    val message = if (r.failures.isEmpty()) {
-                        resources.getString(R.string.paste_done, r.done, r.skipped)
-                    } else {
-                        resources.getString(R.string.paste_failed, r.done, r.skipped, r.failures.size)
-                    }
-                    host.showSnackbar(message)
-                }
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
