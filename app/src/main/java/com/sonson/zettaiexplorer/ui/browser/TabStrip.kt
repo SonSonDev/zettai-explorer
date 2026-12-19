@@ -72,7 +72,6 @@ fun TabStrip(state: BrowserState, onSelect: (Int) -> Unit, onClose: (Int) -> Uni
 
 @Composable
 private fun TabView.title(state: BrowserState): String = when {
-    home -> stringResource(R.string.home_title)
     typeFilter != null -> stringResource(typeFilter.label())
     favouritesView -> stringResource(R.string.shortcut_favourites)
     atRoot -> state.roots.firstOrNull { it.path == root.path }?.label ?: stringResource(R.string.storage_root)

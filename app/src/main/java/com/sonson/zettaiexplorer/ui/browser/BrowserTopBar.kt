@@ -75,16 +75,6 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
         SearchTopBar(state.query, state.searchActive, actions)
         return
     }
-    if (state.home) {
-        // The home has no folder: no search, no sort, no grid; the menu keeps Refresh, the tools, Trash and Settings.
-        TopAppBar(
-            title = { Text(stringResource(R.string.library_explorer), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            actions = {
-                OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenTidy, actions.onOpenVault, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenCleanup, actions.onOpenTerminal, actions.onOpenFtp, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath, actions.onNewTab)
-            },
-        )
-        return
-    }
     TopAppBar(
         title = {
             Text(

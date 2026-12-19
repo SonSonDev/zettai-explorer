@@ -10,8 +10,6 @@ import com.sonson.zettaiexplorer.data.files.Progress
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.data.files.TreeSize
 import com.sonson.zettaiexplorer.domain.FileEntry
-import com.sonson.zettaiexplorer.domain.HomeCounts
-import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SectionFolders
@@ -60,8 +58,8 @@ data class PropertiesInfo(val entry: FileEntry, val size: TreeSize? = null)
 enum class ViewMode { List, Grid }
 
 /**
- * What one tab shows: where it is and which view (home, folder, type, Favourites, search). Only this differs between tabs; the clipboard, the
- * paste progress, the sort and the database-backed data are shared. Like a browser tab, a new one starts at the home.
+ * What one tab shows: where it is and which view (folder, type, Favourites, search). Only this differs between tabs; the clipboard, the
+ * paste progress, the sort and the database-backed data are shared. A new one starts at the root of the internal storage.
  */
 data class TabView(
     val dir: File,
@@ -69,7 +67,6 @@ data class TabView(
     val atRoot: Boolean,
     val typeFilter: TypeFilter? = null,
     val favouritesView: Boolean = false,
-    val home: Boolean = true,
     val fromHome: Boolean = false,
     val searchOpen: Boolean = false,
     val query: String = "",
@@ -123,14 +120,8 @@ data class BrowserState(
     /** Tablet folder tree: which folders are open, and the sub-folders listed so far for each. */
     val treeExpanded: Set<String> = emptySet(),
     val treeChildren: Map<String, List<File>> = emptyMap(),
-    /** The home page (the grid of entries) is shown instead of a folder or a view; the browser starts there. */
-    val home: Boolean = false,
-    /** The type view or the Favourites was opened from the home: Back then returns to the home, not to the folder behind. */
+    /** The type view or the Favourites was opened from the home page: Back then leaves the explorer for the home, not for the folder behind. */
     val fromHome: Boolean = false,
-    /** Which entries the home, the drawer and the tablet pane show, and in what order. */
-    val homeLayout: HomeLayout = HomeLayout.Default,
-    /** The counts on the home's tiles; an entry with no count yet shows none. */
-    val homeCounts: HomeCounts = HomeCounts(),
     /** The other tabs' views, in order; the entry at [activeTab] is stale (the live fields above are the active tab), see [tabViews]. */
     val tabs: List<TabView> = emptyList(),
     val activeTab: Int = 0,
@@ -220,7 +211,7 @@ internal fun BrowserState.scanPlan(): Pair<List<File>, Set<String>> {
 }
 
 /** The active tab's view, read from the live fields. */
-internal fun BrowserState.currentTab() = TabView(dir, root, atRoot, typeFilter, favouritesView, home, fromHome, searchOpen, query, treeExpanded)
+internal fun BrowserState.currentTab() = TabView(dir, root, atRoot, typeFilter, favouritesView, fromHome, searchOpen, query, treeExpanded)
 
 /** Every tab's view, the active one taken from the live fields. Empty when there is a single tab that was never saved. */
 val BrowserState.tabViews: List<TabView>
@@ -233,7 +224,6 @@ internal fun BrowserState.showing(tab: TabView) = copy(
     atRoot = tab.atRoot,
     typeFilter = tab.typeFilter,
     favouritesView = tab.favouritesView,
-    home = tab.home,
     fromHome = tab.fromHome,
     searchOpen = tab.searchOpen,
     query = tab.query,
@@ -244,7 +234,7 @@ internal fun BrowserState.showing(tab: TabView) = copy(
     listing = Listing.Loading,
 )
 
-/** A new tab: opened at the home, like a browser's new-tab page. */
+/** A new tab: opened at the root of the internal storage. */
 internal fun BrowserState.newTab(startRoot: File): BrowserState {
     val saved = tabViews.ifEmpty { listOf(currentTab()) }
     val fresh = TabView(dir = startRoot, root = startRoot, atRoot = true, treeExpanded = setOf(startRoot.path))

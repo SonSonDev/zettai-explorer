@@ -59,6 +59,8 @@ import java.io.File
 @Composable
 fun BrowserScreen(
     viewModel: BrowserViewModel,
+    /** Back from the first view of the explorer (the root of a volume, or a view opened from the home): leaves the explorer. */
+    onBack: () -> Unit,
     onOpenMedia: (String) -> Unit,
     onOpenPdf: (String) -> Unit,
     onOpenComic: (String) -> Unit,
@@ -70,8 +72,6 @@ fun BrowserScreen(
     onOpenAudio: (String) -> Unit,
     miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit,
     onOpenTrash: () -> Unit,
-    onOpenRecents: () -> Unit,
-    onOpenTags: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenTidy: () -> Unit,
     onOpenVault: () -> Unit,
@@ -82,9 +82,6 @@ fun BrowserScreen(
     onOpenTerminal: (String) -> Unit,
     onOpenFtp: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenGallery: () -> Unit,
-    onOpenMusic: () -> Unit,
-    onOpenComicLibrary: () -> Unit,
     /** The selection holds several items: the rename page takes over. */
     onOpenBatchRename: () -> Unit,
 ) {
@@ -97,13 +94,12 @@ fun BrowserScreen(
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.paste()
     }
-    // Back leaves selection mode, then goes to the parent folder, then to the home page; on the home the system handles it.
-    BackHandler(enabled = !state.home || state.hasTabs) { viewModel.up() }
+    // Back leaves selection mode, then goes to the parent folder; from the root of a volume it leaves the explorer for the home page.
+    BackHandler(enabled = !LocalPanelOpen.current) { if (!viewModel.up()) onBack() }
     BrowserMessages(viewModel, snackbarHost, onEditText)
     // A card or a USB drive may have been plugged in or removed while the app was away.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshVolumes()
-        viewModel.refreshHome()
     }
     BrowserContent(
         state = state,
@@ -129,31 +125,11 @@ fun BrowserScreen(
                         }
                 }
             },
-            onUp = { viewModel.up() },
+            onUp = { if (!viewModel.up()) onBack() },
             onSort = viewModel::setSort,
             onToggleHidden = viewModel::toggleHidden,
             onToggleViewMode = viewModel::toggleViewMode,
             onNavigate = viewModel::open,
-            onOpenType = viewModel::openType,
-            onOpenFavourites = viewModel::openFavourites,
-            onOpenGallery = onOpenGallery,
-            onOpenMusic = onOpenMusic,
-            onOpenComicLibrary = onOpenComicLibrary,
-            onSearchHome = viewModel::searchFromHome,
-            onGoHome = viewModel::goHome,
-            onOpenEntry = { entry ->
-                when (entry) {
-                    HomeEntry.Gallery -> onOpenGallery()
-                    HomeEntry.Music -> onOpenMusic()
-                    HomeEntry.Comics -> onOpenComicLibrary()
-                    HomeEntry.Favourites -> viewModel.openFavourites()
-                    HomeEntry.Downloads -> viewModel.open(File(state.primaryDir, "Download"))
-                    HomeEntry.Trash -> onOpenTrash()
-                    HomeEntry.Recents -> onOpenRecents()
-                    HomeEntry.Tags -> onOpenTags()
-                    else -> entry.typeFilter?.let(viewModel::openType)
-                }
-            },
             onFavourite = viewModel::toggleFavourite,
             onTags = viewModel::openTagDialog,
             onToggleTag = viewModel::toggleTag,
@@ -313,16 +289,16 @@ private fun BrowserScaffold(
         },
     ) { padding ->
         Row(Modifier.fillMaxSize().padding(padding)) {
-            if (twoPane && !state.home) {
+            if (twoPane) {
                 FolderTreePane(state, actions, Modifier.width(280.dp).fillMaxHeight())
                 VerticalDivider()
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (state.hasTabs) TabStrip(state, actions.onSelectTab, actions.onCloseTab, actions.onNewTab)
                 if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (!state.home && !state.inTypeView && !state.favouritesView) PathBar(state.root, state.dir, state.roots, actions.onNavigate)
+                if (!state.inTypeView && !state.favouritesView) PathBar(state.root, state.dir, state.roots, actions.onNavigate)
                 state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }
-                if (state.home) HomeContent(state, actions, Modifier.weight(1f).fillMaxWidth()) else Box(Modifier.weight(1f).fillMaxWidth()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (val listing = state.listing) {
                         Listing.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                         Listing.Empty -> Message(

@@ -19,17 +19,6 @@ data class BrowserActions(
     val onToggleHidden: () -> Unit = {},
     val onToggleViewMode: () -> Unit = {},
     val onNavigate: (File) -> Unit = {},
-    val onOpenType: (TypeFilter) -> Unit = {},
-    val onOpenFavourites: () -> Unit = {},
-    val onOpenGallery: () -> Unit = {},
-    val onOpenMusic: () -> Unit = {},
-    val onOpenComicLibrary: () -> Unit = {},
-    /** The home page's search field. */
-    val onSearchHome: () -> Unit = {},
-    /** Shows the home page. */
-    val onGoHome: () -> Unit = {},
-    /** Opens an entry of the home page (also asked by the drawer and the tablet pane). */
-    val onOpenEntry: (HomeEntry) -> Unit = {},
     val onFavourite: () -> Unit = {},
     val onTags: () -> Unit = {},
     val onToggleTag: (String) -> Unit = {},

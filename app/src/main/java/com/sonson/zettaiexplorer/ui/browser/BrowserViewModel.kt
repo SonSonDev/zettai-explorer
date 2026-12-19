@@ -18,12 +18,10 @@ import com.sonson.zettaiexplorer.data.files.OperationTracker
 import com.sonson.zettaiexplorer.data.files.PasteRunner
 import com.sonson.zettaiexplorer.data.files.TrashedItem
 import com.sonson.zettaiexplorer.data.files.VolumeSource
-import com.sonson.zettaiexplorer.data.home.HomeCountSource
 import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.SectionFolders
-import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.ImageBatchOptions
 import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SortOrder
@@ -74,10 +72,6 @@ class BrowserViewModel(
     rules: RuleStore,
     exclusions: ExclusionStore,
     private val io: CoroutineDispatcher,
-    /** Which entries the home shows, and in what order. */
-    private val homeLayout: Flow<HomeLayout> = flowOf(HomeLayout.Default),
-    /** Makes the counts of the home's tiles; null (tests) leaves them out. */
-    private val homeCounter: HomeCountSource? = null,
     /** The folders each section reads from or leaves out. */
     sectionFolders: Flow<SectionFolders> = flowOf(SectionFolders()),
     /** Zip and the end of any archive job; null (tests) leaves them out. */
@@ -94,7 +88,6 @@ class BrowserViewModel(
             root = startRoot,
             roots = listOf(StorageRoot(startRoot.path, null, primary = true)),
             treeExpanded = setOf(startRoot.path),
-            home = true,
         ),
     )
     val state: StateFlow<BrowserState> = _state.asStateFlow()
@@ -118,11 +111,10 @@ class BrowserViewModel(
     private val goToPath = GoToPathCoordinator(_state, viewModelScope, io) { open(it) }
     private val propertiesFlow = PropertiesCoordinator(_state, source, viewModelScope)
     private val deleting = DeleteCoordinator(_state, _events, operations, operationScope) { load() }
-    private val tabs = TabCoordinator(_state, startRoot, { searchJob?.cancel() }, { load() }, { refreshHome() })
+    private val tabs = TabCoordinator(_state, startRoot, { searchJob?.cancel() }, { load() })
 
     private var loadJob: Job? = null
     private var searchJob: Job? = null
-    private var homeJob: Job? = null
 
     /** The entries remembered for the batch rename page, by the number it was opened with. */
     private val batches = HashMap<Long, List<FileEntry>>()
@@ -137,8 +129,6 @@ class BrowserViewModel(
             load()
         }
         refreshVolumes()
-        refreshHome()
-        viewModelScope.launch { homeLayout.collect { layout -> _state.update { it.copy(homeLayout = layout) } } }
         viewModelScope.launch {
             // A scan in progress or shown is redone when the list of excluded folders changes.
             exclusions.paths.collect { paths ->
@@ -175,7 +165,6 @@ class BrowserViewModel(
                 reveal = null,
                 typeFilter = null,
                 favouritesView = false,
-                home = false,
                 fromHome = false,
                 searchOpen = false,
                 query = "",
@@ -208,19 +197,19 @@ class BrowserViewModel(
     fun toggleTreeNode(path: String) = tree.toggle(path)
 
     /** Lists every file of [filter] on every mounted volume (a scan; see `FileSource.scan`). */
-    fun openType(filter: TypeFilter) {
+    fun openType(filter: TypeFilter, fromHome: Boolean = false) {
         searchJob?.cancel()
         _state.update {
-            it.copy(typeFilter = filter, favouritesView = false, selection = emptySet(), reveal = null, searchOpen = false, query = "", fromHome = it.home, home = false)
+            it.copy(typeFilter = filter, favouritesView = false, selection = emptySet(), reveal = null, searchOpen = false, query = "", fromHome = fromHome)
         }
         load()
     }
 
     /** Lists the starred files and folders, missing ones included (greyed). */
-    fun openFavourites() {
+    fun openFavourites(fromHome: Boolean = false) {
         searchJob?.cancel()
         _state.update {
-            it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), reveal = null, searchOpen = false, query = "", fromHome = it.home, home = false)
+            it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), reveal = null, searchOpen = false, query = "", fromHome = fromHome)
         }
         load()
     }
@@ -231,15 +220,6 @@ class BrowserViewModel(
         openSearch()
     }
 
-    /** Shows the home page: every view, search and selection is left, and the counts are made again. */
-    fun goHome() {
-        searchJob?.cancel()
-        _state.update {
-            it.copy(home = true, fromHome = false, typeFilter = null, favouritesView = false, searchOpen = false, query = "", selection = emptySet(), reveal = null)
-        }
-        refreshHome()
-    }
-
     // --- tabs ---
 
     fun newTab() = tabs.open()
@@ -247,16 +227,6 @@ class BrowserViewModel(
     fun selectTab(index: Int) = tabs.select(index)
 
     fun closeTab(index: Int) = tabs.close(index)
-
-    /** Counts what each tile holds (the media index, the database, the trash); the tiles fill in as soon as it is done. */
-    fun refreshHome() {
-        val counter = homeCounter ?: return
-        homeJob?.cancel()
-        homeJob = viewModelScope.launch {
-            val counts = counter.count()
-            _state.update { it.copy(homeCounts = counts) }
-        }
-    }
 
     // --- favourites ---
 
@@ -333,23 +303,16 @@ class BrowserViewModel(
             closeSearch()
             return true
         }
-        if (current.home) {
-            // Like a browser: Back on a tab's home closes that tab; on the last tab the app is left.
-            if (!current.hasTabs) return false
-            closeTab(current.activeTab)
-            return true
-        }
         if (current.inTypeView || current.favouritesView) {
-            if (current.fromHome) {
-                goHome()
-            } else {
-                _state.update { it.copy(typeFilter = null, favouritesView = false) }
-                load()
-            }
-            return true
+            // Opened from the home page: leaving it leaves the explorer too, so the tab is put back on its folders for the next visit.
+            _state.update { it.copy(typeFilter = null, favouritesView = false, fromHome = false) }
+            load()
+            return !current.fromHome
         }
         if (current.atRoot) {
-            goHome()
+            // Like a browser: Back at the root of a tab closes that tab; on the last tab it leaves the explorer.
+            if (!current.hasTabs) return false
+            closeTab(current.activeTab)
             return true
         }
         open(current.dir.parentFile?.takeIf { it.path.startsWith(current.root.path) } ?: current.root)
@@ -375,7 +338,6 @@ class BrowserViewModel(
 
     fun refresh() {
         refreshVolumes()
-        refreshHome()
         load()
     }
 

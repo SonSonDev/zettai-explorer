@@ -45,6 +45,7 @@ internal fun LibraryLinks.closing(close: () -> Unit) = LibraryLinks(
     layout = layout,
     onOpenLibrary = { close(); onOpenLibrary(it) },
     onExplorer = { close(); onExplorer() },
+    onHome = { close(); onHome() },
     onVault = { close(); onVault() },
     onSettings = { close(); onSettings() },
 )

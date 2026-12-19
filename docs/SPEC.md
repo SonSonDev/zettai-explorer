@@ -2,14 +2,15 @@
 Source of truth for scope and behaviour. Status: `planned` · `in progress` · `done` · `dropped`.
 
 ## Overview
-Zettai Explorer is a file manager + media gallery for Android 14+ (phone and tablet). Home is a folder explorer; media
+Zettai Explorer is a file manager + media gallery for Android 14+ (phone and tablet). Home is a page of tiles leading to the explorer, the libraries and the tools; media
 folders also offer a thumbnail grid. Files open in built-in viewers. A Gallery shows every photo and video by date, folder or collection (F9). Pictures and videos can be edited from the viewer (F8).
 
 ## Out of scope (v1)
 Cloud storage and reaching other machines' files (FTP, SMB clients), OCR, PDF text search/forms, Play release, Shizuku, foldable postures.
 
 ## Screens and navigation
-- **Explorer** (home): the internal storage, with a switch to every mounted SD card or USB drive, type shortcuts (Images, Videos, Audio, PDF, HTML, APK, Downloads),
+- **Home**: a page of tiles (storage, libraries, file types) and a search field, the app's first screen (F12).
+- **Explorer**: the internal storage, with a switch to every mounted SD card or USB drive, type shortcuts (Images, Videos, Audio, PDF, HTML, APK, Downloads),
   breadcrumb, list/grid toggle, sort. Tablet: two panes (tree/folder + content).
 - **Viewer**: image (zoom, swipe between siblings), GIF (animated), video (Media3), PDF (page by page).
 - **Gallery** (F9): all photos and videos by date, by folder or by collection; opened from the drawer, the tablet pane or the shortcut chips.

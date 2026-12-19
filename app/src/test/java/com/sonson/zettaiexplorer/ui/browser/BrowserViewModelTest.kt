@@ -19,10 +19,6 @@ import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.FakeItemTagDao
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.data.files.VolumeTrash
-import com.sonson.zettaiexplorer.data.home.HomeCountSource
-import com.sonson.zettaiexplorer.domain.HomeCounts
-import com.sonson.zettaiexplorer.domain.HomeEntry
-import com.sonson.zettaiexplorer.domain.HomeLayout
 import com.sonson.zettaiexplorer.domain.NameProblem
 import com.sonson.zettaiexplorer.domain.SortKey
 import com.sonson.zettaiexplorer.domain.StorageRoot
@@ -66,8 +62,6 @@ class BrowserViewModelTest {
 
     private fun viewModel(
         volumes: FakeVolumes = FakeVolumes(tmp.root),
-        counter: (suspend () -> HomeCounts)? = null,
-        layout: Flow<HomeLayout> = flowOf(HomeLayout.Default),
         viewPrefs: BrowseViewPrefs = BrowseViewPrefs.None,
     ): BrowserViewModel {
         val trash = VolumeTrash({ volumes.roots.map { it.dir } })
@@ -87,8 +81,6 @@ class BrowserViewModelTest {
             rules = RuleStore(FakeSortRuleDao()),
             exclusions = ExclusionStore(FakeExcludedFolderDao()),
             io = Dispatchers.Unconfined,
-            homeLayout = layout,
-            homeCounter = counter?.let { count -> HomeCountSource { count() } },
             viewPrefs = viewPrefs,
         )
     }
@@ -366,10 +358,8 @@ class BrowserViewModelTest {
 
         assertTrue(vm.up())
         assertEquals(card, vm.state.value.dir)
-        assertTrue(vm.up()) // does not climb out of the card into the internal storage: it goes to the home page
+        assertFalse(vm.up()) // does not climb out of the card into the internal storage: Back leaves the explorer
         assertEquals(card, vm.state.value.dir)
-        assertTrue(vm.state.value.home)
-        assertFalse(vm.up())
     }
 
     @Test
@@ -468,17 +458,14 @@ class BrowserViewModelTest {
         file("a.jpg")
         file("sub/b.txt")
         val vm = viewModel()
-        vm.open(tmp.root) // in a folder, not on the home page
+        vm.open(tmp.root)
         vm.openType(TypeFilter.Images)
 
         assertTrue(vm.up())
 
         assertFalse(vm.state.value.inTypeView)
-        assertFalse(vm.state.value.home)
         assertEquals(listOf("sub", "a.jpg"), names(vm))
-        assertTrue(vm.up()) // the root of the storage: Back goes to the home page
-        assertTrue(vm.state.value.home)
-        assertFalse(vm.up()) // nothing left to do
+        assertFalse(vm.up()) // the root of the storage: nothing left to do, the explorer is left
     }
 
     @Test
@@ -824,11 +811,13 @@ class BrowserViewModelTest {
         assertTrue(vm.state.value.selecting)
     }
 
-    // --- the home page ---
+    // --- the home page (its own screen; the explorer only keeps what it opens) ---
 
     @Test
-    fun theExplorerStartsOnTheHomePage() {
-        assertTrue(viewModel().state.value.home)
+    fun theExplorerStartsOnTheStorageRoot() {
+        val state = viewModel().state.value
+        assertTrue(state.atRoot)
+        assertEquals(tmp.root, state.dir)
     }
 
     @Test
@@ -836,82 +825,48 @@ class BrowserViewModelTest {
         file("sub/a.txt")
         val vm = viewModel()
         vm.open(File(tmp.root, "sub"))
-        vm.goHome()
 
         vm.searchFromHome()
 
-        assertFalse(vm.state.value.home)
         assertTrue(vm.state.value.searchOpen)
         assertEquals(tmp.root, vm.state.value.dir)
     }
 
     @Test
-    fun openingAFolderLeavesTheHomeAndBackClimbsToIt() {
+    fun backClimbsToTheRootThenLeavesTheExplorer() {
         file("sub/a.txt")
         val vm = viewModel()
         vm.open(File(tmp.root, "sub"))
-        assertFalse(vm.state.value.home)
 
         assertTrue(vm.up()) // to the root of the storage
-        assertFalse(vm.state.value.home)
-        assertTrue(vm.up()) // to the home page
-        assertTrue(vm.state.value.home)
-        assertFalse(vm.up()) // the home page is where the app is left
+        assertFalse(vm.up()) // the explorer is left, for the home page
     }
 
     @Test
-    fun aViewOpenedFromTheHomeGoesBackToTheHome() {
+    fun aViewOpenedFromTheHomeLeavesTheExplorerOnBackAndRestoresTheFolders() {
         file("a.jpg")
         val vm = viewModel()
-        vm.openType(TypeFilter.Images)
-        assertFalse(vm.state.value.home)
+        vm.openType(TypeFilter.Images, fromHome = true)
 
-        assertTrue(vm.up())
+        assertFalse(vm.up())
 
-        assertTrue(vm.state.value.home)
         assertFalse(vm.state.value.inTypeView)
+        assertFalse(vm.state.value.fromHome)
 
-        vm.openFavourites()
-        assertTrue(vm.up())
-        assertTrue(vm.state.value.home)
+        vm.openFavourites(fromHome = true)
+        assertFalse(vm.up())
         assertFalse(vm.state.value.favouritesView)
     }
 
     @Test
-    fun goingHomeLeavesEverythingElse() {
+    fun aViewOpenedInsideTheExplorerGoesBackToItsFolder() {
         file("a.jpg")
         val vm = viewModel()
         vm.open(tmp.root)
         vm.openType(TypeFilter.Images)
-        vm.toggleSelection(File(tmp.root, "a.jpg").path)
 
-        vm.goHome()
+        assertTrue(vm.up())
 
-        val state = vm.state.value
-        assertTrue(state.home)
-        assertFalse(state.inTypeView)
-        assertTrue(state.selection.isEmpty())
-        assertFalse(state.searchOpen)
-    }
-
-    @Test
-    fun theCountsAreMadeAtStartAndWhenGoingHome() = runTest {
-        var calls = 0
-        val vm = viewModel(counter = { calls++; HomeCounts(mapOf(HomeEntry.Images to calls)) })
-        assertEquals(1, vm.state.value.homeCounts[HomeEntry.Images])
-
-        vm.open(tmp.root)
-        vm.goHome()
-
-        assertEquals(2, vm.state.value.homeCounts[HomeEntry.Images])
-        vm.refresh()
-        assertEquals(3, vm.state.value.homeCounts[HomeEntry.Images])
-    }
-
-    @Test
-    fun theLayoutOfTheSettingsReachesTheState() {
-        val layout = HomeLayout.Default.shown(HomeEntry.Pdf, false)
-        val vm = viewModel(layout = flowOf(layout))
-        assertEquals(layout, vm.state.value.homeLayout)
+        assertFalse(vm.state.value.inTypeView)
     }
 }

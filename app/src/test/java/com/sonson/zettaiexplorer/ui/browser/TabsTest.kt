@@ -9,27 +9,28 @@ import org.junit.Assert.assertTrue
 
 class TabsTest {
     private val start = File("/storage/emulated/0")
-    private val base = BrowserState(dir = start, atRoot = true, root = start, home = true)
+    private val base = BrowserState(dir = start, atRoot = true, root = start)
 
     @Test fun `a single tab shows no strip`() = assertFalse(base.hasTabs)
 
-    @Test fun `a new tab opens at the home and keeps the first tab's view`() {
-        val inFolder = base.copy(home = false, dir = File(start, "DCIM"), atRoot = false, clipboard = null)
+    @Test fun `a new tab opens at the storage root and keeps the first tab's view`() {
+        val inFolder = base.copy(dir = File(start, "DCIM"), atRoot = false, clipboard = null)
         val two = inFolder.newTab(start)
         assertTrue(two.hasTabs)
         assertEquals(1, two.activeTab)
-        assertTrue(two.home)
+        assertEquals(start, two.dir)
+        assertTrue(two.atRoot)
         assertEquals(File(start, "DCIM"), two.tabViews[0].dir)
-        assertFalse(two.tabViews[0].home)
+        assertFalse(two.tabViews[0].atRoot)
     }
 
     @Test fun `switching restores the other tab and drops the selection`() {
-        val two = base.copy(home = false, dir = File(start, "DCIM"), atRoot = false).newTab(start)
+        val two = base.copy(dir = File(start, "DCIM"), atRoot = false).newTab(start)
         val back = two.copy(selection = setOf("/x")).selectTab(0)
         assertEquals(File(start, "DCIM"), back.dir)
-        assertFalse(back.home)
+        assertFalse(back.atRoot)
         assertTrue(back.selection.isEmpty())
-        assertTrue(back.tabViews[1].home)
+        assertTrue(back.tabViews[1].atRoot)
     }
 
     @Test fun `the clipboard is shared by every tab`() {
@@ -39,7 +40,7 @@ class TabsTest {
     }
 
     @Test fun `closing the active tab shows its neighbour and one tab is always left`() {
-        val three = base.copy(typeFilter = TypeFilter.Images, home = false).newTab(start).newTab(start)
+        val three = base.copy(typeFilter = TypeFilter.Images).newTab(start).newTab(start)
         val closed = three.closeTab(2)
         assertEquals(1, closed.activeTab)
         assertEquals(2, closed.tabs.size)

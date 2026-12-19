@@ -1,4 +1,4 @@
-package com.sonson.zettaiexplorer.ui.browser
+package com.sonson.zettaiexplorer.ui.home
 
 import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
@@ -50,6 +50,9 @@ import com.sonson.zettaiexplorer.domain.homeRowSize
 import com.sonson.zettaiexplorer.domain.HomeSection
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.formatCount
+import com.sonson.zettaiexplorer.ui.browser.glyph
+import com.sonson.zettaiexplorer.ui.browser.label
+import com.sonson.zettaiexplorer.ui.browser.tint
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
@@ -61,16 +64,23 @@ private sealed interface HomeTileItem {
     data class Volume(val volume: StorageRoot) : HomeTileItem
 }
 
+/** What a tap on the home page leads to. */
+internal class HomeActions(
+    val onOpenEntry: (HomeEntry) -> Unit,
+    val onOpenVolume: (File) -> Unit,
+    val onSearch: () -> Unit,
+)
+
 /**
- * The home page: the entries in three titled sections (Libraries, File types, Storage), each tile a coloured badge, the count in large
+ * The home page's grid: the entries in three titled sections (Libraries, File types, Storage), each tile a coloured badge, the count in large
  * figures, the name and one line of detail (the weight of what it holds, or the room left on a volume with a thin gauge). Which entries
- * show and in what order comes from [BrowserState.homeLayout]; the mounted volumes are always first under Storage, and Storage comes
+ * show and in what order comes from [HomeState.layout]; the mounted volumes are always first under Storage, and Storage comes
  * first on the page. A tile with a count of zero is dimmed. A section with nothing
  * left to show is not drawn.
  */
 @Composable
-internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier: Modifier = Modifier) {
-    val volumes = state.roots.ifEmpty { listOf(StorageRoot(state.root.path, null, true)) }
+internal fun HomeContent(state: HomeState, actions: HomeActions, modifier: Modifier = Modifier) {
+    val volumes = state.roots
     // A bigger font makes the tiles wider (fewer across), so a name keeps its room: two across at a 200 % font on a phone.
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val context = LocalContext.current
@@ -89,11 +99,11 @@ internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier:
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // The places come first: they are what a file manager is for; the libraries and the types follow.
-            item(key = "search", span = { GridItemSpan(maxLineSpan) }) { HomeSearchField(actions.onSearchHome) }
+            item(key = "search", span = { GridItemSpan(maxLineSpan) }) { HomeSearchField(actions.onSearch) }
             HomeSectionOrder.forEach { section ->
                 val tiles = buildList {
                     if (section == HomeSection.Storage) volumes.forEach { add(HomeTileItem.Volume(it)) }
-                    state.homeLayout.visible(section).forEach { add(HomeTileItem.Entry(it)) }
+                    state.layout.visible(section).forEach { add(HomeTileItem.Entry(it)) }
                 }
                 if (tiles.isEmpty()) return@forEach
                 item(key = "header-${section.name}", span = { GridItemSpan(maxLineSpan) }) { SectionHeading(section) }
@@ -107,14 +117,14 @@ internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier:
                             label = stringResource(tile.entry.label()),
                             icon = tile.entry.glyph(),
                             tint = tile.entry.tint(),
-                            count = state.homeCounts[tile.entry],
-                            detail = state.homeCounts.bytesOf(tile.entry)?.let { Formatter.formatShortFileSize(context, it) },
+                            count = state.counts[tile.entry],
+                            detail = state.counts.bytesOf(tile.entry)?.let { Formatter.formatShortFileSize(context, it) },
                             usedFraction = null,
                             minHeight = minHeight,
                             onClick = { actions.onOpenEntry(tile.entry) },
                         )
                         is HomeTileItem.Volume -> {
-                            val space = state.homeCounts.spaceOf(tile.volume.path)
+                            val space = state.counts.spaceOf(tile.volume.path)
                             HomeTile(
                                 label = tile.volume.label ?: stringResource(R.string.storage_root),
                                 icon = Glyphs.Drive,
@@ -123,7 +133,7 @@ internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier:
                                 detail = space?.let { stringResource(R.string.home_free_space, Formatter.formatShortFileSize(context, it.freeBytes)) },
                                 usedFraction = space?.usedFraction,
                                 minHeight = minHeight,
-                                onClick = { actions.onNavigate(File(tile.volume.path)) },
+                                onClick = { actions.onOpenVolume(File(tile.volume.path)) },
                             )
                         }
                     }

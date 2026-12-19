@@ -62,7 +62,7 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
                 depth = row.depth,
                 expanded = row.expanded,
                 showChevron = !noChildren,
-                selected = !state.home && !state.inTypeView && !state.favouritesView && state.dir.path == row.path,
+                selected = !state.inTypeView && !state.favouritesView && state.dir.path == row.path,
                 onOpen = { actions.onNavigate(File(row.path)) },
                 onToggle = { actions.onToggleTree(row.path) },
             )

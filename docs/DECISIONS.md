@@ -5,6 +5,12 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-19 — The home is a page of its own; folder tabs only in the explorer
+- Decision (developer's request): the home leaves the explorer. `Screen.Home` + `HomeViewModel` (layout, counts, volumes) is the base of the back stack and the first tab of the bottom bar (**Home · Explorer · libraries**); the Explorer tab always shows the explorer as it was left. The folder tabs live in the explorer alone: a new tab opens at the root of the internal storage, Back at a tab's root closes it, Back on the last tab's root leaves the explorer for the home. Reverses "the Explorer tab always leads to the home" of the same day.
+- Commit 1 of 3: the type views (Images, Videos…) and Favourites are still views of the explorer, opened from the home with `fromHome` (Back then leaves the explorer). Next: their own list pages outside the explorer; then cleaning the explorer's ViewModel.
+- Side fix: the explorer's Back handler stands aside while its panel is open (`LocalPanelOpen`), so Back closes the panel first.
+- Rejected: a sixth "Types" tab (too tight on a phone).
+
 ## 2026-12-19 — Home is the front page again; the explorer's panel is the folder tree
 - Reverses "Explorer opens on the folders" (below): the app opens on the home, the Explorer tab always leads to it (`leaveHome`, `startAtHome` and the home's recent files and fold of File types removed). Why: nearly everything the old panel offered is a tile of the home, so the panel on the home was redundant.
 - No side panel on the home; the explorer's panel (phone drawer, tablet pane) holds only the folder tree. Section tabs are always at the bottom, on every width: the "Section tabs" setting (`tabsAtBottom`) and the bar in library panels are gone. Kept: the home's search field, Storage first, dimmed zero tiles, no orphan tiles, the root title "Explorer".

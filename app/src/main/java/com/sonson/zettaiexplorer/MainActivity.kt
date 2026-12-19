@@ -49,6 +49,7 @@ import com.sonson.zettaiexplorer.ui.text.TextEditViewModel
 import com.sonson.zettaiexplorer.ui.gallery.GalleryViewModel
 import com.sonson.zettaiexplorer.ui.browser.BrowseViewPrefs
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
+import com.sonson.zettaiexplorer.ui.home.HomeViewModel
 import com.sonson.zettaiexplorer.ui.permission.PermissionGate
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 import com.sonson.zettaiexplorer.ui.rules.RulesViewModel
@@ -155,8 +156,6 @@ class MainActivity : ComponentActivity() {
                                     container.rules,
                                     container.exclusions,
                                     Dispatchers.IO,
-                                    container.settings.homeLayout,
-                                    container.homeCounter,
                                     container.sectionFolders.folders,
                                     container.archiveRunner,
                                     container.archiveTracker,
@@ -168,6 +167,11 @@ class MainActivity : ComponentActivity() {
                                     ),
                                 )
                             }
+                        },
+                    )
+                    val homeViewModel: HomeViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer { HomeViewModel(container.volumes, container.homeCounter, container.settings.homeLayout, Dispatchers.IO, container.storageRoot) }
                         },
                     )
                     val trashViewModel: TrashViewModel = viewModel(
@@ -266,6 +270,7 @@ class MainActivity : ComponentActivity() {
                     )
                     AppRoot(
                         browser = viewModel,
+                        home = homeViewModel,
                         gallery = galleryViewModel,
                         music = musicViewModel,
                         comics = comicLibraryViewModel,

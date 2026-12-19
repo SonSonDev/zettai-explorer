@@ -79,8 +79,8 @@ internal fun OptionsMenu(
                 close()
             },
         )
-        // A folder can only be made in a real folder: not on the home page, not in a list of results.
-        if (!state.home && !state.inResults) {
+        // A folder can only be made in a real folder, not in a list of results.
+        if (!state.inResults) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.new_folder_title)) },
                 leadingIcon = { MenuIcon(Glyphs.Folder) },
@@ -98,7 +98,7 @@ internal fun OptionsMenu(
                 },
             )
         }
-        // Opens a folder named by its path: from anywhere, the home page and the lists of results included.
+        // Opens a folder named by its path: from anywhere, the lists of results included.
         DropdownMenuItem(
             text = { Text(stringResource(R.string.goto_title)) },
             leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)) },
@@ -116,28 +116,26 @@ internal fun OptionsMenu(
                 close()
             },
         )
-        // Switches about how a folder is shown: nothing to switch on the home page.
-        if (!state.home) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.view_grid)) },
-                // Empty, only so the text lines up with the entries that have an icon.
-                leadingIcon = { Spacer(Modifier.size(24.dp)) },
-                trailingIcon = { Switch(checked = state.viewMode == ViewMode.Grid, onCheckedChange = null) },
-                onClick = {
-                    onToggleViewMode()
-                    close()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.show_hidden)) },
-                leadingIcon = { Spacer(Modifier.size(24.dp)) },
-                trailingIcon = { Switch(checked = state.showHidden, onCheckedChange = null) },
-                onClick = {
-                    onToggleHidden()
-                    close()
-                },
-            )
-        }
+        // Switches about how a folder is shown.
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.view_grid)) },
+            // Empty, only so the text lines up with the entries that have an icon.
+            leadingIcon = { Spacer(Modifier.size(24.dp)) },
+            trailingIcon = { Switch(checked = state.viewMode == ViewMode.Grid, onCheckedChange = null) },
+            onClick = {
+                onToggleViewMode()
+                close()
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.show_hidden)) },
+            leadingIcon = { Spacer(Modifier.size(24.dp)) },
+            trailingIcon = { Switch(checked = state.showHidden, onCheckedChange = null) },
+            onClick = {
+                onToggleHidden()
+                close()
+            },
+        )
         FoldTitle(R.string.menu_tools, open = toolsOpen) { toolsOpen = !toolsOpen }
         if (toolsOpen) {
             // A result list (a type view, a search, the favourites) is not a folder: duplicates are searched where the user is.
@@ -145,7 +143,7 @@ internal fun OptionsMenu(
                 text = { Text(stringResource(R.string.duplicates_title)) },
                 modifier = Modifier.padding(start = FoldIndent),
                 leadingIcon = { MenuIcon(Glyphs.Copy) },
-                enabled = !state.inResults && !state.home,
+                enabled = !state.inResults,
                 onClick = {
                     onOpenDuplicates()
                     close()

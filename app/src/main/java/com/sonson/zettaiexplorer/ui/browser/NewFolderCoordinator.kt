@@ -19,8 +19,8 @@ internal class NewFolderCoordinator(
 ) {
     /** [file] asks for an empty file instead of a folder: same dialog, same name rules, any extension. */
     fun request(file: Boolean = false) {
-        // Only a real folder can receive one: not the home, not a list of results.
-        if (state.value.home || state.value.inResults) return
+        // Only a real folder can receive one, not a list of results.
+        if (state.value.inResults) return
         state.update { it.copy(newFolder = NewFolderPrompt(file = file)) }
     }
 

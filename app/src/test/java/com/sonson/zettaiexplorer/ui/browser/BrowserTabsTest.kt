@@ -72,20 +72,21 @@ class BrowserTabsTest {
     }
 
     @Test
-    fun aNewTabOpensAtTheHomeAndTheFirstTabKeepsItsFolder() {
+    fun aNewTabOpensAtTheStorageRootAndTheFirstTabKeepsItsFolder() {
         File(tmp.root, "docs").mkdirs()
         val vm = viewModel()
         vm.open(File(tmp.root, "docs"))
         vm.newTab()
-        assertTrue(vm.state.value.home)
+        assertTrue(vm.state.value.atRoot)
+        assertEquals(tmp.root, vm.state.value.dir)
         assertEquals(2, vm.state.value.tabs.size)
         vm.selectTab(0)
-        assertFalse(vm.state.value.home)
+        assertFalse(vm.state.value.atRoot)
         assertEquals(File(tmp.root, "docs"), vm.state.value.dir)
     }
 
     @Test
-    fun backOnTheHomeOfATabClosesThatTab() {
+    fun backAtTheRootOfATabClosesThatTab() {
         val vm = viewModel()
         vm.newTab()
         assertTrue(vm.state.value.hasTabs)
@@ -95,7 +96,7 @@ class BrowserTabsTest {
     }
 
     @Test
-    fun backOnTheHomeOfTheLastTabLeavesTheApp() {
+    fun backAtTheRootOfTheLastTabLeavesTheExplorer() {
         val vm = viewModel()
         assertFalse(vm.up())
         vm.newTab()
@@ -110,7 +111,7 @@ class BrowserTabsTest {
         vm.newTab()
         vm.openType(TypeFilter.Images)
         assertTrue(vm.up())
-        assertTrue(vm.state.value.home)
+        assertTrue(vm.state.value.atRoot)
         assertEquals(2, vm.state.value.tabs.size)
         assertTrue(vm.up())
         assertEquals(1, vm.state.value.tabs.size)

@@ -72,14 +72,6 @@ internal fun PhoneDrawer(
             close()
             actions.onNavigate(dir)
         },
-        onGoHome = {
-            close()
-            actions.onGoHome()
-        },
-        onOpenEntry = { entry ->
-            close()
-            actions.onOpenEntry(entry)
-        },
         onOpenVault = {
             close()
             actions.onOpenVault()
@@ -118,7 +110,10 @@ internal fun PhoneDrawer(
                 ),
         ) {
             val openPanel: () -> Unit = remember { { settle(1f) } }
-            CompositionLocalProvider(LocalSectionMenu provides openPanel.takeIf { sheet != null && available }) { content() }
+            CompositionLocalProvider(
+                LocalSectionMenu provides openPanel.takeIf { sheet != null && available },
+                LocalPanelOpen provides open,
+            ) { content() }
             // After the content: the handler registered last is asked first, so Back closes the panel before the page or the navigation sees it.
             BackHandler(enabled = open) { close() }
             // The scrim only takes touches while the drawer is open: a tap on it closes the drawer.
@@ -139,3 +134,9 @@ internal fun PhoneDrawer(
         }
     }
 }
+
+/**
+ * True while the side panel is open. A page's own Back handler is composed after the panel's (the navigation shows its pages late), so it
+ * would be asked first and leave the page instead of closing the panel; a page that handles Back reads this and stands aside.
+ */
+val LocalPanelOpen = androidx.compose.runtime.compositionLocalOf { false }

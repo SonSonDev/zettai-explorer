@@ -68,6 +68,8 @@ class LibraryLinks(
     val layout: HomeLayout,
     val onOpenLibrary: (HomeEntry) -> Unit,
     val onExplorer: () -> Unit,
+    /** The home page, the first tab of the bar. */
+    val onHome: () -> Unit = {},
     /** The vault, after unlocking it, and the Settings: reachable from the foot of every panel. */
     val onVault: () -> Unit = {},
     val onSettings: () -> Unit = {},
@@ -95,13 +97,14 @@ private fun FooterRow(label: String, icon: ImageVector, onClick: () -> Unit) {
     }
 }
 
-/** The bar that switches between the explorer ([current] null) and the libraries. */
+/** The bar that switches between the home page ([atHome]), the explorer (neither [atHome] nor a [current] library) and the libraries. */
 @Composable
-fun SectionBar(links: LibraryLinks, current: HomeEntry?, modifier: Modifier = Modifier) {
+fun SectionBar(links: LibraryLinks, current: HomeEntry?, atHome: Boolean, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
         HorizontalDivider()
         Row(Modifier.fillMaxWidth()) {
-            SectionTab(stringResource(R.string.library_explorer), Glyphs.Home, current == null, Modifier.weight(1f), links.onExplorer)
+            SectionTab(stringResource(R.string.home_title), Glyphs.Home, atHome, Modifier.weight(1f), links.onHome)
+            SectionTab(stringResource(R.string.library_explorer), Glyphs.Folder, !atHome && current == null, Modifier.weight(1f), links.onExplorer)
             links.layout.libraries(current).forEach { other ->
                 SectionTab(stringResource(other.label()), other.glyph(), other == current, Modifier.weight(1f)) {
                     if (other != current) links.onOpenLibrary(other)

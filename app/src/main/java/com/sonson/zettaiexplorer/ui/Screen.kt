@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 /** Destinations. Keys carry ids (a path), never objects; serializable so the back stack is saved with the activity. */
 @Serializable
 sealed interface Screen : NavKey {
+    /** The home page: the base of the back stack; the tiles lead to the explorer, the libraries and the other pages. */
+    @Serializable data object Home : Screen
+
+    /** The explorer (folders, type views, Favourites, search, folder tabs), pushed on the home. */
     @Serializable data object Browser : Screen
     /**
      * [fromGallery]: the viewer swipes through the Gallery's media instead of the explorer's listing; [solo]: it shows this one file only (from a

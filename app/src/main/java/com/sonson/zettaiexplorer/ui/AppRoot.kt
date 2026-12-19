@@ -80,11 +80,17 @@ import com.sonson.zettaiexplorer.ui.browser.TwoPaneMinWidthDp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.ui.NavDisplay
 import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.data.video.doneIds
 import com.sonson.zettaiexplorer.ui.browser.BrowserScreen
 import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
+import com.sonson.zettaiexplorer.ui.home.HomeActions
+import com.sonson.zettaiexplorer.ui.home.HomeMenuActions
+import com.sonson.zettaiexplorer.ui.home.HomePage
+import com.sonson.zettaiexplorer.ui.home.HomeViewModel
 import com.sonson.zettaiexplorer.ui.browser.Listing
 import com.sonson.zettaiexplorer.ui.editor.EditOutcome
 import com.sonson.zettaiexplorer.ui.editor.ImageEditorViewModel
@@ -119,6 +125,7 @@ internal fun soloEntry(path: String): FileEntry? {
 @OptIn(ExperimentalLayoutApi::class)
 fun AppRoot(
     browser: BrowserViewModel,
+    home: HomeViewModel,
     gallery: GalleryViewModel,
     music: AudioLibraryViewModel,
     comics: ComicLibraryViewModel,
@@ -156,7 +163,7 @@ fun AppRoot(
     ftpKeepScreenOn: Flow<Boolean>,
     onFtpKeepScreenOn: (Boolean) -> Unit,
 ) {
-    val backStack = rememberNavBackStack(Screen.Browser)
+    val backStack = rememberNavBackStack(Screen.Home)
     val appContext = LocalContext.current
     // Lit on every page while the server runs, if asked. A flag of the window, so a page that lights the screen for itself
     // (comic, vault) and lets go does not turn it off.
@@ -173,9 +180,24 @@ fun AppRoot(
     val browserState by browser.state.collectAsStateWithLifecycle()
 
     // Leaving the trash may have restored files into the folder being browsed: reload it.
-    // The explorer at the bottom is never removed: a second tap on a Back arrow while the page is still sliding out would empty the stack, which NavDisplay refuses (crash).
+    // The home at the bottom is never removed: a second tap on a Back arrow while the page is still sliding out would empty the stack, which NavDisplay refuses (crash).
     fun pop() {
         if (backStack.size > 1 && backStack.removeLastOrNull() == Screen.Trash) browser.refresh()
+    }
+
+    // The explorer, closing every page above it (it is pushed on the home when it is not on the stack); what the trash restored shows when it closes.
+    fun toExplorer() {
+        var left = false
+        while (backStack.size > 1 && backStack.lastOrNull() != Screen.Browser) if (backStack.removeLastOrNull() == Screen.Trash) left = true
+        if (backStack.lastOrNull() != Screen.Browser) backStack.add(Screen.Browser)
+        if (left) browser.refresh()
+    }
+
+    // The home page, closing every page above it.
+    fun toHome() {
+        var left = false
+        while (backStack.size > 1) if (backStack.removeLastOrNull() == Screen.Trash) left = true
+        if (left) browser.refresh()
     }
 
     // A notification or the list of exports sends the app to a file, a folder, or the list.
@@ -199,7 +221,7 @@ fun AppRoot(
                 val folder = File(link.path)
                 if (folder.isDirectory) {
                     browser.open(folder)
-                    while (backStack.size > 1) backStack.removeLastOrNull()
+                    toExplorer()
                 }
             }
         }
@@ -237,6 +259,11 @@ fun AppRoot(
     val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Recents || top is Screen.Tags || top is Screen.Settings ||
         top is Screen.Exports || top is Screen.Rules || top is Screen.Tidy || top is Screen.Duplicates || top is Screen.Cleanup
     val onBrowser = top is Screen.Browser
+    val onHome = top is Screen.Home
+    val homeState by home.state.collectAsStateWithLifecycle()
+    // The tiles' counts are made again each time the page is shown and when the app comes back to the front.
+    LaunchedEffect(onHome) { if (onHome) home.refresh() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (onHome) home.refresh() }
 
     // The vault: its pages live only while it is open, and nothing it showed stays in the image cache once it closes.
     val vaultOpen by vaultSession.open.collectAsStateWithLifecycle()
@@ -283,12 +310,6 @@ fun AppRoot(
             }
         }
     }
-    // Back to the explorer, closing every page above it; what the trash restored shows when it closes.
-    fun toExplorer() {
-        var left = false
-        while (backStack.size > 1) if (backStack.removeLastOrNull() == Screen.Trash) left = true
-        if (left) browser.refresh()
-    }
     // Shows [page] in place of the page being shown, so Back returns to where that one was opened from rather than through each panel choice.
     fun showPage(page: Screen) {
         if (top == page) return
@@ -302,37 +323,35 @@ fun AppRoot(
             toExplorer()
             browser.open(dir)
         },
-        onGoHome = {
-            toExplorer()
-            browser.goHome()
-        },
-        onOpenEntry = { entry ->
-            when (entry) {
-                HomeEntry.Gallery -> showPage(Screen.Gallery)
-                HomeEntry.Music -> showPage(Screen.Music)
-                HomeEntry.Comics -> showPage(Screen.ComicLibrary)
-                HomeEntry.Trash -> showPage(Screen.Trash)
-                HomeEntry.Recents -> showPage(Screen.Recents)
-                HomeEntry.Tags -> showPage(Screen.Tags)
-                HomeEntry.Favourites -> {
-                    toExplorer()
-                    browser.openFavourites()
-                }
-                HomeEntry.Downloads -> {
-                    toExplorer()
-                    browser.open(File(browserState.primaryDir, "Download"))
-                }
-                else -> entry.typeFilter?.let {
-                    toExplorer()
-                    browser.openType(it)
-                }
-            }
-        },
     )
+    // What a tile of the home page opens (also the libraries' own links).
+    fun openEntry(entry: HomeEntry) {
+        when (entry) {
+            HomeEntry.Gallery -> showPage(Screen.Gallery)
+            HomeEntry.Music -> showPage(Screen.Music)
+            HomeEntry.Comics -> showPage(Screen.ComicLibrary)
+            HomeEntry.Trash -> showPage(Screen.Trash)
+            HomeEntry.Recents -> showPage(Screen.Recents)
+            HomeEntry.Tags -> showPage(Screen.Tags)
+            HomeEntry.Favourites -> {
+                toExplorer()
+                browser.openFavourites(fromHome = onHome)
+            }
+            HomeEntry.Downloads -> {
+                toExplorer()
+                browser.open(File(browserState.primaryDir, "Download"))
+            }
+            else -> entry.typeFilter?.let {
+                toExplorer()
+                browser.openType(it, fromHome = onHome)
+            }
+        }
+    }
     val libraryLinks = LibraryLinks(
-        layout = browserState.homeLayout,
+        layout = homeState.layout,
         onOpenLibrary = { showPage(if (it == HomeEntry.Gallery) Screen.Gallery else if (it == HomeEntry.Music) Screen.Music else Screen.ComicLibrary) },
-        onExplorer = panelActions.onGoHome,
+        onExplorer = ::toExplorer,
+        onHome = ::toHome,
         onVault = { whenUnlocked { backStack.add(Screen.Vault) } },
         onSettings = { backStack.add(Screen.Settings) },
     )
@@ -354,9 +373,8 @@ fun AppRoot(
         else -> false
     }
     // The sections are switched by the tabs at the bottom of the screen, on every window size; no panel holds them.
-    val showTabs = (onBrowser || library != null) && !selecting && !WindowInsets.isImeVisible
-    // Tapping the explorer's tab while in it goes to its home; coming from a library, it shows the explorer as it was left.
-    val tabLinks = LibraryLinks(browserState.homeLayout, libraryLinks.onOpenLibrary, { if (onBrowser) panelActions.onGoHome() else toExplorer() })
+    val showTabs = (onHome || onBrowser || library != null) && !selecting && !WindowInsets.isImeVisible
+    val tabLinks = libraryLinks
     val nav = AppNav(
         backStack = backStack, pop = ::pop, follow = ::follow, whenUnlocked = ::whenUnlocked,
         browser = browser, gallery = gallery, music = music, comics = comics, trash = trash, rules = rules, tidy = tidy,
@@ -373,8 +391,8 @@ fun AppRoot(
         sheet = library,
         state = browserState,
         actions = panelActions,
-        // Only a library has a panel on a page; the explorer's tree is for the folders (not the home page) and a narrow window.
-        available = (library != null && !twoPane) || (onBrowser && !twoPane && !browserState.home),
+        // Only a library has a panel on a page; the explorer's tree is for the explorer on a narrow window; the home has none.
+        available = (library != null && !twoPane) || (onBrowser && !twoPane),
         swipe = !onBrowser || (!browserState.selecting && !browserState.searchOpen),
     ) {
     Column(Modifier.fillMaxSize()) {
@@ -387,9 +405,36 @@ fun AppRoot(
         popTransitionSpec = { Motion.backward(this) },
         predictivePopTransitionSpec = { Motion.backward(this) },
         entryProvider = entryProvider {
+            entry<Screen.Home> {
+                HomePage(
+                    viewModel = home,
+                    actions = HomeActions(
+                        onOpenEntry = ::openEntry,
+                        onOpenVolume = panelActions.onNavigate,
+                        onSearch = {
+                            toExplorer()
+                            browser.searchFromHome()
+                        },
+                    ),
+                    menu = HomeMenuActions(
+                        onRefresh = { home.refresh() },
+                        onOpenCleanup = { backStack.add(Screen.Cleanup) },
+                        onOpenVault = { whenUnlocked { backStack.add(Screen.Vault) } },
+                        onOpenTidy = { backStack.add(Screen.Tidy) },
+                        onOpenRules = { backStack.add(Screen.Rules) },
+                        onOpenTerminal = { backStack.add(Screen.Terminal(homeState.roots.firstOrNull()?.path ?: browserState.root.path, System.nanoTime())) },
+                        onOpenFtp = { backStack.add(Screen.Ftp) },
+                        onOpenExports = { backStack.add(Screen.Exports) },
+                        onOpenTrash = { backStack.add(Screen.Trash) },
+                        onOpenSettings = { backStack.add(Screen.Settings) },
+                    ),
+                    miniPlayer = { pad -> MiniPlayer(player, padNavigationBar = pad, onOpen = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) }) },
+                )
+            }
             entry<Screen.Browser> {
                 BrowserScreen(
                     viewModel = browser,
+                    onBack = ::pop,
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenComic = { path ->
@@ -411,8 +456,6 @@ fun AppRoot(
                     },
                     miniPlayer = { pad -> MiniPlayer(player, padNavigationBar = pad, onOpen = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) }) },
                     onOpenTrash = { backStack.add(Screen.Trash) },
-                    onOpenRecents = { backStack.add(Screen.Recents) },
-                    onOpenTags = { backStack.add(Screen.Tags) },
                     onOpenRules = { backStack.add(Screen.Rules) },
                     onOpenTidy = { backStack.add(Screen.Tidy) },
                     onOpenVault = { whenUnlocked { backStack.add(Screen.Vault) } },
@@ -423,9 +466,6 @@ fun AppRoot(
                     onOpenTerminal = { path -> backStack.add(Screen.Terminal(path, System.nanoTime())) },
                     onOpenFtp = { backStack.add(Screen.Ftp) },
                     onOpenSettings = { backStack.add(Screen.Settings) },
-                    onOpenGallery = { backStack.add(Screen.Gallery) },
-                    onOpenMusic = { backStack.add(Screen.Music) },
-                    onOpenComicLibrary = { backStack.add(Screen.ComicLibrary) },
                     onOpenBatchRename = { backStack.add(Screen.BatchRename(browser.openBatchRename())) },
                 )
             }
@@ -467,6 +507,7 @@ fun AppRoot(
                     is Screen.ComicLibrary -> HomeEntry.Comics
                     else -> null
                 },
+                atHome = onHome,
                 modifier = Modifier.navigationBarsPadding(),
             )
         }
