@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.viewer.comic
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -168,6 +170,7 @@ private fun Thumbnail(
     val selected = current
     val bitmap by produceState<Bitmap?>(null, viewModel, index) { value = viewModel.thumbnail(index) }
     val description = stringResource(R.string.pdf_page_description, index + 1)
+    val pickLabel = stringResource(R.string.action_pick)
     val shape = MaterialTheme.shapes.extraSmall
     Box(
         Modifier
@@ -176,8 +179,17 @@ private fun Thumbnail(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .then(if (selected || picked) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .semantics { contentDescription = description },
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onClick,
+                onLongClickLabel = if (onLongClick != null) pickLabel else null,
+                onLongClick = onLongClick,
+            )
+            // A page ticked for removal, or the one on screen, is said as selected and not only drawn with a frame.
+            .semantics {
+                contentDescription = description
+                this.selected = picked || selected
+            },
     ) {
         val shown = bitmap
         if (shown != null) {

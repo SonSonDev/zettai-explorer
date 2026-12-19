@@ -34,6 +34,7 @@
     <string name="action_cancel">Annuler</string>
     <string name="action_undo">Annuler</string>
     <string name="action_select_all">Tout</string>
+    <string name="action_pick">Choisir</string>
     <string name="action_clear_selection">Quitter la sélection</string>
     <string name="paste_pick_other">Ouvrez un autre dossier pour coller</string>
     <string name="progress_working">En cours… %1$d/%2$d</string>

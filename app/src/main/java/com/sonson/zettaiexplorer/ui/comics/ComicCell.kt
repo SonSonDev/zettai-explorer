@@ -55,9 +55,10 @@ internal fun Cell(
         progress.finished -> stringResource(R.string.comic_read)
         else -> stringResource(R.string.comic_in_progress, progress.page + 1, progress.pageCount)
     }
+    val pickLabel = stringResource(R.string.action_pick)
     Column(
         modifier
-            .combinedClickable(role = Role.Button, onLongClick = { onLongClick(comic.path) }) { onClick(comic.path) }
+            .combinedClickable(role = Role.Button, onLongClickLabel = pickLabel, onLongClick = { onLongClick(comic.path) }) { onClick(comic.path) }
             .semantics {
                 stateDescription = readState
                 selected = picked

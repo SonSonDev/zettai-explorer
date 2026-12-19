@@ -1,5 +1,6 @@
 package com.sonson.zettaiexplorer.ui.tags
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -139,7 +140,7 @@ private fun TagResultRow(path: String, onOpen: (String) -> Unit) {
     val folder = path.substringBeforeLast('/').substringAfterLast('/')
     val isFolder = File(path).isDirectory
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onOpen(path) }.padding(horizontal = 16.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) { onOpen(path) }.padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
