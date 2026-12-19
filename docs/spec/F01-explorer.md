@@ -38,3 +38,5 @@ Status: `in progress` (checks and gaps: `docs/CHECKS.md`).
   the direction; folders always first); hidden files (dot-prefixed) toggle, off by default.
 - Permission gate: explains all-files access and opens the system settings screen; re-checked on resume.
 - States: loading, empty folder, error (unreadable), content.
+
+- **Title at a volume's root** (2026-12-19): the top bar says "Explorer" (the path bar under it names the volume), not the volume's name twice; in a sub-folder it shows the folder's name.

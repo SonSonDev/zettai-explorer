@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-19 — Top bar title "Explorer" at a volume's root
+- The title and the path bar both said "Internal storage" at a root; the title now says "Explorer" there (like the bottom tab), the path bar names the volume. Rejected: hiding the path bar at the root (it holds the volume switcher).
+
 ## 2026-12-19 — Explorer opens on the folders; the home page is the new-tab page
 - Decision: the app starts on the internal storage's folders and the Explorer tab leads to the folders (`BrowserViewModel.leaveHome`, `startAtHome = false` from `MainActivity`); the tile grid stays as the page of a new tab and of Back from a volume's root. Step 1 of 3: the home page's content (search, places first, recent files, no duplicates of Gallery and Music) and the landscape grid come next.
 - Why: the Explorer was the only bottom tab that did not open its own content; Gallery, Music and Comics open on theirs. The panel (`DrawerPanel`) already lists places, types, Favourites, Recent and Tags.

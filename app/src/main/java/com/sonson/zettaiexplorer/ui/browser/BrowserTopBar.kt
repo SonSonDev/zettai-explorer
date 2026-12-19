@@ -91,7 +91,8 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
                 text = when {
                     state.typeFilter != null -> stringResource(state.typeFilter.label())
                     state.favouritesView -> stringResource(R.string.shortcut_favourites)
-                    state.atRoot -> state.rootLabel ?: stringResource(R.string.storage_root)
+                    // The path bar under the title already names the volume; repeating it would say the same thing twice.
+                    state.atRoot -> stringResource(R.string.library_explorer)
                     else -> state.dir.name
                 },
                 maxLines = 1,
