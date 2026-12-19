@@ -28,6 +28,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -77,6 +81,7 @@ internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier:
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val context = LocalContext.current
     val tints = LocalTypeTints.current
+    var typesOpen by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(modifier) {
         // How many ordinary tiles fit across. The grid has two columns per tile, so the storage tiles can be one and a half tiles wide
         // (two across on a phone): their name ("Internal storage") then fits on one line and their gauge has room.
@@ -105,7 +110,12 @@ internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier:
                     state.homeLayout.visible(section).forEach { add(HomeTileItem.Entry(it)) }
                 }
                 if (tiles.isEmpty()) return@forEach
-                item(key = "header-${section.name}", span = { GridItemSpan(maxLineSpan) }) { SectionHeading(section) }
+                val folds = section == HomeSection.FileTypes
+                item(key = "header-${section.name}", span = { GridItemSpan(maxLineSpan) }) {
+                    if (folds) FoldingHeading(stringResource(section.title()), typesOpen) { typesOpen = !typesOpen } else SectionHeading(section)
+                }
+                // The file types overlap Gallery and Music, so they stay folded until asked for.
+                if (folds && !typesOpen) return@forEach
                 // A row size that leaves no orphan tile on the last line, whatever the width (six types are three by two).
                 val span = HomeGridColumns / homeRowSize(tiles.size, if (section == HomeSection.Storage) storageAcross else across)
                 items(tiles, key = { tile -> tile.key() }, span = { GridItemSpan(span) }) { tile ->
@@ -155,6 +165,20 @@ private val HomeTileMinWidth = 104.dp
 
 @Composable
 private fun SectionHeading(section: HomeSection) = HeadingText(stringResource(section.title()))
+
+/** A section title that folds its tiles: a small triangle says whether they are shown, and the whole row is the button. */
+@Composable
+private fun FoldingHeading(text: String, open: Boolean, onToggle: () -> Unit) {
+    val label = stringResource(if (open) R.string.home_fold else R.string.home_unfold)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = label, onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        HeadingText(text)
+        Text(if (open) "▾" else "▸", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
 
 @Composable
 private fun HeadingText(text: String) {

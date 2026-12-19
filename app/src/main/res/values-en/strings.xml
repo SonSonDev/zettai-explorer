@@ -310,6 +310,8 @@
     <string name="action_search">Search</string>
     <string name="search_hint">Search by name</string>
     <string name="home_search">Search files</string>
+    <string name="home_fold">Collapse</string>
+    <string name="home_unfold">Expand</string>
     <string name="search_clear">Clear search</string>
     <string name="empty_search">No results.</string>
     <string name="shortcut_music">Music</string>
