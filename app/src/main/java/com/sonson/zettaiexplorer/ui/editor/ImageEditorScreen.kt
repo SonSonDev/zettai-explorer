@@ -1,5 +1,10 @@
 package com.sonson.zettaiexplorer.ui.editor
 
+import com.sonson.zettaiexplorer.domain.PixelSize
+import android.graphics.Color as AndroidColor
+import android.graphics.Bitmap
+import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
@@ -325,3 +330,25 @@ private fun SaveRow(state: EditorState, actions: EditorActions) {
         }
     }
 }
+
+private fun previewPicture(): Bitmap = Bitmap.createBitmap(400, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(AndroidColor.rgb(70, 130, 180)) }
+
+@Preview(showBackground = true, heightDp = 700)
+@Composable
+private fun ImageEditorPreview() {
+    ZettaiExplorerTheme(darkTheme = false) {
+        val picture = previewPicture()
+        ImageEditorContent(
+            EditorState(loading = false, name = "photo.jpg", size = PixelSize(400, 300), original = picture, turned = picture),
+            SnackbarHostState(),
+            EditorActions(),
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121212, heightDp = 700)
+@Composable
+private fun ImageEditorLoadingDarkPreview() {
+    ZettaiExplorerTheme(darkTheme = true) { ImageEditorContent(EditorState(name = "photo.jpg"), SnackbarHostState(), EditorActions()) }
+}
+

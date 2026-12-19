@@ -377,3 +377,6 @@ Use the debug build (a separate app, its own data) or export the data first. Ins
 
 ## Accessibility pass on the recent screens (2026-12-19)
 Code read of Tags, the comic reader and the comics wall: icon descriptions, 48 dp targets, roles and states were fine except the page grid (a ticked page was not said) and a few missing roles and long-press labels, now fixed. Emulator, accessibility tree dump: the ticked page and the page on screen are exposed as checked, every cell is clickable and long-clickable. Not checked: TalkBack itself (real phone, item 5 of the list above), contrast figures.
+
+## Code organisation and previews (2026-12-19)
+Moved code only: the tag filter of the library panels, the video editor's option rows and the explorer's overflow menu each have their own file; tests, lint and the debug build green. Previews added for the Trash (light, selection in dark, empty) and the image editor (a picture in light, loading in dark); they compile, but were not rendered (no Android Studio here). Screens still without a preview, because they have no stateless content yet: exports, HTML viewer, rules, settings, text viewer and editor, tidy up, vault, video editor.

@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.trash
 
+import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
+import androidx.compose.ui.tooling.preview.Preview
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -254,3 +256,32 @@ private fun ConfirmDialog(confirm: TrashConfirm, count: Int, onConfirm: () -> Un
         dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
+
+private val previewEntries = listOf(
+    TrashEntry("1", "holiday.zip", "/storage/emulated/0/Download/holiday.zip", "/trash/1", 1_700_000_000_000, 48_000_000, false),
+    TrashEntry("2", "scans", "/storage/emulated/0/Documents/scans", "/trash/2", 1_690_000_000_000, 3_200_000, true),
+    TrashEntry("3", "notes.txt", "/storage/emulated/0/Documents/notes.txt", "/trash/3", 1_680_000_000_000, 2_048, false),
+)
+
+@Composable
+private fun TrashPreviewContent(state: TrashState) =
+    TrashContent(state, SnackbarHostState(), onBack = {}, onToggle = {}, onClearSelection = {}, onSelectAll = {}, onRestore = {}, onDeleteForever = {}, onEmpty = {})
+
+@Preview(showBackground = true, heightDp = 600)
+@Composable
+private fun TrashPreview() {
+    ZettaiExplorerTheme(darkTheme = false) { TrashPreviewContent(TrashState(entries = previewEntries)) }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121212, heightDp = 600)
+@Composable
+private fun TrashSelectionDarkPreview() {
+    ZettaiExplorerTheme(darkTheme = true) { TrashPreviewContent(TrashState(entries = previewEntries, selection = setOf("2"))) }
+}
+
+@Preview(showBackground = true, heightDp = 400)
+@Composable
+private fun TrashEmptyPreview() {
+    ZettaiExplorerTheme(darkTheme = false) { TrashPreviewContent(TrashState(entries = emptyList())) }
+}
+
