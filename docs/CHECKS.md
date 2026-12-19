@@ -374,6 +374,7 @@ Use the debug build (a separate app, its own data) or export the data first. Ins
 5. TalkBack on the home, the Tags page and the comic reader.
 6. Text editor: type, save, the old version is in the trash.
 7. A big comic (hundreds of pages): two pages and Page curl.
+8. Home as front page: a swipe from inside the screen opens nothing; the Explorer tab from a folder returns to the home; the explorer's panel shows only the folder tree; the bottom tabs on a tablet.
 
 ## Accessibility pass on the recent screens (2026-12-19)
 Code read of Tags, the comic reader and the comics wall: icon descriptions, 48 dp targets, roles and states were fine except the page grid (a ticked page was not said) and a few missing roles and long-press labels, now fixed. Emulator, accessibility tree dump: the ticked page and the page on screen are exposed as checked, every cell is clickable and long-clickable. Not checked: TalkBack itself (real phone, item 5 of the list above), contrast figures.
