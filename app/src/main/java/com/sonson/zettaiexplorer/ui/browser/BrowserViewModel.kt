@@ -24,6 +24,7 @@ import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.SectionFolders
 import com.sonson.zettaiexplorer.domain.HomeLayout
+import com.sonson.zettaiexplorer.domain.ImageBatchOptions
 import com.sonson.zettaiexplorer.domain.SearchQuery
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.StorageRoot
@@ -122,6 +123,9 @@ class BrowserViewModel(
     private var loadJob: Job? = null
     private var searchJob: Job? = null
     private var homeJob: Job? = null
+
+    /** The entries remembered for the batch rename page, by the number it was opened with. */
+    private val batches = HashMap<Long, List<FileEntry>>()
 
     init {
         load()
@@ -272,12 +276,13 @@ class BrowserViewModel(
 
     fun dismissRule() = ruleSaving.dismiss()
 
-    /** Moves [paths] into [destination] (a confirmed rule run): the paste flow, clashes asked, in the background. */
     /** Copies [paths] into [destination] through the explorer's paste (clashes asked, background job); the Gallery's "Copy to". */
     fun copyInto(paths: List<String>, destination: File) = pasteFlow.pasteInto(Clipboard(paths, ClipboardMode.Copy), destination)
 
+    /** Moves each key of [moves] into its folder (the tidy page): one background job, nothing asked. */
     fun moveEach(moves: Map<String, File>) = pasteFlow.moveEach(moves)
 
+    /** Moves [paths] into [destination] through the explorer's paste (clashes asked, background job; a confirmed rule run, the Gallery's "Move to"). */
     fun moveInto(paths: List<String>, destination: File) = pasteFlow.pasteInto(Clipboard(paths, ClipboardMode.Cut), destination)
 
     // --- tags ---
@@ -424,10 +429,10 @@ class BrowserViewModel(
     fun zip() = archiveFlow?.zip()
 
     /** Copies the selected pictures with [options], next to their originals, in the background. */
-    fun processImages(options: com.sonson.zettaiexplorer.domain.ImageBatchOptions) = archiveFlow?.imagesOfSelection(options)
+    fun processImages(options: ImageBatchOptions) = archiveFlow?.imagesOfSelection(options)
 
     /** The same for pictures chosen elsewhere (the Gallery). */
-    fun processImages(paths: List<String>, options: com.sonson.zettaiexplorer.domain.ImageBatchOptions) = archiveFlow?.images(paths, options)
+    fun processImages(paths: List<String>, options: ImageBatchOptions) = archiveFlow?.images(paths, options)
 
     fun resolveConflict(decision: ConflictDecision) = pasteFlow.resolveConflict(decision)
 
@@ -440,8 +445,6 @@ class BrowserViewModel(
     fun deleteSelection() = deleting.deleteSelection()
 
     // --- rename (one file at a time; several at once on their own page) ---
-
-    private val batches = HashMap<Long, List<FileEntry>>()
 
     /** Remembers the selected entries, in list order, for the batch rename page and returns the number it is opened with. */
     fun openBatchRename(): Long {
