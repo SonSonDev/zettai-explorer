@@ -361,3 +361,6 @@ Emulator: typing in the editor shows the text, Save becomes active, Back asks "D
 
 ## Page without a partner (2026-12-17)
 Unit tests (`PartnerlessPagesTest`, 6 cases: 12 pages, 11 pages, no lone cover, cover/spread/marked page, page before a spread, the side rule). Emulator, a 12-page test comic in two pages, left to right: the cover lies on the right, page 12 lies on the left with the filler on its right. Right to left (2026-12-19, new emulator boot, defaults of the Settings): the cover lies on the left, page 12 on the right with the filler on its left, at rest in Fade and in Page curl, and a Page curl gesture on page 12 rolls it without a visible fault. Not checked by hand: a page before a spread, the one-page layout in landscape.
+
+## ComicScreen split (2026-12-19)
+Moved code only. Unit tests, lint and the debug build green; on an emulator a 12-page comic opens and shows a pair of pages in Page curl. Not re-checked by hand: the strip layouts and the one-page pager.
