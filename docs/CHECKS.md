@@ -364,3 +364,14 @@ Unit tests (`PartnerlessPagesTest`, 6 cases: 12 pages, 11 pages, no lone cover, 
 
 ## ComicScreen split (2026-12-19)
 Moved code only. Unit tests, lint and the debug build green; on an emulator a 12-page comic opens and shows a pair of pages in Page curl. Not re-checked by hand: the strip layouts and the one-page pager.
+
+## To check on a real phone (list of 2026-12-19, nothing done yet)
+Use the debug build (a separate app, its own data) or export the data first. Install only with `adb -s <serial>`, after asking.
+1. FTP from a computer: list, copy a big file both ways, rename, delete (goes to the trash), cut an upload (original intact), screen off during a transfer, Wi-Fi off (server stops).
+2. Vault: move files in, lock, unlock by fingerprint, the 5-minute lock, open a comic and a video from the vault.
+3. Launcher shortcuts: long press on the icon, Recent, Comics, Gallery and FTP open the right page.
+4. A physical SD card or USB drive: browse, cut across volumes, delete and restore.
+5. TalkBack on the home, the Tags page and the comic reader.
+6. Text editor: type, save, the old version is in the trash.
+7. A big comic (hundreds of pages): two pages and Page curl.
+
