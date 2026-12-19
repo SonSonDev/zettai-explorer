@@ -5,6 +5,11 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-19 — Home is the front page again; the explorer's panel is the folder tree
+- Reverses "Explorer opens on the folders" (below): the app opens on the home, the Explorer tab always leads to it (`leaveHome`, `startAtHome` and the home's recent files and fold of File types removed). Why: nearly everything the old panel offered is a tile of the home, so the panel on the home was redundant.
+- No side panel on the home; the explorer's panel (phone drawer, tablet pane) holds only the folder tree. Section tabs are always at the bottom, on every width: the "Section tabs" setting (`tabsAtBottom`) and the bar in library panels are gone. Kept: the home's search field, Storage first, dimmed zero tiles, no orphan tiles, the root title "Explorer".
+- Rejected: keeping a shortcut list in the panel (duplicates the home); keeping the setting (two modes for little gain).
+
 ## 2026-12-19 — Top bar title "Explorer" at a volume's root
 - The title and the path bar both said "Internal storage" at a root; the title now says "Explorer" there (like the bottom tab), the path bar names the volume. Rejected: hiding the path bar at the root (it holds the volume switcher).
 

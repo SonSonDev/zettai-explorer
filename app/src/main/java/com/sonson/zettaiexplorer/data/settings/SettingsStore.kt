@@ -47,7 +47,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
     private val cleanupLargeKey = intPreferencesKey("cleanup_large_mb")
     private val galleryDensityKey = stringPreferencesKey("gallery_density")
     private val htmlNetworkKey = booleanPreferencesKey("html_network")
-    private val tabsAtBottomKey = booleanPreferencesKey("tabs_at_bottom")
     private val ftpKeepScreenOnKey = booleanPreferencesKey("ftp_keep_screen_on")
     private val ftpUserKey = stringPreferencesKey("ftp_user")
     private val ftpPasswordKey = stringPreferencesKey("ftp_password_sealed")
@@ -189,13 +188,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : ComicMemory
 
     suspend fun setHtmlNetwork(allowed: Boolean) {
         dataStore.edit { it[htmlNetworkKey] = allowed }
-    }
-
-    /** Whether the bar that switches between the explorer and the libraries sits at the bottom of the screen instead of in the panel. */
-    val tabsAtBottom: Flow<Boolean> = dataStore.data.map { it[tabsAtBottomKey] ?: false }
-
-    suspend fun setTabsAtBottom(atBottom: Boolean) {
-        dataStore.edit { it[tabsAtBottomKey] = atBottom }
     }
 
     /** The chosen FTP user, and its password already encrypted (see FtpLoginStore); null where nothing was chosen. */

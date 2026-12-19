@@ -313,7 +313,7 @@ private fun BrowserScaffold(
         },
     ) { padding ->
         Row(Modifier.fillMaxSize().padding(padding)) {
-            if (twoPane) {
+            if (twoPane && !state.home) {
                 FolderTreePane(state, actions, Modifier.width(280.dp).fillMaxHeight())
                 VerticalDivider()
             }

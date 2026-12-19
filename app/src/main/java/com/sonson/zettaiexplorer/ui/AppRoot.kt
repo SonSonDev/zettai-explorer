@@ -329,17 +329,10 @@ fun AppRoot(
             }
         },
     )
-    // The section tabs at the bottom of the screen, for a narrow window: a wide one keeps them in its fixed panel.
-    val atBottom by settings.tabsAtBottom.collectAsStateWithLifecycle()
-    val tabs = atBottom == true && !twoPane
     val libraryLinks = LibraryLinks(
         layout = browserState.homeLayout,
-        inPanel = !tabs,
         onOpenLibrary = { showPage(if (it == HomeEntry.Gallery) Screen.Gallery else if (it == HomeEntry.Music) Screen.Music else Screen.ComicLibrary) },
-        onExplorer = {
-            toExplorer()
-            browser.leaveHome()
-        },
+        onExplorer = panelActions.onGoHome,
         onVault = { whenUnlocked { backStack.add(Screen.Vault) } },
         onSettings = { backStack.add(Screen.Settings) },
     )
@@ -360,9 +353,10 @@ fun AppRoot(
         is Screen.ComicLibrary -> (comicsState as? ComicLibraryState.Content)?.selecting == true
         else -> false
     }
-    val showTabs = tabs && (onBrowser || library != null) && !selecting && !WindowInsets.isImeVisible
-    // Tapping the explorer's tab leaves the home page (a new tab's page) for the folders; coming from a library, it shows the explorer as it was left.
-    val tabLinks = LibraryLinks(browserState.homeLayout, libraryLinks.onOpenLibrary, { if (onBrowser) browser.leaveHome() else toExplorer() })
+    // The sections are switched by the tabs at the bottom of the screen, on every window size; no panel holds them.
+    val showTabs = (onBrowser || library != null) && !selecting && !WindowInsets.isImeVisible
+    // Tapping the explorer's tab while in it goes to its home; coming from a library, it shows the explorer as it was left.
+    val tabLinks = LibraryLinks(browserState.homeLayout, libraryLinks.onOpenLibrary, { if (onBrowser) panelActions.onGoHome() else toExplorer() })
     val nav = AppNav(
         backStack = backStack, pop = ::pop, follow = ::follow, whenUnlocked = ::whenUnlocked,
         browser = browser, gallery = gallery, music = music, comics = comics, trash = trash, rules = rules, tidy = tidy,
@@ -379,18 +373,9 @@ fun AppRoot(
         sheet = library,
         state = browserState,
         actions = panelActions,
-        available = (onPage && !(twoPane && library != null)) || (onBrowser && !twoPane),
+        // Only a library has a panel on a page; the explorer's tree is for the folders (not the home page) and a narrow window.
+        available = (library != null && !twoPane) || (onBrowser && !twoPane && !browserState.home),
         swipe = !onBrowser || (!browserState.selecting && !browserState.searchOpen),
-        outsideExplorer = !onBrowser,
-        currentEntry = when (top) {
-            is Screen.Gallery -> HomeEntry.Gallery
-            is Screen.Music -> HomeEntry.Music
-            is Screen.ComicLibrary -> HomeEntry.Comics
-            is Screen.Trash -> HomeEntry.Trash
-            is Screen.Recents -> HomeEntry.Recents
-            is Screen.Tags -> HomeEntry.Tags
-            else -> null
-        },
     ) {
     Column(Modifier.fillMaxSize()) {
     // With the tabs under it, a page no longer has to keep clear of the system's navigation bar: the tabs do.

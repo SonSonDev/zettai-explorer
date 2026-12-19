@@ -70,16 +70,6 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun theSectionTabsStayInThePanelUntilPutAtTheBottom() {
-        val vm = viewModel()
-        assertEquals(false, vm.tabsAtBottom.value)
-
-        vm.setTabsAtBottom(true)
-
-        assertEquals(true, vm.tabsAtBottom.value)
-    }
-
-    @Test
     fun noFolderIsExcludedAtFirst() {
         assertEquals(emptyList<String>(), viewModel().excluded.value)
     }

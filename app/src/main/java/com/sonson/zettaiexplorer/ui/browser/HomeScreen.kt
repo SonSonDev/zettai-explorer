@@ -28,10 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -48,7 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
-import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.HomeEntry
 import com.sonson.zettaiexplorer.domain.HomeGridColumns
 import com.sonson.zettaiexplorer.domain.homeRowSize
@@ -58,7 +53,6 @@ import com.sonson.zettaiexplorer.domain.formatCount
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
-import com.sonson.zettaiexplorer.ui.theme.glyph
 import java.io.File
 
 /** What one tile of the grid opens: an entry of the layout, or a mounted volume (always listed under Storage). */
@@ -81,7 +75,6 @@ internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier:
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val context = LocalContext.current
     val tints = LocalTypeTints.current
-    var typesOpen by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(modifier) {
         // How many ordinary tiles fit across. The grid has two columns per tile, so the storage tiles can be one and a half tiles wide
         // (two across on a phone): their name ("Internal storage") then fits on one line and their gauge has room.
@@ -98,24 +91,12 @@ internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier:
             // The places come first: they are what a file manager is for; the libraries and the types follow.
             item(key = "search", span = { GridItemSpan(maxLineSpan) }) { HomeSearchField(actions.onSearchHome) }
             HomeSectionOrder.forEach { section ->
-                // The few files opened last sit between the places and the libraries.
-                if (section == HomeSection.Libraries && state.homeRecents.isNotEmpty()) {
-                    item(key = "header-recent", span = { GridItemSpan(maxLineSpan) }) { HeadingText(stringResource(R.string.shortcut_recents)) }
-                    items(state.homeRecents, key = { "recent-${it.path}" }, span = { GridItemSpan(maxLineSpan) }) { entry ->
-                        RecentRow(entry) { actions.onOpen(entry) }
-                    }
-                }
                 val tiles = buildList {
                     if (section == HomeSection.Storage) volumes.forEach { add(HomeTileItem.Volume(it)) }
                     state.homeLayout.visible(section).forEach { add(HomeTileItem.Entry(it)) }
                 }
                 if (tiles.isEmpty()) return@forEach
-                val folds = section == HomeSection.FileTypes
-                item(key = "header-${section.name}", span = { GridItemSpan(maxLineSpan) }) {
-                    if (folds) FoldingHeading(stringResource(section.title()), typesOpen) { typesOpen = !typesOpen } else SectionHeading(section)
-                }
-                // The file types overlap Gallery and Music, so they stay folded until asked for.
-                if (folds && !typesOpen) return@forEach
+                item(key = "header-${section.name}", span = { GridItemSpan(maxLineSpan) }) { SectionHeading(section) }
                 // A row size that leaves no orphan tile on the last line, whatever the width (six types are three by two).
                 val span = HomeGridColumns / homeRowSize(tiles.size, if (section == HomeSection.Storage) storageAcross else across)
                 items(tiles, key = { tile -> tile.key() }, span = { GridItemSpan(span) }) { tile ->
@@ -165,20 +146,6 @@ private val HomeTileMinWidth = 104.dp
 
 @Composable
 private fun SectionHeading(section: HomeSection) = HeadingText(stringResource(section.title()))
-
-/** A section title that folds its tiles: a small triangle says whether they are shown, and the whole row is the button. */
-@Composable
-private fun FoldingHeading(text: String, open: Boolean, onToggle: () -> Unit) {
-    val label = stringResource(if (open) R.string.home_fold else R.string.home_unfold)
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = label, onClick = onToggle),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        HeadingText(text)
-        Text(if (open) "▾" else "▸", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
 
 @Composable
 private fun HeadingText(text: String) {
@@ -286,28 +253,6 @@ private fun HomeSearchField(onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 12.dp),
-            )
-        }
-    }
-}
-
-/** One recently opened file: its icon, its name and the folder it is in. */
-@Composable
-private fun RecentRow(entry: FileEntry, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(entry.type.glyph(), contentDescription = null, tint = LocalTypeTints.current.of(entry.type), modifier = Modifier.size(24.dp))
-        Column(Modifier.weight(1f)) {
-            Text(entry.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                File(entry.path).parentFile?.name.orEmpty(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

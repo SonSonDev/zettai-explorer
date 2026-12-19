@@ -62,14 +62,12 @@ fun SectionMenuButton() {
 }
 
 /**
- * Where the section bar leads: the other libraries, in the home page's order ([layout]), and back to the explorer. [inPanel] is false
- * when the bar sits at the bottom of the screen instead.
+ * Where the section bar leads: the other libraries, in the home page's order ([layout]), and back to the explorer.
  */
 class LibraryLinks(
     val layout: HomeLayout,
     val onOpenLibrary: (HomeEntry) -> Unit,
     val onExplorer: () -> Unit,
-    val inPanel: Boolean = true,
     /** The vault, after unlocking it, and the Settings: reachable from the foot of every panel. */
     val onVault: () -> Unit = {},
     val onSettings: () -> Unit = {},
@@ -127,7 +125,6 @@ fun LibraryPanel(library: HomeEntry, links: LibraryLinks, modifier: Modifier = M
             content()
         }
         PanelFooter(links.onVault, links.onSettings)
-        if (links.inPanel) SectionBar(links, library)
     }
 }
 

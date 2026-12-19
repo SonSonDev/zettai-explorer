@@ -56,7 +56,6 @@ import com.sonson.zettaiexplorer.ui.settings.SettingsViewModel
 import com.sonson.zettaiexplorer.ui.trash.TrashViewModel
 import com.sonson.zettaiexplorer.ui.viewer.media.MediaViewerViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import java.io.File
 
@@ -167,8 +166,6 @@ class MainActivity : ComponentActivity() {
                                         container.settings::setSortOrder,
                                         container.settings::setGridView,
                                     ),
-                                    recents = container.recents.all.map { files -> files.map { it.path } },
-                                    startAtHome = false,
                                 )
                             }
                         },

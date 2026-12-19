@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,7 +46,7 @@ private val RowHeight = 48.dp
 private val IndentStep = 16.dp
 
 /**
- * Tablet left pane: the type shortcuts, then the folder tree. A tap on a folder name opens it in the content pane; a tap
+ * The folder tree, in the tablet's fixed pane and in the phone's side panel. A tap on a folder name opens it in the content pane; a tap
  * on its chevron only opens or closes it. The folder being browsed is highlighted.
  */
 @Composable
@@ -56,8 +55,6 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
         treeRows(state.roots.ifEmpty { listOf(StorageRoot(state.root.path, null, true)) }, state.treeChildren, state.treeExpanded)
     }
     LazyColumn(modifier) {
-        homeEntryItems(state, actions)
-        item(key = "divider") { HorizontalDivider(Modifier.padding(vertical = 4.dp)) }
         items(rows, key = { it.path }) { row ->
             val noChildren = row.loaded && state.treeChildren[row.path].orEmpty().isEmpty()
             TreeRowItem(
@@ -70,26 +67,6 @@ fun FolderTreePane(state: BrowserState, actions: BrowserActions, modifier: Modif
                 onToggle = { actions.onToggleTree(row.path) },
             )
         }
-    }
-}
-
-@Composable
-internal fun PaneRow(label: String, selected: Boolean, icon: ImageVector? = null, tint: Color? = null, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = RowHeight)
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = tint ?: MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(16.dp))
-        }
-        Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

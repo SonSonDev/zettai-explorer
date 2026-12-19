@@ -22,7 +22,7 @@ Each feature has its own file in `docs/spec/` (the detail of what it does, its l
 
 | Id | Feature | Status | File | What it covers |
 |---|---|---|---|---|
-| Panels | Library panels (Gallery, Music, Comics) | done | [spec/library-panels.md](spec/library-panels.md) | The side panel of Gallery, Music and Comics, the section bar, the vault switch, tags in a panel. |
+| Panels | Library panels (Gallery, Music, Comics) | done | [spec/library-panels.md](spec/library-panels.md) | The side panel of Gallery, Music and Comics, the bottom section tabs, the vault switch, tags in a panel. |
 | F1 | Folder explorer | in progress | [spec/F01-explorer.md](spec/F01-explorer.md) | Folder explorer: volumes, path bar, list and grid, type shortcuts, sort, new folder or file, go to path, duplicates. |
 | F2 | Selection and file operations | in progress | [spec/F02-selection-operations.md](spec/F02-selection-operations.md) | Selection, cut, copy, paste in the background, rename (also several), share, delete to the trash, copy path, properties. |
 | F3 | Internal trash | done | [spec/F03-trash.md](spec/F03-trash.md) | The internal trash: where items live, restore, retention. |

@@ -43,7 +43,6 @@ internal fun LibraryFrame(wide: Boolean, panel: @Composable () -> Unit, content:
 /** The same links, closing the drawer they are tapped in first. */
 internal fun LibraryLinks.closing(close: () -> Unit) = LibraryLinks(
     layout = layout,
-    inPanel = inPanel,
     onOpenLibrary = { close(); onOpenLibrary(it) },
     onExplorer = { close(); onExplorer() },
     onVault = { close(); onVault() },

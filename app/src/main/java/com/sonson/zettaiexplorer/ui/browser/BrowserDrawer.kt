@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.sonson.zettaiexplorer.domain.HomeEntry
 import com.sonson.zettaiexplorer.ui.theme.Motion
 import kotlinx.coroutines.launch
 
@@ -55,8 +54,6 @@ internal fun PhoneDrawer(
     actions: BrowserActions,
     available: Boolean,
     swipe: Boolean,
-    outsideExplorer: Boolean,
-    currentEntry: HomeEntry?,
     /** The panel of a library, in place of the explorer's: given what closes it. */
     sheet: (@Composable (close: () -> Unit) -> Unit)? = null,
     content: @Composable () -> Unit,
@@ -137,7 +134,7 @@ internal fun PhoneDrawer(
                     .fillMaxHeight()
                     .graphicsLayer { translationX = (progress.value - 1f) * panelPx },
             ) {
-                if (sheet != null) sheet(close) else DrawerPanel(state, inDrawer, outsideExplorer = outsideExplorer, currentEntry = currentEntry)
+                if (sheet != null) sheet(close) else DrawerPanel(state, inDrawer)
             }
         }
     }

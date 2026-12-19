@@ -310,8 +310,6 @@
     <string name="action_search">Search</string>
     <string name="search_hint">Search by name</string>
     <string name="home_search">Search files</string>
-    <string name="home_fold">Collapse</string>
-    <string name="home_unfold">Expand</string>
     <string name="search_clear">Clear search</string>
     <string name="empty_search">No results.</string>
     <string name="shortcut_music">Music</string>
@@ -719,9 +717,6 @@
     <string name="comic_none_here">No comic here with this choice.</string>
     <string name="library_explorer">Explorer</string>
     <string name="player_notification_close">Close the player</string>
-    <string name="appearance_tabs">Section tabs</string>
-    <string name="appearance_tabs_panel">In the side panel</string>
-    <string name="appearance_tabs_bottom">At the bottom of the screen</string>
     <plurals name="tags_on_selection"><item quantity="one">On this item</item><item quantity="other">On the %d items</item></plurals>
     <plurals name="tags_more"><item quantity="one">+ %d more</item><item quantity="other">+ %d more</item></plurals>
     <string name="tags_others">Others</string>

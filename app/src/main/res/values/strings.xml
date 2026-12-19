@@ -310,8 +310,6 @@
     <string name="action_search">Rechercher</string>
     <string name="search_hint">Rechercher un nom</string>
     <string name="home_search">Rechercher un fichier</string>
-    <string name="home_fold">Replier</string>
-    <string name="home_unfold">Déplier</string>
     <string name="search_clear">Effacer la recherche</string>
     <string name="empty_search">Aucun résultat.</string>
     <string name="shortcut_music">Musique</string>
@@ -722,9 +720,6 @@
     <string name="comic_none_here">Aucune BD ici avec ce choix.</string>
     <string name="library_explorer">Explorateur</string>
     <string name="player_notification_close">Fermer le lecteur</string>
-    <string name="appearance_tabs">Onglets des sections</string>
-    <string name="appearance_tabs_panel">Dans le panneau latéral</string>
-    <string name="appearance_tabs_bottom">En bas de l\'écran</string>
     <plurals name="tags_on_selection"><item quantity="one">Sur cet élément</item><item quantity="other">Sur les %d éléments</item></plurals>
     <plurals name="tags_more"><item quantity="one">+ %d autre</item><item quantity="other">+ %d autres</item></plurals>
     <string name="tags_others">Autres</string>
