@@ -5,6 +5,11 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-19 — Explorer opens on the folders; the home page is the new-tab page
+- Decision: the app starts on the internal storage's folders and the Explorer tab leads to the folders (`BrowserViewModel.leaveHome`, `startAtHome = false` from `MainActivity`); the tile grid stays as the page of a new tab and of Back from a volume's root. Step 1 of 3: the home page's content (search, places first, recent files, no duplicates of Gallery and Music) and the landscape grid come next.
+- Why: the Explorer was the only bottom tab that did not open its own content; Gallery, Music and Comics open on theirs. The panel (`DrawerPanel`) already lists places, types, Favourites, Recent and Tags.
+- Rejected: dropping the home page (a new tab would have no start page); a separate "Explorer library" screen (the folder view already is one).
+
 ## 2026-12-19 — No how-to text in the interface
 - Asked by the developer: the FTP page told how to type the address in Windows Explorer or FileZilla; the user knows how to use FTP and wants a clean interface. Removed everywhere: that FTP line (and the 10 minutes note, still in the spec), the vault, favourites and tidy-up empty states' instructions, the hint of the picture editor's hide tool, the home page reorder hint of the Settings, the hint of the Tags page, the hint of an empty Music library, and the "how to add tags" half of the three empty tag states. The terminal keeps only its `rm` warning.
 - Kept on purpose: what happens to the user's data (trash, copies, FTP not encrypted, vault password) and the one-line descriptions of Settings options. Rule added to `DESIGN.md`. The FTP page still opens with its paragraph on what the server does; left for the developer to say.

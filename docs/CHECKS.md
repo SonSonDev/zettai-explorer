@@ -383,3 +383,5 @@ Moved code only: the tag filter of the library panels, the video editor's option
 
 ## How-to texts removed (2026-12-19)
 Tests, lint and the debug build green. Emulator, FTP page before and after Start: no instruction line left (address, user, password, Stop). Not seen on screen: the other pages whose text was removed (vault, favourites, tidy up, Tags, Music, terminal, picture editor hide tool, Settings home), checked in code only.
+
+- Explorer opens on the folders (2026-12-19, emulator, debug build): launch shows the internal storage; Back from its root shows the home page; the Explorer tab then returns to the folders. Unit test `leavingTheHomeReturnsToTheFolderTheTabWasIn`. Not checked: tablet two-pane, a second tab, the library panels' "Explorer" entry.

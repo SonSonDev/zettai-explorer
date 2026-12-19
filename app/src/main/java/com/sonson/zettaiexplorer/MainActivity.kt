@@ -166,6 +166,7 @@ class MainActivity : ComponentActivity() {
                                         container.settings::setSortOrder,
                                         container.settings::setGridView,
                                     ),
+                                    startAtHome = false,
                                 )
                             }
                         },

@@ -85,6 +85,8 @@ class BrowserViewModel(
     private val archiveTracker: ArchiveTracker? = null,
     /** The sort order and list/grid choice kept across launches; the default (tests) keeps nothing. */
     private val viewPrefs: BrowseViewPrefs = BrowseViewPrefs.None,
+    /** The first tab opens on the home page (tests); the app opens on the folders, the home being the page of a new tab. */
+    startAtHome: Boolean = true,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -94,7 +96,7 @@ class BrowserViewModel(
             root = startRoot,
             roots = listOf(StorageRoot(startRoot.path, null, primary = true)),
             treeExpanded = setOf(startRoot.path),
-            home = true,
+            home = startAtHome,
         ),
     )
     val state: StateFlow<BrowserState> = _state.asStateFlow()
@@ -223,6 +225,11 @@ class BrowserViewModel(
             it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), reveal = null, searchOpen = false, query = "", fromHome = it.home, home = false)
         }
         load()
+    }
+
+    /** The Explorer tab, tapped while the home page is shown: back to the folder the tab was in. */
+    fun leaveHome() {
+        if (_state.value.home) open(_state.value.dir)
     }
 
     /** Shows the home page: every view, search and selection is left, and the counts are made again. */

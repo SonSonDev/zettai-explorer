@@ -832,6 +832,20 @@ class BrowserViewModelTest {
     }
 
     @Test
+    fun leavingTheHomeReturnsToTheFolderTheTabWasIn() {
+        file("sub/a.txt")
+        val vm = viewModel()
+        vm.open(File(tmp.root, "sub"))
+        vm.goHome()
+        assertTrue(vm.state.value.home)
+
+        vm.leaveHome()
+
+        assertFalse(vm.state.value.home)
+        assertEquals(File(tmp.root, "sub"), vm.state.value.dir)
+    }
+
+    @Test
     fun openingAFolderLeavesTheHomeAndBackClimbsToIt() {
         file("sub/a.txt")
         val vm = viewModel()

@@ -336,7 +336,10 @@ fun AppRoot(
         layout = browserState.homeLayout,
         inPanel = !tabs,
         onOpenLibrary = { showPage(if (it == HomeEntry.Gallery) Screen.Gallery else if (it == HomeEntry.Music) Screen.Music else Screen.ComicLibrary) },
-        onExplorer = panelActions.onGoHome,
+        onExplorer = {
+            toExplorer()
+            browser.leaveHome()
+        },
         onVault = { whenUnlocked { backStack.add(Screen.Vault) } },
         onSettings = { backStack.add(Screen.Settings) },
     )
@@ -358,8 +361,8 @@ fun AppRoot(
         else -> false
     }
     val showTabs = tabs && (onBrowser || library != null) && !selecting && !WindowInsets.isImeVisible
-    // Tapping the explorer's tab while in it goes to its home; coming from a library, it shows the explorer as it was left.
-    val tabLinks = LibraryLinks(browserState.homeLayout, libraryLinks.onOpenLibrary, { if (onBrowser) panelActions.onGoHome() else toExplorer() })
+    // Tapping the explorer's tab leaves the home page (a new tab's page) for the folders; coming from a library, it shows the explorer as it was left.
+    val tabLinks = LibraryLinks(browserState.homeLayout, libraryLinks.onOpenLibrary, { if (onBrowser) browser.leaveHome() else toExplorer() })
     val nav = AppNav(
         backStack = backStack, pop = ::pop, follow = ::follow, whenUnlocked = ::whenUnlocked,
         browser = browser, gallery = gallery, music = music, comics = comics, trash = trash, rules = rules, tidy = tidy,
