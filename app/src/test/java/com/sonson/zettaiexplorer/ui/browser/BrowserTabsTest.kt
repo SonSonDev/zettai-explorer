@@ -109,7 +109,7 @@ class BrowserTabsTest {
         File(tmp.root, "a").mkdirs()
         val vm = viewModel()
         vm.newTab()
-        vm.openType(TypeFilter.Images)
+        vm.open(File(tmp.root, "a"))
         assertTrue(vm.up())
         assertTrue(vm.state.value.atRoot)
         assertEquals(2, vm.state.value.tabs.size)

@@ -165,7 +165,6 @@ class BrowserViewModel(
                 reveal = null,
                 typeFilter = null,
                 favouritesView = false,
-                fromHome = false,
                 searchOpen = false,
                 query = "",
                 // The tree follows the folder being browsed: it opens the steps down to it.
@@ -197,19 +196,19 @@ class BrowserViewModel(
     fun toggleTreeNode(path: String) = tree.toggle(path)
 
     /** Lists every file of [filter] on every mounted volume (a scan; see `FileSource.scan`). */
-    fun openType(filter: TypeFilter, fromHome: Boolean = false) {
+    fun openType(filter: TypeFilter) {
         searchJob?.cancel()
         _state.update {
-            it.copy(typeFilter = filter, favouritesView = false, selection = emptySet(), reveal = null, searchOpen = false, query = "", fromHome = fromHome)
+            it.copy(typeFilter = filter, favouritesView = false, selection = emptySet(), reveal = null, searchOpen = false, query = "")
         }
         load()
     }
 
     /** Lists the starred files and folders, missing ones included (greyed). */
-    fun openFavourites(fromHome: Boolean = false) {
+    fun openFavourites() {
         searchJob?.cancel()
         _state.update {
-            it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), reveal = null, searchOpen = false, query = "", fromHome = fromHome)
+            it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), reveal = null, searchOpen = false, query = "")
         }
         load()
     }
@@ -219,7 +218,7 @@ class BrowserViewModel(
         val current = _state.value
         if (current.typeFilter == null && !current.favouritesView) return
         searchJob?.cancel()
-        _state.update { it.copy(typeFilter = null, favouritesView = false, fromHome = false, searchOpen = false, query = "", selection = emptySet(), reveal = null) }
+        _state.update { it.copy(typeFilter = null, favouritesView = false, searchOpen = false, query = "", selection = emptySet(), reveal = null) }
         load()
     }
 
@@ -312,13 +311,8 @@ class BrowserViewModel(
             closeSearch()
             return true
         }
-        if (current.inTypeView || current.favouritesView) {
-            // Opened from the home page, it has a page of its own: Back leaves that page (which then calls [leaveResults]).
-            if (current.fromHome) return false
-            _state.update { it.copy(typeFilter = null, favouritesView = false) }
-            load()
-            return true
-        }
+        // A type view or the Favourites has a page of its own, which Back leaves (the navigation then calls [leaveResults]).
+        if (current.inTypeView || current.favouritesView) return false
         if (current.atRoot) {
             // Like a browser: Back at the root of a tab closes that tab; on the last tab it leaves the explorer.
             if (!current.hasTabs) return false

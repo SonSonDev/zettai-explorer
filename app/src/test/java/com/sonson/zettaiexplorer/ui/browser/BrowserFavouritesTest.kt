@@ -211,7 +211,8 @@ class BrowserFavouritesTest {
         val vm = viewModel()
         vm.openFavourites()
 
-        assertTrue(vm.up())
+        assertFalse(vm.up()) // the page is left by the navigation
+        vm.leaveResults()
 
         assertFalse(vm.state.value.favouritesView)
         assertEquals(tmp.root, vm.state.value.dir)

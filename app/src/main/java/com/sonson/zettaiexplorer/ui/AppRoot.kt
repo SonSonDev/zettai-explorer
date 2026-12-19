@@ -335,7 +335,7 @@ fun AppRoot(
             HomeEntry.Recents -> showPage(Screen.Recents)
             HomeEntry.Tags -> showPage(Screen.Tags)
             HomeEntry.Favourites -> {
-                browser.openFavourites(fromHome = true)
+                browser.openFavourites()
                 backStack.add(Screen.Results)
             }
             HomeEntry.Downloads -> {
@@ -343,7 +343,7 @@ fun AppRoot(
                 browser.open(File(browserState.primaryDir, "Download"))
             }
             else -> entry.typeFilter?.let {
-                browser.openType(it, fromHome = true)
+                browser.openType(it)
                 backStack.add(Screen.Results)
             }
         }

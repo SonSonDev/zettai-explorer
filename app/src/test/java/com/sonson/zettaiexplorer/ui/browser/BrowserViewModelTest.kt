@@ -454,14 +454,15 @@ class BrowserViewModelTest {
     }
 
     @Test
-    fun backLeavesTheTypeViewForTheFolderView() {
+    fun leavingTheTypeViewShowsTheFolderViewAgain() {
         file("a.jpg")
         file("sub/b.txt")
         val vm = viewModel()
         vm.open(tmp.root)
         vm.openType(TypeFilter.Images)
 
-        assertTrue(vm.up())
+        assertFalse(vm.up()) // the results page is left by the navigation
+        vm.leaveResults()
 
         assertFalse(vm.state.value.inTypeView)
         assertEquals(listOf("sub", "a.jpg"), names(vm))
@@ -516,12 +517,11 @@ class BrowserViewModelTest {
         vm.openType(TypeFilter.Images)
         vm.toggleSelection(File(tmp.root, "a.jpg").path)
 
-        vm.up()
+        assertTrue(vm.up())
         assertTrue(vm.state.value.inTypeView)
         assertFalse(vm.state.value.selecting)
 
-        vm.up()
-        assertFalse(vm.state.value.inTypeView)
+        assertFalse(vm.up()) // the results page is then left by the navigation
     }
 
     @Test
@@ -843,19 +843,18 @@ class BrowserViewModelTest {
     }
 
     @Test
-    fun aViewOpenedFromTheHomeLeavesItsPageOnBackAndLeavingPutsTheFoldersBack() {
+    fun aResultsViewLeavesItsPageOnBackAndLeavingPutsTheFoldersBack() {
         file("a.jpg")
         val vm = viewModel()
-        vm.openType(TypeFilter.Images, fromHome = true)
+        vm.openType(TypeFilter.Images)
 
         assertFalse(vm.up()) // the page is left by the navigation
         assertTrue(vm.state.value.inTypeView)
         vm.leaveResults()
 
         assertFalse(vm.state.value.inTypeView)
-        assertFalse(vm.state.value.fromHome)
 
-        vm.openFavourites(fromHome = true)
+        vm.openFavourites()
         vm.leaveResults()
         assertFalse(vm.state.value.favouritesView)
     }
@@ -866,17 +865,5 @@ class BrowserViewModelTest {
         vm.open(File(tmp.root, "sub").apply { mkdirs() })
         vm.leaveResults()
         assertEquals(File(tmp.root, "sub"), vm.state.value.dir)
-    }
-
-    @Test
-    fun aViewOpenedInsideTheExplorerGoesBackToItsFolder() {
-        file("a.jpg")
-        val vm = viewModel()
-        vm.open(tmp.root)
-        vm.openType(TypeFilter.Images)
-
-        assertTrue(vm.up())
-
-        assertFalse(vm.state.value.inTypeView)
     }
 }

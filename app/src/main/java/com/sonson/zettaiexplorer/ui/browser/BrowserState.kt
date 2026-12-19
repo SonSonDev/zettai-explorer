@@ -58,16 +58,13 @@ data class PropertiesInfo(val entry: FileEntry, val size: TreeSize? = null)
 enum class ViewMode { List, Grid }
 
 /**
- * What one tab shows: where it is and which view (folder, type, Favourites, search). Only this differs between tabs; the clipboard, the
+ * What one tab shows: where it is and which view (folder or search). Only this differs between tabs; the clipboard, the
  * paste progress, the sort and the database-backed data are shared. A new one starts at the root of the internal storage.
  */
 data class TabView(
     val dir: File,
     val root: File,
     val atRoot: Boolean,
-    val typeFilter: TypeFilter? = null,
-    val favouritesView: Boolean = false,
-    val fromHome: Boolean = false,
     val searchOpen: Boolean = false,
     val query: String = "",
     val treeExpanded: Set<String> = emptySet(),
@@ -120,8 +117,6 @@ data class BrowserState(
     /** Tablet folder tree: which folders are open, and the sub-folders listed so far for each. */
     val treeExpanded: Set<String> = emptySet(),
     val treeChildren: Map<String, List<File>> = emptyMap(),
-    /** The type view or the Favourites was opened from the home page: Back then leaves the explorer for the home, not for the folder behind. */
-    val fromHome: Boolean = false,
     /** The other tabs' views, in order; the entry at [activeTab] is stale (the live fields above are the active tab), see [tabViews]. */
     val tabs: List<TabView> = emptyList(),
     val activeTab: Int = 0,
@@ -211,7 +206,7 @@ internal fun BrowserState.scanPlan(): Pair<List<File>, Set<String>> {
 }
 
 /** The active tab's view, read from the live fields. */
-internal fun BrowserState.currentTab() = TabView(dir, root, atRoot, typeFilter, favouritesView, fromHome, searchOpen, query, treeExpanded)
+internal fun BrowserState.currentTab() = TabView(dir, root, atRoot, searchOpen, query, treeExpanded)
 
 /** Every tab's view, the active one taken from the live fields. Empty when there is a single tab that was never saved. */
 val BrowserState.tabViews: List<TabView>
@@ -222,9 +217,6 @@ internal fun BrowserState.showing(tab: TabView) = copy(
     dir = tab.dir,
     root = tab.root,
     atRoot = tab.atRoot,
-    typeFilter = tab.typeFilter,
-    favouritesView = tab.favouritesView,
-    fromHome = tab.fromHome,
     searchOpen = tab.searchOpen,
     query = tab.query,
     treeExpanded = tab.treeExpanded,
