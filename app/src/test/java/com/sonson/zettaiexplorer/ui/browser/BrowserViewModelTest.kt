@@ -843,19 +843,29 @@ class BrowserViewModelTest {
     }
 
     @Test
-    fun aViewOpenedFromTheHomeLeavesTheExplorerOnBackAndRestoresTheFolders() {
+    fun aViewOpenedFromTheHomeLeavesItsPageOnBackAndLeavingPutsTheFoldersBack() {
         file("a.jpg")
         val vm = viewModel()
         vm.openType(TypeFilter.Images, fromHome = true)
 
-        assertFalse(vm.up())
+        assertFalse(vm.up()) // the page is left by the navigation
+        assertTrue(vm.state.value.inTypeView)
+        vm.leaveResults()
 
         assertFalse(vm.state.value.inTypeView)
         assertFalse(vm.state.value.fromHome)
 
         vm.openFavourites(fromHome = true)
-        assertFalse(vm.up())
+        vm.leaveResults()
         assertFalse(vm.state.value.favouritesView)
+    }
+
+    @Test
+    fun leavingAResultsPageThatShowedAFolderKeepsTheFolder() {
+        val vm = viewModel()
+        vm.open(File(tmp.root, "sub").apply { mkdirs() })
+        vm.leaveResults()
+        assertEquals(File(tmp.root, "sub"), vm.state.value.dir)
     }
 
     @Test

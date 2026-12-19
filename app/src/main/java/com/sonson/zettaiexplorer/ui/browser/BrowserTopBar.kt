@@ -54,7 +54,7 @@ import com.sonson.zettaiexplorer.ui.theme.Glyphs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
+internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions, resultsOnly: Boolean = false) {
     if (state.selecting) {
         TopAppBar(
             title = {
@@ -104,7 +104,7 @@ internal fun BrowserTopBar(state: BrowserState, actions: BrowserActions) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
             }
             SortMenu(state.sort, actions.onSort)
-            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenTidy, actions.onOpenVault, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenCleanup, actions.onOpenTerminal, actions.onOpenFtp, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath, actions.onNewTab)
+            OptionsMenu(state, actions.onToggleHidden, actions.onToggleViewMode, actions.onOpenTrash, actions.onOpenRules, actions.onOpenTidy, actions.onOpenVault, actions.onOpenExports, actions.onOpenDuplicates, actions.onOpenCleanup, actions.onOpenTerminal, actions.onOpenFtp, actions.onOpenSettings, actions.onRefresh, actions.onNewFolder, actions.onNewFile, actions.onGoToPath, actions.onNewTab, showNewTab = !resultsOnly)
         },
     )
 }

@@ -256,10 +256,11 @@ fun AppRoot(
         if (shownFile != null && isRecordable(shownFile) && !vaultSession.holds(shownFile)) recents.record(shownFile)
     }
     val twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
-    val onPage = top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Recents || top is Screen.Tags || top is Screen.Settings ||
+    val onPage = top is Screen.Results || top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Recents || top is Screen.Tags || top is Screen.Settings ||
         top is Screen.Exports || top is Screen.Rules || top is Screen.Tidy || top is Screen.Duplicates || top is Screen.Cleanup
     val onBrowser = top is Screen.Browser
     val onHome = top is Screen.Home
+    val onResults = top is Screen.Results
     val homeState by home.state.collectAsStateWithLifecycle()
     // The tiles' counts are made again each time the page is shown and when the app comes back to the front.
     LaunchedEffect(onHome) { if (onHome) home.refresh() }
@@ -334,16 +335,16 @@ fun AppRoot(
             HomeEntry.Recents -> showPage(Screen.Recents)
             HomeEntry.Tags -> showPage(Screen.Tags)
             HomeEntry.Favourites -> {
-                toExplorer()
-                browser.openFavourites(fromHome = onHome)
+                browser.openFavourites(fromHome = true)
+                backStack.add(Screen.Results)
             }
             HomeEntry.Downloads -> {
                 toExplorer()
                 browser.open(File(browserState.primaryDir, "Download"))
             }
             else -> entry.typeFilter?.let {
-                toExplorer()
-                browser.openType(it, fromHome = onHome)
+                browser.openType(it, fromHome = true)
+                backStack.add(Screen.Results)
             }
         }
     }
@@ -366,14 +367,14 @@ fun AppRoot(
     val musicState by music.state.collectAsStateWithLifecycle()
     val comicsState by comics.state.collectAsStateWithLifecycle()
     val selecting = when (top) {
-        is Screen.Browser -> browserState.selecting
+        is Screen.Browser, is Screen.Results -> browserState.selecting
         is Screen.Gallery -> galleryState.selecting || galleryState.selectingFolders
         is Screen.Music -> musicState.selecting
         is Screen.ComicLibrary -> (comicsState as? ComicLibraryState.Content)?.selecting == true
         else -> false
     }
     // The sections are switched by the tabs at the bottom of the screen, on every window size; no panel holds them.
-    val showTabs = (onHome || onBrowser || library != null) && !selecting && !WindowInsets.isImeVisible
+    val showTabs = (onHome || onBrowser || onResults || library != null) && !selecting && !WindowInsets.isImeVisible
     val tabLinks = libraryLinks
     val nav = AppNav(
         backStack = backStack, pop = ::pop, follow = ::follow, whenUnlocked = ::whenUnlocked,
@@ -431,10 +432,13 @@ fun AppRoot(
                     miniPlayer = { pad -> MiniPlayer(player, padNavigationBar = pad, onOpen = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) }) },
                 )
             }
-            entry<Screen.Browser> {
+            // The explorer and a results page (a type, the Favourites) are the same screen over the same ViewModel; the page has no folder tabs or tree.
+            val explorerPage: @Composable (results: Boolean) -> Unit = { results ->
                 BrowserScreen(
                     viewModel = browser,
                     onBack = ::pop,
+                    resultsOnly = results,
+                    onFolderShown = ::toExplorer,
                     onOpenMedia = { path -> backStack.add(Screen.Media(path, session = System.nanoTime())) },
                     onOpenPdf = { path -> backStack.add(Screen.PdfViewer(path)) },
                     onOpenComic = { path ->
@@ -468,6 +472,13 @@ fun AppRoot(
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onOpenBatchRename = { backStack.add(Screen.BatchRename(browser.openBatchRename())) },
                 )
+            }
+            entry<Screen.Browser> { explorerPage(false) }
+            entry<Screen.Results> {
+                // A restored stack has no view to show (the ViewModel was lost); leaving the page puts the explorer's tab back on its folders.
+                LaunchedEffect(Unit) { browser.state.value.let { if (!it.inTypeView && !it.favouritesView) pop() } }
+                DisposableEffect(Unit) { onDispose { browser.leaveResults() } }
+                explorerPage(true)
             }
             entry<Screen.BatchRename> { key ->
                 val entries = browser.batchRenameEntries(key.session)
@@ -507,7 +518,8 @@ fun AppRoot(
                     is Screen.ComicLibrary -> HomeEntry.Comics
                     else -> null
                 },
-                atHome = onHome,
+                // A results page is a branch of the home (it was opened from a tile), so the Home tab stays lit.
+                atHome = onHome || onResults,
                 modifier = Modifier.navigationBarsPadding(),
             )
         }

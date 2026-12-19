@@ -214,6 +214,15 @@ class BrowserViewModel(
         load()
     }
 
+    /** The results page (a type view or the Favourites) is left: the tab goes back to its folders, as the explorer will show them. */
+    fun leaveResults() {
+        val current = _state.value
+        if (current.typeFilter == null && !current.favouritesView) return
+        searchJob?.cancel()
+        _state.update { it.copy(typeFilter = null, favouritesView = false, fromHome = false, searchOpen = false, query = "", selection = emptySet(), reveal = null) }
+        load()
+    }
+
     /** The home page's search field: opens the search over the whole volume the tab was browsing. */
     fun searchFromHome() {
         open(_state.value.root)
@@ -304,10 +313,11 @@ class BrowserViewModel(
             return true
         }
         if (current.inTypeView || current.favouritesView) {
-            // Opened from the home page: leaving it leaves the explorer too, so the tab is put back on its folders for the next visit.
-            _state.update { it.copy(typeFilter = null, favouritesView = false, fromHome = false) }
+            // Opened from the home page, it has a page of its own: Back leaves that page (which then calls [leaveResults]).
+            if (current.fromHome) return false
+            _state.update { it.copy(typeFilter = null, favouritesView = false) }
             load()
-            return !current.fromHome
+            return true
         }
         if (current.atRoot) {
             // Like a browser: Back at the root of a tab closes that tab; on the last tab it leaves the explorer.

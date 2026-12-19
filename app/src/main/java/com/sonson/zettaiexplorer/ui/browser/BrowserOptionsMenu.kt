@@ -60,6 +60,8 @@ internal fun OptionsMenu(
     onNewFile: () -> Unit,
     onGoToPath: () -> Unit,
     onNewTab: () -> Unit,
+    /** False on a results page, which has no folder tabs. */
+    showNewTab: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var toolsOpen by remember { mutableStateOf(false) }
@@ -71,7 +73,7 @@ internal fun OptionsMenu(
         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options))
     }
     DropdownMenu(expanded = expanded, onDismissRequest = ::close, modifier = Modifier.widthIn(min = MenuMinWidth)) {
-        DropdownMenuItem(
+        if (showNewTab) DropdownMenuItem(
             text = { Text(stringResource(R.string.tab_new)) },
             leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)) },
             onClick = {

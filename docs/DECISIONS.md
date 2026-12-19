@@ -7,7 +7,7 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 ## 2026-12-19 — The home is a page of its own; folder tabs only in the explorer
 - Decision (developer's request): the home leaves the explorer. `Screen.Home` + `HomeViewModel` (layout, counts, volumes) is the base of the back stack and the first tab of the bottom bar (**Home · Explorer · libraries**); the Explorer tab always shows the explorer as it was left. The folder tabs live in the explorer alone: a new tab opens at the root of the internal storage, Back at a tab's root closes it, Back on the last tab's root leaves the explorer for the home. Reverses "the Explorer tab always leads to the home" of the same day.
-- Commit 1 of 3: the type views (Images, Videos…) and Favourites are still views of the explorer, opened from the home with `fromHome` (Back then leaves the explorer). Next: their own list pages outside the explorer; then cleaning the explorer's ViewModel.
+- Step 2 (same day): the types and Favourites get a page of their own, `Screen.Results`, which reuses the explorer's screen and ViewModel in a `resultsOnly` mode (no tabs, tree or panel) rather than a second ViewModel: a second one would not share the clipboard (cut in Images, paste in a folder). Leaving the page calls `leaveResults`, so the explorer never shows a type view. Rejected: a separate ViewModel and list screen (duplicates selection, tags, rename, vault, paste).
 - Side fix: the explorer's Back handler stands aside while its panel is open (`LocalPanelOpen`), so Back closes the panel first.
 - Rejected: a sixth "Types" tab (too tight on a phone).
 

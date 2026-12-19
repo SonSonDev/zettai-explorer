@@ -10,6 +10,12 @@ sealed interface Screen : NavKey {
     /** The home page: the base of the back stack; the tiles lead to the explorer, the libraries and the other pages. */
     @Serializable data object Home : Screen
 
+    /**
+     * The files of one type (Images, Videos…) or the Favourites, opened from a tile of the home. It shows the explorer's results view in a page of
+     * its own (no folder tabs, no folder tree); which view is held by the explorer's ViewModel, so a restored stack with nothing to show closes it.
+     */
+    @Serializable data object Results : Screen
+
     /** The explorer (folders, type views, Favourites, search, folder tabs), pushed on the home. */
     @Serializable data object Browser : Screen
     /**

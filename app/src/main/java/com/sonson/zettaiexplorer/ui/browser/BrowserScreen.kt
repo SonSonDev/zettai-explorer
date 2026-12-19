@@ -61,6 +61,9 @@ fun BrowserScreen(
     viewModel: BrowserViewModel,
     /** Back from the first view of the explorer (the root of a volume, or a view opened from the home): leaves the explorer. */
     onBack: () -> Unit,
+    /** The page of a results view (a type, the Favourites): no folder tabs, no folder tree, and "Show in folder" leaves it for [onFolderShown]. */
+    resultsOnly: Boolean = false,
+    onFolderShown: () -> Unit = {},
     onOpenMedia: (String) -> Unit,
     onOpenPdf: (String) -> Unit,
     onOpenComic: (String) -> Unit,
@@ -104,6 +107,7 @@ fun BrowserScreen(
     BrowserContent(
         state = state,
         canPaste = viewModel.canPaste(state),
+        resultsOnly = resultsOnly,
         twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp,
         snackbarHost = snackbarHost,
         miniPlayer = miniPlayer,
@@ -161,7 +165,10 @@ fun BrowserScreen(
             onCut = viewModel::cut,
             onCopy = viewModel::copy,
             onRename = { if (state.selection.size > 1) onOpenBatchRename() else viewModel.requestRename() },
-            onShowFolder = viewModel::showInFolder,
+            onShowFolder = {
+                viewModel.showInFolder()
+                if (resultsOnly) onFolderShown()
+            },
             onRevealed = viewModel::revealed,
             onRenameText = viewModel::setRenameText,
             onConfirmRename = viewModel::confirmRename,
@@ -226,11 +233,12 @@ fun BrowserContent(
     actions: BrowserActions,
     canPaste: Boolean = false,
     twoPane: Boolean = false,
+    resultsOnly: Boolean = false,
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
     miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit = {},
 ) {
     // A tablet shows the pane next to the content; a phone has the app's side panel, opened by a swipe (see PhoneDrawer).
-    BrowserScaffold(state, actions, canPaste, twoPane, snackbarHost, miniPlayer)
+    BrowserScaffold(state, actions, canPaste, twoPane && !resultsOnly, resultsOnly, snackbarHost, miniPlayer)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -240,12 +248,13 @@ private fun BrowserScaffold(
     actions: BrowserActions,
     canPaste: Boolean,
     twoPane: Boolean,
+    resultsOnly: Boolean,
     snackbarHost: SnackbarHostState,
     miniPlayer: @Composable (padNavigationBar: Boolean) -> Unit,
 ) {
     var batchDialog by remember { mutableStateOf(false) }
     Scaffold(
-        topBar = { BrowserTopBar(state, actions) },
+        topBar = { BrowserTopBar(state, actions, resultsOnly) },
         snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
             Column {
@@ -294,7 +303,7 @@ private fun BrowserScaffold(
                 VerticalDivider()
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                if (state.hasTabs) TabStrip(state, actions.onSelectTab, actions.onCloseTab, actions.onNewTab)
+                if (state.hasTabs && !resultsOnly) TabStrip(state, actions.onSelectTab, actions.onCloseTab, actions.onNewTab)
                 if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (!state.inTypeView && !state.favouritesView) PathBar(state.root, state.dir, state.roots, actions.onNavigate)
                 state.progress?.let { ProgressBanner(it, actions.onCancelOperation) }
