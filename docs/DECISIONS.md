@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-19 — The Vault row of a library panel unlocks and stays
+- Decision (developer's choice): in Gallery, Music and Comics a locked vault is only unlocked by the panel's Vault row, so the library stays and the "Vault only" switch appears; an open vault leads to the vault page. Before, the row always opened the vault page, which threw the user out of the library they wanted to filter. Rejected: also turning "Vault only" on at once; keeping the redirect.
+
 ## 2026-12-19 — The home is a page of its own; folder tabs only in the explorer
 - Decision (developer's request): the home leaves the explorer. `Screen.Home` + `HomeViewModel` (layout, counts, volumes) is the base of the back stack and the first tab of the bottom bar (**Home · Explorer · libraries**); the Explorer tab always shows the explorer as it was left. The folder tabs live in the explorer alone: a new tab opens at the root of the internal storage, Back at a tab's root closes it, Back on the last tab's root leaves the explorer for the home. Reverses "the Explorer tab always leads to the home" of the same day.
 - Step 2 (same day): the types and Favourites get a page of their own, `Screen.Results`, which reuses the explorer's screen and ViewModel in a `resultsOnly` mode (no tabs, tree or panel) rather than a second ViewModel: a second one would not share the clipboard (cut in Images, paste in a folder). Leaving the page calls `leaveResults`, so the explorer never shows a type view. Rejected: a separate ViewModel and list screen (duplicates selection, tags, rename, vault, paste).

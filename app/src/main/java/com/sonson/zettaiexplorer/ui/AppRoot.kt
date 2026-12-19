@@ -353,7 +353,8 @@ fun AppRoot(
         onOpenLibrary = { showPage(if (it == HomeEntry.Gallery) Screen.Gallery else if (it == HomeEntry.Music) Screen.Music else Screen.ComicLibrary) },
         onExplorer = ::toExplorer,
         onHome = ::toHome,
-        onVault = { whenUnlocked { backStack.add(Screen.Vault) } },
+        // In a library a locked vault is only unlocked (its "Vault only" switch then appears); once open, the row leads to the vault page.
+        onVault = { if (vaultOpen) backStack.add(Screen.Vault) else whenUnlocked {} },
         onSettings = { backStack.add(Screen.Settings) },
     )
     // Gallery, Music and Comics each have their own panel; a wide window keeps it beside the page instead of in the drawer.
