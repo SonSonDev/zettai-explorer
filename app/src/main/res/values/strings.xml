@@ -818,7 +818,6 @@
         <item quantity="other">Voir %d de plus</item>
     </plurals>
     <string name="ftp_title">Transfert FTP</string>
-    <string name="ftp_explanation">Démarre un serveur pour que ton ordinateur lise et dépose des fichiers, sur le même réseau Wi-Fi. Le coffre et la corbeille restent hors d’atteinte ; ce qui est supprimé ou remplacé depuis l’ordinateur va dans la corbeille.</string>
     <string name="ftp_warning">Le FTP n’est pas chiffré : à n’utiliser que sur un réseau de confiance, comme celui de la maison.</string>
     <string name="ftp_read_only">Lecture seule</string>
     <string name="ftp_read_only_on">Lecture seule : rien ne peut être modifié.</string>

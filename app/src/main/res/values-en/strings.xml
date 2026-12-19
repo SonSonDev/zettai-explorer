@@ -815,7 +815,6 @@
         <item quantity="other">Show %d more</item>
     </plurals>
     <string name="ftp_title">FTP transfer</string>
-    <string name="ftp_explanation">Starts a server so that your computer can read and add files, on the same Wi-Fi network. The vault and the trash stay out of reach; what is deleted or replaced from the computer goes to the trash.</string>
     <string name="ftp_warning">FTP is not encrypted: only use it on a network you trust, such as at home.</string>
     <string name="ftp_read_only">Read only</string>
     <string name="ftp_read_only_on">Read only: nothing can be changed.</string>

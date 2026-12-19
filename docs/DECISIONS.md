@@ -9,6 +9,7 @@ Not logged: visual tweaks, tuning values, reverted trials.
 - Reverses "Explorer opens on the folders" (below): the app opens on the home, the Explorer tab always leads to it (`leaveHome`, `startAtHome` and the home's recent files and fold of File types removed). Why: nearly everything the old panel offered is a tile of the home, so the panel on the home was redundant.
 - No side panel on the home; the explorer's panel (phone drawer, tablet pane) holds only the folder tree. Section tabs are always at the bottom, on every width: the "Section tabs" setting (`tabsAtBottom`) and the bar in library panels are gone. Kept: the home's search field, Storage first, dimmed zero tiles, no orphan tiles, the root title "Explorer".
 - The home's top bar is titled "Explorer" (like the tab and the folders' root); the tab strip still says "Home" for a home tab.
+- The FTP page no longer opens with its explanatory paragraph (same rule as the other how-to texts); what stays out of the transfer (the vault, the trash) is in `spec/F22-ftp.md`.
 - Rejected: keeping a shortcut list in the panel (duplicates the home); keeping the setting (two modes for little gain).
 
 ## 2026-12-19 — Top bar title "Explorer" at a volume's root

@@ -129,7 +129,6 @@ fun FtpContent(
         ) {
             when (state) {
                 is FtpState.Off -> {
-                    Text(stringResource(R.string.ftp_explanation))
                     Text(stringResource(R.string.ftp_warning), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(
                         value = user,
