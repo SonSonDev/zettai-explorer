@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
+import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.HomeEntry
 import com.sonson.zettaiexplorer.domain.HomeGridColumns
 import com.sonson.zettaiexplorer.domain.homeRowSize
@@ -53,6 +54,7 @@ import com.sonson.zettaiexplorer.domain.formatCount
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.ui.theme.LocalTypeTints
 import com.sonson.zettaiexplorer.ui.theme.LocalUiStyle
+import com.sonson.zettaiexplorer.ui.theme.glyph
 import java.io.File
 
 /** What one tile of the grid opens: an entry of the layout, or a mounted volume (always listed under Storage). */
@@ -89,7 +91,15 @@ internal fun HomeContent(state: BrowserState, actions: BrowserActions, modifier:
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // The places come first: they are what a file manager is for; the libraries and the types follow.
+            item(key = "search", span = { GridItemSpan(maxLineSpan) }) { HomeSearchField(actions.onSearchHome) }
             HomeSectionOrder.forEach { section ->
+                // The few files opened last sit between the places and the libraries.
+                if (section == HomeSection.Libraries && state.homeRecents.isNotEmpty()) {
+                    item(key = "header-recent", span = { GridItemSpan(maxLineSpan) }) { HeadingText(stringResource(R.string.shortcut_recents)) }
+                    items(state.homeRecents, key = { "recent-${it.path}" }, span = { GridItemSpan(maxLineSpan) }) { entry ->
+                        RecentRow(entry) { actions.onOpen(entry) }
+                    }
+                }
                 val tiles = buildList {
                     if (section == HomeSection.Storage) volumes.forEach { add(HomeTileItem.Volume(it)) }
                     state.homeLayout.visible(section).forEach { add(HomeTileItem.Entry(it)) }
@@ -144,9 +154,12 @@ private fun HomeTileItem.key(): String = when (this) {
 private val HomeTileMinWidth = 104.dp
 
 @Composable
-private fun SectionHeading(section: HomeSection) {
+private fun SectionHeading(section: HomeSection) = HeadingText(stringResource(section.title()))
+
+@Composable
+private fun HeadingText(text: String) {
     Text(
-        stringResource(section.title()),
+        text,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 12.dp, bottom = 0.dp),
@@ -230,4 +243,48 @@ private fun HomeSection.title(): Int = when (this) {
     HomeSection.Libraries -> R.string.home_libraries
     HomeSection.FileTypes -> R.string.home_file_types
     HomeSection.Storage -> R.string.home_storage
+}
+
+/** The search field of the home page: a frame like the tiles; a tap opens the search over the volume being browsed. */
+@Composable
+private fun HomeSearchField(onClick: () -> Unit) {
+    val style = LocalUiStyle.current
+    Surface(
+        shape = RoundedCornerShape(style.badgeCorner),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick),
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Glyphs.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+            Text(
+                stringResource(R.string.home_search),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+        }
+    }
+}
+
+/** One recently opened file: its icon, its name and the folder it is in. */
+@Composable
+private fun RecentRow(entry: FileEntry, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(entry.type.glyph(), contentDescription = null, tint = LocalTypeTints.current.of(entry.type), modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f)) {
+            Text(entry.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                File(entry.path).parentFile?.name.orEmpty(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }

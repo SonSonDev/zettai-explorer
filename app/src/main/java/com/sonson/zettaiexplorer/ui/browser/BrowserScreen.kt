@@ -139,6 +139,7 @@ fun BrowserScreen(
             onOpenGallery = onOpenGallery,
             onOpenMusic = onOpenMusic,
             onOpenComicLibrary = onOpenComicLibrary,
+            onSearchHome = viewModel::searchFromHome,
             onGoHome = viewModel::goHome,
             onOpenEntry = { entry ->
                 when (entry) {

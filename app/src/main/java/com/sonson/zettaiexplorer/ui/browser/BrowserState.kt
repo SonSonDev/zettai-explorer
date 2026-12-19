@@ -131,6 +131,8 @@ data class BrowserState(
     val homeLayout: HomeLayout = HomeLayout.Default,
     /** The counts on the home's tiles; an entry with no count yet shows none. */
     val homeCounts: HomeCounts = HomeCounts(),
+    /** The files opened lately that still exist, newest first, for the home page's short list. */
+    val homeRecents: List<FileEntry> = emptyList(),
     /** The other tabs' views, in order; the entry at [activeTab] is stale (the live fields above are the active tab), see [tabViews]. */
     val tabs: List<TabView> = emptyList(),
     val activeTab: Int = 0,

@@ -69,6 +69,7 @@ class BrowserViewModelTest {
         counter: (suspend () -> HomeCounts)? = null,
         layout: Flow<HomeLayout> = flowOf(HomeLayout.Default),
         viewPrefs: BrowseViewPrefs = BrowseViewPrefs.None,
+        recents: Flow<List<String>> = flowOf(emptyList()),
     ): BrowserViewModel {
         val trash = VolumeTrash({ volumes.roots.map { it.dir } })
         val operations = FileOperations(Dispatchers.Unconfined, trash)
@@ -90,6 +91,7 @@ class BrowserViewModelTest {
             homeLayout = layout,
             homeCounter = counter?.let { count -> HomeCountSource { count() } },
             viewPrefs = viewPrefs,
+            recents = recents,
         )
     }
 
@@ -829,6 +831,30 @@ class BrowserViewModelTest {
     @Test
     fun theExplorerStartsOnTheHomePage() {
         assertTrue(viewModel().state.value.home)
+    }
+
+    @Test
+    fun theHomeListsTheFourNewestRecentFilesThatStillExist() {
+        val kept = (1..6).map { file("r$it.txt").path }
+        val gone = File(tmp.root, "gone.txt").path
+
+        val vm = viewModel(recents = flowOf(listOf(gone) + kept))
+
+        assertEquals(kept.take(4), vm.state.value.homeRecents.map { it.path })
+    }
+
+    @Test
+    fun searchingFromTheHomeSearchesTheWholeVolume() {
+        file("sub/a.txt")
+        val vm = viewModel()
+        vm.open(File(tmp.root, "sub"))
+        vm.goHome()
+
+        vm.searchFromHome()
+
+        assertFalse(vm.state.value.home)
+        assertTrue(vm.state.value.searchOpen)
+        assertEquals(tmp.root, vm.state.value.dir)
     }
 
     @Test

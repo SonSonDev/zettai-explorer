@@ -85,6 +85,8 @@ class BrowserViewModel(
     private val archiveTracker: ArchiveTracker? = null,
     /** The sort order and list/grid choice kept across launches; the default (tests) keeps nothing. */
     private val viewPrefs: BrowseViewPrefs = BrowseViewPrefs.None,
+    /** The paths of the files opened lately, newest first (the home page lists a few); none in tests. */
+    recents: Flow<List<String>> = flowOf(emptyList()),
     /** The first tab opens on the home page (tests); the app opens on the folders, the home being the page of a new tab. */
     startAtHome: Boolean = true,
 ) : ViewModel() {
@@ -141,6 +143,12 @@ class BrowserViewModel(
         refreshVolumes()
         refreshHome()
         viewModelScope.launch { homeLayout.collect { layout -> _state.update { it.copy(homeLayout = layout) } } }
+        viewModelScope.launch {
+            recents.collect { paths ->
+                val present = source.entriesOf(paths.take(HomeRecentCandidates)).filterNot { it.missing }.take(HomeRecentCount)
+                _state.update { it.copy(homeRecents = present) }
+            }
+        }
         viewModelScope.launch {
             // A scan in progress or shown is redone when the list of excluded folders changes.
             exclusions.paths.collect { paths ->
@@ -225,6 +233,12 @@ class BrowserViewModel(
             it.copy(favouritesView = true, typeFilter = null, selection = emptySet(), reveal = null, searchOpen = false, query = "", fromHome = it.home, home = false)
         }
         load()
+    }
+
+    /** The home page's search field: opens the search over the whole volume the tab was browsing. */
+    fun searchFromHome() {
+        open(_state.value.root)
+        openSearch()
     }
 
     /** The Explorer tab, tapped while the home page is shown: back to the folder the tab was in. */
@@ -552,3 +566,7 @@ class BrowserViewModel(
         )
     }
 }
+
+/** How many recent files the home page lists, and how many it reads to find that many that still exist. */
+private const val HomeRecentCount = 4
+private const val HomeRecentCandidates = 12

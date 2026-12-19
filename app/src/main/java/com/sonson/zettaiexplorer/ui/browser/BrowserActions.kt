@@ -24,6 +24,8 @@ data class BrowserActions(
     val onOpenGallery: () -> Unit = {},
     val onOpenMusic: () -> Unit = {},
     val onOpenComicLibrary: () -> Unit = {},
+    /** The home page's search field. */
+    val onSearchHome: () -> Unit = {},
     /** Shows the home page. */
     val onGoHome: () -> Unit = {},
     /** Opens an entry of the home page (also asked by the drawer and the tablet pane). */
