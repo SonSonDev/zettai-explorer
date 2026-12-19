@@ -3,6 +3,12 @@ One entry per decision, newest first. A decision is only changed by a new entry 
 Not logged: visual tweaks, tuning values, reverted trials.
 
 
+
+## 2026-12-19 — Checkpoint after the Compose 1.13 move and the comics page rule (12 commits since the last one)
+- **Found**: every dependency of the catalog is at its latest stable release (checked today on Google Maven and Maven Central; Media3 1.12, Room 3.1 and Lifecycle 2.12 exist only as release candidates); no deprecation warning, no TODO, nothing private in Git, no open question. `TextEditViewModel` and `TagsViewModel` had no test. Nine files are over 400 lines (`ComicScreen` 645, then `Glyphs`, `BrowserViewModel`, `VideoEditorScreen`, `BrowserScreen`, `AppRoot`, `BrowserTopBar`, `GalleryViewModel`, `LibraryPanel`); `DECISIONS.md` 372 lines and `CHECKS.md` 363, both under the limit.
+- **Done**: tests of both ViewModels (`TextEditViewModelTest` on real temp files: opening, refusals, changed flag, save, failed save; `TagsViewModelTest`: picks narrow and widen, clear, a deleted tag leaves the picks, a deleted file is not listed).
+- **Deferred**: splitting `ComicScreen` (the first to do, the reader changed most lately), the other long files only when touched; archiving `CHECKS.md` at its next big addition; Media3 1.12, Room 3.1 and Lifecycle 2.12 once stable; the real-phone checks (FTP from Windows, vault fingerprint and lock, a physical card, a large vault, TalkBack).
+
 ## 2026-12-17 — A page without a partner lies where a pair starts
 Decision: in two pages, a page that is alone only because no partner is left (12 pages with a lone cover: page 12) lies on the side a pair starts, left in left to right and right in right to left, instead of the cover's side. The cover, a page marked alone and a spread keep the old rule; a side chosen by the reader still wins. Why: a printed book puts a last odd page on the left of its spread, and the same side as the cover looked wrong. Alternative rejected: leaving it, with the side fixed by hand per page. Pure rule `partnerlessPages` + `loneOnRight(..., partnerless)` in `ComicSpreads.kt`, tested.
 
