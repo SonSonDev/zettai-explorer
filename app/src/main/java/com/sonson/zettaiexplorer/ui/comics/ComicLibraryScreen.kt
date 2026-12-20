@@ -167,13 +167,13 @@ private fun ComicLibraryContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // The destructive action sits alone on the far side, away from the frequent ones.
+                    // Same order as the explorer's bar: the frequent actions first, the destructive one alone on the far right.
+                    if (content.changeable) SecondaryButton(onClick = onRename) { Text(stringResource(R.string.action_rename)) }
+                    PrimaryButton(onClick = onTag) { Text(stringResource(R.string.tags_title)) }
+                    Spacer(Modifier.weight(1f))
                     if (content.changeable) {
                         QuietButton(onClick = onDelete) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
                     }
-                    Spacer(Modifier.weight(1f))
-                    if (content.changeable) SecondaryButton(onClick = onRename) { Text(stringResource(R.string.action_rename)) }
-                    PrimaryButton(onClick = onTag) { Text(stringResource(R.string.tags_title)) }
                 }
             }
         },

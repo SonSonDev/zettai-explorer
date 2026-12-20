@@ -27,6 +27,7 @@ internal fun BrowserMessages(viewModel: BrowserViewModel, host: SnackbarHostStat
                 is BrowserEvent.PasteCancelled ->
                     host.showSnackbar(resources.getString(R.string.paste_cancelled, event.done, event.total))
                 BrowserEvent.RenameFailed -> host.showSnackbar(resources.getString(R.string.rename_failed))
+                BrowserEvent.AlreadyThere -> host.showSnackbar(resources.getString(R.string.gallery_already_there))
                 BrowserEvent.NewFolderFailed -> host.showSnackbar(resources.getString(R.string.new_folder_failed))
                 is BrowserEvent.NewFileCreated -> onEditText(event.path)
                 is BrowserEvent.RuleSaved -> host.showSnackbar(resources.getString(R.string.rule_saved, event.name))

@@ -16,6 +16,7 @@ import com.sonson.zettaiexplorer.domain.SectionFolders
 import com.sonson.zettaiexplorer.domain.SortOrder
 import com.sonson.zettaiexplorer.domain.StorageRoot
 import com.sonson.zettaiexplorer.domain.TypeFilter
+import com.sonson.zettaiexplorer.ui.settings.PickerState
 import com.sonson.zettaiexplorer.domain.exclusionsFor
 import com.sonson.zettaiexplorer.domain.section
 import java.io.File
@@ -107,6 +108,9 @@ data class BrowserState(
     /** Paths selected in this folder; non-empty means "selection mode". */
     val selection: Set<String> = emptySet(),
     val clipboard: Clipboard? = null,
+    /** "Move to" or "Copy to" being asked: the folder picker (in [picker]) chooses where the selection goes. */
+    val transfer: ClipboardMode? = null,
+    val picker: PickerState? = null,
     val progress: Progress? = null,
     val conflict: ConflictPrompt? = null,
     val confirmDelete: Boolean = false,
@@ -176,6 +180,9 @@ sealed interface BrowserEvent {
     data class DeleteFailed(val count: Int) : BrowserEvent
     data object RenameFailed : BrowserEvent
     data object NewFolderFailed : BrowserEvent
+
+    /** "Move to" or "Copy to" had nothing to send: everything is already in the folder chosen, or is the folder. */
+    data object AlreadyThere : BrowserEvent
 
     /** A new empty file was made: the screen opens it in the text editor. */
     data class NewFileCreated(val path: String) : BrowserEvent

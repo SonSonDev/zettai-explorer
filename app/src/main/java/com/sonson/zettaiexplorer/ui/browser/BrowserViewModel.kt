@@ -6,6 +6,7 @@ import com.sonson.zettaiexplorer.data.exclusions.ExclusionStore
 import com.sonson.zettaiexplorer.data.favourites.FavouriteStore
 import com.sonson.zettaiexplorer.data.files.Clipboard
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
+import com.sonson.zettaiexplorer.ui.settings.FolderPickerModel
 import com.sonson.zettaiexplorer.data.files.ConflictDecision
 import com.sonson.zettaiexplorer.data.files.FileOperations
 import com.sonson.zettaiexplorer.data.files.FileSource
@@ -111,6 +112,10 @@ class BrowserViewModel(
     private val goToPath = GoToPathCoordinator(_state, viewModelScope, io) { open(it) }
     private val propertiesFlow = PropertiesCoordinator(_state, source, viewModelScope)
     private val deleting = DeleteCoordinator(_state, _events, operations, operationScope) { load() }
+    private val picker = FolderPickerModel(volumes, source, viewModelScope, io, makeFolder = operations::createFolder)
+    private val transfers = TransferCoordinator(_state, _events, picker) { paths, destination, mode ->
+        if (mode == ClipboardMode.Cut) moveInto(paths, destination) else copyInto(paths, destination)
+    }
     private val tabs = TabCoordinator(_state, startRoot, { searchJob?.cancel() }, { load() })
 
     private var loadJob: Job? = null
@@ -120,6 +125,7 @@ class BrowserViewModel(
     private val batches = HashMap<Long, List<FileEntry>>()
 
     init {
+        viewModelScope.launch { picker.state.collect { picked -> _state.update { it.copy(picker = picked) } } }
         load()
         viewModelScope.launch {
             // Read once: later changes come from this screen, so there is nothing to follow.
@@ -268,6 +274,22 @@ class BrowserViewModel(
 
     /** Moves [paths] into [destination] through the explorer's paste (clashes asked, background job; a confirmed rule run, the Gallery's "Move to"). */
     fun moveInto(paths: List<String>, destination: File) = pasteFlow.pasteInto(Clipboard(paths, ClipboardMode.Cut), destination)
+
+    // --- move to / copy to ---
+
+    fun requestTransfer(mode: ClipboardMode) = transfers.request(mode)
+
+    fun cancelTransfer() = transfers.cancel()
+
+    fun confirmTransfer() = transfers.confirm()
+
+    fun pickerOpen(folder: File) = picker.openFolder(folder)
+
+    fun pickerStorages() = picker.open()
+
+    fun pickerCreateFolder(name: String) = picker.createFolder(name)
+
+    fun pickerCreateEdited() = picker.clearCreateProblem()
 
     // --- tags ---
 

@@ -76,7 +76,7 @@ fun SelectionBar(
     canProperties: Boolean = false,
     /** Puts the full path of every selected item on the clipboard; null where paths mean nothing to show (the Gallery). */
     onCopyPath: (() -> Unit)? = null,
-    /** Move or copy the selection to a folder chosen from a picker; null where Cut and Copy are in the bar (the explorer). */
+    /** Move or copy the selection to a folder chosen from a picker. */
     onMoveTo: (() -> Unit)? = null,
     onCopyTo: (() -> Unit)? = null,
     /** Opens the one file selected in the text editor whatever its extension; null where there is no editor entry (the Gallery). */

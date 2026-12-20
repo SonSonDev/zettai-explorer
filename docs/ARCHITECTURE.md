@@ -165,3 +165,4 @@ Vault: `data/vault/VaultSession` (open or closed, the 5 minute rule, what lies i
 Tidy up: `domain/Tidy` (the plan, pure), `data/tidy/TidyRuleStore` (table `tidy_rule`), `ui/tidy`; the move is a `PasteJob` whose `into` map gives each item its own folder.
 
 **FTP transfer**: `data/ftp/FtpShare` (Apache FtpServer: start, stop, login, idle and network watch, settling uploads) and `FtpFiles` (what a client sees, changes through `FileOperations`), `LanAddress`; `work/FtpService` (foreground service and notification); `ui/ftp/FtpScreen`. R8 rules in `app/src/main/keepRules/`.
+- `ui/browser/TransferCoordinator` (2026-12-20): "Move to" / "Copy to" of the explorer's selection bar; holds the `FolderPickerModel`, mirrored in `BrowserState.picker` and `transfer`, and hands the filtered selection to `moveInto` / `copyInto`.

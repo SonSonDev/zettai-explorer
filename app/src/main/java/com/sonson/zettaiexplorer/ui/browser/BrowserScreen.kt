@@ -1,5 +1,9 @@
 package com.sonson.zettaiexplorer.ui.browser
 
+import com.sonson.zettaiexplorer.ui.gallery.CopyPickerTexts
+import com.sonson.zettaiexplorer.ui.gallery.MovePickerTexts
+import com.sonson.zettaiexplorer.data.files.ClipboardMode
+import com.sonson.zettaiexplorer.ui.settings.FolderPickerDialog
 import com.sonson.zettaiexplorer.ui.theme.glyph
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import androidx.compose.material3.Icon
@@ -143,6 +147,14 @@ fun BrowserScreen(
             onOpenTidy = onOpenTidy,
             onOpenVault = onOpenVault,
             onMoveToVault = { onMoveToVault(state.selection.toList()) },
+            onMoveTo = { viewModel.requestTransfer(ClipboardMode.Cut) },
+            onCopyTo = { viewModel.requestTransfer(ClipboardMode.Copy) },
+            onTransferConfirm = viewModel::confirmTransfer,
+            onTransferCancel = viewModel::cancelTransfer,
+            onPickerOpen = viewModel::pickerOpen,
+            onPickerStorages = viewModel::pickerStorages,
+            onPickerCreateFolder = viewModel::pickerCreateFolder,
+            onPickerCreateEdited = viewModel::pickerCreateEdited,
             onRefresh = viewModel::refresh,
             onOpenExports = onOpenExports,
             onOpenDuplicates = { onOpenDuplicates(state.dir.path) },
@@ -284,6 +296,8 @@ private fun BrowserScaffold(
                         canProcessImages = selectedFiles(state).let { files -> files.isNotEmpty() && files.size == state.selection.size && files.all { it.type == FileType.Image } },
                         onDelete = actions.onDelete,
                         onMoveToVault = actions.onMoveToVault,
+                        onMoveTo = actions.onMoveTo,
+                        onCopyTo = actions.onCopyTo,
                     )
                     clipboard != null -> PasteBar(
                         mode = clipboard.mode,
@@ -348,6 +362,20 @@ private fun BrowserScaffold(
                 }
             }
         }
+    }
+    val transferMode = state.transfer
+    state.picker?.takeIf { transferMode != null }?.let { picked ->
+        FolderPickerDialog(
+            state = picked,
+            marked = emptySet(),
+            onOpen = actions.onPickerOpen,
+            onToggle = actions.onTransferConfirm,
+            onClose = actions.onTransferCancel,
+            onStorages = actions.onPickerStorages,
+            onCreateFolder = actions.onPickerCreateFolder,
+            onCreateEdited = actions.onPickerCreateEdited,
+            texts = if (transferMode == ClipboardMode.Cut) MovePickerTexts else CopyPickerTexts,
+        )
     }
     if (batchDialog && state.selecting) {
         ImageBatchDialog(state.selection.size, { options -> batchDialog = false; actions.onProcessImages(options) }, { batchDialog = false })

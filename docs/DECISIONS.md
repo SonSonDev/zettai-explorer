@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-20 — Selection bars made consistent (first step of the UX review)
+- Decision (developer's choice after the review of every button): Delete sits alone on the far right in the explorer, the Gallery and the comic wall (it was on the left in Comics); "Move to… / Copy to…" join the explorer's More menu, reusing the Gallery's folder picker and the explorer's paste (no clipboard involved); the results-list action "Folder" is renamed "Open folder". Rejected: a new destination flow of its own (the picker and the paste already existed); dropping Cut/Copy (still the way to pick a destination by browsing). Next in the review: tools and vault entry points, the viewer's direct actions, an explorer tree button.
+
 ## 2026-12-19 — The Vault row of a library panel unlocks and stays
 - Decision (developer's choice): in Gallery, Music and Comics a locked vault is only unlocked by the panel's Vault row, so the library stays and the "Vault only" switch appears; an open vault leads to the vault page. Before, the row always opened the vault page, which threw the user out of the library they wanted to filter. Rejected: also turning "Vault only" on at once; keeping the redirect.
 
