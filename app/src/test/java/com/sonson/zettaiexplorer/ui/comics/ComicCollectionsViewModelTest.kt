@@ -193,4 +193,16 @@ class ComicCollectionsViewModelTest {
 
         assertNull(content(vm).openCollection)
     }
+
+    @Test fun `the count of loose comics goes to zero once every comic is in a collection`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.createCollection("All")
+        val all = store.collections.first().single().id
+        assertEquals(4, content(vm).uncollectedCount)
+
+        comics.forEach { vm.toggleSelection(it.path) }
+        vm.addPickedTo(all)
+
+        assertEquals(0, content(vm).uncollectedCount)
+    }
 }

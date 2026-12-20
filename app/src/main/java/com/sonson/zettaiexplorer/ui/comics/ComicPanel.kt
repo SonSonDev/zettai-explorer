@@ -62,9 +62,14 @@ fun ComicPanel(viewModel: ComicLibraryViewModel, links: LibraryLinks, close: () 
                     viewModel.showCollections()
                     close()
                 }
-                panelView("view:uncollected", R.string.comic_view_uncollected, Glyphs.Book, content?.view == ComicView.Uncollected && content.status == ComicStatus.All) {
-                    viewModel.showUncollected()
-                    close()
+                // Nothing to list once every comic is in a collection (or when there are no collections: it would be "All comics" again);
+                // it stays while it is the view on screen, so the panel does not lose the highlight under the user's feet.
+                val active = content?.view == ComicView.Uncollected && content.status == ComicStatus.All
+                if (active || (content != null && content.collections.isNotEmpty() && content.uncollectedCount > 0)) {
+                    panelView("view:uncollected", R.string.comic_view_uncollected, Glyphs.Book, active) {
+                        viewModel.showUncollected()
+                        close()
+                    }
                 }
             }
         }

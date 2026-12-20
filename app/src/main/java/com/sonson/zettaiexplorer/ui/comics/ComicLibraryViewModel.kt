@@ -96,6 +96,9 @@ sealed interface ComicLibraryState {
         /** The collection being looked into (null: the top level); an id that no longer exists is dropped before it gets here. */
         val openCollection: Long? = null,
     ) : ComicLibraryState {
+        /** How many comics of the library are in no collection: the "No collection" entry is only worth showing when some are. */
+        val uncollectedCount: Int get() = collections.uncollected(all.map { it.path }).size
+
         /** The wall is read through the collections: only in the Collections view, with no reading state or tag narrowing it. */
         val grouped: Boolean get() = view == ComicView.Collections && status == ComicStatus.All && filter.isEmpty()
 
