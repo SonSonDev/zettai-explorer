@@ -259,6 +259,7 @@ class MainActivity : ComponentActivity() {
                                     vaultAll = container.vaultLibrary.everything(),
                                     renameFile = container.fileOperations::rename,
                                     trashFiles = { paths -> container.fileOperations.delete(paths) },
+                                    eraseFiles = { paths -> container.fileOperations.erase(paths) },
                                     rescan = container.mediaIndex::rescan,
                                     inVault = container.vault::holds,
                                 )

@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.ui.comics
 
+import com.sonson.zettaiexplorer.ui.theme.DangerButton
+import androidx.compose.material3.AlertDialog
 import com.sonson.zettaiexplorer.domain.namespaceOfNone
 import com.sonson.zettaiexplorer.ui.library.SectionMenuButton
 import com.sonson.zettaiexplorer.domain.ComicStatus
@@ -86,6 +88,7 @@ fun ComicLibraryScreen(
             snackbarHost.showSnackbar(
                 when (event) {
                     is ComicLibraryEvent.Trashed -> resources.getQuantityString(R.plurals.comic_library_trashed, event.count, event.count)
+                    is ComicLibraryEvent.Erased -> resources.getQuantityString(R.plurals.comic_library_erased, event.count, event.count)
                     ComicLibraryEvent.RenameFailed -> resources.getString(R.string.rename_failed)
                 },
             )
@@ -112,7 +115,18 @@ fun ComicLibraryScreen(
         RenameDialog(prompt, viewModel::setRenameText, viewModel::confirmRename, viewModel::dismissRename)
     }
     if (content?.confirmDelete == true) {
-        DeleteDialog(content.selection.size, viewModel::confirmDelete, viewModel::dismissDelete, sizeBytes = viewModel.pickedSize())
+        if (content.pickedInVault == 0) {
+            DeleteDialog(content.selection.size, viewModel::confirmDelete, viewModel::dismissDelete, sizeBytes = viewModel.pickedSize())
+        } else {
+            // Comics of the vault never reach the trash, which lies outside it.
+            AlertDialog(
+                onDismissRequest = viewModel::dismissDelete,
+                title = { Text(pluralStringResource(R.plurals.vault_erase_title, content.selection.size, content.selection.size)) },
+                text = { Text(stringResource(if (content.pickedInVault == content.selection.size) R.string.vault_erase_body else R.string.comic_library_erase_mixed)) },
+                confirmButton = { DangerButton(onClick = viewModel::confirmDelete) { Text(stringResource(R.string.action_delete)) } },
+                dismissButton = { QuietButton(onClick = viewModel::dismissDelete) { Text(stringResource(R.string.action_cancel)) } },
+            )
+        }
     }
     if (content != null && sheet == Sheet.Tag && content.selecting) {
         TagDialog(

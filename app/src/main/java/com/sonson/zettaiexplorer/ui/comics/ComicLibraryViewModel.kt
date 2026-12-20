@@ -43,6 +43,9 @@ import kotlinx.coroutines.launch
 /** What the screen tells the user once, in a snackbar. */
 sealed interface ComicLibraryEvent {
     data class Trashed(val count: Int) : ComicLibraryEvent
+
+    /** Comics of the vault were deleted for good (the trash lies outside the vault). */
+    data class Erased(val count: Int) : ComicLibraryEvent
     data object RenameFailed : ComicLibraryEvent
 }
 
@@ -74,6 +77,8 @@ sealed interface ComicLibraryState {
         val confirmDelete: Boolean = false,
         /** The picked comics can be renamed or trashed: none of them is in the vault, whose files are not the app's to rename here. */
         val changeable: Boolean = true,
+        /** How many of the picked comics lie in the vault: those are deleted for good, the others go to the trash. */
+        val pickedInVault: Int = 0,
     ) : ComicLibraryState {
         val selecting: Boolean get() = selection.isNotEmpty()
 
@@ -123,6 +128,8 @@ class ComicLibraryViewModel(
     private val renameFile: suspend (String, String) -> RenameResult = { _, _ -> RenameResult.Failed },
     /** Moves comics to the trash (see `FileOperations.delete`). */
     private val trashFiles: suspend (List<String>) -> Unit = {},
+    /** Deletes files for good: the comics of the vault, whose trash would lie outside it. */
+    private val eraseFiles: suspend (List<String>) -> Unit = {},
     /** Tells the media index that these paths changed, so the wall does not lag behind the disk. */
     private val rescan: suspend (List<String>) -> Unit = {},
     private val inVault: (String) -> Boolean = { false },
@@ -201,6 +208,7 @@ class ComicLibraryViewModel(
                     rename = marks.selection.rename,
                     confirmDelete = marks.selection.confirmDelete,
                     changeable = marks.selection.selection.none(inVault),
+                    pickedInVault = marks.selection.selection.count(inVault),
                     fromFiles = marks.fromFiles,
                     vaultOpen = vault.first,
                     vaultOnly = vault.second,
@@ -310,9 +318,9 @@ class ComicLibraryViewModel(
         }
     }
 
-    /** Asks before the picked comics go to the trash. */
+    /** Asks before the picked comics go to the trash (those of the vault are deleted for good, and the dialog says so). */
     fun requestDelete() {
-        if (selection.value.isNotEmpty() && selection.value.none(inVault)) askDelete.value = true
+        if (selection.value.isNotEmpty()) askDelete.value = true
     }
 
     fun dismissDelete() = askDelete.update { false }
@@ -334,11 +342,14 @@ class ComicLibraryViewModel(
         askDelete.value = false
         if (paths.isEmpty()) return
         viewModelScope.launch {
-            trashFiles(paths)
+            val (inside, outside) = paths.partition(inVault)
+            if (outside.isNotEmpty()) trashFiles(outside)
+            if (inside.isNotEmpty()) eraseFiles(inside)
             selection.value = emptySet()
-            rescan(paths)
+            rescan(outside)
             refresh()
-            _events.send(ComicLibraryEvent.Trashed(paths.size))
+            if (outside.isNotEmpty()) _events.send(ComicLibraryEvent.Trashed(outside.size))
+            if (inside.isNotEmpty()) _events.send(ComicLibraryEvent.Erased(inside.size))
         }
     }
 

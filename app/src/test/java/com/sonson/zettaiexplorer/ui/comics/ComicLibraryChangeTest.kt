@@ -28,6 +28,7 @@ class ComicLibraryChangeTest {
     private val root = "/storage/emulated/0/Comics"
     private val comics = listOf(IndexedComic("$root/a.cbz", 10, 1), IndexedComic("$root/b.cbz", 20, 2), IndexedComic("/vault/c.cbz", 30, 3))
     private val trashed = mutableListOf<List<String>>()
+    private val erased = mutableListOf<List<String>>()
     private val renamed = mutableListOf<Pair<String, String>>()
     private val rescanned = mutableListOf<List<String>>()
     private var renameResult: RenameResult = RenameResult.Renamed("$root/new.cbz")
@@ -53,6 +54,7 @@ class ComicLibraryChangeTest {
         exists = { true },
         renameFile = { path, name -> renamed += path to name; renameResult },
         trashFiles = { trashed += it },
+        eraseFiles = { erased += it },
         rescan = { rescanned += it },
         inVault = { it.startsWith("/vault/") },
     ).also { it.refresh() }
@@ -126,14 +128,34 @@ class ComicLibraryChangeTest {
         assertEquals(false, content(vm).confirmDelete)
     }
 
-    @Test fun `a comic of the vault can neither be renamed nor trashed from the wall`() = runTest(dispatcher) {
+    @Test fun `a comic of the vault cannot be renamed from the wall`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.toggleSelection("/vault/c.cbz")
         assertEquals(false, content(vm).changeable)
         vm.requestRename()
-        vm.requestDelete()
         assertNull(content(vm).rename)
-        assertEquals(false, content(vm).confirmDelete)
+    }
+
+    @Test fun `a comic of the vault is deleted for good, never trashed, after asking`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.toggleSelection("/vault/c.cbz")
+        vm.requestDelete()
+        assertTrue(content(vm).confirmDelete)
+        assertEquals(1, content(vm).pickedInVault)
+        vm.confirmDelete()
+        assertEquals(listOf(listOf("/vault/c.cbz")), erased)
+        assertTrue(trashed.isEmpty())
+        assertEquals(ComicLibraryEvent.Erased(1), vm.events.first())
+    }
+
+    @Test fun `a mixed pick trashes the comics outside the vault and erases those inside`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.toggleSelection("$root/a.cbz")
+        vm.toggleSelection("/vault/c.cbz")
+        vm.requestDelete()
+        vm.confirmDelete()
+        assertEquals(listOf(listOf("$root/a.cbz")), trashed)
+        assertEquals(listOf(listOf("/vault/c.cbz")), erased)
     }
 
     @Test fun `the batch rename page gets the picked comics in the order of the wall`() = runTest(dispatcher) {

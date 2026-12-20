@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-20 — Deleting vault comics from the Comics wall
+- Decision (developer's request, wall including the vault): Delete on the wall also takes comics of the vault, deleting them for good (`FileOperations.erase`, as the vault page does) after a dialog that says so; a mixed pick trashes the others. Rename stays closed for vault comics. Rejected: a delete button in the reader (not asked), a trash inside the vault.
+
 ## 2026-12-20 — Removing comic pages inside the vault
 - Decision (developer's request): the comic reader may remove pages from a comic of the vault. The rewrite is the same (copy aside, verify, swap), but the old version cannot go to the Trash, which lies outside the vault and would show it: it is set aside under a hidden name, the copy takes its place, then it is deleted (`ComicPageRemover.swapForGood`); the dialogs say it is final. Rejected: a trash inside the vault (a new feature for one use); refusing the edit (what was there). Renaming and deleting from the Comics wall stay closed for vault comics (the vault page does them).
 

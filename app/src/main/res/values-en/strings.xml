@@ -674,6 +674,11 @@
     <string name="receive_vault">Into the vault…</string>
     <string name="receive_picker_title">Save to</string>
     <string name="receive_here">Save here</string>
+    <plurals name="comic_library_erased">
+        <item quantity="one">%d vault comic deleted for good.</item>
+        <item quantity="other">%d vault comics deleted for good.</item>
+    </plurals>
+    <string name="comic_library_erase_mixed">Those from the vault are deleted for good, without the trash; the others go to the trash.</string>
     <plurals name="comic_library_trashed">
         <item quantity="one">%d comic moved to the trash.</item>
         <item quantity="other">%d comics moved to the trash.</item>
