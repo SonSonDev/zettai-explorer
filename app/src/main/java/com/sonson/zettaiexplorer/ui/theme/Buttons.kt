@@ -144,7 +144,10 @@ fun DangerButton(
     }
 }
 
-/** A square button attached to a text field, at its height: the action of that field ("add this tag"), an icon only. */
+/** The height of an outlined text field (Material's 56 dp), which a button attached to one must match. */
+private val FieldHeight = 56.dp
+
+/** A square button attached to a text field, at its height (56 dp, the field's): the action of that field ("add this tag"), an icon only. */
 @Composable
 fun FieldActionButton(
     onClick: () -> Unit,
@@ -156,7 +159,7 @@ fun FieldActionButton(
     val colors = MaterialTheme.colorScheme
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.size(ButtonHeight),
+        modifier = modifier.size(FieldHeight),
         enabled = enabled,
         shape = MaterialTheme.shapes.small,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface, disabledContentColor = disabledContent()),
