@@ -17,6 +17,7 @@ import com.sonson.zettaiexplorer.domain.childrenOf
 import com.sonson.zettaiexplorer.domain.comicsUnder
 import com.sonson.zettaiexplorer.domain.trail
 import com.sonson.zettaiexplorer.domain.uncollected
+import com.sonson.zettaiexplorer.domain.visibleFor
 import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
@@ -92,6 +93,7 @@ sealed interface ComicLibraryState {
         /** How many of the picked comics lie in the vault: those are deleted for good, the others go to the trash. */
         val pickedInVault: Int = 0,
         val view: ComicView = ComicView.Flat,
+        /** Only the collections worth showing: those holding a comic the wall lists, and the ones they sit in. */
         val collections: List<ComicCollection> = emptyList(),
         /** The collection being looked into (null: the top level); an id that no longer exists is dropped before it gets here. */
         val openCollection: Long? = null,
@@ -248,6 +250,8 @@ class ComicLibraryViewModel(
             listed != null -> {
                 val (all, order, short) = listed
                 val shown = comicsOfStatus(comicsWithTags(all, marks.tags, marks.filter), marks.progress, status)
+                // A collection with nothing to show (empty, or its comics out of sight) does not exist as far as the screen goes.
+                val visible = extras.collections.visibleFor(all.mapTo(HashSet()) { it.path })
                 ComicLibraryState.Content(
                     comics = shown,
                     sort = order,
@@ -267,14 +271,21 @@ class ComicLibraryViewModel(
                     vaultOpen = extras.vaultOpen,
                     vaultOnly = extras.vaultOnly,
                     view = extras.view,
-                    collections = extras.collections,
-                    openCollection = extras.open?.takeIf { id -> extras.collections.any { it.id == id } },
+                    collections = visible,
+                    openCollection = extras.open?.takeIf { id -> visible.any { it.id == id } },
                 )
             }
             failed -> ComicLibraryState.Failed
             else -> ComicLibraryState.Loading
         }
     }.flowOn(io).stateIn(viewModelScope, SharingStarted.Eagerly, ComicLibraryState.Loading)
+
+    init {
+        // Inside a collection that stops being shown (its last comic left, the vault closed): back to the top, and stay there when it returns.
+        viewModelScope.launch {
+            state.collect { if (it is ComicLibraryState.Content && openId.value != null && it.openCollection == null) openId.value = null }
+        }
+    }
 
     fun setStatus(value: ComicStatus) {
         selection.value = emptySet()
@@ -310,12 +321,6 @@ class ComicLibraryViewModel(
         openCollection(content.trail.dropLast(1).lastOrNull()?.id)
     }
 
-    /** Makes a collection in the open one. */
-    fun createCollection(name: String) {
-        val parent = (state.value as? ComicLibraryState.Content)?.openCollection
-        launchStore { it.create(name, parent) ?: return@launchStore }
-    }
-
     fun renameCollection(id: Long, name: String) = launchStore { if (!it.rename(id, name)) _events.send(ComicLibraryEvent.CollectionNameTaken) }
 
     /** Puts [id] under [parent] (null: the top level). */
@@ -339,10 +344,14 @@ class ComicLibraryViewModel(
         selection.value = emptySet()
     }
 
-    /** Makes a collection at the top level with the picked comics in it. */
+    /**
+     * Makes a collection with the picked comics in it: inside the open collection, or at the top level. There is no way to make an empty
+     * one: it would not be shown (see [ComicLibraryState.Content.collections]). A sibling that already has the name takes them instead.
+     */
     fun addPickedToNew(name: String) {
         val picked = selection.value.toList()
-        launchStore { store -> store.create(name, null)?.let { store.add(it, picked) } }
+        val parent = (state.value as? ComicLibraryState.Content)?.openCollection
+        launchStore { store -> store.create(name, parent)?.let { store.add(it, picked) } }
         selection.value = emptySet()
     }
 

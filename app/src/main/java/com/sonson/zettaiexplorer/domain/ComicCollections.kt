@@ -65,3 +65,19 @@ fun List<ComicCollection>.flattened(skip: Long? = null): List<Pair<ComicCollecti
     walk(null, 0)
     return rows
 }
+
+/**
+ * The collections worth showing: those holding at least one of [visible] (the comics the wall lists now), and the collections they sit in.
+ * An empty one, or one whose comics are all out of sight (the vault is locked, a card is out), is not shown at all: nothing about it,
+ * not even its name, may leak.
+ */
+fun List<ComicCollection>.visibleFor(visible: Set<String>): List<ComicCollection> {
+    val byId = associateBy { it.id }
+    val shown = HashSet<Long>()
+    for (collection in this) {
+        if (collection.comics.none { it in visible }) continue
+        var next: ComicCollection? = collection
+        while (next != null && shown.add(next.id)) next = next.parentId?.let(byId::get)
+    }
+    return filter { it.id in shown }
+}

@@ -906,6 +906,6 @@
         <item quantity="other">%d BD</item>
     </plurals>
     <string name="comic_view_uncollected">Sans collection</string>
-    <string name="collection_none_yet">Aucune collection pour l\'instant. Crée-en une avec le menu ⋮, ou depuis la sélection avec « Collection ».</string>
+    <string name="collection_none_yet">Aucune collection pour l\'instant. Choisis des BD sur le mur et crée-en une avec « Collection ».</string>
     <string name="comic_all_in_collections">Toutes les BD sont dans une collection.</string>
 </resources>

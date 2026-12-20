@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The comic collections: named groups of comics that nest; a comic is in at most one. Paths are the keys; `FileOperations` tells the store when it moved or renamed
- * a comic so the collection follows it. A comic that no longer exists is kept (a card may come back).
+ * a comic so the collection follows it. A comic that no longer exists is kept (a card may come back). A collection left with no comic in it or below it is deleted,
+ * so none is ever stored empty.
  */
 class ComicCollectionStore(private val dao: ComicCollectionDao) {
     /** Every collection with its comics, sorted by name ignoring case. */
@@ -34,11 +35,17 @@ class ComicCollectionStore(private val dao: ComicCollectionDao) {
 
     /** Puts [paths] in [id]. A comic is in one collection at most, so it leaves the one that held it (adding is moving). */
     suspend fun add(id: Long, paths: Collection<String>) {
+        val before = current()
         paths.forEach { dao.removeFromAll(it) }
         if (paths.isNotEmpty()) dao.addItems(paths.map { ComicCollectionItemEntity(id, it) })
+        pruneEmptied(before)
     }
 
-    suspend fun remove(id: Long, paths: Collection<String>) = paths.forEach { dao.removeItem(id, it) }
+    suspend fun remove(id: Long, paths: Collection<String>) {
+        val before = current()
+        paths.forEach { dao.removeItem(id, it) }
+        pruneEmptied(before)
+    }
 
     /** Renames to [typed]; false when it is empty or a sibling already has that name. */
     suspend fun rename(id: Long, typed: String): Boolean {
@@ -70,6 +77,20 @@ class ComicCollectionStore(private val dao: ComicCollectionDao) {
 
     /** [from] was moved or renamed to [to]: the comics on it, and below it, follow. */
     suspend fun moved(from: String, to: String) = dao.move(from, to)
+
+    /**
+     * A collection that had a comic in it or below it ([before]) and has none now has no reason to exist (the screens would not show it): it goes.
+     * One just created and not filled yet is left alone. Only the database is consulted, so a collection whose comics are merely out of sight
+     * (locked vault, absent card) stays.
+     */
+    private suspend fun pruneEmptied(before: List<ComicCollection>) {
+        fun holdsComics(all: List<ComicCollection>, id: Long): Boolean {
+            val byId = all.associateBy { it.id }
+            return all.subtreeIds(id).any { byId[it]?.comics?.isNotEmpty() == true }
+        }
+        val now = current()
+        before.filter { holdsComics(before, it.id) && !holdsComics(now, it.id) }.forEach { dao.deleteCollection(it.id) }
+    }
 
     private suspend fun current(): List<ComicCollection> = collections.first()
 }

@@ -79,7 +79,7 @@ internal fun DeleteCollectionDialog(name: String, onConfirm: () -> Unit, onDismi
 /**
  * A panel from the bottom listing the collections as an indented tree. [skip] leaves out a collection and what is below it (it cannot go
  * into itself); [topLevel] adds a "Top level" row (to move a collection out); [removeFrom] adds a row that takes the picked comics out of
- * the open collection; [onCreate] adds a field that makes a new collection at the top level.
+ * the open collection; [onCreate] adds a field that makes a new collection (with the picked comics in it) where the user is.
  */
 @Composable
 internal fun CollectionPickerSheet(
@@ -88,6 +88,7 @@ internal fun CollectionPickerSheet(
     skip: Long? = null,
     topLevel: Boolean = false,
     removeFrom: String? = null,
+    createLabel: Int = R.string.collection_new,
     onRemove: () -> Unit = {},
     onCreate: ((String) -> Unit)? = null,
     onPick: (Long?) -> Unit,
@@ -106,7 +107,7 @@ internal fun CollectionPickerSheet(
             }
             if (onCreate != null) {
                 Text(
-                    stringResource(R.string.collection_new),
+                    stringResource(createLabel),
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

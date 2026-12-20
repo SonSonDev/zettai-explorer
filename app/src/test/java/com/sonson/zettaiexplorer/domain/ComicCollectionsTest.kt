@@ -61,4 +61,14 @@ class ComicCollectionsTest {
         )
         assertEquals(listOf("Alone", "Lost"), all.flattened(skip = 1).map { it.first.name })
     }
+
+    @Test
+    fun onlyCollectionsWithAVisibleComicAreShown_andTheOnesTheySitIn() {
+        val visible = setOf("/c/lo1.cbz")
+
+        assertEquals(listOf("GUNNM", "Last Order"), all.visibleFor(visible).map { it.name })
+        assertEquals(emptyList<String>(), all.visibleFor(emptySet()).map { it.name })
+        // A collection holding only comics out of sight is not shown, whatever it is called.
+        assertEquals(listOf("Lost"), all.visibleFor(setOf("/c/lost.cbz")).map { it.name })
+    }
 }

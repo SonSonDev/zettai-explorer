@@ -150,6 +150,7 @@ fun ComicLibraryScreen(
             title = R.string.collection_add_title,
             collections = content.collections,
             removeFrom = open?.name,
+            createLabel = if (open != null) R.string.collection_new_inside else R.string.collection_new,
             onRemove = {
                 viewModel.removePickedFromOpen()
                 sheet = Sheet.None
@@ -167,16 +168,6 @@ fun ComicLibraryScreen(
     }
     if (content != null) when (val d = dialog) {
         null -> Unit
-        CollectionDialog.New -> CollectionNameDialog(
-            title = if (content.trail.isEmpty()) R.string.collection_new else R.string.collection_new_inside,
-            initial = "",
-            confirm = R.string.collection_create,
-            onConfirm = {
-                viewModel.createCollection(it)
-                dialog = null
-            },
-            onDismiss = { dialog = null },
-        )
         is CollectionDialog.Rename -> CollectionNameDialog(
             title = R.string.collection_rename,
             initial = d.collection.name,
@@ -253,7 +244,6 @@ private enum class Sheet { None, Tag, Collection }
 
 /** What the collection menu asks for; the dialog or sheet it opens lives in [ComicLibraryScreen]. */
 internal sealed interface CollectionDialog {
-    data object New : CollectionDialog
     data class Rename(val collection: ComicCollection) : CollectionDialog
     data class Move(val collection: ComicCollection) : CollectionDialog
     data class Delete(val collection: ComicCollection) : CollectionDialog
@@ -333,7 +323,7 @@ private fun ComicLibraryContent(
                         IconButton(onClick = onUp) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up)) }
                     } else SectionMenuButton()
                 },
-                actions = { if (content?.grouped == true) CollectionMenu(content.trail.lastOrNull(), onCollectionAction) },
+                actions = { content?.takeIf { it.grouped }?.trail?.lastOrNull()?.let { CollectionMenu(it, onCollectionAction) } },
             )
         },
     ) { padding ->
@@ -369,9 +359,9 @@ private fun ComicLibraryContent(
     }
 }
 
-/** New collection (or sub-collection), and for the open one: rename, move, delete. */
+/** The open collection's actions: rename, move, delete (a new one is made from a selection, never empty). */
 @Composable
-private fun CollectionMenu(open: ComicCollection?, onAction: (CollectionDialog) -> Unit) {
+private fun CollectionMenu(open: ComicCollection, onAction: (CollectionDialog) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     fun pick(action: CollectionDialog) {
         expanded = false
@@ -379,15 +369,9 @@ private fun CollectionMenu(open: ComicCollection?, onAction: (CollectionDialog) 
     }
     IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options)) }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        DropdownMenuItem(
-            text = { Text(stringResource(if (open == null) R.string.collection_new else R.string.collection_new_inside)) },
-            onClick = { pick(CollectionDialog.New) },
-        )
-        if (open != null) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.collection_rename)) }, onClick = { pick(CollectionDialog.Rename(open)) })
-            DropdownMenuItem(text = { Text(stringResource(R.string.collection_move)) }, onClick = { pick(CollectionDialog.Move(open)) })
-            DropdownMenuItem(text = { Text(stringResource(R.string.collection_delete)) }, onClick = { pick(CollectionDialog.Delete(open)) })
-        }
+        DropdownMenuItem(text = { Text(stringResource(R.string.collection_rename)) }, onClick = { pick(CollectionDialog.Rename(open)) })
+        DropdownMenuItem(text = { Text(stringResource(R.string.collection_move)) }, onClick = { pick(CollectionDialog.Move(open)) })
+        DropdownMenuItem(text = { Text(stringResource(R.string.collection_delete)) }, onClick = { pick(CollectionDialog.Delete(open)) })
     }
 }
 

@@ -67,7 +67,7 @@ class ComicCollectionStoreTest {
         assertEquals(listOf("/c/x.cbz"), named("B").comics)
 
         store.remove(b, listOf("/c/x.cbz"))
-        assertEquals(emptyList<String>(), named("B").comics)
+        assertEquals(listOf("A"), all().map { it.name })
     }
 
     @Test
@@ -104,7 +104,7 @@ class ComicCollectionStoreTest {
         val a = store.create("A", null)!!
         val child = store.create("Child", a)!!
         val other = store.create("Other", null)!!
-        store.add(child, listOf("/c/x.cbz"))
+        store.add(child, listOf("/c/y.cbz"))
         store.add(other, listOf("/c/x.cbz"))
 
         store.delete(a)
@@ -122,5 +122,17 @@ class ComicCollectionStoreTest {
         store.moved("/c/dir", "/d/dir")
 
         assertEquals(listOf("/c/other.cbz", "/c/z.cbz", "/d/dir/y.cbz"), named("A").comics)
+    }
+
+    @Test
+    fun aCollectionLeftWithNoComicInItOrBelowIsDeleted_butAParentOfAFilledOneStays() = runBlocking {
+        val parent = store.create("GUNNM", null)!!
+        val child = store.create("Last Order", parent)!!
+        store.add(child, listOf("/c/a.cbz"))
+        assertEquals(listOf("GUNNM", "Last Order"), all().map { it.name })
+
+        store.remove(child, listOf("/c/a.cbz"))
+
+        assertEquals(emptyList<String>(), all().map { it.name })
     }
 }

@@ -903,6 +903,6 @@
         <item quantity="other">%d comics</item>
     </plurals>
     <string name="comic_view_uncollected">No collection</string>
-    <string name="collection_none_yet">No collection yet. Make one from the ⋮ menu, or from a selection with “Collection”.</string>
+    <string name="collection_none_yet">No collection yet. Pick comics on the wall and make one with “Collection”.</string>
     <string name="comic_all_in_collections">Every comic is in a collection.</string>
 </resources>
