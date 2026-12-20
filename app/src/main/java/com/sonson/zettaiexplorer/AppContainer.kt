@@ -32,6 +32,7 @@ import com.sonson.zettaiexplorer.data.audio.SongTagUpdater
 import com.sonson.zettaiexplorer.data.backup.BackupStore
 import com.sonson.zettaiexplorer.data.backup.DataTransfer
 import com.sonson.zettaiexplorer.data.collections.CollectionStore
+import com.sonson.zettaiexplorer.data.comic.ComicCollectionStore
 import com.sonson.zettaiexplorer.data.comic.ComicCoverFetcher
 import com.sonson.zettaiexplorer.data.comic.ComicCoverKeyer
 import com.sonson.zettaiexplorer.data.comic.ComicIndex
@@ -119,6 +120,7 @@ class AppContainer(context: Context) {
     val rules = RuleStore(database.sortRules())
     val exclusions = ExclusionStore(database.excluded())
     val collections = CollectionStore(database.collections())
+    val comicCollections = ComicCollectionStore(database.comicCollections())
     val sectionFolders = SectionFolderStore(database.sectionFolders(), vault::holds)
     val comicProgress = ComicProgressStore(database.comicProgress())
 
@@ -169,6 +171,7 @@ class AppContainer(context: Context) {
         tags.moved(from, to)
         exclusions.moved(from, to)
         collections.moved(from, to)
+        comicCollections.moved(from, to)
         sectionFolders.moved(from, to)
         comicProgress.moved(from, to)
         recents.moved(from, to)

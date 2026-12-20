@@ -5,6 +5,13 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-21 — Comic collections that nest, apart from the tags
+- Asked by the developer (3 manga series, mostly one shots; `serie:` tags felt odd, and series have sub-series): a collection system of its own for comics, with sub-collections. A collection lists comics by path, in no order of its own (the wall's sort applies); a comic can be in several; nothing is copied or moved.
+- This reverses the 2026-12-14 rejection of "series plus hand-made collections": lived with, the tags gave no order and no nesting. Tags stay for what crosses series (artist, parody, colour).
+- Stored in Room (version 11, automatic migration): `comic_collection(id, name, parentId)` and `comic_collection_item(collectionId, path)`. Sibling names are unique ignoring case and accents (the store enforces it); a move never loops; deleting a collection deletes what is below, never a comic. Exported as `comicCollections`, each by its names from the top level.
+- No conversion of the existing `serie:` tags (asked: "without conversion").
+- Rejected: `serie:a/b` in the tags (a second hierarchy inside a flat system, tag tools would all need to understand `/`); the folder tree as the hierarchy (a comic is in one folder only).
+
 ## 2026-12-20 — Favourite and Share in the viewer's bar
 The two most used actions took two taps ("more", then the row). They are now icons in the bottom bar next to "more"; the sheet keeps them too. Rejected: moving the whole sheet into the bar (too many icons for a phone width).
 

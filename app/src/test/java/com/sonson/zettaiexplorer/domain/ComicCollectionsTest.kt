@@ -1,0 +1,55 @@
+package com.sonson.zettaiexplorer.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ComicCollectionsTest {
+    private val all = listOf(
+        ComicCollection(1, "GUNNM", null, listOf("/c/g1.cbz")),
+        ComicCollection(2, "Last Order", 1, listOf("/c/lo1.cbz", "/c/g1.cbz")),
+        ComicCollection(3, "Mars Chronicle", 1, listOf("/c/mc1.cbz")),
+        ComicCollection(4, "Alone", null, emptyList()),
+        ComicCollection(5, "Lost", 99, listOf("/c/lost.cbz")),
+    )
+
+    @Test
+    fun childrenAreSortedAndAnOrphanCountsAsTopLevel() {
+        assertEquals(listOf("Alone", "GUNNM", "Lost"), all.childrenOf(null).map { it.name })
+        assertEquals(listOf("Last Order", "Mars Chronicle"), all.childrenOf(1).map { it.name })
+    }
+
+    @Test
+    fun theSubtreeAndTheTrail() {
+        assertEquals(setOf(1L, 2L, 3L), all.subtreeIds(1))
+        assertEquals(listOf("GUNNM", "Last Order"), all.trail(2).map { it.name })
+        assertEquals(emptyList<ComicCollection>(), all.trail(null))
+        assertEquals(emptyList<ComicCollection>(), all.trail(42))
+    }
+
+    @Test
+    fun comicsUnderCountsEachOnceAcrossTheSubtree() {
+        assertEquals(setOf("/c/g1.cbz", "/c/lo1.cbz", "/c/mc1.cbz"), all.comicsUnder(1))
+    }
+
+    @Test
+    fun movingNeverLoops() {
+        assertFalse(all.canMove(1, 2))
+        assertFalse(all.canMove(1, 1))
+        assertTrue(all.canMove(2, null))
+        assertTrue(all.canMove(2, 4))
+    }
+
+    @Test
+    fun siblingNamesIgnoreCaseAndAccents() {
+        assertTrue(all.hasSibling(1, "last  order".replace("  ", " ")))
+        assertFalse(all.hasSibling(1, "Last Order", except = 2))
+        assertFalse(all.hasSibling(null, "Last Order"))
+    }
+
+    @Test
+    fun uncollectedKeepsTheOrderGiven() {
+        assertEquals(listOf("/c/z.cbz", "/c/a.cbz"), all.uncollected(listOf("/c/z.cbz", "/c/g1.cbz", "/c/a.cbz", "/c/lost.cbz")))
+    }
+}

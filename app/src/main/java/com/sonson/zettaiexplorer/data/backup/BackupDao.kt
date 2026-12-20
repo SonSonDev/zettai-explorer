@@ -8,6 +8,8 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import com.sonson.zettaiexplorer.data.sections.SectionFolderEntity
 import com.sonson.zettaiexplorer.data.collections.CollectionEntity
+import com.sonson.zettaiexplorer.data.comic.ComicCollectionEntity
+import com.sonson.zettaiexplorer.data.comic.ComicCollectionItemEntity
 import com.sonson.zettaiexplorer.data.comic.ComicProgressEntity
 import com.sonson.zettaiexplorer.data.collections.CollectionFolderEntity
 import com.sonson.zettaiexplorer.data.exclusions.ExcludedFolderEntity
@@ -56,6 +58,18 @@ abstract class BackupDao {
     @Query("SELECT * FROM collection_folder ORDER BY collectionId, path")
     abstract suspend fun collectionFolderRows(): List<CollectionFolderEntity>
 
+    @Query("SELECT * FROM comic_collection ORDER BY id")
+    abstract suspend fun comicCollectionRows(): List<ComicCollectionEntity>
+
+    @Query("SELECT * FROM comic_collection_item ORDER BY collectionId, path")
+    abstract suspend fun comicCollectionItemRows(): List<ComicCollectionItemEntity>
+
+    @Insert
+    abstract suspend fun insertComicCollection(row: ComicCollectionEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertComicCollectionItems(rows: List<ComicCollectionItemEntity>)
+
     @Insert
     abstract suspend fun insertCollection(row: CollectionEntity): Long
 
@@ -88,6 +102,7 @@ abstract class BackupDao {
         sectionFolders: List<SectionFolderEntity> = emptyList(),
         comics: List<ComicProgressEntity> = emptyList(),
         tidyRules: List<TidyRuleEntity> = emptyList(),
+        comicCollections: List<BackupComicCollection> = emptyList(),
     ): ImportResult.Done {
         val before = Triple(favourites().size, tags().size, rules().size)
         val excludedBefore = excluded().size
@@ -101,11 +116,28 @@ abstract class BackupDao {
         val comicsBefore = comics().size
         insertComics(comics)
         val created = mergeCollections(collections)
+        val comicCollectionsBefore = comicCollectionRows().size
+        mergeComicCollections(comicCollections)
         return ImportResult.Done(
             favourites().size - before.first, tags().size - before.second, rules().size - before.third,
             excluded().size - excludedBefore, created, sectionFolders().size - sectionsBefore,
-            comics().size - comicsBefore,
+            comics().size - comicsBefore, comicCollections = comicCollectionRows().size - comicCollectionsBefore,
         )
+    }
+
+    /** Each collection is found, or created, level by level by its names (ignoring accents and case); its comics are added. */
+    private suspend fun mergeComicCollections(incoming: List<BackupComicCollection>) {
+        val existing = comicCollectionRows().toMutableList()
+        for (collection in incoming) {
+            var parent: Long? = null
+            for (typed in collection.path) {
+                val name = cleanCollectionName(typed) ?: break
+                parent = existing.firstOrNull { it.parentId == parent && sameCollectionName(it.name, name) }?.id
+                    ?: ComicCollectionEntity(id = insertComicCollection(ComicCollectionEntity(name = name, parentId = parent)), name = name, parentId = parent)
+                        .also { existing += it }.id
+            }
+            parent?.let { id -> insertComicCollectionItems(collection.comics.map { ComicCollectionItemEntity(id, it) }) }
+        }
     }
 
     /** A collection with the same name (ignoring accents and case) gets the folders added; otherwise it is created. Returns how many were created. */

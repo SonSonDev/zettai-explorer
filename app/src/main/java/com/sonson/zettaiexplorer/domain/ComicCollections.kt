@@ -1,0 +1,53 @@
+package com.sonson.zettaiexplorer.domain
+
+/**
+ * A named group of comics, which may sit in another one (GUNNM holds Last Order and Mars Chronicle). A comic is kept by its path and can be
+ * in several collections. Nothing is copied or moved: a collection only lists.
+ */
+data class ComicCollection(val id: Long, val name: String, val parentId: Long?, val comics: List<String>)
+
+/** The collections directly under [parent] (null: the top level), by name ignoring case; one whose parent is gone counts as top level. */
+fun List<ComicCollection>.childrenOf(parent: Long?): List<ComicCollection> {
+    val ids = mapTo(HashSet()) { it.id }
+    return filter { if (parent == null) it.parentId == null || it.parentId !in ids else it.parentId == parent }
+        .sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
+}
+
+/** [id] and every collection below it. */
+fun List<ComicCollection>.subtreeIds(id: Long): Set<Long> {
+    val found = linkedSetOf(id)
+    var grew = true
+    while (grew) grew = filter { it.parentId in found }.fold(false) { acc, c -> found.add(c.id) || acc }
+    return found
+}
+
+/** The collections from the top level down to [id] (empty for null or an unknown id): what a breadcrumb shows. */
+fun List<ComicCollection>.trail(id: Long?): List<ComicCollection> {
+    val byId = associateBy { it.id }
+    val steps = ArrayList<ComicCollection>()
+    var next = id?.let(byId::get)
+    while (next != null && steps.none { it.id == next!!.id }) {
+        steps.add(0, next)
+        next = next.parentId?.let(byId::get)
+    }
+    return steps
+}
+
+/** Every comic of [id] and of the collections below it, once each. */
+fun List<ComicCollection>.comicsUnder(id: Long): Set<String> {
+    val ids = subtreeIds(id)
+    return filter { it.id in ids }.flatMapTo(LinkedHashSet()) { it.comics }
+}
+
+/** Whether [id] can go under [newParent] (null: the top level): not under itself or one of its own sub-collections. */
+fun List<ComicCollection>.canMove(id: Long, newParent: Long?): Boolean = newParent == null || newParent !in subtreeIds(id)
+
+/** Whether a sibling of [parent] already has [name] (accents and case do not count), leaving out [except]. */
+fun List<ComicCollection>.hasSibling(parent: Long?, name: String, except: Long? = null): Boolean =
+    childrenOf(parent).any { it.id != except && sameCollectionName(it.name, name) }
+
+/** The paths that are in no collection at all. */
+fun List<ComicCollection>.uncollected(paths: Collection<String>): List<String> {
+    val held = flatMapTo(HashSet()) { it.comics }
+    return paths.filter { it !in held }
+}
