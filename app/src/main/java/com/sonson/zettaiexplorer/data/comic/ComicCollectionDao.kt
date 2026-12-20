@@ -29,6 +29,10 @@ interface ComicCollectionDao {
     @Query("UPDATE comic_collection SET parentId = :parentId WHERE id = :id")
     suspend fun setParent(id: Long, parentId: Long?)
 
+    /** A comic is in one collection at most: this takes it out of whichever holds it. */
+    @Query("DELETE FROM comic_collection_item WHERE path = :path")
+    suspend fun removeFromAll(path: String)
+
     @Query("DELETE FROM comic_collection_item WHERE collectionId = :id")
     suspend fun deleteItems(id: Long)
 

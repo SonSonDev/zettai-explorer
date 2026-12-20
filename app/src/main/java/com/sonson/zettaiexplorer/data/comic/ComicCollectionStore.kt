@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
 /**
- * The comic collections: named groups of comics that nest. Paths are the keys; `FileOperations` tells the store when it moved or renamed
+ * The comic collections: named groups of comics that nest; a comic is in at most one. Paths are the keys; `FileOperations` tells the store when it moved or renamed
  * a comic so the collection follows it. A comic that no longer exists is kept (a card may come back).
  */
 class ComicCollectionStore(private val dao: ComicCollectionDao) {
@@ -32,7 +32,9 @@ class ComicCollectionStore(private val dao: ComicCollectionDao) {
         return known?.id ?: dao.insert(ComicCollectionEntity(name = name, parentId = parentId))
     }
 
+    /** Puts [paths] in [id]. A comic is in one collection at most, so it leaves the one that held it (adding is moving). */
     suspend fun add(id: Long, paths: Collection<String>) {
+        paths.forEach { dao.removeFromAll(it) }
         if (paths.isNotEmpty()) dao.addItems(paths.map { ComicCollectionItemEntity(id, it) })
     }
 

@@ -58,8 +58,8 @@ sealed interface ComicLibraryEvent {
     data object CollectionNameTaken : ComicLibraryEvent
 }
 
-/** How the wall is read: every comic in one list, or through the collections (a collection, then what is in it). */
-enum class ComicView { Flat, Collections }
+/** How the wall is read: every comic in one list, through the collections (a collection, then what is in it), or only the comics that are in none. */
+enum class ComicView { Flat, Collections, Uncollected }
 
 sealed interface ComicLibraryState {
     data object Loading : ComicLibraryState
@@ -99,14 +99,18 @@ sealed interface ComicLibraryState {
         /** The wall is read through the collections: only in the Collections view, with no reading state or tag narrowing it. */
         val grouped: Boolean get() = view == ComicView.Collections && status == ComicStatus.All && filter.isEmpty()
 
+        /** Only the comics that are in no collection are listed. */
+        val uncollectedOnly: Boolean get() = view == ComicView.Uncollected && status == ComicStatus.All && filter.isEmpty()
+
         /** The collections to list: those under the open one. */
         val shownCollections: List<ComicCollection> get() = if (grouped) collections.childrenOf(openCollection) else emptyList()
 
-        /** The comics to list: with collections, those directly in the open collection (at the top level, those in none). */
+        /** The comics to list: with collections, those directly in the open collection (none at the top level, which lists collections only). */
         val shownComics: List<IndexedComic>
             get() = when {
+                uncollectedOnly -> collections.uncollected(comics.map { it.path }).toSet().let { free -> comics.filter { it.path in free } }
                 !grouped -> comics
-                openCollection == null -> collections.uncollected(comics.map { it.path }).toSet().let { free -> comics.filter { it.path in free } }
+                openCollection == null -> emptyList()
                 else -> collections.firstOrNull { it.id == openCollection }?.comics.orEmpty().toSet().let { held -> comics.filter { it.path in held } }
             }
 
@@ -281,6 +285,14 @@ class ComicLibraryViewModel(
         selection.value = emptySet()
         status.value = ComicStatus.All
         view.value = ComicView.Collections
+        openId.value = null
+    }
+
+    /** Reads the wall as the comics that are in no collection: what is left to sort. */
+    fun showUncollected() {
+        selection.value = emptySet()
+        status.value = ComicStatus.All
+        view.value = ComicView.Uncollected
         openId.value = null
     }
 

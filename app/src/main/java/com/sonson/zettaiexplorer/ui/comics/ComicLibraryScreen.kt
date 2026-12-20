@@ -298,6 +298,7 @@ private fun ComicLibraryContent(
                         open?.name ?: stringResource(
                             when {
                                 content?.view == ComicView.Collections && status == ComicStatus.All -> R.string.comic_view_collections
+                                content?.view == ComicView.Uncollected && status == ComicStatus.All -> R.string.comic_view_uncollected
                                 status == ComicStatus.All -> R.string.comic_library_title
                                 else -> status.label()
                             },
@@ -327,7 +328,14 @@ private fun ComicLibraryContent(
                         } else if (state.shownComics.isEmpty() && state.shownCollections.isEmpty()) {
                             val inside = state.grouped && state.openCollection != null
                             Text(
-                                stringResource(if (inside) R.string.collection_empty else R.string.comic_none_here),
+                                stringResource(
+                                    when {
+                                        inside -> R.string.collection_empty
+                                        state.grouped -> R.string.collection_none_yet
+                                        state.uncollectedOnly -> R.string.comic_all_in_collections
+                                        else -> R.string.comic_none_here
+                                    },
+                                ),
                                 Modifier.align(Alignment.Center).padding(32.dp),
                                 textAlign = TextAlign.Center,
                             )

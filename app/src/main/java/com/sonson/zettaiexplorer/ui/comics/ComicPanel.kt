@@ -62,6 +62,10 @@ fun ComicPanel(viewModel: ComicLibraryViewModel, links: LibraryLinks, close: () 
                     viewModel.showCollections()
                     close()
                 }
+                panelView("view:uncollected", R.string.comic_view_uncollected, Glyphs.Book, content?.view == ComicView.Uncollected && content.status == ComicStatus.All) {
+                    viewModel.showUncollected()
+                    close()
+                }
             }
         }
         if (content?.vaultOpen == true) {

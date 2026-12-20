@@ -57,15 +57,17 @@ class ComicCollectionStoreTest {
     }
 
     @Test
-    fun aComicCanBeInSeveralCollectionsAndLeaveOne() = runBlocking {
+    fun aComicIsInOneCollectionAtATimeAndCanLeaveIt() = runBlocking {
         val a = store.create("A", null)!!
         val b = store.create("B", null)!!
-        store.add(a, listOf("/c/x.cbz"))
+        store.add(a, listOf("/c/x.cbz", "/c/y.cbz"))
         store.add(b, listOf("/c/x.cbz"))
-        store.remove(a, listOf("/c/x.cbz"))
 
-        assertEquals(emptyList<String>(), named("A").comics)
+        assertEquals(listOf("/c/y.cbz"), named("A").comics)
         assertEquals(listOf("/c/x.cbz"), named("B").comics)
+
+        store.remove(b, listOf("/c/x.cbz"))
+        assertEquals(emptyList<String>(), named("B").comics)
     }
 
     @Test

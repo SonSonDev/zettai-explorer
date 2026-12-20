@@ -71,4 +71,15 @@ class BackupComicCollectionsTest {
 
         assertEquals(ImportResult.Invalid, backup.import(text))
     }
+
+    @Test
+    fun anImportLeavesAComicInTheCollectionItIsAlreadyIn() = runBlocking {
+        val mine = store.create("Mine", null)!!
+        store.add(mine, listOf("/c/x.cbz"))
+        val text = """{"version":1,"exportedAt":1,"comicCollections":[{"path":["Theirs"],"comics":["/c/x.cbz","/c/y.cbz"]}]}"""
+
+        backup.import(text)
+
+        assertEquals(mapOf("Mine" to listOf("/c/x.cbz"), "Theirs" to listOf("/c/y.cbz")), summary())
+    }
 }

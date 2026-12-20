@@ -893,7 +893,7 @@
     <string name="collection_delete">Supprimer la collection</string>
     <string name="collection_delete_title">Supprimer la collection « %1$s » ?</string>
     <string name="collection_delete_body">Ses sous-collections sont supprimées avec elle. Les BD ne sont pas supprimées.</string>
-    <string name="collection_add_title">Ajouter à une collection</string>
+    <string name="collection_add_title">Mettre dans une collection</string>
     <string name="collection_move_title">Déplacer vers</string>
     <string name="collection_button">Collection</string>
     <string name="collection_top_level">Niveau principal</string>
@@ -905,4 +905,7 @@
         <item quantity="one">%d BD</item>
         <item quantity="other">%d BD</item>
     </plurals>
+    <string name="comic_view_uncollected">Sans collection</string>
+    <string name="collection_none_yet">Aucune collection pour l\'instant. Crée-en une avec le menu ⋮, ou depuis la sélection avec « Collection ».</string>
+    <string name="comic_all_in_collections">Toutes les BD sont dans une collection.</string>
 </resources>

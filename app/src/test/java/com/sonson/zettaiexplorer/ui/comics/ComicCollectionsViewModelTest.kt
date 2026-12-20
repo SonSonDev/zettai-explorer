@@ -69,7 +69,7 @@ class ComicCollectionsViewModelTest {
         assertTrue(content(vm).shownCollections.isEmpty())
     }
 
-    @Test fun `with collections the top level lists the collections and the comics that are in none`() = runTest(dispatcher) {
+    @Test fun `the top level of the collections lists only the collections, the loose comics have their own view`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.createCollection("GUNNM")
         val gunnm = store.collections.first().single().id
@@ -79,8 +79,27 @@ class ComicCollectionsViewModelTest {
         vm.showCollections()
 
         assertEquals(listOf("GUNNM"), content(vm).shownCollections.map { it.name })
-        assertEquals(listOf("LO 01.cbz", "One shot.cbz"), names(content(vm).shownComics))
+        assertTrue(content(vm).shownComics.isEmpty())
         assertTrue(content(vm).selection.isEmpty())
+
+        vm.showUncollected()
+
+        assertTrue(content(vm).shownCollections.isEmpty())
+        assertEquals(listOf("LO 01.cbz", "One shot.cbz"), names(content(vm).shownComics))
+    }
+
+    @Test fun `putting a comic in another collection moves it`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.createCollection("A")
+        vm.createCollection("B")
+        val (a, b) = store.collections.first().map { it.id }
+        vm.toggleSelection("$root/Gunnm 01.cbz")
+        vm.addPickedTo(a)
+        vm.toggleSelection("$root/Gunnm 01.cbz")
+        vm.addPickedTo(b)
+
+        assertEquals(emptyList<String>(), store.collections.first().first { it.id == a }.comics)
+        assertEquals(listOf("$root/Gunnm 01.cbz"), store.collections.first().first { it.id == b }.comics)
     }
 
     @Test fun `a collection opens onto its own comics and its sub-collections`() = runTest(dispatcher) {
@@ -131,7 +150,7 @@ class ComicCollectionsViewModelTest {
         vm.removePickedFromOpen()
 
         assertTrue(content(vm).shownComics.isEmpty())
-        vm.openCollection(null)
+        vm.showUncollected()
         assertEquals(4, content(vm).shownComics.size)
     }
 

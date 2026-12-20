@@ -38,6 +38,10 @@ class FakeComicCollectionDao : ComicCollectionDao {
         collections.value = collections.value.map { if (it.id == id) it.copy(parentId = parentId) else it }
     }
 
+    override suspend fun removeFromAll(path: String) {
+        items.value = items.value.filterNot { it.path == path }
+    }
+
     override suspend fun deleteItems(id: Long) {
         items.value = items.value.filterNot { it.collectionId == id }
     }

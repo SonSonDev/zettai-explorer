@@ -128,6 +128,8 @@ abstract class BackupDao {
     /** Each collection is found, or created, level by level by its names (ignoring accents and case); its comics are added. */
     private suspend fun mergeComicCollections(incoming: List<BackupComicCollection>) {
         val existing = comicCollectionRows().toMutableList()
+        // A comic is in one collection at most: what is already in one stays there.
+        val held = comicCollectionItemRows().mapTo(HashSet()) { it.path }
         for (collection in incoming) {
             var parent: Long? = null
             for (typed in collection.path) {
@@ -136,7 +138,7 @@ abstract class BackupDao {
                     ?: ComicCollectionEntity(id = insertComicCollection(ComicCollectionEntity(name = name, parentId = parent)), name = name, parentId = parent)
                         .also { existing += it }.id
             }
-            parent?.let { id -> insertComicCollectionItems(collection.comics.map { ComicCollectionItemEntity(id, it) }) }
+            parent?.let { id -> insertComicCollectionItems(collection.comics.filter { held.add(it) }.map { ComicCollectionItemEntity(id, it) }) }
         }
     }
 

@@ -890,7 +890,7 @@
     <string name="collection_delete">Delete collection</string>
     <string name="collection_delete_title">Delete the collection “%1$s”?</string>
     <string name="collection_delete_body">Its sub-collections go with it. The comics are not deleted.</string>
-    <string name="collection_add_title">Add to a collection</string>
+    <string name="collection_add_title">Put in a collection</string>
     <string name="collection_move_title">Move to</string>
     <string name="collection_button">Collection</string>
     <string name="collection_top_level">Top level</string>
@@ -902,4 +902,7 @@
         <item quantity="one">%d comic</item>
         <item quantity="other">%d comics</item>
     </plurals>
+    <string name="comic_view_uncollected">No collection</string>
+    <string name="collection_none_yet">No collection yet. Make one from the ⋮ menu, or from a selection with “Collection”.</string>
+    <string name="comic_all_in_collections">Every comic is in a collection.</string>
 </resources>
