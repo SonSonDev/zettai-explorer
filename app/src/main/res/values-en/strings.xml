@@ -882,4 +882,24 @@
     <string name="tags_browse_empty">No tags yet.</string>
     <string name="tags_browse_none">No file carries all these tags.</string>
     <string name="tags_browse_clear">Clear</string>
+    <string name="comic_view_collections">Collections</string>
+    <string name="collection_new">New collection</string>
+    <string name="collection_new_inside">New sub-collection</string>
+    <string name="collection_rename">Rename collection</string>
+    <string name="collection_move">Move collection…</string>
+    <string name="collection_delete">Delete collection</string>
+    <string name="collection_delete_title">Delete the collection “%1$s”?</string>
+    <string name="collection_delete_body">Its sub-collections go with it. The comics are not deleted.</string>
+    <string name="collection_add_title">Add to a collection</string>
+    <string name="collection_move_title">Move to</string>
+    <string name="collection_button">Collection</string>
+    <string name="collection_top_level">Top level</string>
+    <string name="collection_remove_from">Remove from “%1$s”</string>
+    <string name="collection_empty">This collection is empty. Pick comics on the wall and add them with “Collection”.</string>
+    <string name="collection_name_taken">A collection with that name is already here.</string>
+    <string name="collection_create">Create</string>
+    <plurals name="collection_comic_count">
+        <item quantity="one">%d comic</item>
+        <item quantity="other">%d comics</item>
+    </plurals>
 </resources>

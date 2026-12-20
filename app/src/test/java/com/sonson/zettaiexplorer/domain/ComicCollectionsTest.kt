@@ -52,4 +52,13 @@ class ComicCollectionsTest {
     fun uncollectedKeepsTheOrderGiven() {
         assertEquals(listOf("/c/z.cbz", "/c/a.cbz"), all.uncollected(listOf("/c/z.cbz", "/c/g1.cbz", "/c/a.cbz", "/c/lost.cbz")))
     }
+
+    @Test
+    fun flattenedListsEachCollectionBeforeWhatIsBelowIt() {
+        assertEquals(
+            listOf("Alone" to 0, "GUNNM" to 0, "Last Order" to 1, "Mars Chronicle" to 1, "Lost" to 0),
+            all.flattened().map { it.first.name to it.second },
+        )
+        assertEquals(listOf("Alone", "Lost"), all.flattened(skip = 1).map { it.first.name })
+    }
 }

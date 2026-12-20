@@ -51,3 +51,17 @@ fun List<ComicCollection>.uncollected(paths: Collection<String>): List<String> {
     val held = flatMapTo(HashSet()) { it.comics }
     return paths.filter { it !in held }
 }
+
+/** Every collection with its depth, each followed by what is below it: the rows of a picker, indented. [skip] and what is below it are left out. */
+fun List<ComicCollection>.flattened(skip: Long? = null): List<Pair<ComicCollection, Int>> {
+    val rows = ArrayList<Pair<ComicCollection, Int>>()
+    fun walk(parent: Long?, depth: Int) {
+        for (child in childrenOf(parent)) {
+            if (child.id == skip) continue
+            rows += child to depth
+            walk(child.id, depth + 1)
+        }
+    }
+    walk(null, 0)
+    return rows
+}

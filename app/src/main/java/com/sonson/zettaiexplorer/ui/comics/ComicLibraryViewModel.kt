@@ -10,7 +10,13 @@ import com.sonson.zettaiexplorer.domain.ComicStatus
 import com.sonson.zettaiexplorer.domain.comicsOfStatus
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sonson.zettaiexplorer.data.comic.ComicCollectionStore
 import com.sonson.zettaiexplorer.data.comic.ComicIndex
+import com.sonson.zettaiexplorer.domain.ComicCollection
+import com.sonson.zettaiexplorer.domain.childrenOf
+import com.sonson.zettaiexplorer.domain.comicsUnder
+import com.sonson.zettaiexplorer.domain.trail
+import com.sonson.zettaiexplorer.domain.uncollected
 import com.sonson.zettaiexplorer.data.files.RenameResult
 import com.sonson.zettaiexplorer.domain.FileEntry
 import com.sonson.zettaiexplorer.domain.FileType
@@ -47,7 +53,13 @@ sealed interface ComicLibraryEvent {
     /** Comics of the vault were deleted for good (the trash lies outside the vault). */
     data class Erased(val count: Int) : ComicLibraryEvent
     data object RenameFailed : ComicLibraryEvent
+
+    /** A collection with that name already exists in that place. */
+    data object CollectionNameTaken : ComicLibraryEvent
 }
+
+/** How the wall is read: every comic in one list, or through the collections (a collection, then what is in it). */
+enum class ComicView { Flat, Collections }
 
 sealed interface ComicLibraryState {
     data object Loading : ComicLibraryState
@@ -79,7 +91,35 @@ sealed interface ComicLibraryState {
         val changeable: Boolean = true,
         /** How many of the picked comics lie in the vault: those are deleted for good, the others go to the trash. */
         val pickedInVault: Int = 0,
+        val view: ComicView = ComicView.Flat,
+        val collections: List<ComicCollection> = emptyList(),
+        /** The collection being looked into (null: the top level); an id that no longer exists is dropped before it gets here. */
+        val openCollection: Long? = null,
     ) : ComicLibraryState {
+        /** The wall is read through the collections: only in the Collections view, with no reading state or tag narrowing it. */
+        val grouped: Boolean get() = view == ComicView.Collections && status == ComicStatus.All && filter.isEmpty()
+
+        /** The collections to list: those under the open one. */
+        val shownCollections: List<ComicCollection> get() = if (grouped) collections.childrenOf(openCollection) else emptyList()
+
+        /** The comics to list: with collections, those directly in the open collection (at the top level, those in none). */
+        val shownComics: List<IndexedComic>
+            get() = when {
+                !grouped -> comics
+                openCollection == null -> collections.uncollected(comics.map { it.path }).toSet().let { free -> comics.filter { it.path in free } }
+                else -> collections.firstOrNull { it.id == openCollection }?.comics.orEmpty().toSet().let { held -> comics.filter { it.path in held } }
+            }
+
+        /** The collections from the top level down to the open one. */
+        val trail: List<ComicCollection> get() = collections.trail(openCollection)
+
+        /** What a collection's cover shows: the first comic of the wall's order lying under it (null when it holds none), and how many. */
+        fun coverOf(collection: ComicCollection): Pair<IndexedComic?, Int> {
+            val under = collections.comicsUnder(collection.id)
+            val here = comics.filter { it.path in under }
+            return here.firstOrNull() to here.size
+        }
+
         val selecting: Boolean get() = selection.isNotEmpty()
 
         /** Every tag in use in the app: what can be put on a comic. */
@@ -133,6 +173,8 @@ class ComicLibraryViewModel(
     /** Tells the media index that these paths changed, so the wall does not lag behind the disk. */
     private val rescan: suspend (List<String>) -> Unit = {},
     private val inVault: (String) -> Boolean = { false },
+    /** The comic collections; none when absent (tests of the plain wall). */
+    private val collectionStore: ComicCollectionStore? = null,
 ) : ViewModel() {
     private val indexed = MutableStateFlow<List<IndexedComic>?>(null)
     private val failed = MutableStateFlow(false)
@@ -174,6 +216,11 @@ class ComicLibraryViewModel(
     private val _events = Channel<ComicLibraryEvent>(Channel.BUFFERED)
     val events: Flow<ComicLibraryEvent> = _events.receiveAsFlow()
     private val status = MutableStateFlow(ComicStatus.All)
+    private val view = MutableStateFlow(ComicView.Flat)
+    private val openId = MutableStateFlow<Long?>(null)
+    private val collections: Flow<List<ComicCollection>> = collectionStore?.collections ?: flowOf(emptyList())
+
+    private data class Extras(val vaultOpen: Boolean, val vaultOnly: Boolean, val view: ComicView, val open: Long?, val collections: List<ComicCollection>)
 
     private val fromFiles = MutableStateFlow<Map<String, List<String>>>(emptyMap())
 
@@ -189,7 +236,7 @@ class ComicLibraryViewModel(
         val fromFiles: Map<String, List<String>>,
     )
 
-    val state: StateFlow<ComicLibraryState> = combine(wall, failed, marks, status, combine(vaultOpen, vaultOnly) { open, only -> open to only }) { listed, failed, marks, status, vault ->
+    val state: StateFlow<ComicLibraryState> = combine(wall, failed, marks, status, combine(vaultOpen, vaultOnly, view, openId, collections) { open, only, v, at, held -> Extras(open, only, v, at, held) }) { listed, failed, marks, status, extras ->
         when {
             listed != null -> {
                 val (all, order, short) = listed
@@ -210,8 +257,11 @@ class ComicLibraryViewModel(
                     changeable = marks.selection.selection.none(inVault),
                     pickedInVault = marks.selection.selection.count(inVault),
                     fromFiles = marks.fromFiles,
-                    vaultOpen = vault.first,
-                    vaultOnly = vault.second,
+                    vaultOpen = extras.vaultOpen,
+                    vaultOnly = extras.vaultOnly,
+                    view = extras.view,
+                    collections = extras.collections,
+                    openCollection = extras.open?.takeIf { id -> extras.collections.any { it.id == id } },
                 )
             }
             failed -> ComicLibraryState.Failed
@@ -222,6 +272,76 @@ class ComicLibraryViewModel(
     fun setStatus(value: ComicStatus) {
         selection.value = emptySet()
         status.value = value
+        // A reading state is a list of its own: it never reads through the collections.
+        view.value = ComicView.Flat
+    }
+
+    /** Reads the wall through the collections, from the top level. */
+    fun showCollections() {
+        selection.value = emptySet()
+        status.value = ComicStatus.All
+        view.value = ComicView.Collections
+        openId.value = null
+    }
+
+    fun openCollection(id: Long?) {
+        selection.value = emptySet()
+        openId.value = id
+    }
+
+    /** One step up: the parent of the open collection, or the top level. */
+    fun openParent() {
+        val content = state.value as? ComicLibraryState.Content ?: return
+        openCollection(content.trail.dropLast(1).lastOrNull()?.id)
+    }
+
+    /** Makes a collection in the open one. */
+    fun createCollection(name: String) {
+        val parent = (state.value as? ComicLibraryState.Content)?.openCollection
+        launchStore { it.create(name, parent) ?: return@launchStore }
+    }
+
+    fun renameCollection(id: Long, name: String) = launchStore { if (!it.rename(id, name)) _events.send(ComicLibraryEvent.CollectionNameTaken) }
+
+    /** Puts [id] under [parent] (null: the top level). */
+    fun moveCollection(id: Long, parent: Long?) = launchStore { if (!it.move(id, parent)) _events.send(ComicLibraryEvent.CollectionNameTaken) }
+
+    /** Deletes [id] and what is below it (never a comic); the wall goes up if it was looking inside. */
+    fun deleteCollection(id: Long) {
+        val content = state.value as? ComicLibraryState.Content
+        val inside = content?.trail?.any { it.id == id } == true
+        val above = content?.trail?.firstOrNull { it.id == id }?.parentId
+        launchStore {
+            it.delete(id)
+            if (inside) openId.value = above
+        }
+    }
+
+    /** Puts the picked comics in [id]. */
+    fun addPickedTo(id: Long) {
+        val picked = selection.value.toList()
+        launchStore { it.add(id, picked) }
+        selection.value = emptySet()
+    }
+
+    /** Makes a collection at the top level with the picked comics in it. */
+    fun addPickedToNew(name: String) {
+        val picked = selection.value.toList()
+        launchStore { store -> store.create(name, null)?.let { store.add(it, picked) } }
+        selection.value = emptySet()
+    }
+
+    /** Takes the picked comics out of the open collection (they stay on the wall, in none). */
+    fun removePickedFromOpen() {
+        val open = (state.value as? ComicLibraryState.Content)?.openCollection ?: return
+        val picked = selection.value.toList()
+        launchStore { it.remove(open, picked) }
+        selection.value = emptySet()
+    }
+
+    private fun launchStore(block: suspend (ComicCollectionStore) -> Unit) {
+        val store = collectionStore ?: return
+        viewModelScope.launch { block(store) }
     }
 
     fun toggleFilter(tag: String) = filter.update { chosen ->
@@ -239,7 +359,7 @@ class ComicLibraryViewModel(
     fun toggleSelection(path: String) = selection.update { if (path in it) it - path else it + path }
 
     fun selectAll() {
-        val shown = (state.value as? ComicLibraryState.Content)?.comics.orEmpty()
+        val shown = (state.value as? ComicLibraryState.Content)?.shownComics.orEmpty()
         selection.value = shown.mapTo(LinkedHashSet()) { it.path }
     }
 

@@ -52,9 +52,16 @@ fun ComicPanel(viewModel: ComicLibraryViewModel, links: LibraryLinks, close: () 
     val counts = content?.libraryTags.orEmpty()
     LibraryPanel(HomeEntry.Comics, links) {
         ComicStatus.entries.forEach { status ->
-            panelView("status:${status.name}", status.label(), status.icon(), content?.status == status) {
+            panelView("status:${status.name}", status.label(), status.icon(), content?.status == status && content.view == ComicView.Flat) {
                 viewModel.setStatus(status)
                 close()
+            }
+            // The collections come right after "All comics": the same wall, read through the collections.
+            if (status == ComicStatus.All) {
+                panelView("view:collections", R.string.comic_view_collections, Glyphs.Stack, content?.view == ComicView.Collections && content.status == ComicStatus.All) {
+                    viewModel.showCollections()
+                    close()
+                }
             }
         }
         if (content?.vaultOpen == true) {

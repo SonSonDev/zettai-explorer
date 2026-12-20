@@ -263,6 +263,7 @@ class MainActivity : ComponentActivity() {
                                     eraseFiles = { paths -> container.fileOperations.erase(paths); container.vaultLibrary.touch() },
                                     rescan = container.mediaIndex::rescan,
                                     inVault = container.vault::holds,
+                                    collectionStore = container.comicCollections,
                                 )
                             }
                         },

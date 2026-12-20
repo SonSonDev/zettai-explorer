@@ -2,6 +2,11 @@ package com.sonson.zettaiexplorer.ui.comics
 
 import com.sonson.zettaiexplorer.ui.theme.DangerButton
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import com.sonson.zettaiexplorer.domain.ComicCollection
 import com.sonson.zettaiexplorer.domain.namespaceOfNone
 import com.sonson.zettaiexplorer.ui.library.SectionMenuButton
 import com.sonson.zettaiexplorer.domain.ComicStatus
@@ -80,6 +85,9 @@ fun ComicLibraryScreen(
     LaunchedEffect(viewModel) { viewModel.refresh() }
     var sheet by rememberSaveable { mutableStateOf(Sheet.None) }
     val content = state as? ComicLibraryState.Content
+    var dialog by remember { mutableStateOf<CollectionDialog?>(null) }
+    // Inside a collection, Back goes up one step; a selection is dropped first (this handler is declared before it, so it comes second).
+    BackHandler(enabled = content?.grouped == true && content.openCollection != null) { viewModel.openParent() }
     BackHandler(enabled = content?.selecting == true) { viewModel.clearSelection() }
     val snackbarHost = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -90,6 +98,7 @@ fun ComicLibraryScreen(
                     is ComicLibraryEvent.Trashed -> resources.getQuantityString(R.plurals.comic_library_trashed, event.count, event.count)
                     is ComicLibraryEvent.Erased -> resources.getQuantityString(R.plurals.comic_library_erased, event.count, event.count)
                     ComicLibraryEvent.RenameFailed -> resources.getString(R.string.rename_failed)
+                    ComicLibraryEvent.CollectionNameTaken -> resources.getString(R.string.collection_name_taken)
                 },
             )
         }
@@ -109,8 +118,75 @@ fun ComicLibraryScreen(
         onToggleFilter = viewModel::toggleFilter,
         onRename = { if ((content?.selection?.size ?: 0) > 1) onBatchRename(viewModel.pickedEntries()) else viewModel.requestRename() },
         onDelete = viewModel::requestDelete,
+        onCollect = { sheet = Sheet.Collection },
+        onOpenCollection = viewModel::openCollection,
+        onUp = viewModel::openParent,
+        onCollectionAction = { dialog = it },
         snackbarHost = snackbarHost,
     )
+    if (content != null && sheet == Sheet.Collection && content.selecting) {
+        val open = content.trail.lastOrNull()?.takeIf { content.grouped }
+        CollectionPickerSheet(
+            title = R.string.collection_add_title,
+            collections = content.collections,
+            removeFrom = open?.name,
+            onRemove = {
+                viewModel.removePickedFromOpen()
+                sheet = Sheet.None
+            },
+            onCreate = {
+                viewModel.addPickedToNew(it)
+                sheet = Sheet.None
+            },
+            onPick = { id ->
+                id?.let(viewModel::addPickedTo)
+                sheet = Sheet.None
+            },
+            onDismiss = { sheet = Sheet.None },
+        )
+    }
+    if (content != null) when (val d = dialog) {
+        null -> Unit
+        CollectionDialog.New -> CollectionNameDialog(
+            title = if (content.trail.isEmpty()) R.string.collection_new else R.string.collection_new_inside,
+            initial = "",
+            confirm = R.string.collection_create,
+            onConfirm = {
+                viewModel.createCollection(it)
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+        is CollectionDialog.Rename -> CollectionNameDialog(
+            title = R.string.collection_rename,
+            initial = d.collection.name,
+            confirm = R.string.action_rename,
+            onConfirm = {
+                viewModel.renameCollection(d.collection.id, it)
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+        is CollectionDialog.Move -> CollectionPickerSheet(
+            title = R.string.collection_move_title,
+            collections = content.collections,
+            skip = d.collection.id,
+            topLevel = true,
+            onPick = {
+                viewModel.moveCollection(d.collection.id, it)
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+        is CollectionDialog.Delete -> DeleteCollectionDialog(
+            name = d.collection.name,
+            onConfirm = {
+                viewModel.deleteCollection(d.collection.id)
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+    }
     content?.rename?.let { prompt ->
         RenameDialog(prompt, viewModel::setRenameText, viewModel::confirmRename, viewModel::dismissRename)
     }
@@ -153,7 +229,15 @@ fun ComicLibraryScreen(
     }
 }
 
-private enum class Sheet { None, Tag }
+private enum class Sheet { None, Tag, Collection }
+
+/** What the collection menu asks for; the dialog or sheet it opens lives in [ComicLibraryScreen]. */
+internal sealed interface CollectionDialog {
+    data object New : CollectionDialog
+    data class Rename(val collection: ComicCollection) : CollectionDialog
+    data class Move(val collection: ComicCollection) : CollectionDialog
+    data class Delete(val collection: ComicCollection) : CollectionDialog
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -169,6 +253,10 @@ private fun ComicLibraryContent(
     onToggleFilter: (String) -> Unit = {},
     onRename: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onCollect: () -> Unit = {},
+    onOpenCollection: (Long) -> Unit = {},
+    onUp: () -> Unit = {},
+    onCollectionAction: (CollectionDialog) -> Unit = {},
     snackbarHost: SnackbarHostState = SnackbarHostState(),
 ) {
     val content = state as? ComicLibraryState.Content
@@ -184,6 +272,7 @@ private fun ComicLibraryContent(
                     // Same order as the explorer's bar: the frequent actions first, the destructive one alone on the far right.
                     if (content.changeable) SecondaryButton(onClick = onRename) { Text(stringResource(R.string.action_rename)) }
                     PrimaryButton(onClick = onTag) { Text(stringResource(R.string.tags_title)) }
+                    SecondaryButton(onClick = onCollect) { Text(stringResource(R.string.collection_button)) }
                     Spacer(Modifier.weight(1f))
                     // Also for the comics of the vault (deleted for good, the dialog says so); only the rename is closed to them.
                     QuietButton(onClick = onDelete) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
@@ -204,13 +293,25 @@ private fun ComicLibraryContent(
             } else TopAppBar(
                 title = {
                     val status = content?.status ?: ComicStatus.All
+                    val open = content?.trail?.lastOrNull()?.takeIf { content.grouped }
                     Text(
-                        stringResource(if (status == ComicStatus.All) R.string.comic_library_title else status.label()),
+                        open?.name ?: stringResource(
+                            when {
+                                content?.view == ComicView.Collections && status == ComicStatus.All -> R.string.comic_view_collections
+                                status == ComicStatus.All -> R.string.comic_library_title
+                                else -> status.label()
+                            },
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
-                navigationIcon = { SectionMenuButton() },
+                navigationIcon = {
+                    if (content?.grouped == true && content.openCollection != null) {
+                        IconButton(onClick = onUp) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up)) }
+                    } else SectionMenuButton()
+                },
+                actions = { if (content?.grouped == true) CollectionMenu(content.trail.lastOrNull(), onCollectionAction) },
             )
         },
     ) { padding ->
@@ -223,13 +324,40 @@ private fun ComicLibraryContent(
                     is ComicLibraryState.Content ->
                         if (state.all.isEmpty()) {
                             Message(R.string.comic_library_empty, R.string.audio_open_settings, onOpenSettings)
-                        } else if (state.comics.isEmpty()) {
-                            Text(stringResource(R.string.comic_none_here), Modifier.align(Alignment.Center).padding(32.dp), textAlign = TextAlign.Center)
+                        } else if (state.shownComics.isEmpty() && state.shownCollections.isEmpty()) {
+                            val inside = state.grouped && state.openCollection != null
+                            Text(
+                                stringResource(if (inside) R.string.collection_empty else R.string.comic_none_here),
+                                Modifier.align(Alignment.Center).padding(32.dp),
+                                textAlign = TextAlign.Center,
+                            )
                         } else {
-                            Wall(state, onOpen, onToggleSelect)
+                            Wall(state, onOpen, onToggleSelect, onOpenCollection)
                         }
                 }
             }
+        }
+    }
+}
+
+/** New collection (or sub-collection), and for the open one: rename, move, delete. */
+@Composable
+private fun CollectionMenu(open: ComicCollection?, onAction: (CollectionDialog) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    fun pick(action: CollectionDialog) {
+        expanded = false
+        onAction(action)
+    }
+    IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options)) }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenuItem(
+            text = { Text(stringResource(if (open == null) R.string.collection_new else R.string.collection_new_inside)) },
+            onClick = { pick(CollectionDialog.New) },
+        )
+        if (open != null) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.collection_rename)) }, onClick = { pick(CollectionDialog.Rename(open)) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.collection_move)) }, onClick = { pick(CollectionDialog.Move(open)) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.collection_delete)) }, onClick = { pick(CollectionDialog.Delete(open)) })
         }
     }
 }
@@ -253,7 +381,7 @@ private fun FilterRow(filter: Set<String>, onRemove: (String) -> Unit) {
 }
 
 @Composable
-private fun Wall(state: ComicLibraryState.Content, onOpen: (String) -> Unit, onToggleSelect: (String) -> Unit) {
+private fun Wall(state: ComicLibraryState.Content, onOpen: (String) -> Unit, onToggleSelect: (String) -> Unit, onOpenCollection: (Long) -> Unit) {
     // While selecting, a tap picks or drops; a long press starts.
     val onClick: (String) -> Unit = { if (state.selecting) onToggleSelect(it) else onOpen(it) }
     LazyVerticalGrid(
@@ -263,7 +391,11 @@ private fun Wall(state: ComicLibraryState.Content, onOpen: (String) -> Unit, onT
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(state.comics, key = { it.path }) { comic -> Cell(comic, state.progress[comic.path], comic.path in state.selection, state.selecting, Modifier, onClick, onToggleSelect) }
+        items(state.shownCollections, key = { "collection:${it.id}" }) { collection ->
+            val (cover, count) = remember(collection, state.comics, state.collections) { state.coverOf(collection) }
+            CollectionCell(collection, cover, count, Modifier) { onOpenCollection(collection.id) }
+        }
+        items(state.shownComics, key = { it.path }) { comic -> Cell(comic, state.progress[comic.path], comic.path in state.selection, state.selecting, Modifier, onClick, onToggleSelect) }
     }
 }
 

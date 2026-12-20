@@ -885,4 +885,24 @@
     <string name="tags_browse_empty">Aucune étiquette pour l’instant.</string>
     <string name="tags_browse_none">Aucun fichier ne porte toutes ces étiquettes.</string>
     <string name="tags_browse_clear">Tout retirer</string>
+    <string name="comic_view_collections">Collections</string>
+    <string name="collection_new">Nouvelle collection</string>
+    <string name="collection_new_inside">Nouvelle sous-collection</string>
+    <string name="collection_rename">Renommer la collection</string>
+    <string name="collection_move">Déplacer la collection…</string>
+    <string name="collection_delete">Supprimer la collection</string>
+    <string name="collection_delete_title">Supprimer la collection « %1$s » ?</string>
+    <string name="collection_delete_body">Ses sous-collections sont supprimées avec elle. Les BD ne sont pas supprimées.</string>
+    <string name="collection_add_title">Ajouter à une collection</string>
+    <string name="collection_move_title">Déplacer vers</string>
+    <string name="collection_button">Collection</string>
+    <string name="collection_top_level">Niveau principal</string>
+    <string name="collection_remove_from">Retirer de « %1$s »</string>
+    <string name="collection_empty">Cette collection est vide. Choisis des BD sur le mur et ajoute-les avec « Collection ».</string>
+    <string name="collection_name_taken">Une collection porte déjà ce nom ici.</string>
+    <string name="collection_create">Créer</string>
+    <plurals name="collection_comic_count">
+        <item quantity="one">%d BD</item>
+        <item quantity="other">%d BD</item>
+    </plurals>
 </resources>
