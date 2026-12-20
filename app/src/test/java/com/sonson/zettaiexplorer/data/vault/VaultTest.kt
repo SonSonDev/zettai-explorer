@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -134,6 +135,28 @@ class VaultTest {
         assertEquals(emptyList<File>(), library.files(FolderSection.Gallery).first())
         // The vault's folders do not narrow what the library reads on the storages.
         assertTrue(store.folders.first()[FolderSection.Comics].isEmpty)
+    }
+
+    @Test
+    fun `a file deleted from the vault leaves the library lists once it is told`() = runBlocking {
+        val session = VaultSession(tmp.newFolder("vault")) { 0 }
+        val comic = File(session.root, "a.cbz").apply { writeText("x") }
+        val store = SectionFolderStore(database().sectionFolders(), session::holds)
+        store.set(FolderSection.Comics, session.root.path, included = true)
+        val library = VaultLibrary(session, store.vaultFolders, MutableStateFlow(0), Dispatchers.Unconfined)
+        session.unlock()
+        val seen = mutableListOf<List<String>>()
+        val job = launch(Dispatchers.Unconfined) { library.files(FolderSection.Comics).collect { seen += it.map(File::getName) } }
+
+        // The fake database answers from another thread: wait for what is expected rather than for a fixed number of turns.
+        kotlinx.coroutines.withTimeout(5000) { while (seen.isEmpty()) kotlinx.coroutines.delay(10) }
+        comic.delete()
+        library.touch()
+        kotlinx.coroutines.withTimeout(5000) { while (seen.last().isNotEmpty()) kotlinx.coroutines.delay(10) }
+        job.cancel()
+
+        assertEquals(listOf("a.cbz"), seen.first())
+        assertEquals(emptyList<String>(), seen.last())
     }
 
     @Test

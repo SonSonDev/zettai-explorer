@@ -186,6 +186,7 @@ class MainActivity : ComponentActivity() {
                                 VaultViewModel(
                                     container.vault, container.vaultArchive, container.fileSource, container.fileOperations,
                                     container.volumes, vaultTitle, container.appScope, Dispatchers.IO, container.operationTracker.finished, container.sectionFolders,
+                                    onErased = container.vaultLibrary::touch,
                                 )
                             }
                         },
@@ -259,7 +260,7 @@ class MainActivity : ComponentActivity() {
                                     vaultAll = container.vaultLibrary.everything(),
                                     renameFile = container.fileOperations::rename,
                                     trashFiles = { paths -> container.fileOperations.delete(paths) },
-                                    eraseFiles = { paths -> container.fileOperations.erase(paths) },
+                                    eraseFiles = { paths -> container.fileOperations.erase(paths); container.vaultLibrary.touch() },
                                     rescan = container.mediaIndex::rescan,
                                     inVault = container.vault::holds,
                                 )

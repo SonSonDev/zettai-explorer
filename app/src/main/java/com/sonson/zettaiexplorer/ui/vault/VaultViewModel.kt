@@ -76,6 +76,8 @@ class VaultViewModel(
     /** Goes up when a background move ends. */
     moved: StateFlow<Int>,
     private val sectionFolders: SectionFolderStore,
+    /** Tells the libraries that files of the vault are gone. */
+    private val onErased: () -> Unit = {},
 ) : ViewModel() {
     private val _state = MutableStateFlow(VaultUiState(session.root))
     val state: StateFlow<VaultUiState> = _state.asStateFlow()
@@ -178,6 +180,7 @@ class VaultViewModel(
         clearSelection()
         viewModelScope.launch {
             operations.erase(picked)
+            onErased()
             reload()
         }
     }

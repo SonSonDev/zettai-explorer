@@ -1,5 +1,7 @@
 package com.sonson.zettaiexplorer.data.vault
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import android.media.MediaMetadataRetriever
 import com.sonson.zettaiexplorer.domain.FileType
 import com.sonson.zettaiexplorer.domain.FolderSection
@@ -24,7 +26,12 @@ class VaultLibrary(
     private val io: CoroutineDispatcher,
     private val readSong: (File) -> IndexedAudio = ::readVaultSong,
 ) {
-    fun files(section: FolderSection): Flow<List<File>> = combine(session.open, chosen, changed) { open, folders, _ ->
+    /** Bumped when files of the vault were deleted or changed outside a background job, so the lists read the folders again. */
+    private val touched = MutableStateFlow(0)
+
+    fun touch() = touched.update { it + 1 }
+
+    fun files(section: FolderSection): Flow<List<File>> = combine(session.open, chosen, changed, touched) { open, folders, _, _ ->
         if (!open) emptyList() else folders[section].orEmpty().filter(session::holds)
     }.map { folders ->
         folders.flatMap { folder -> File(folder).walkTopDown().onEnter { !it.name.startsWith(".") }.filter { it.isFile && !it.name.startsWith(".") }.toList() }.distinct()
@@ -34,7 +41,7 @@ class VaultLibrary(
     val isOpen: Flow<Boolean> get() = session.open
 
     /** Every file of the vault, whichever folders the libraries were given in the settings; none while it is closed. */
-    fun everything(): Flow<List<File>> = combine(session.open, changed) { open, _ -> open }.map { open ->
+    fun everything(): Flow<List<File>> = combine(session.open, changed, touched) { open, _, _ -> open }.map { open ->
         if (!open) emptyList() else session.root.walkTopDown().onEnter { !it.name.startsWith(".") }.filter { it.isFile && !it.name.startsWith(".") }.toList()
     }.flowOn(io)
 

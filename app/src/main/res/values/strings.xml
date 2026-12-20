@@ -632,6 +632,7 @@
     <string name="badge_comic">CBZ</string>
     <string name="comic_empty">Aucune page dans ce fichier.</string>
     <string name="error_comic">Impossible d\'ouvrir ce CBZ (fichier endommagé).</string>
+    <string name="error_comic_missing">Ce CBZ n\'existe plus (supprimé ou déplacé).</string>
     <string name="error_comic_page">Impossible d\'afficher la page %1$d.</string>
     <string name="comic_go_to_page">Aller à la page</string>
     <string name="comic_left_to_right">Gauche à droite</string>

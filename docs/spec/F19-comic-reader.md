@@ -18,3 +18,4 @@ A tap on a `.cbz` opens its pictures as pages, read from the zip without extract
 - **Later**, to be confirmed: a double page in landscape and on tablets.
 - The library is F20. Not doing: editing a comic.
 - **Removing pages in the vault** (2026-12-20): a comic held by the vault can have pages removed too; the old version is deleted for good instead of going to the Trash (see F7).
+- **A comic that is gone** (2026-12-20): opening a path that no longer exists says "This CBZ no longer exists (deleted or moved)", not "damaged file".

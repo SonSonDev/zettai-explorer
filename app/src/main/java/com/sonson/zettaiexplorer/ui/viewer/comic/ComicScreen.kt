@@ -114,6 +114,7 @@ fun ComicScreen(
                 when (current) {
                     ComicState.Empty -> Message(stringResource(R.string.comic_empty))
                     ComicState.Failed -> Message(stringResource(R.string.error_comic))
+                    ComicState.Missing -> Message(stringResource(R.string.error_comic_missing))
                     else -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 }
             }

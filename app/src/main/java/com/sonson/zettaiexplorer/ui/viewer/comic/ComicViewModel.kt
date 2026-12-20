@@ -51,6 +51,9 @@ sealed interface ComicState {
     data class Ready(val pageCount: Int, val startPage: Int) : ComicState
     data object Empty : ComicState
     data object Failed : ComicState
+
+    /** The file is gone (deleted or moved while a list still showed it). */
+    data object Missing : ComicState
 }
 
 class ComicViewModel(
@@ -163,7 +166,7 @@ class ComicViewModel(
                 ComicState.Ready(opened.pageCount, page.coerceIn(0, opened.pageCount - 1))
             }
         } catch (_: IOException) {
-            ComicState.Failed
+            if (withContext(dispatcher) { file.exists() }) ComicState.Failed else ComicState.Missing
         }
     }
 
