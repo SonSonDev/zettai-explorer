@@ -151,3 +151,27 @@ private fun PickerRow(label: String, depth: Int, onClick: () -> Unit) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/** What a long press on a collection offers: the same three actions as the menu of an open collection, without opening it. */
+@Composable
+internal fun CollectionActionsSheet(collection: ComicCollection, onRename: () -> Unit, onMove: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    ModalSheet(onDismiss = onDismiss) {
+        Column {
+            Text(collection.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            HorizontalDivider(Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            ActionRow(R.string.collection_rename, MaterialTheme.colorScheme.onSurface, onRename)
+            ActionRow(R.string.collection_move, MaterialTheme.colorScheme.onSurface, onMove)
+            // The destructive one is alone at the end, in the error colour, like everywhere else.
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ActionRow(R.string.collection_delete, MaterialTheme.colorScheme.error, onDelete)
+            Box(Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+@Composable
+private fun ActionRow(label: Int, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = color)
+    }
+}

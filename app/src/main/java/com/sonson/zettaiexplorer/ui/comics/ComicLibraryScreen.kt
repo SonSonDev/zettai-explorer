@@ -86,6 +86,7 @@ fun ComicLibraryScreen(
     var sheet by rememberSaveable { mutableStateOf(Sheet.None) }
     val content = state as? ComicLibraryState.Content
     var dialog by remember { mutableStateOf<CollectionDialog?>(null) }
+    var actionsFor by remember { mutableStateOf<ComicCollection?>(null) }
     // Inside a collection, Back goes up one step; a selection is dropped first (this handler is declared before it, so it comes second).
     BackHandler(enabled = content?.grouped == true && content.openCollection != null) { viewModel.openParent() }
     BackHandler(enabled = content?.selecting == true) { viewModel.clearSelection() }
@@ -122,8 +123,27 @@ fun ComicLibraryScreen(
         onOpenCollection = viewModel::openCollection,
         onUp = viewModel::openParent,
         onCollectionAction = { dialog = it },
+        onCollectionLongClick = { actionsFor = it },
         snackbarHost = snackbarHost,
     )
+    actionsFor?.let { target ->
+        CollectionActionsSheet(
+            collection = target,
+            onRename = {
+                actionsFor = null
+                dialog = CollectionDialog.Rename(target)
+            },
+            onMove = {
+                actionsFor = null
+                dialog = CollectionDialog.Move(target)
+            },
+            onDelete = {
+                actionsFor = null
+                dialog = CollectionDialog.Delete(target)
+            },
+            onDismiss = { actionsFor = null },
+        )
+    }
     if (content != null && sheet == Sheet.Collection && content.selecting) {
         val open = content.trail.lastOrNull()?.takeIf { content.grouped }
         CollectionPickerSheet(
@@ -257,6 +277,7 @@ private fun ComicLibraryContent(
     onOpenCollection: (Long) -> Unit = {},
     onUp: () -> Unit = {},
     onCollectionAction: (CollectionDialog) -> Unit = {},
+    onCollectionLongClick: (ComicCollection) -> Unit = {},
     snackbarHost: SnackbarHostState = SnackbarHostState(),
 ) {
     val content = state as? ComicLibraryState.Content
@@ -340,7 +361,7 @@ private fun ComicLibraryContent(
                                 textAlign = TextAlign.Center,
                             )
                         } else {
-                            Wall(state, onOpen, onToggleSelect, onOpenCollection)
+                            Wall(state, onOpen, onToggleSelect, onOpenCollection, onCollectionLongClick)
                         }
                 }
             }
@@ -389,7 +410,7 @@ private fun FilterRow(filter: Set<String>, onRemove: (String) -> Unit) {
 }
 
 @Composable
-private fun Wall(state: ComicLibraryState.Content, onOpen: (String) -> Unit, onToggleSelect: (String) -> Unit, onOpenCollection: (Long) -> Unit) {
+private fun Wall(state: ComicLibraryState.Content, onOpen: (String) -> Unit, onToggleSelect: (String) -> Unit, onOpenCollection: (Long) -> Unit, onCollectionLongClick: (ComicCollection) -> Unit) {
     // While selecting, a tap picks or drops; a long press starts.
     val onClick: (String) -> Unit = { if (state.selecting) onToggleSelect(it) else onOpen(it) }
     LazyVerticalGrid(
@@ -401,7 +422,7 @@ private fun Wall(state: ComicLibraryState.Content, onOpen: (String) -> Unit, onT
     ) {
         items(state.shownCollections, key = { "collection:${it.id}" }) { collection ->
             val (cover, count) = remember(collection, state.comics, state.collections) { state.coverOf(collection) }
-            CollectionCell(collection, cover, count, Modifier) { onOpenCollection(collection.id) }
+            CollectionCell(collection, cover, count, Modifier, onLongClick = { onCollectionLongClick(collection) }) { onOpenCollection(collection.id) }
         }
         items(state.shownComics, key = { it.path }) { comic -> Cell(comic, state.progress[comic.path], comic.path in state.selection, state.selecting, Modifier, onClick, onToggleSelect) }
     }

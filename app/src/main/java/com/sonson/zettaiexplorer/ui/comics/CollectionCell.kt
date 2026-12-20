@@ -2,7 +2,8 @@ package com.sonson.zettaiexplorer.ui.comics
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,10 +30,12 @@ import com.sonson.zettaiexplorer.domain.ComicCollection
 import com.sonson.zettaiexplorer.domain.IndexedComic
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 
-/** A collection on the wall: the cover of its first comic in a frame (a stack icon says it holds more), its name and how many comics lie under it. */
+/** A collection on the wall (a tap opens it, a long press offers rename, move and delete): the cover of its first comic in a frame (a stack icon says it holds more), its name and how many comics lie under it. */
 @Composable
-internal fun CollectionCell(collection: ComicCollection, cover: IndexedComic?, count: Int, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.clickable(role = Role.Button, onClick = onClick)) {
+@OptIn(ExperimentalFoundationApi::class)
+internal fun CollectionCell(collection: ComicCollection, cover: IndexedComic?, count: Int, modifier: Modifier, onLongClick: () -> Unit, onClick: () -> Unit) {
+    val optionsLabel = stringResource(R.string.action_options)
+    Column(modifier.combinedClickable(role = Role.Button, onLongClickLabel = optionsLabel, onLongClick = onLongClick, onClick = onClick)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(CoverAspect).background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .border(2.dp, MaterialTheme.colorScheme.outline),
