@@ -165,6 +165,11 @@ fun MediaViewerScreen(
 
     val settled = pagerState.settledPage.coerceIn(0, entries.lastIndex)
     val current = entries[settled]
+    fun shareCurrent() {
+        if (!shareFiles(context, listOf(File(current.path)))) {
+            scope.launch { snackbar.showSnackbar(resources.getString(R.string.share_failed)) }
+        }
+    }
 
     // The shared player follows the page that has settled: it loads a video, and empties itself in front of an image.
     LaunchedEffect(current.path) {
@@ -297,7 +302,15 @@ fun MediaViewerScreen(
         AnimatedVisibility(visible = chromeVisible, enter = fadeIn(fade), exit = fadeOut(fadeOutSpec), modifier = Modifier.align(Alignment.BottomCenter)) {
             // A confined picture has nothing left to offer there.
             if (!confined(current.path) || isVideo) Column(Modifier.fillMaxWidth().background(OverlayShade).navigationBarsPadding()) {
-                ViewerBottomBar(player = if (isVideo) player else null, onTouch = { touchCount++ }, onMore = { sheetOpen = true })
+                val canAct = !confined(current.path)
+                ViewerBottomBar(
+                    player = if (isVideo) player else null,
+                    onTouch = { touchCount++ },
+                    onMore = { sheetOpen = true },
+                    starred = current.path in state.favourites,
+                    onFavourite = if (canAct) ({ viewModel.toggleFavourite(current.path) }) else null,
+                    onShare = if (canAct) ({ shareCurrent() }) else null,
+                )
             }
         }
         SnackbarHost(
@@ -316,11 +329,7 @@ fun MediaViewerScreen(
             onDismiss = { sheetOpen = false },
             onFavourite = { viewModel.toggleFavourite(current.path) },
             onTags = { viewModel.openTags(current.path) },
-            onShare = {
-                if (!shareFiles(context, listOf(File(current.path)))) {
-                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.share_failed)) }
-                }
-            },
+            onShare = { shareCurrent() },
             onCapture = { viewModel.captureFrame(current.path, player.player.currentPosition) },
             // The player is stopped first: it would keep playing behind the editor, and hold the video decoder the editor's own player needs.
             onEdit = {

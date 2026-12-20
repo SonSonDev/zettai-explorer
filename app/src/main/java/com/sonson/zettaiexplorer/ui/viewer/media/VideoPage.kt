@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -279,7 +280,15 @@ fun HoldSpeedOverlay(visible: Boolean, speed: Float, modifier: Modifier = Modifi
  * under a finger.
  */
 @Composable
-fun ViewerBottomBar(player: MediaPlayerState?, onTouch: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
+fun ViewerBottomBar(
+    player: MediaPlayerState?,
+    onTouch: () -> Unit,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier,
+    starred: Boolean = false,
+    onFavourite: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
+) {
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (player != null) {
             val label = stringResource(if (player.isPlaying) R.string.video_pause else R.string.video_play)
@@ -305,6 +314,17 @@ fun ViewerBottomBar(player: MediaPlayerState?, onTouch: () -> Unit, onMore: () -
             Text(formatDuration(player.durationMs), color = Color.White, style = MaterialTheme.typography.labelMedium)
         } else {
             Spacer(Modifier.weight(1f))
+        }
+        // The two most used actions are one tap away; the rest stays in the sheet behind "more".
+        if (onFavourite != null) IconButton(onClick = { onTouch(); onFavourite() }, modifier = Modifier.size(48.dp)) {
+            Icon(
+                if (starred) Icons.Default.Star else Glyphs.StarOutline,
+                contentDescription = stringResource(R.string.action_favourite),
+                tint = Color.White,
+            )
+        }
+        if (onShare != null) IconButton(onClick = { onTouch(); onShare() }, modifier = Modifier.size(48.dp)) {
+            Icon(Glyphs.Share, contentDescription = stringResource(R.string.action_share), tint = Color.White)
         }
         IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more), tint = Color.White)

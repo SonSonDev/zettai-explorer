@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-20 — Favourite and Share in the viewer's bar
+The two most used actions took two taps ("more", then the row). They are now icons in the bottom bar next to "more"; the sheet keeps them too. Rejected: moving the whole sheet into the bar (too many icons for a phone width).
+
 ## 2026-12-20 — A Tools tile replaces the tools fold of the home menu
 The seven tools (clean-up, vault, tidy up, rules, terminal, FTP, exports) were hidden two taps deep in the overflow menu's fold, which a new user never finds. They now have a tile in the Storage section (`HomeEntry.Tools`) opening a page of rows; the menu keeps Refresh, Trash, Settings. Rejected: a new bottom-bar tab (the bar is for the libraries), keeping both entries (duplicates).
 
