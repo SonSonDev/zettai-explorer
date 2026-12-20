@@ -185,9 +185,8 @@ private fun ComicLibraryContent(
                     if (content.changeable) SecondaryButton(onClick = onRename) { Text(stringResource(R.string.action_rename)) }
                     PrimaryButton(onClick = onTag) { Text(stringResource(R.string.tags_title)) }
                     Spacer(Modifier.weight(1f))
-                    if (content.changeable) {
-                        QuietButton(onClick = onDelete) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
-                    }
+                    // Also for the comics of the vault (deleted for good, the dialog says so); only the rename is closed to them.
+                    QuietButton(onClick = onDelete) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
                 }
             }
         },
