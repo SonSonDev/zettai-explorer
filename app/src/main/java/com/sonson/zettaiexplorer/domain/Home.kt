@@ -27,6 +27,9 @@ enum class HomeEntry(val section: HomeSection, val typeFilter: TypeFilter? = nul
     Apk(HomeSection.FileTypes, TypeFilter.Apk),
     Downloads(HomeSection.Storage),
     Trash(HomeSection.Storage),
+
+    /** The page of tools (clean-up, vault, tidy, rules, terminal, FTP, exports); no count. */
+    Tools(HomeSection.Storage),
 }
 
 /**

@@ -12,3 +12,4 @@ Status: `done` (decided 2026-10-31, see DECISIONS; slice 1, the home, and slice 
 
 ## Launcher shortcuts (2026-12-17)
 A long press on the app's icon offers four static shortcuts: **Recent**, **Comics**, **Gallery** and **FTP**. Each starts the app with an `AppLink` (`recents`, `comics`, `gallery`, `ftp`), the same route as a notification, so a page already on top is not opened twice. They need no permission. The shortcuts name the package they open, which differs between the release and the debug build, so `build.gradle.kts` gives each build type a `shortcut_package` resource value.
+- **Tools tile and page** (2026-12-20): the Storage section ends with a **Tools** tile (no count; hideable and movable in Settings like any entry) that opens `Screen.Tools`, a page of one row per tool: Cleanup, Vault, Tidy up, Rules, Terminal, FTP transfer, Exports. The home's overflow menu now holds only Refresh, Trash and Settings (the tools fold is gone).

@@ -90,6 +90,7 @@ import com.sonson.zettaiexplorer.ui.browser.BrowserViewModel
 import com.sonson.zettaiexplorer.ui.home.HomeActions
 import com.sonson.zettaiexplorer.ui.home.HomeMenuActions
 import com.sonson.zettaiexplorer.ui.home.HomePage
+import com.sonson.zettaiexplorer.ui.home.ToolsPage
 import com.sonson.zettaiexplorer.ui.home.HomeViewModel
 import com.sonson.zettaiexplorer.ui.browser.Listing
 import com.sonson.zettaiexplorer.ui.editor.EditOutcome
@@ -256,7 +257,7 @@ fun AppRoot(
         if (shownFile != null && isRecordable(shownFile) && !vaultSession.holds(shownFile)) recents.record(shownFile)
     }
     val twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
-    val onPage = top is Screen.Results || top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Recents || top is Screen.Tags || top is Screen.Settings ||
+    val onPage = top is Screen.Results || top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Recents || top is Screen.Tags || top is Screen.Tools || top is Screen.Settings ||
         top is Screen.Exports || top is Screen.Rules || top is Screen.Tidy || top is Screen.Duplicates || top is Screen.Cleanup
     val onBrowser = top is Screen.Browser
     val onHome = top is Screen.Home
@@ -334,6 +335,7 @@ fun AppRoot(
             HomeEntry.Trash -> showPage(Screen.Trash)
             HomeEntry.Recents -> showPage(Screen.Recents)
             HomeEntry.Tags -> showPage(Screen.Tags)
+            HomeEntry.Tools -> showPage(Screen.Tools)
             HomeEntry.Favourites -> {
                 browser.openFavourites()
                 backStack.add(Screen.Results)
@@ -407,6 +409,19 @@ fun AppRoot(
         popTransitionSpec = { Motion.backward(this) },
         predictivePopTransitionSpec = { Motion.backward(this) },
         entryProvider = entryProvider {
+            val tools = HomeMenuActions(
+                onRefresh = { home.refresh() },
+                onOpenCleanup = { backStack.add(Screen.Cleanup) },
+                onOpenVault = { whenUnlocked { backStack.add(Screen.Vault) } },
+                onOpenTidy = { backStack.add(Screen.Tidy) },
+                onOpenRules = { backStack.add(Screen.Rules) },
+                onOpenTerminal = { backStack.add(Screen.Terminal(homeState.roots.firstOrNull()?.path ?: browserState.root.path, System.nanoTime())) },
+                onOpenFtp = { backStack.add(Screen.Ftp) },
+                onOpenExports = { backStack.add(Screen.Exports) },
+                onOpenTrash = { backStack.add(Screen.Trash) },
+                onOpenSettings = { backStack.add(Screen.Settings) },
+            )
+            entry<Screen.Tools> { ToolsPage(tools, onBack = ::pop) }
             entry<Screen.Home> {
                 HomePage(
                     viewModel = home,
@@ -418,18 +433,7 @@ fun AppRoot(
                             browser.searchFromHome()
                         },
                     ),
-                    menu = HomeMenuActions(
-                        onRefresh = { home.refresh() },
-                        onOpenCleanup = { backStack.add(Screen.Cleanup) },
-                        onOpenVault = { whenUnlocked { backStack.add(Screen.Vault) } },
-                        onOpenTidy = { backStack.add(Screen.Tidy) },
-                        onOpenRules = { backStack.add(Screen.Rules) },
-                        onOpenTerminal = { backStack.add(Screen.Terminal(homeState.roots.firstOrNull()?.path ?: browserState.root.path, System.nanoTime())) },
-                        onOpenFtp = { backStack.add(Screen.Ftp) },
-                        onOpenExports = { backStack.add(Screen.Exports) },
-                        onOpenTrash = { backStack.add(Screen.Trash) },
-                        onOpenSettings = { backStack.add(Screen.Settings) },
-                    ),
+                    menu = tools,
                     miniPlayer = { pad -> MiniPlayer(player, padNavigationBar = pad, onOpen = { if (backStack.lastOrNull() != Screen.Player) backStack.add(Screen.Player) }) },
                 )
             }

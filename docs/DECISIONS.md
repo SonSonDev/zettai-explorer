@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-20 — A Tools tile replaces the tools fold of the home menu
+The seven tools (clean-up, vault, tidy up, rules, terminal, FTP, exports) were hidden two taps deep in the overflow menu's fold, which a new user never finds. They now have a tile in the Storage section (`HomeEntry.Tools`) opening a page of rows; the menu keeps Refresh, Trash, Settings. Rejected: a new bottom-bar tab (the bar is for the libraries), keeping both entries (duplicates).
+
 ## 2026-12-20 — Deleting vault comics from the Comics wall
 - Decision (developer's request, wall including the vault): Delete on the wall also takes comics of the vault, deleting them for good (`FileOperations.erase`, as the vault page does) after a dialog that says so; a mixed pick trashes the others. Rename stays closed for vault comics. Rejected: a delete button in the reader (not asked), a trash inside the vault.
 

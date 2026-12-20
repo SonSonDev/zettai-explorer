@@ -69,14 +69,12 @@ internal fun HomePage(
     }
 }
 
-/** Refresh, one fold of tools, the trash and the Settings; the fold is closed each time the menu opens. */
+/** Refresh, the trash and the Settings (the tools have their own tile and page). */
 @Composable
 private fun HomeMenu(menu: HomeMenuActions) {
     var expanded by remember { mutableStateOf(false) }
-    var toolsOpen by remember { mutableStateOf(false) }
     fun close() {
         expanded = false
-        toolsOpen = false
     }
     @Composable
     fun Item(label: Int, icon: @Composable () -> Unit, indented: Boolean, onClick: () -> Unit) {
@@ -95,16 +93,6 @@ private fun HomeMenu(menu: HomeMenuActions) {
     }
     DropdownMenu(expanded = expanded, onDismissRequest = ::close, modifier = Modifier.widthIn(min = MenuMinWidth)) {
         Item(R.string.action_refresh, { MenuIcon(Glyphs.Refresh) }, false, menu.onRefresh)
-        FoldTitle(R.string.menu_tools, open = toolsOpen) { toolsOpen = !toolsOpen }
-        if (toolsOpen) {
-            Item(R.string.cleanup_title, { MenuIcon(Glyphs.Drive) }, true, menu.onOpenCleanup)
-            Item(R.string.vault_title, { Icon(Icons.Default.Lock, contentDescription = null) }, true, menu.onOpenVault)
-            Item(R.string.tidy_title, { MenuIcon(Glyphs.Stack) }, true, menu.onOpenTidy)
-            Item(R.string.rules_title, { MenuIcon(Glyphs.Funnel) }, true, menu.onOpenRules)
-            Item(R.string.terminal_title, { MenuIcon(Glyphs.Terminal) }, true, menu.onOpenTerminal)
-            Item(R.string.ftp_title, { MenuIcon(Glyphs.Transfer) }, true, menu.onOpenFtp)
-            Item(R.string.exports_title, { MenuIcon(Glyphs.Video) }, true, menu.onOpenExports)
-        }
         HorizontalDivider()
         Item(R.string.trash_title, { MenuIcon(Glyphs.Trash) }, false, menu.onOpenTrash)
         Item(R.string.settings_title, { MenuIcon(Glyphs.Sliders) }, false, menu.onOpenSettings)

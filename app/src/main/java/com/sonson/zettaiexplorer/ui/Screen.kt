@@ -90,6 +90,9 @@ sealed interface Screen : NavKey {
     @Serializable data object Recents : Screen
 
     @Serializable data object Tags : Screen
+
+    /** The tools (clean-up, vault, tidy up, rules, terminal, FTP, exports), opened from a tile of the home page. */
+    @Serializable data object Tools : Screen
     @Serializable data class Terminal(val path: String, val session: Long) : Screen
 
     /** The search for identical files under [path]; [session] is new at each opening so a second search starts afresh. */
