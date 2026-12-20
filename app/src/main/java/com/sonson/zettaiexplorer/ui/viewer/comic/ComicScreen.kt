@@ -209,7 +209,7 @@ private fun Reader(
         AlertDialog(
             onDismissRequest = { askRemove = false },
             title = { Text(stringResource(R.string.comic_remove_page_title, removable + 1)) },
-            text = { Text(stringResource(R.string.comic_pages_remove_body)) },
+            text = { Text(stringResource(if (viewModel.removalIsFinal) R.string.comic_pages_remove_body_vault else R.string.comic_pages_remove_body)) },
             confirmButton = {
                 DangerButton(onClick = {
                     askRemove = false

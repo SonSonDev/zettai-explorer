@@ -70,7 +70,7 @@ internal fun ComicPagesGrid(
     current: Int,
     onOpen: (Int) -> Unit,
     onClose: () -> Unit,
-    /** Null when the comic cannot be changed (it lies in the vault): then nothing can be picked. */
+    /** Null when the comic cannot be changed (a copy in the cache): then nothing can be picked. */
     onRemove: ((Set<Int>) -> Unit)? = null,
 ) {
     val state = rememberLazyGridState(initialFirstVisibleItemIndex = current)
@@ -145,7 +145,7 @@ internal fun ComicPagesGrid(
         AlertDialog(
             onDismissRequest = { asking = false },
             title = { Text(pluralStringResource(R.plurals.comic_pages_remove_title, picked.size, picked.size)) },
-            text = { Text(stringResource(R.string.comic_pages_remove_body)) },
+            text = { Text(stringResource(if (viewModel.removalIsFinal) R.string.comic_pages_remove_body_vault else R.string.comic_pages_remove_body)) },
             confirmButton = {
                 DangerButton(onClick = {
                     asking = false

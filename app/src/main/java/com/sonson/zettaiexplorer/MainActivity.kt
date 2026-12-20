@@ -290,7 +290,7 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         newHtmlViewer = { HtmlViewerViewModel(container.settings, container.appScope) },
-                        newComic = { path -> ComicViewModel(File(path), container.settings, container.comicProgress, remover = container.comicPageRemover) },
+                        newComic = { path -> ComicViewModel(File(path), container.settings, container.comicProgress, remover = container.comicPageRemover, removalIsFinal = container.vault.holds(path)) },
                         newRecents = { RecentsViewModel(container.recents, Dispatchers.IO) },
                         newManageTags = { ManageTagsViewModel(container.tags, Dispatchers.IO) },
                         newTags = { TagsViewModel(container.tags, Dispatchers.IO) },

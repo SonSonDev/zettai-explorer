@@ -652,6 +652,7 @@
         <item quantity="other">Remove %d pages from the comic?</item>
     </plurals>
     <string name="comic_pages_remove_body">The comic is rewritten without these pages. The previous version goes to the Trash, where you can restore it.</string>
+    <string name="comic_pages_remove_body_vault">The comic is rewritten without these pages. The previous version is deleted for good: the Trash lies outside the vault.</string>
     <string name="comic_pages_remove_confirm">Remove</string>
     <string name="comic_pages_remove_failed">Pages not removed</string>
     <string name="comic_pages_remove_failed_body">The comic could not be rewritten. It was left as it was.</string>

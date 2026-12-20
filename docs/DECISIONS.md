@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-20 — Removing comic pages inside the vault
+- Decision (developer's request): the comic reader may remove pages from a comic of the vault. The rewrite is the same (copy aside, verify, swap), but the old version cannot go to the Trash, which lies outside the vault and would show it: it is set aside under a hidden name, the copy takes its place, then it is deleted (`ComicPageRemover.swapForGood`); the dialogs say it is final. Rejected: a trash inside the vault (a new feature for one use); refusing the edit (what was there). Renaming and deleting from the Comics wall stay closed for vault comics (the vault page does them).
+
 ## 2026-12-20 — Selection bars made consistent (first step of the UX review)
 - Decision (developer's choice after the review of every button): Delete sits alone on the far right in the explorer, the Gallery and the comic wall (it was on the left in Comics); "Move to… / Copy to…" join the explorer's More menu, reusing the Gallery's folder picker and the explorer's paste (no clipboard involved); the results-list action "Folder" is renamed "Open folder". Rejected: a new destination flow of its own (the picker and the paste already existed); dropping Cut/Copy (still the way to pick a destination by browsing). Next in the review: tools and vault entry points, the viewer's direct actions, an explorer tree button.
 

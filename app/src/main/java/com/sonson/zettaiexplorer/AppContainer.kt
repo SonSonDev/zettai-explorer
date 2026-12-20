@@ -178,7 +178,8 @@ class AppContainer(context: Context) {
     /** Rewrites a plain text file safely (working copy, check, swap; the old file goes to the trash). */
     /** Takes pages out of a comic (rewrite aside, check, swap; the old file goes to the trash), then tells the media index. */
     val comicPageRemover = com.sonson.zettaiexplorer.data.comic.ComicPageRemover(Dispatchers.IO, fileOperations) { path ->
-        mediaIndex.rescan(listOf(path))
+        // A vault comic lies in the app's private storage: the media index does not know it.
+        if (com.sonson.zettaiexplorer.domain.isInsideStorage(path)) mediaIndex.rescan(listOf(path))
         forgetPictures()
     }
 

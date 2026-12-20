@@ -61,6 +61,8 @@ class ComicViewModel(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     /** Takes pages out of the file; null when this comic cannot be changed. */
     private val remover: ComicPageRemover? = null,
+    /** The comic lies in the vault: removed pages are gone for good (the Trash lies outside the vault), which the dialogs say. */
+    val removalIsFinal: Boolean = false,
 ) : ViewModel() {
     private val _state = MutableStateFlow<ComicState>(ComicState.Loading)
     val state: StateFlow<ComicState> = _state.asStateFlow()
@@ -195,7 +197,7 @@ class ComicViewModel(
             _state.value = ComicState.Loading
             book?.close()
             book = null
-            val result = rewrite.remove(file.path, chosen)
+            val result = rewrite.remove(file.path, chosen, keepOldInTrash = !removalIsFinal)
             when (result) {
                 is PageRemoval.Removed -> {
                     _lone.value = _lone.value.afterRemoval(chosen)

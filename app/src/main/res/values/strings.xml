@@ -655,6 +655,7 @@
         <item quantity="other">Supprimer %d pages du comic ?</item>
     </plurals>
     <string name="comic_pages_remove_body">Le comic est réécrit sans ces pages. L\'ancienne version va dans la corbeille, d\'où vous pouvez la restaurer.</string>
+    <string name="comic_pages_remove_body_vault">Le comic est réécrit sans ces pages. L\'ancienne version est supprimée définitivement : la corbeille est hors du coffre.</string>
     <string name="comic_pages_remove_confirm">Supprimer</string>
     <string name="comic_pages_remove_failed">Pages non supprimées</string>
     <string name="comic_pages_remove_failed_body">Le comic n\'a pas pu être réécrit. Il est resté tel qu\'il était.</string>

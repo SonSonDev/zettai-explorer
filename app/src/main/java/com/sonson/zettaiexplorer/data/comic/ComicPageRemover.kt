@@ -29,15 +29,15 @@ class ComicPageRemover(
     private val changed: suspend (String) -> Unit = {},
 ) {
     /** Removes the pages [pages] (indexes in reading order) of the comic at [path]; at least one page has to stay. */
-    suspend fun remove(path: String, pages: Set<Int>): PageRemoval {
+    suspend fun remove(path: String, pages: Set<Int>, keepOldInTrash: Boolean = true): PageRemoval {
         val original = File(path)
         if (!original.isFile) return PageRemoval.Failed(PageRemovalFailure.Missing)
-        val result = withContext(io) { rewrite(original, pages) }
+        val result = withContext(io) { rewrite(original, pages, keepOldInTrash) }
         if (result is PageRemoval.Removed) changed(path)
         return result
     }
 
-    private suspend fun rewrite(original: File, pages: Set<Int>): PageRemoval {
+    private suspend fun rewrite(original: File, pages: Set<Int>, keepOldInTrash: Boolean): PageRemoval {
         val part = File(original.parentFile, ".${original.name}.part")
         try {
             val names = try {
@@ -51,7 +51,7 @@ class ComicPageRemover(
                 is Rewrite.Done -> done.pageCount
                 is Rewrite.Failed -> return PageRemoval.Failed(done.reason)
             }
-            return swap(original, part, kept)
+            return if (keepOldInTrash) swap(original, part, kept) else swapForGood(original, part, kept)
         } finally {
             part.delete()
         }
@@ -67,6 +67,24 @@ class ComicPageRemover(
         }
         // The comic keeps its place in a list ordered by date.
         original.setLastModified(date)
+        PageRemoval.Removed(pageCount)
+    }
+
+    /**
+     * The vault's way: the old version must not reach the Trash, which lies outside the vault, so it is set aside under a hidden name beside
+     * the comic, the copy takes its place, and only then is it deleted. A failure before the swap leaves the comic as it was.
+     */
+    private suspend fun swapForGood(original: File, part: File, pageCount: Int): PageRemoval = withContext(NonCancellable) {
+        val date = original.lastModified()
+        val aside = File(original.parentFile, ".${original.name}.old")
+        aside.delete()
+        if (!original.renameTo(aside)) return@withContext PageRemoval.Failed(PageRemovalFailure.CouldNotWrite)
+        if (!part.renameTo(original)) {
+            aside.renameTo(original)
+            return@withContext PageRemoval.Failed(PageRemovalFailure.CouldNotWrite)
+        }
+        original.setLastModified(date)
+        aside.delete()
         PageRemoval.Removed(pageCount)
     }
 }

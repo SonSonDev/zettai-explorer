@@ -73,4 +73,20 @@ class ComicPageRemoverTest {
         val part = File(source.parentFile, ".bad.cbz.part")
         assertTrue(rewriteWithout(source, part, setOf("x")) is Rewrite.Failed)
     }
+
+    @Test fun `in the vault the old version is deleted for good and nothing is left beside the comic`() = kotlinx.coroutines.runBlocking {
+        val source = comic()
+        val files = com.sonson.zettaiexplorer.data.files.FileOperations(
+            kotlinx.coroutines.Dispatchers.Unconfined,
+            com.sonson.zettaiexplorer.data.files.VolumeTrash({ listOf(tmp.root) }),
+        )
+        val remover = ComicPageRemover(kotlinx.coroutines.Dispatchers.Unconfined, files)
+
+        val result = remover.remove(source.path, setOf(1, 2), keepOldInTrash = false)
+
+        assertEquals(PageRemoval.Removed(4), result)
+        assertEquals(listOf("ComicInfo.xml", "ch1/", "ch1/p1.jpg", "ch1/p4.jpg", "ch1/p5.jpg", "ch1/p6.jpg"), names(source))
+        // No hidden ".old" or ".part", and no trash folder: the old version did not leave the vault's folder.
+        assertEquals(listOf("c.cbz"), tmp.root.list()!!.toList())
+    }
 }

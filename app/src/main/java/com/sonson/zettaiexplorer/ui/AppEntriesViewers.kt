@@ -48,7 +48,7 @@ internal fun EntryProviderScope<NavKey>.viewerEntries(nav: AppNav) = with(nav) {
                 viewModel = comic,
                 onBack = pop,
                 // A copy in the cache (a file another app handed over) is not the user's file: nothing to rewrite there.
-            canRemovePages = !vaultSession.holds(key.path) && isInsideStorage(key.path),
+            canRemovePages = vaultSession.holds(key.path) || isInsideStorage(key.path),
                 nextTitle = next?.let { path ->
                     val title = File(path).nameWithoutExtension
                     if ((comicsState as? ComicLibraryState.Content)?.shortTitles == true) shortTitle(title) else title
