@@ -135,4 +135,34 @@ class ComicCollectionStoreTest {
 
         assertEquals(emptyList<String>(), all().map { it.name })
     }
+
+    @Test
+    fun anOrderSetByHandIsKeptAndTheAutomaticOrderComesBack() = runBlocking {
+        val a = store.create("A", null)!!
+        val b = store.create("B", null)!!
+        store.add(a, listOf("/c/1.cbz", "/c/2.cbz", "/c/3.cbz"))
+        store.add(b, listOf("/c/4.cbz"))
+        assertEquals(listOf("/c/1.cbz", "/c/2.cbz", "/c/3.cbz"), named("A").comics)
+        assertFalse(named("A").comicsOrdered)
+
+        store.setComicOrder(a, listOf("/c/3.cbz", "/c/1.cbz", "/c/2.cbz"))
+        store.setOrder(listOf(b, a))
+
+        assertEquals(listOf("/c/3.cbz", "/c/1.cbz", "/c/2.cbz"), named("A").comics)
+        assertTrue(named("A").comicsOrdered)
+        assertEquals(listOf("B", "A"), all().childrenOf(null).map { it.name })
+
+        // A comic added later goes last; a moved file keeps its place.
+        store.add(a, listOf("/c/0.cbz"))
+        assertEquals("/c/0.cbz", named("A").comics.last())
+        store.moved("/c/3.cbz", "/c/9.cbz")
+        assertEquals("/c/9.cbz", named("A").comics.first())
+
+        store.clearOrder(null)
+        store.clearOrder(a)
+
+        assertEquals(listOf("A", "B"), all().childrenOf(null).map { it.name })
+        assertFalse(named("A").comicsOrdered)
+        assertEquals(listOf("/c/0.cbz", "/c/1.cbz", "/c/2.cbz", "/c/9.cbz"), named("A").comics)
+    }
 }

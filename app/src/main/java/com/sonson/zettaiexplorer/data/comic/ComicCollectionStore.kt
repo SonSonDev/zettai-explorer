@@ -17,10 +17,13 @@ import kotlinx.coroutines.flow.first
  * so none is ever stored empty.
  */
 class ComicCollectionStore(private val dao: ComicCollectionDao) {
-    /** Every collection with its comics, sorted by name ignoring case. */
+    /** Every collection with its comics, sorted by name ignoring case (the sub-collections' order is applied by `childrenOf`). */
     val collections: Flow<List<ComicCollection>> = combine(dao.observeCollections(), dao.observeItems()) { collections, items ->
-        val byCollection = items.groupBy({ it.collectionId }, { it.path })
-        collections.map { ComicCollection(it.id, it.name, it.parentId, byCollection[it.id].orEmpty()) }
+        val byCollection = items.groupBy { it.collectionId }
+        collections.map { row ->
+            val mine = byCollection[row.id].orEmpty().sortedWith(compareBy({ it.position ?: Int.MAX_VALUE }, { it.path }))
+            ComicCollection(row.id, row.name, row.parentId, mine.map { it.path }, row.position, comicsOrdered = mine.any { it.position != null })
+        }
     }
 
     /**
@@ -73,6 +76,19 @@ class ComicCollectionStore(private val dao: ComicCollectionDao) {
             dao.deleteItems(it)
             dao.deleteCollection(it)
         }
+    }
+
+    /** Fixes the order of the collections under a parent: [orderedIds] is the whole list, first to last. */
+    suspend fun setOrder(orderedIds: List<Long>) = orderedIds.forEachIndexed { index, id -> dao.setPosition(id, index) }
+
+    /** Fixes the order of the comics of [id]: [orderedPaths] is the whole list, first to last. */
+    suspend fun setComicOrder(id: Long, orderedPaths: List<String>) = orderedPaths.forEachIndexed { index, path -> dao.setItemPosition(id, path, index) }
+
+    /** Back to the automatic order for what is under [parent] (null: the top level): its sub-collections and, for a collection, its comics. */
+    suspend fun clearOrder(parent: Long?) {
+        val all = current()
+        all.childrenOf(parent).forEach { dao.setPosition(it.id, null) }
+        parent?.let { id -> all.firstOrNull { it.id == id }?.comics?.forEach { dao.setItemPosition(id, it, null) } }
     }
 
     /** [from] was moved or renamed to [to]: the comics on it, and below it, follow. */

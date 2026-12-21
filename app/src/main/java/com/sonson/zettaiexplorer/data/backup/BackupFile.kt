@@ -30,7 +30,15 @@ data class BackupFile(
 )
 
 @Serializable
-data class BackupComicCollection(val path: List<String>, val comics: List<String> = emptyList())
+data class BackupComicCollection(
+    val path: List<String>,
+    /** In the collection's order. */
+    val comics: List<String> = emptyList(),
+    /** Its place among its siblings when ordered by hand. Absent in older files (the automatic order). */
+    val position: Int? = null,
+    /** Whether [comics] is an order the user set by hand. */
+    val comicsOrdered: Boolean = false,
+)
 
 @Serializable
 data class BackupTidyRule(val extensions: List<String>, val source: String, val destination: String)

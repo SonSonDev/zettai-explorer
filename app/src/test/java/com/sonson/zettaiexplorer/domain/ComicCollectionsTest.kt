@@ -71,4 +71,30 @@ class ComicCollectionsTest {
         // A collection holding only comics out of sight is not shown, whatever it is called.
         assertEquals(listOf("Lost"), all.visibleFor(setOf("/c/lost.cbz")).map { it.name })
     }
+
+    @Test
+    fun aPositionBeatsTheNameAndACollectionWithoutOneComesLast() {
+        val list = listOf(
+            ComicCollection(1, "Beta", null, emptyList(), position = 0),
+            ComicCollection(2, "Alpha", null, emptyList(), position = 1),
+            ComicCollection(3, "Aardvark", null, emptyList()),
+        )
+
+        assertEquals(listOf("Beta", "Alpha", "Aardvark"), list.childrenOf(null).map { it.name })
+        assertTrue(list.isOrdered(null))
+        assertFalse(all.isOrdered(null))
+        assertTrue(listOf(ComicCollection(9, "C", null, listOf("/c/a.cbz"), comicsOrdered = true)).isOrdered(9))
+    }
+
+    @Test
+    fun anItemHopsOverWhatIsOutOfSightAndStopsAtTheEnds() {
+        val whole = listOf("a", "hidden", "b", "c")
+        val visible = setOf("a", "b", "c")
+
+        assertEquals(listOf("a", "hidden", "c", "b"), whole.nudged("b", up = false, visible = visible))
+        assertEquals(listOf("b", "a", "hidden", "c"), whole.nudged("b", up = true, visible = visible))
+        assertEquals(whole, whole.nudged("a", up = true, visible = visible))
+        assertEquals(whole, whole.nudged("c", up = false, visible = visible))
+        assertEquals(whole, whole.nudged("zzz", up = true, visible = visible))
+    }
 }

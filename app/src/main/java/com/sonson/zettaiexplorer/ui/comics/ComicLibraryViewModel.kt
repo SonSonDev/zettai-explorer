@@ -16,6 +16,8 @@ import com.sonson.zettaiexplorer.domain.ComicCollection
 import com.sonson.zettaiexplorer.domain.childrenOf
 import com.sonson.zettaiexplorer.domain.comicsUnder
 import com.sonson.zettaiexplorer.domain.trail
+import com.sonson.zettaiexplorer.domain.isOrdered
+import com.sonson.zettaiexplorer.domain.nudged
 import com.sonson.zettaiexplorer.domain.uncollected
 import com.sonson.zettaiexplorer.domain.visibleFor
 import com.sonson.zettaiexplorer.data.files.RenameResult
@@ -42,6 +44,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -116,8 +119,15 @@ sealed interface ComicLibraryState {
                 uncollectedOnly -> collections.uncollected(comics.map { it.path }).toSet().let { free -> comics.filter { it.path in free } }
                 !grouped -> comics
                 openCollection == null -> emptyList()
-                else -> collections.firstOrNull { it.id == openCollection }?.comics.orEmpty().toSet().let { held -> comics.filter { it.path in held } }
+                else -> collections.firstOrNull { it.id == openCollection }?.let { open ->
+                    // The user's order when they set one, else the wall's.
+                    if (open.comicsOrdered) comics.associateBy { it.path }.let { byPath -> open.comics.mapNotNull(byPath::get) }
+                    else open.comics.toSet().let { held -> comics.filter { it.path in held } }
+                }.orEmpty()
             }
+
+        /** Whether the user fixed by hand the order of what the wall lists here: the "Automatic order" button is only worth showing then. */
+        val ordered: Boolean get() = grouped && collections.isOrdered(openCollection)
 
         /** The collections from the top level down to the open one. */
         val trail: List<ComicCollection> get() = collections.trail(openCollection)
@@ -335,6 +345,33 @@ class ComicLibraryViewModel(
             it.delete(id)
             if (inside) openId.value = above
         }
+    }
+
+    /** Moves [id] one place up or down among the collections shown here; the first move fixes the order of all of them by hand. */
+    fun nudgeCollection(id: Long, up: Boolean) {
+        val content = state.value as? ComicLibraryState.Content ?: return
+        val visible = content.shownCollections.mapTo(HashSet()) { it.id }
+        launchStore { store ->
+            val whole = store.collections.first().childrenOf(content.openCollection).map { it.id }
+            store.setOrder(whole.nudged(id, up, visible))
+        }
+    }
+
+    /** Moves a comic of the open collection one place up or down among the ones shown; the first move fixes the order of all of them by hand. */
+    fun nudgeComic(path: String, up: Boolean) {
+        val content = state.value as? ComicLibraryState.Content ?: return
+        val open = content.openCollection ?: return
+        val visible = content.shownComics.mapTo(HashSet()) { it.path }
+        launchStore { store ->
+            val whole = store.collections.first().firstOrNull { it.id == open }?.comics ?: return@launchStore
+            store.setComicOrder(open, whole.nudged(path, up, visible))
+        }
+    }
+
+    /** Forgets the order set by hand here: collections by name, comics as the wall sorts them. */
+    fun useAutomaticOrder() {
+        val content = state.value as? ComicLibraryState.Content ?: return
+        launchStore { it.clearOrder(content.openCollection) }
     }
 
     /** Puts the picked comics in [id]. */

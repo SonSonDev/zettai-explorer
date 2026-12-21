@@ -905,4 +905,12 @@
     <string name="comic_view_uncollected">No collection</string>
     <string name="collection_none_yet">No collection yet. Pick comics on the wall and make one with “Collection”.</string>
     <string name="comic_all_in_collections">Every comic is in a collection.</string>
+    <string name="collection_reorder">Reorder</string>
+    <string name="collection_order_collections">Collections</string>
+    <string name="collection_order_comics">Comics</string>
+    <string name="collection_order_auto">Automatic order: collections by name, comics as the wall sorts them.</string>
+    <string name="collection_order_manual">Order set by hand.</string>
+    <string name="collection_order_automatic">Back to the automatic order</string>
+    <string name="collection_move_up">Move %1$s up</string>
+    <string name="collection_move_down">Move %1$s down</string>
 </resources>

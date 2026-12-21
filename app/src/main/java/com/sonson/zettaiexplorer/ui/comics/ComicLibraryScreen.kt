@@ -87,6 +87,7 @@ fun ComicLibraryScreen(
     val content = state as? ComicLibraryState.Content
     var dialog by remember { mutableStateOf<CollectionDialog?>(null) }
     var actionsFor by remember { mutableStateOf<ComicCollection?>(null) }
+    var ordering by remember { mutableStateOf(false) }
     // Inside a collection, Back goes up one step; a selection is dropped first (this handler is declared before it, so it comes second).
     BackHandler(enabled = content?.grouped == true && content.openCollection != null) { viewModel.openParent() }
     BackHandler(enabled = content?.selecting == true) { viewModel.clearSelection() }
@@ -124,8 +125,20 @@ fun ComicLibraryScreen(
         onUp = viewModel::openParent,
         onCollectionAction = { dialog = it },
         onCollectionLongClick = { actionsFor = it },
+        onReorder = { ordering = true },
         snackbarHost = snackbarHost,
     )
+    if (ordering && content != null && content.grouped) {
+        CollectionOrderSheet(
+            collections = content.shownCollections,
+            comics = if (content.openCollection != null) content.shownComics else emptyList(),
+            ordered = content.ordered,
+            onNudgeCollection = viewModel::nudgeCollection,
+            onNudgeComic = viewModel::nudgeComic,
+            onAutomatic = viewModel::useAutomaticOrder,
+            onDismiss = { ordering = false },
+        )
+    }
     actionsFor?.let { target ->
         CollectionActionsSheet(
             collection = target,
@@ -268,6 +281,7 @@ private fun ComicLibraryContent(
     onUp: () -> Unit = {},
     onCollectionAction: (CollectionDialog) -> Unit = {},
     onCollectionLongClick: (ComicCollection) -> Unit = {},
+    onReorder: () -> Unit = {},
     snackbarHost: SnackbarHostState = SnackbarHostState(),
 ) {
     val content = state as? ComicLibraryState.Content
@@ -323,7 +337,12 @@ private fun ComicLibraryContent(
                         IconButton(onClick = onUp) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_up)) }
                     } else SectionMenuButton()
                 },
-                actions = { content?.takeIf { it.grouped }?.trail?.lastOrNull()?.let { CollectionMenu(it, onCollectionAction) } },
+                actions = {
+                    content?.takeIf { it.grouped }?.let { grouped ->
+                        val canOrder = grouped.shownCollections.size + (if (grouped.openCollection != null) grouped.shownComics.size else 0) > 1
+                        CollectionMenu(grouped.trail.lastOrNull(), canOrder, onCollectionAction, onReorder)
+                    }
+                },
             )
         },
     ) { padding ->
@@ -359,19 +378,23 @@ private fun ComicLibraryContent(
     }
 }
 
-/** The open collection's actions: rename, move, delete (a new one is made from a selection, never empty). */
+/** The open collection's actions (rename, move, delete) and, where there is more than one thing to order, Reorder. A new collection is made from a selection, never empty. */
 @Composable
-private fun CollectionMenu(open: ComicCollection, onAction: (CollectionDialog) -> Unit) {
+private fun CollectionMenu(open: ComicCollection?, canReorder: Boolean, onAction: (CollectionDialog) -> Unit, onReorder: () -> Unit) {
+    if (open == null && !canReorder) return
     var expanded by remember { mutableStateOf(false) }
-    fun pick(action: CollectionDialog) {
+    fun pick(action: () -> Unit) {
         expanded = false
-        onAction(action)
+        action()
     }
     IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_options)) }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        DropdownMenuItem(text = { Text(stringResource(R.string.collection_rename)) }, onClick = { pick(CollectionDialog.Rename(open)) })
-        DropdownMenuItem(text = { Text(stringResource(R.string.collection_move)) }, onClick = { pick(CollectionDialog.Move(open)) })
-        DropdownMenuItem(text = { Text(stringResource(R.string.collection_delete)) }, onClick = { pick(CollectionDialog.Delete(open)) })
+        if (canReorder) DropdownMenuItem(text = { Text(stringResource(R.string.collection_reorder)) }, onClick = { pick(onReorder) })
+        if (open != null) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.collection_rename)) }, onClick = { pick { onAction(CollectionDialog.Rename(open)) } })
+            DropdownMenuItem(text = { Text(stringResource(R.string.collection_move)) }, onClick = { pick { onAction(CollectionDialog.Move(open)) } })
+            DropdownMenuItem(text = { Text(stringResource(R.string.collection_delete)) }, onClick = { pick { onAction(CollectionDialog.Delete(open)) } })
+        }
     }
 }
 

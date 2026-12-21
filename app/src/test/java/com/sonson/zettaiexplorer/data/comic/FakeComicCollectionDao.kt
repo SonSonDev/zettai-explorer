@@ -26,6 +26,14 @@ class FakeComicCollectionDao : ComicCollectionDao {
         rows.forEach { row -> if (row !in items.value) items.value = items.value + row }
     }
 
+    override suspend fun setPosition(id: Long, position: Int?) {
+        collections.value = collections.value.map { if (it.id == id) it.copy(position = position) else it }
+    }
+
+    override suspend fun setItemPosition(id: Long, path: String, position: Int?) {
+        items.value = items.value.map { if (it.collectionId == id && it.path == path) it.copy(position = position) else it }
+    }
+
     override suspend fun removeItem(id: Long, path: String) {
         items.value = items.value.filterNot { it.collectionId == id && it.path == path }
     }

@@ -11,15 +11,21 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.ComicCollection
+import com.sonson.zettaiexplorer.domain.IndexedComic
 import com.sonson.zettaiexplorer.domain.flattened
 import com.sonson.zettaiexplorer.ui.theme.DangerButton
 import com.sonson.zettaiexplorer.ui.theme.FieldActionButton
@@ -174,5 +181,64 @@ internal fun CollectionActionsSheet(collection: ComicCollection, onRename: () ->
 private fun ActionRow(label: Int, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = color)
+    }
+}
+
+/** One row of the order sheet: a name and the arrows that move it. */
+private data class OrderRow(val key: String, val label: String)
+
+/**
+ * Orders by hand what the wall lists here: the sub-collections, then (inside a collection) the comics, each with an up and a down arrow.
+ * A move is saved at once and the list redraws from the state. [onAutomatic] gives the order back to the names and the wall's sort.
+ */
+@Composable
+internal fun CollectionOrderSheet(
+    collections: List<ComicCollection>,
+    comics: List<IndexedComic>,
+    ordered: Boolean,
+    onNudgeCollection: (Long, Boolean) -> Unit,
+    onNudgeComic: (String, Boolean) -> Unit,
+    onAutomatic: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalSheet(onDismiss = onDismiss) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text(
+                stringResource(R.string.collection_reorder),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+            if (collections.size > 1 || comics.size > 1) Text(
+                stringResource(if (ordered) R.string.collection_order_manual else R.string.collection_order_auto),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            OrderSection(R.string.collection_order_collections, collections.map { OrderRow(it.id.toString(), it.name) }) { key, up -> onNudgeCollection(key.toLong(), up) }
+            OrderSection(R.string.collection_order_comics, comics.map { OrderRow(it.path, it.title) }, onNudgeComic)
+            if (ordered) {
+                HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                TextButton(onClick = onAutomatic, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.collection_order_automatic)) }
+            }
+            Box(Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+@Composable
+private fun OrderSection(title: Int, rows: List<OrderRow>, onNudge: (String, Boolean) -> Unit) {
+    if (rows.isEmpty()) return
+    HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    Text(stringResource(title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    rows.forEachIndexed { index, row ->
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(row.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            IconButton(onClick = { onNudge(row.key, true) }, enabled = index > 0) {
+                Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.collection_move_up, row.label))
+            }
+            IconButton(onClick = { onNudge(row.key, false) }, enabled = index < rows.lastIndex) {
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.collection_move_down, row.label))
+            }
+        }
     }
 }

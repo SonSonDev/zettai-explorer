@@ -22,6 +22,7 @@ import com.sonson.zettaiexplorer.data.rules.RuleStore
 import com.sonson.zettaiexplorer.data.tags.TagStore
 import com.sonson.zettaiexplorer.domain.SortRule
 import kotlinx.coroutines.flow.first
+import com.sonson.zettaiexplorer.data.comic.ComicCollectionStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -339,6 +340,28 @@ class AppDatabaseMigrationTest {
             assertEquals(emptyList<String>(), recents.all.first().map { it.path })
             recents.record("/s/a.jpg") // the new table works
             assertEquals(listOf("/s/a.jpg"), recents.all.first().map { it.path })
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun migratingFromVersionElevenKeepsTheCollectionsInTheAutomaticOrder() = runBlocking {
+        val file = fileFromSchema(11)
+        driver.open(file.path).use { db ->
+            db.execSQL("INSERT INTO comic_collection (id, name, parentId) VALUES (1, 'GUNNM', NULL)")
+            db.execSQL("INSERT INTO comic_collection_item (collectionId, path) VALUES (1, '/c/a.cbz')")
+        }
+        val database = open(file)
+        try {
+            val store = ComicCollectionStore(database.comicCollections())
+            val all = store.collections.first()
+            assertEquals(listOf("GUNNM"), all.map { it.name })
+            assertEquals(listOf("/c/a.cbz"), all.single().comics)
+            assertEquals(null, all.single().position)
+            assertEquals(false, all.single().comicsOrdered)
+            store.setOrder(listOf(1L)) // the new column works
+            assertEquals(0, store.collections.first().single().position)
         } finally {
             database.close()
         }

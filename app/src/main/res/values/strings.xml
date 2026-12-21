@@ -908,4 +908,12 @@
     <string name="comic_view_uncollected">Sans collection</string>
     <string name="collection_none_yet">Aucune collection pour l\'instant. Choisis des BD sur le mur et crée-en une avec « Collection ».</string>
     <string name="comic_all_in_collections">Toutes les BD sont dans une collection.</string>
+    <string name="collection_reorder">Réorganiser</string>
+    <string name="collection_order_collections">Collections</string>
+    <string name="collection_order_comics">BD</string>
+    <string name="collection_order_auto">Ordre automatique : les collections par nom, les BD comme le mur les trie.</string>
+    <string name="collection_order_manual">Ordre fixé à la main.</string>
+    <string name="collection_order_automatic">Revenir à l\'ordre automatique</string>
+    <string name="collection_move_up">Monter %1$s</string>
+    <string name="collection_move_down">Descendre %1$s</string>
 </resources>

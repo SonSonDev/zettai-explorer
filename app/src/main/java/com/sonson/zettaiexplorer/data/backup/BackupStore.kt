@@ -39,10 +39,13 @@ class BackupStore(
             sectionFolders = dao.sectionFolders().filterNot { hidden(it.path) }.map { BackupSectionFolder(it.section, it.path, it.included) },
             comicCollections = dao.comicCollectionRows().let { rows ->
                 val byId = rows.associateBy { it.id }
-                val items = dao.comicCollectionItemRows().groupBy({ it.collectionId }, { it.path })
+                val items = dao.comicCollectionItemRows().groupBy { it.collectionId }
                 fun pathOf(row: com.sonson.zettaiexplorer.data.comic.ComicCollectionEntity): List<String> =
                     (row.parentId?.let(byId::get)?.let(::pathOf) ?: emptyList()) + row.name
-                rows.map { BackupComicCollection(pathOf(it), items[it.id].orEmpty().filterNot(hidden)) }
+                rows.map { row ->
+                    val mine = items[row.id].orEmpty().sortedWith(compareBy({ it.position ?: Int.MAX_VALUE }, { it.path }))
+                    BackupComicCollection(pathOf(row), mine.map { it.path }.filterNot(hidden), row.position, comicsOrdered = mine.any { it.position != null })
+                }
             },
             collections = dao.collectionFolderRows().groupBy({ it.collectionId }, { it.path }).let { folders ->
                 dao.collectionRows().map { BackupCollection(it.name, folders[it.id].orEmpty()) }

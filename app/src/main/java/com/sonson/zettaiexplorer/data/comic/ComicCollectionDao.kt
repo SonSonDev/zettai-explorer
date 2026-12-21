@@ -20,6 +20,13 @@ interface ComicCollectionDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addItems(rows: List<ComicCollectionItemEntity>)
 
+    /** Null puts the collection back in the automatic order. */
+    @Query("UPDATE comic_collection SET position = :position WHERE id = :id")
+    suspend fun setPosition(id: Long, position: Int?)
+
+    @Query("UPDATE comic_collection_item SET position = :position WHERE collectionId = :id AND path = :path")
+    suspend fun setItemPosition(id: Long, path: String, position: Int?)
+
     @Query("DELETE FROM comic_collection_item WHERE collectionId = :id AND path = :path")
     suspend fun removeItem(id: Long, path: String)
 

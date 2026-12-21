@@ -82,4 +82,22 @@ class BackupComicCollectionsTest {
 
         assertEquals(mapOf("Mine" to listOf("/c/x.cbz"), "Theirs" to listOf("/c/y.cbz")), summary())
     }
+
+    @Test
+    fun anOrderSetByHandTravelsWithTheExport() = runBlocking {
+        val b = store.create("B", null)!!
+        val a = store.create("A", null)!!
+        store.add(a, listOf("/c/1.cbz", "/c/2.cbz"))
+        store.add(b, listOf("/c/3.cbz"))
+        store.setOrder(listOf(b, a))
+        store.setComicOrder(a, listOf("/c/2.cbz", "/c/1.cbz"))
+        val text = backup.export()
+        database.clearAllTables()
+
+        backup.import(text)
+
+        val all = store.collections.first()
+        assertEquals(listOf("B", "A"), all.filter { it.parentId == null }.sortedBy { it.position }.map { it.name })
+        assertEquals(listOf("/c/2.cbz", "/c/1.cbz"), all.first { it.name == "A" }.comics)
+    }
 }

@@ -249,4 +249,34 @@ class ComicCollectionsViewModelTest {
 
         assertEquals(0, content(vm).uncollectedCount)
     }
+
+    @Test fun `an order set by hand rules the collections and the comics of the open one, over hidden ones`() = runTest(dispatcher) {
+        val parent = store.create("Series", null)!!
+        val a = make("A", parent, g1)
+        val b = make("B", parent, g2)
+        make("Secret", parent, "/vault/s.cbz")
+        val vm = viewModel()
+        vm.showCollections()
+        vm.openCollection(parent)
+        assertEquals(listOf("A", "B"), content(vm).shownCollections.map { it.name })
+
+        vm.nudgeCollection(b, up = true)
+        assertEquals(listOf("B", "A"), content(vm).shownCollections.map { it.name })
+        assertTrue(content(vm).ordered)
+
+        vm.nudgeCollection(b, up = true) // already first: nothing changes
+        assertEquals(listOf("B", "A"), content(vm).shownCollections.map { it.name })
+
+        vm.openCollection(a)
+        store.add(a, listOf(lo1, shot))
+        assertEquals(listOf("Gunnm 01.cbz", "LO 01.cbz", "One shot.cbz"), names(content(vm).shownComics))
+        vm.nudgeComic(shot, up = true)
+        assertEquals(listOf("Gunnm 01.cbz", "One shot.cbz", "LO 01.cbz"), names(content(vm).shownComics))
+        vm.nudgeComic(shot, up = true)
+        assertEquals(listOf("One shot.cbz", "Gunnm 01.cbz", "LO 01.cbz"), names(content(vm).shownComics))
+
+        vm.useAutomaticOrder()
+        assertEquals(listOf("Gunnm 01.cbz", "LO 01.cbz", "One shot.cbz"), names(content(vm).shownComics))
+        assertEquals(false, content(vm).ordered)
+    }
 }

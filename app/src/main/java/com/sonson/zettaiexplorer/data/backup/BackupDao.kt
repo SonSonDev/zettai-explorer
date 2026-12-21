@@ -132,13 +132,22 @@ abstract class BackupDao {
         val held = comicCollectionItemRows().mapTo(HashSet()) { it.path }
         for (collection in incoming) {
             var parent: Long? = null
-            for (typed in collection.path) {
+            for ((depth, typed) in collection.path.withIndex()) {
                 val name = cleanCollectionName(typed) ?: break
+                // The order of a collection comes with the file only when the collection is new here: one already here keeps its own.
+                val last = depth == collection.path.lastIndex
                 parent = existing.firstOrNull { it.parentId == parent && sameCollectionName(it.name, name) }?.id
-                    ?: ComicCollectionEntity(id = insertComicCollection(ComicCollectionEntity(name = name, parentId = parent)), name = name, parentId = parent)
-                        .also { existing += it }.id
+                    ?: ComicCollectionEntity(
+                        id = insertComicCollection(ComicCollectionEntity(name = name, parentId = parent, position = collection.position.takeIf { last })),
+                        name = name,
+                        parentId = parent,
+                    ).also { existing += it }.id
             }
-            parent?.let { id -> insertComicCollectionItems(collection.comics.filter { held.add(it) }.map { ComicCollectionItemEntity(id, it) }) }
+            parent?.let { id ->
+                val added = collection.comics.filter { held.add(it) }
+                // A new comic of a collection ordered by hand takes the place the file gave it.
+                insertComicCollectionItems(added.mapIndexed { index, path -> ComicCollectionItemEntity(id, path, index.takeIf { collection.comicsOrdered }) })
+            }
         }
     }
 
