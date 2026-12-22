@@ -6,6 +6,12 @@ data class TidyRule(val id: Long, val extensions: List<String>, val source: Stri
 /** What a line would move now. */
 data class TidyMove(val rule: TidyRule, val paths: List<String>)
 
+/**
+ * The lines that can run now and the ones that have to wait: [waiting] says whether a destination is out of reach (the vault, while it is
+ * locked). One line waiting never holds back the others.
+ */
+fun List<TidyMove>.splitWaiting(waiting: (String) -> Boolean): Pair<List<TidyMove>, List<TidyMove>> = partition { !waiting(it.rule.destination) }
+
 private val extension = Regex("[\\p{L}\\p{N}_-]+(\\.[\\p{L}\\p{N}_-]+)*")
 
 /** "mp3, .FLAC *.tar.gz" as the extensions meant: lower case, without the leading dot or star, each once. */

@@ -64,13 +64,15 @@ internal fun EntryProviderScope<NavKey>.toolEntries(nav: AppNav) = with(nav) {
                 viewModel = tidy,
                 busy = browserState.progress != null,
                 // The explorer shows the progress and the result, like any paste.
-                onMove = { moves ->
+                onMove = { moves, needsUnlock ->
                     val move = {
                         pop()
                         browser.moveEach(moves)
                     }
-                    if (moves.values.any { vaultSession.holds(it.path) }) whenUnlocked(move) else move()
+                    if (needsUnlock) whenUnlocked(move) else move()
                 },
+                // While the vault is locked the lines that go into it wait; the others run without it.
+                waiting = { destination -> !vaultOpen && vaultSession.holds(destination) },
                 onBack = pop,
                 folderName = { path ->
                     when {

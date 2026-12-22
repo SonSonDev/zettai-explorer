@@ -44,4 +44,18 @@ class TidyTest {
         assertEquals(emptyList<String>(), takenExtensions(rules, listOf("pdf"), "/s/Other", editing = null))
         assertEquals(emptyList<String>(), takenExtensions(rules, listOf("pdf"), "/s/Download", editing = 1))
     }
+
+    @Test
+    fun aLineWaitingForTheLockedVaultNeverHoldsBackTheOthers() {
+        val lines = plan(
+            TidyRule(1, listOf("cbz"), "/s/Download", "/s/Comics"),
+            TidyRule(2, listOf("pdf"), "/s/Download", "/vault/Docs"),
+        )
+
+        val (now, held) = lines.splitWaiting { it.startsWith("/vault") }
+
+        assertEquals(listOf(1L), now.map { it.rule.id })
+        assertEquals(listOf(2L), held.map { it.rule.id })
+        assertEquals(lines, lines.splitWaiting { false }.first)
+    }
 }

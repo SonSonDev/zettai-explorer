@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-22 — Tidy up runs what does not need the locked vault
+- Asked by the developer: The run used to be all or nothing: one line into the vault made the whole batch wait for the unlock, so lines unrelated to the vault could not run either. Now `splitWaiting` (pure, tested) separates the lines whose destination is in a locked vault; the others run at once, the waiting ones are shown as such and can be run after an unlock from the same confirmation. Rejected: unlocking automatically, and keeping the single batch with a clearer message.
+
 ## 2026-12-21 — Comic collections that nest, apart from the tags
 - Asked by the developer (3 manga series, mostly one shots; `serie:` tags felt odd, and series have sub-series): a collection system of its own for comics, with sub-collections. A collection lists comics by path, in no order of its own (the wall's sort applies); a comic can be in several; nothing is copied or moved.
 - This reverses the 2026-12-14 rejection of "series plus hand-made collections": lived with, the tags gave no order and no nesting. Tags stay for what crosses series (artist, parody, colour).

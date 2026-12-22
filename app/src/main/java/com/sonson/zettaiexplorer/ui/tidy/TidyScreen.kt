@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.TidyMove
+import com.sonson.zettaiexplorer.domain.splitWaiting
 import com.sonson.zettaiexplorer.domain.parseExtensions
 import com.sonson.zettaiexplorer.ui.settings.FolderPickerDialog
 import com.sonson.zettaiexplorer.ui.settings.PickerTexts
@@ -78,18 +79,23 @@ private val DestinationTexts = PickerTexts(R.string.picker_title, R.string.tidy_
 fun TidyScreen(
     viewModel: TidyViewModel,
     busy: Boolean,
-    onMove: (Map<String, File>) -> Unit,
+    /** Gets each file with its destination, and whether the vault has to be unlocked first (a line goes into it while it is locked). */
+    onMove: (Map<String, File>, Boolean) -> Unit,
     onBack: () -> Unit,
     /** The name a folder is shown under: a vault folder is only named while the vault is open. */
     folderName: (String) -> String = { File(it).name },
     onPickVault: () -> Unit = {},
+    /** Whether a destination is in the vault while the vault is locked: its lines wait, the others run. */
+    waiting: (String) -> Boolean = { false },
 ) {
     val moves by viewModel.moves.collectAsStateWithLifecycle()
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val picker by viewModel.picker.collectAsStateWithLifecycle()
     var confirm by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.refresh() }
-    val count = moves.orEmpty().sumOf { it.paths.size }
+    val (runnable, held) = moves.orEmpty().splitWaiting(waiting)
+    val count = runnable.sumOf { it.paths.size }
+    val heldCount = held.sumOf { it.paths.size }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -105,8 +111,10 @@ fun TidyScreen(
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 QuietButton(onClick = viewModel::add) { Text(stringResource(R.string.tidy_add)) }
                 Spacer(Modifier.weight(1f))
-                PrimaryButton(onClick = { confirm = true }, enabled = count > 0 && !busy) {
-                    Text(pluralStringResource(R.plurals.tidy_move, count, count))
+                PrimaryButton(onClick = { confirm = true }, enabled = count + heldCount > 0 && !busy) {
+                    // With only vault lines left, the button says what it will do: unlock first.
+                    if (count > 0 || heldCount == 0) Text(pluralStringResource(R.plurals.tidy_move, count, count))
+                    else Text(pluralStringResource(R.plurals.tidy_unlock_move, heldCount, heldCount))
                 }
             }
         },
@@ -122,7 +130,7 @@ fun TidyScreen(
                     textAlign = TextAlign.Center,
                 )
                 else -> LazyColumn(Modifier.fillMaxSize()) {
-                    items(list, key = { it.rule.id }) { move -> RuleRow(move, folderName) { viewModel.edit(move.rule) } }
+                    items(list, key = { it.rule.id }) { move -> RuleRow(move, folderName, waiting(move.rule.destination)) { viewModel.edit(move.rule) } }
                 }
             }
         }
@@ -147,12 +155,18 @@ fun TidyScreen(
         Editor(editing, viewModel, folderName, onPickVault, onDelete = rule?.let { { viewModel.delete(it) } })
     }
     if (confirm) {
+        fun filesOf(lines: List<TidyMove>) = lines.flatMap { move -> move.paths.map { it to File(move.rule.destination) } }.toMap()
         Confirm(
-            moves = moves.orEmpty().filter { it.paths.isNotEmpty() },
+            moves = runnable.filter { it.paths.isNotEmpty() },
+            heldCount = heldCount,
             folderName = folderName,
             onConfirm = {
                 confirm = false
-                onMove(moves.orEmpty().flatMap { move -> move.paths.map { it to File(move.rule.destination) } }.toMap())
+                onMove(filesOf(runnable), false)
+            },
+            onUnlockAll = {
+                confirm = false
+                onMove(filesOf(runnable + held), true)
             },
             onDismiss = { confirm = false },
         )
@@ -160,7 +174,7 @@ fun TidyScreen(
 }
 
 @Composable
-private fun RuleRow(move: TidyMove, folderName: (String) -> String, onClick: () -> Unit) {
+private fun RuleRow(move: TidyMove, folderName: (String) -> String, waiting: Boolean, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -176,6 +190,11 @@ private fun RuleRow(move: TidyMove, folderName: (String) -> String, onClick: () 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+                if (waiting && move.paths.isNotEmpty()) Text(
+                    stringResource(R.string.tidy_waiting),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(
@@ -254,20 +273,40 @@ private fun FolderRow(label: Int, path: String?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Confirm(moves: List<TidyMove>, folderName: (String) -> String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun Confirm(
+    moves: List<TidyMove>,
+    heldCount: Int,
+    folderName: (String) -> String,
+    onConfirm: () -> Unit,
+    onUnlockAll: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val count = moves.sumOf { it.paths.size }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(pluralStringResource(R.plurals.tidy_confirm_title, count, count)) },
+        title = { Text(pluralStringResource(R.plurals.tidy_confirm_title, count + heldCount, count + heldCount)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 moves.groupBy { it.rule.destination }.forEach { (destination, lines) ->
                     Text("${folderName(destination)} : ${lines.sumOf { it.paths.size }}")
                 }
+                if (heldCount > 0) Text(
+                    pluralStringResource(R.plurals.tidy_held, heldCount, heldCount),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(stringResource(R.string.tidy_confirm_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        confirmButton = { PrimaryButton(onClick = onConfirm) { Text(stringResource(R.string.tidy_confirm)) } },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                // What can run now comes first; with the vault locked, the rest is one more tap, after the unlock.
+                if (count > 0) PrimaryButton(onClick = onConfirm) { Text(pluralStringResource(R.plurals.tidy_move, count, count)) }
+                if (heldCount > 0) {
+                    val button: @Composable () -> Unit = { Text(pluralStringResource(R.plurals.tidy_unlock_move, count + heldCount, count + heldCount)) }
+                    if (count > 0) QuietButton(onClick = onUnlockAll, content = { button() }) else PrimaryButton(onClick = onUnlockAll, content = { button() })
+                }
+            }
+        },
         dismissButton = { QuietButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

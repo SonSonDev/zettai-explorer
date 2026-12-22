@@ -916,4 +916,13 @@
     <string name="collection_order_automatic">Revenir à l\'ordre automatique</string>
     <string name="collection_move_up">Monter %1$s</string>
     <string name="collection_move_down">Descendre %1$s</string>
+    <string name="tidy_waiting">En attente : coffre verrouillé</string>
+    <plurals name="tidy_held">
+        <item quantity="one">%d fichier attend le coffre (verrouillé).</item>
+        <item quantity="other">%d fichiers attendent le coffre (verrouillé).</item>
+    </plurals>
+    <plurals name="tidy_unlock_move">
+        <item quantity="one">Déverrouiller et ranger %d fichier</item>
+        <item quantity="other">Déverrouiller et ranger %d fichiers</item>
+    </plurals>
 </resources>

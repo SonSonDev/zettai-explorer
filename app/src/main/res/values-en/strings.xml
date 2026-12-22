@@ -913,4 +913,13 @@
     <string name="collection_order_automatic">Back to the automatic order</string>
     <string name="collection_move_up">Move %1$s up</string>
     <string name="collection_move_down">Move %1$s down</string>
+    <string name="tidy_waiting">Waiting: vault locked</string>
+    <plurals name="tidy_held">
+        <item quantity="one">%d file is waiting for the vault (locked).</item>
+        <item quantity="other">%d files are waiting for the vault (locked).</item>
+    </plurals>
+    <plurals name="tidy_unlock_move">
+        <item quantity="one">Unlock and move %d file</item>
+        <item quantity="other">Unlock and move %d files</item>
+    </plurals>
 </resources>
