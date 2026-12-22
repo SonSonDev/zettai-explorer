@@ -23,17 +23,21 @@ private const val SafeZone = 66f / 108f
  */
 fun pinToHomeScreen(context: Context, target: PinTarget): Boolean {
     if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) return false
+    return ShortcutManagerCompat.requestPinShortcut(context, shortcutFor(context, target, target.id, target.label), null)
+}
+
+/** The shortcut that opens [target]'s link in the app, whether the app is closed or already open (`MainActivity` is `singleTop`). */
+internal fun shortcutFor(context: Context, target: PinTarget, id: String, longLabel: String): ShortcutInfoCompat {
     val open = Intent(context, MainActivity::class.java)
         .setAction(Intent.ACTION_MAIN)
         .putExtra(AppLink.ExtraTarget, target.link.target)
         .putExtra(AppLink.ExtraPath, target.link.argument)
-    val shortcut = ShortcutInfoCompat.Builder(context, target.id)
+    return ShortcutInfoCompat.Builder(context, id)
         .setShortLabel(target.label)
-        .setLongLabel(target.label)
+        .setLongLabel(longLabel)
         .setIcon(iconFor(context, target.kind))
         .setIntent(open)
         .build()
-    return ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
 }
 
 /** The app's own look: a dark disc with a white glyph, drawn as an adaptive bitmap so every launcher shape fits it. */

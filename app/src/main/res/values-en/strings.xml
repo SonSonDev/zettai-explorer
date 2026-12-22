@@ -877,9 +877,9 @@
     <string name="manage_tags_files_untouched">Only the app\'s own tags change, no file is touched.</string>
     <string name="manage_tags_manage">Manage</string>
     <string name="tags_tab_file">File</string>
-    <string name="shortcut_ftp">FTP</string>
     <string name="shortcut_tags">Tags</string>
     <string name="action_pin_home">Pin to home screen</string>
+    <string name="shortcut_continue">Continue: %1$s</string>
     <string name="pin_unsupported">This launcher cannot add shortcuts.</string>
     <string name="link_missing">Not found: %1$s</string>
     <string name="tags_browse_empty">No tags yet.</string>

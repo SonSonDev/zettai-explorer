@@ -16,7 +16,9 @@ import com.sonson.zettaiexplorer.data.vault.VaultSession
 import com.sonson.zettaiexplorer.ui.vault.VaultViewModel
 import com.sonson.zettaiexplorer.ui.vault.VaultPicker
 import com.sonson.zettaiexplorer.ui.vault.unlockVault
+import com.sonson.zettaiexplorer.ui.shortcut.lastOpenedTarget
 import com.sonson.zettaiexplorer.ui.shortcut.nearestExistingFolder
+import com.sonson.zettaiexplorer.ui.shortcut.publishLastOpened
 import com.sonson.zettaiexplorer.ui.tidy.TidyViewModel
 import com.sonson.zettaiexplorer.domain.comicsAfter
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -223,6 +225,7 @@ fun AppRoot(
             AppLink.Ftp -> if (backStack.lastOrNull() != Screen.Ftp) backStack.add(Screen.Ftp)
             AppLink.Recents -> if (backStack.lastOrNull() != Screen.Recents) backStack.add(Screen.Recents)
             AppLink.Comics -> if (backStack.lastOrNull() != Screen.ComicLibrary) backStack.add(Screen.ComicLibrary)
+            AppLink.Music -> if (backStack.lastOrNull() != Screen.Music) backStack.add(Screen.Music)
             AppLink.Gallery -> if (backStack.lastOrNull() != Screen.Gallery) backStack.add(Screen.Gallery)
             AppLink.ManageTags -> if (backStack.lastOrNull() != Screen.ManageTags) backStack.add(Screen.ManageTags)
             is AppLink.Receive -> backStack.add(Screen.Receive(link.uris, System.nanoTime()))
@@ -272,7 +275,11 @@ fun AppRoot(
         else -> null
     }
     LaunchedEffect(shownFile) {
-        if (shownFile != null && isRecordable(shownFile) && !vaultSession.holds(shownFile)) recents.record(shownFile)
+        if (shownFile != null && isRecordable(shownFile) && !vaultSession.holds(shownFile)) {
+            recents.record(shownFile)
+            // The page or comic just opened is the launcher's "continue" shortcut.
+            lastOpenedTarget(shownFile, inVault = false)?.let { publishLastOpened(appContext, it) }
+        }
     }
     val twoPane = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= TwoPaneMinWidthDp.dp
     val onPage = top is Screen.Results || top is Screen.Gallery || top is Screen.Music || top is Screen.ComicLibrary || top is Screen.Trash || top is Screen.Recents || top is Screen.Tags || top is Screen.Tools || top is Screen.Settings ||

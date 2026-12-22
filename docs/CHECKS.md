@@ -1,5 +1,7 @@
 # Checks and known gaps
 
+**Launcher shortcuts, three libraries and "Continue" (F12, F25), 2026-12-23, API 37 emulator (debug)**: unit tests (`AppLink` round trip with `Music`, `lastOpenedTarget`: page and comic yes, picture, PDF and vault no). On the emulator `dumpsys shortcut` listed the three static shortcuts (Comics, Gallery, Music; none for Recent or FTP) and the dynamic `last-opened` "Continue: big-test" after a comic was opened from the library; the same intent a shortcut sends opened the Music page and the comic in its reader on a running app. Not checked: how the launcher draws the menu (this emulator's launcher opens the app on a long press instead), a cold start from the Music shortcut, the French label, the number of places on a real phone's launcher.
+
 **Shortcuts on the home screen (F25), 2026-12-23, API 37 emulator (debug)**: unit tests of `pinTargetOf` (page, Markdown, comic, folder, other types refused, vault refused), the shortcut id and `nearestExistingFolder`, and `AppLink.View` round trip. On the emulator: an HTML file selected in the explorer, More → "Pin to home screen" (enabled), the system confirmation showed the angle-brackets icon and the file name; after "Add" the icon was in the launcher's app drawer; a tap with the app closed opened the page in the HTML viewer, and with the app open on another page opened it too; with the file renamed away, a tap showed "Not found: zz-pin-check.html" and the explorer on Download; in the Comics library the house button shows with one comic selected, is gone with two, and the confirmation showed the book icon. Not checked: a folder pinned all the way (menu entry only through the same code), the French strings, a card removed, a tablet, a real phone's launcher (this emulator's launcher is not the stock one and puts pins in its app drawer).
 
 **FTP notification put back (F22), 2026-12-14, API 37 tablet emulator (release)**: swiped away twice, the system log showed it removed by the user and posted again within 10 ms; gone for good after Stop. Not checked: Android 14 on a phone.
@@ -371,7 +373,7 @@ Moved code only. Unit tests, lint and the debug build green; on an emulator a 12
 Use the debug build (a separate app, its own data) or export the data first. Install only with `adb -s <serial>`, after asking.
 1. FTP from a computer: list, copy a big file both ways, rename, delete (goes to the trash), cut an upload (original intact), screen off during a transfer, Wi-Fi off (server stops).
 2. Vault: move files in, lock, unlock by fingerprint, the 5-minute lock, open a comic and a video from the vault.
-3. Launcher shortcuts: long press on the icon, Recent, Comics, Gallery and FTP open the right page.
+3. Launcher shortcuts: long press on the icon, Comics, Gallery, Music and "Continue" open the right page.
 4. A physical SD card or USB drive: browse, cut across volumes, delete and restore.
 5. TalkBack on the home, the Tags page and the comic reader.
 6. Text editor: type, save, the old version is in the trash.

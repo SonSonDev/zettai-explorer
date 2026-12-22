@@ -17,10 +17,12 @@ sealed interface AppLink {
     /** The FTP page: where the quick settings tile sends the app when it cannot start the server by itself. */
     data object Ftp : AppLink
 
-    /** The pages the launcher's shortcuts open. */
+    /** The pages the launcher's shortcuts open (the three libraries, and the Recent page the FTP tile and old links use). */
     data object Recents : AppLink
 
     data object Comics : AppLink
+
+    data object Music : AppLink
 
     data object Gallery : AppLink
 
@@ -41,6 +43,7 @@ sealed interface AppLink {
             ManageTags -> TargetManageTags
             Recents -> TargetRecents
             Comics -> TargetComics
+            Music -> TargetMusic
             Gallery -> TargetGallery
             is OpenFile -> TargetFile
             is OpenFolder -> TargetFolder
@@ -51,7 +54,7 @@ sealed interface AppLink {
     /** The path the link carries, null for the list. */
     val argument: String?
         get() = when (this) {
-            Exports, Player, Ftp, ManageTags, Recents, Comics, Gallery -> null
+            Exports, Player, Ftp, ManageTags, Recents, Comics, Music, Gallery -> null
             is OpenFile -> path
             is OpenFolder -> path
             is View -> path
@@ -68,6 +71,7 @@ sealed interface AppLink {
         private const val TargetManageTags = "tags"
         private const val TargetRecents = "recents"
         private const val TargetComics = "comics"
+        private const val TargetMusic = "music"
         private const val TargetGallery = "gallery"
         private const val TargetFile = "file"
         private const val TargetFolder = "folder"
@@ -82,6 +86,7 @@ sealed interface AppLink {
             TargetManageTags -> ManageTags
             TargetRecents -> Recents
             TargetComics -> Comics
+            TargetMusic -> Music
             TargetGallery -> Gallery
             TargetFile -> path?.takeIf { it.isNotBlank() }?.let(::OpenFile)
             TargetFolder -> path?.takeIf { it.isNotBlank() }?.let(::OpenFolder)

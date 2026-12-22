@@ -45,6 +45,15 @@ class PinTargetTest {
     }
 
     @Test
+    fun `only a page or a comic outside the vault becomes the last opened shortcut`() {
+        assertEquals(PinKind.Comic, lastOpenedTarget("/s/Vol 1.cbz", inVault = false)?.kind)
+        assertEquals(PinKind.Page, lastOpenedTarget("/s/a.html", inVault = false)?.kind)
+        assertNull(lastOpenedTarget("/s/photo.jpg", inVault = false))
+        assertNull(lastOpenedTarget("/s/doc.pdf", inVault = false))
+        assertNull(lastOpenedTarget("/data/vault/Vol.cbz", inVault = true))
+    }
+
+    @Test
     fun `the nearest folder that is left is the one a deleted item was in`() {
         val root = Files.createTempDirectory("pin").toFile()
         try {

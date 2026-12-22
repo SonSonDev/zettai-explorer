@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-23 — Launcher menu: Comics, Gallery, Music and the last item opened
+- Asked by the developer (which launcher features are worth having; "why not Music?"; "is it configurable?"): a launcher shows about four shortcuts on a long press, the static ones first, and an app cannot choose how many. Four fixed ones left no room for a dynamic one, so Recent (the page is on the home page) and FTP (it has its quick settings tile) were dropped for Music; the fourth place is the dynamic "Continue: name" shortcut of the last page or comic opened (F25), never from the vault. No setting for it. Rejected: 2 fixed + 2 dynamic, 4 fixed with no dynamic, a pinnable comic collection (declined), a quick settings tile to lock the vault (the vault already relocks 5 minutes after the app is left; asked and left out for now), a home screen widget (needs Glance or RemoteViews: later, if wanted).
+
 ## 2026-12-23 — Pinned shortcuts to pages, comics and folders
 - Asked by the developer (can the launcher hold shortcuts to HTML files that open in the app?): yes, as pinned shortcuts (`ShortcutManagerCompat`, AndroidX already in use: no new library, no permission). One mechanism for a page, a comic and a folder, since the link (`AppLink.View` / `OpenFolder`) already existed for notifications and from other apps. Never for the vault (names on the home screen, and a skipped lock). The icon is drawn by the app (dark disc, white glyph, adaptive bitmap) because a white vector alone would vanish on a light launcher. A target that is gone gives a message and the nearest folder left, for every link, not only shortcuts. Rejected: HTML only (the cost of the others is one menu entry), every file type, a thumbnail of the page as icon, dynamic shortcuts of the last pages (they would crowd the long press menu).
 

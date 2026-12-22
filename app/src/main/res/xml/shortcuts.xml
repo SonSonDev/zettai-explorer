@@ -1,17 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Long press on the launcher icon. Three places are kept for the libraries and one is left to the last page or comic opened (a dynamic shortcut,
+     see ui/shortcut/LastOpened): a launcher shows about four, the static ones first. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <shortcut
-        android:shortcutId="recents"
-        android:enabled="true"
-        android:icon="@drawable/ic_shortcut_recents"
-        android:shortcutShortLabel="@string/shortcut_recents">
-        <intent
-            android:action="android.intent.action.MAIN"
-            android:targetClass="com.sonson.zettaiexplorer.MainActivity"
-            android:targetPackage="@string/shortcut_package">
-            <extra android:name="link_target" android:value="recents" />
-        </intent>
-    </shortcut>
     <shortcut
         android:shortcutId="comics"
         android:enabled="true"
@@ -37,15 +27,15 @@
         </intent>
     </shortcut>
     <shortcut
-        android:shortcutId="ftp"
+        android:shortcutId="music"
         android:enabled="true"
-        android:icon="@drawable/ic_tile_ftp"
-        android:shortcutShortLabel="@string/shortcut_ftp">
+        android:icon="@drawable/ic_shortcut_music"
+        android:shortcutShortLabel="@string/shortcut_music">
         <intent
             android:action="android.intent.action.MAIN"
             android:targetClass="com.sonson.zettaiexplorer.MainActivity"
             android:targetPackage="@string/shortcut_package">
-            <extra android:name="link_target" android:value="ftp" />
+            <extra android:name="link_target" android:value="music" />
         </intent>
     </shortcut>
 </shortcuts>

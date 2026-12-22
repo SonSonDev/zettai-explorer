@@ -7,7 +7,7 @@ import org.junit.Test
 class AppLinkTest {
     @Test
     fun `every link comes back from the two strings it is written as`() {
-        for (link in listOf(AppLink.Exports, AppLink.Player, AppLink.Ftp, AppLink.ManageTags, AppLink.Recents, AppLink.Comics, AppLink.Gallery, AppLink.OpenFile("/a/b.mp4"), AppLink.OpenFolder("/a"), AppLink.View("/a/page.html"))) {
+        for (link in listOf(AppLink.Exports, AppLink.Player, AppLink.Ftp, AppLink.ManageTags, AppLink.Recents, AppLink.Comics, AppLink.Music, AppLink.Gallery, AppLink.OpenFile("/a/b.mp4"), AppLink.OpenFolder("/a"), AppLink.View("/a/page.html"))) {
             assertEquals(link, AppLink.from(link.target, link.argument))
         }
     }

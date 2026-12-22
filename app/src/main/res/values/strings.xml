@@ -880,9 +880,9 @@
     <string name="manage_tags_files_untouched">Seules les étiquettes de l\'app changent, aucun fichier n\'est touché.</string>
     <string name="manage_tags_manage">Gérer</string>
     <string name="tags_tab_file">Fichier</string>
-    <string name="shortcut_ftp">FTP</string>
     <string name="shortcut_tags">Étiquettes</string>
     <string name="action_pin_home">Épingler à l\'écran d\'accueil</string>
+    <string name="shortcut_continue">Reprendre : %1$s</string>
     <string name="pin_unsupported">Ce lanceur ne peut pas ajouter de raccourci.</string>
     <string name="link_missing">Introuvable : %1$s</string>
     <string name="tags_browse_empty">Aucune étiquette pour l’instant.</string>
