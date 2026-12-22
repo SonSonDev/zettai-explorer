@@ -43,6 +43,7 @@ Each feature has its own file in `docs/spec/` (the detail of what it does, its l
 | F21 | Tidy up (files by type) | done | [spec/F21-tidy-up.md](spec/F21-tidy-up.md) | Tidy up: move files by extension from a folder to another. |
 | F24 | Recent files | done | [spec/F24-recents.md](spec/F24-recents.md) | The Recent tile and page: files opened lately by day, filter by type, clear. |
 | F23 | From other apps (open with, share) | done | [spec/F23-from-other-apps.md](spec/F23-from-other-apps.md) | Open with and share to the app. |
+| F25 | Shortcuts on the home screen | done | [spec/F25-pinned-shortcuts.md](spec/F25-pinned-shortcuts.md) | Pin an HTML page, a comic or a folder to the launcher; a tap opens it. |
 | F22 | FTP transfer | done | [spec/F22-ftp.md](spec/F22-ftp.md) | FTP transfer: the phone serves its files to a computer on the local network. |
 | F7 | Private vault (phase 3) | done | [spec/F07-vault.md](spec/F07-vault.md) | Private vault: lock, move in and out, password export, libraries, destination. |
 | F8 | Editing (phase 4) | in progress | [spec/F08-editing.md](spec/F08-editing.md) | Image editor (crop, light, filters, hide, location) and video editor (trim, crop, speed, GIF, exports list). |

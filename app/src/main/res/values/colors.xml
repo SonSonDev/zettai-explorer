@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The disc behind the glyph of a shortcut pinned on the home screen (the glyphs are white). -->
+    <color name="shortcut_badge_background">#FF3B3A46</color>
+</resources>

@@ -76,6 +76,9 @@ fun SelectionBar(
     canProperties: Boolean = false,
     /** Puts the full path of every selected item on the clipboard; null where paths mean nothing to show (the Gallery). */
     onCopyPath: (() -> Unit)? = null,
+    /** Pins a shortcut to the one item selected on the home screen; null where there is no such entry (the Gallery). */
+    onPin: (() -> Unit)? = null,
+    canPin: Boolean = false,
     /** Move or copy the selection to a folder chosen from a picker. */
     onMoveTo: (() -> Unit)? = null,
     onCopyTo: (() -> Unit)? = null,
@@ -118,6 +121,8 @@ fun SelectionBar(
                     onProperties = onProperties,
                     canProperties = canProperties,
                     onCopyPath = onCopyPath,
+                    onPin = onPin,
+                    canPin = canPin,
                     onMoveTo = onMoveTo,
                     onCopyTo = onCopyTo,
                     onEditText = onEditText,
@@ -144,6 +149,8 @@ private fun MoreActions(
     onProperties: (() -> Unit)?,
     canProperties: Boolean,
     onCopyPath: (() -> Unit)?,
+    onPin: (() -> Unit)?,
+    canPin: Boolean,
     onMoveTo: (() -> Unit)?,
     onCopyTo: (() -> Unit)?,
     onEditText: (() -> Unit)?,
@@ -164,6 +171,7 @@ private fun MoreActions(
             if (onProcessImages != null) MoreItem(Glyphs.Resize, R.string.action_process_images, enabled = canProcessImages) { open = false; onProcessImages() }
             MoreItem(Glyphs.Tag, R.string.action_tags) { open = false; onTags() }
             if (onCopyPath != null) MoreItem(Glyphs.Copy, R.string.action_copy_path) { open = false; onCopyPath() }
+            if (onPin != null) MoreItem(Glyphs.Home, R.string.action_pin_home, enabled = canPin) { open = false; onPin() }
             if (onProperties != null) MoreItem(Glyphs.Info, R.string.action_properties, enabled = canProperties) { open = false; onProperties() }
         }
     }

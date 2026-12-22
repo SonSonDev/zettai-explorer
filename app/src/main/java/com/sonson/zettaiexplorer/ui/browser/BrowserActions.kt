@@ -47,6 +47,10 @@ data class BrowserActions(
     val onConfirmGoToPath: () -> Unit = {},
     val onDismissGoToPath: () -> Unit = {},
     val onCopyPath: () -> Unit = {},
+    /** Asks the launcher to pin a shortcut to the one item selected. */
+    val onPin: () -> Unit = {},
+    /** Whether the item selected is one a shortcut is offered for. */
+    val canPin: Boolean = false,
     val onProperties: () -> Unit = {},
     val onDismissProperties: () -> Unit = {},
     val onNewFolder: () -> Unit = {},

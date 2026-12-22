@@ -53,6 +53,9 @@ import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.data.html.FolderPathHandler
 import com.sonson.zettaiexplorer.data.markdown.MarkdownPathHandler
 import com.sonson.zettaiexplorer.data.markdown.isMarkdownName
+import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.ui.shortcut.pinTargetOf
+import com.sonson.zettaiexplorer.ui.shortcut.pinToHomeScreen
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
@@ -68,11 +71,19 @@ private const val RawPrefix = "/raw/"
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HtmlViewerScreen(path: String, viewModel: HtmlViewerViewModel, onBack: () -> Unit) {
+fun HtmlViewerScreen(
+    path: String,
+    viewModel: HtmlViewerViewModel,
+    onBack: () -> Unit,
+    /** Whether the page is in the vault: it is then never pinned to the home screen. */
+    inVault: Boolean = false,
+) {
     val allowed by viewModel.allowNetwork.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val resources = LocalContext.current.resources
+    val context = LocalContext.current
+    val resources = context.resources
+    val pinTarget = remember(path, inVault) { pinTargetOf(path, if (isMarkdownName(path)) FileType.Markdown else FileType.Html, inVault) }
     var painted by remember(path) { mutableStateOf(false) }
     var webView by remember(path) { mutableStateOf<WebView?>(null) }
     // A Markdown file is rendered by the app (see MarkdownPathHandler); a button switches to its plain text.
@@ -91,6 +102,13 @@ fun HtmlViewerScreen(path: String, viewModel: HtmlViewerViewModel, onBack: () ->
                     }
                 },
                 actions = {
+                    if (pinTarget != null) {
+                        IconButton(
+                            onClick = {
+                                if (!pinToHomeScreen(context, pinTarget)) scope.launch { snackbar.showSnackbar(resources.getString(R.string.pin_unsupported)) }
+                            },
+                        ) { Icon(Glyphs.Home, contentDescription = stringResource(R.string.action_pin_home)) }
+                    }
                     if (markdown) {
                         IconButton(onClick = { raw = !raw; painted = false }) {
                             Icon(

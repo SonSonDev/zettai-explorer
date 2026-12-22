@@ -58,6 +58,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +73,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonson.zettaiexplorer.R
 import com.sonson.zettaiexplorer.domain.ComicSort
 import com.sonson.zettaiexplorer.domain.IndexedComic
+import com.sonson.zettaiexplorer.domain.FileType
+import com.sonson.zettaiexplorer.ui.shortcut.pinTargetOf
+import com.sonson.zettaiexplorer.ui.shortcut.pinToHomeScreen
 import com.sonson.zettaiexplorer.ui.theme.Glyphs
 import com.sonson.zettaiexplorer.ui.theme.ZettaiExplorerTheme
 
@@ -80,7 +86,11 @@ fun ComicLibraryScreen(
     onOpenSettings: () -> Unit,
     /** Several comics to rename: the batch rename page takes them. */
     onBatchRename: (List<FileEntry>) -> Unit = {},
+    /** Whether a comic is in the vault: it is then never pinned to the home screen. */
+    inVault: (String) -> Boolean = { false },
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.refresh() }
     var sheet by rememberSaveable { mutableStateOf(Sheet.None) }
@@ -126,6 +136,13 @@ fun ComicLibraryScreen(
         onCollectionAction = { dialog = it },
         onCollectionLongClick = { actionsFor = it },
         onReorder = { ordering = true },
+        onPin = content?.selection?.singleOrNull()?.let { path ->
+            pinTargetOf(path, FileType.Comic, inVault(path))?.let { target ->
+                {
+                    if (!pinToHomeScreen(context, target)) scope.launch { snackbarHost.showSnackbar(resources.getString(R.string.pin_unsupported)) }
+                }
+            }
+        },
         snackbarHost = snackbarHost,
     )
     if (ordering && content != null && content.grouped) {
@@ -282,6 +299,8 @@ private fun ComicLibraryContent(
     onCollectionAction: (CollectionDialog) -> Unit = {},
     onCollectionLongClick: (ComicCollection) -> Unit = {},
     onReorder: () -> Unit = {},
+    /** Pins the one comic selected on the home screen; null when it cannot be (several selected, in the vault). */
+    onPin: (() -> Unit)? = null,
     snackbarHost: SnackbarHostState = SnackbarHostState(),
 ) {
     val content = state as? ComicLibraryState.Content
@@ -313,7 +332,10 @@ private fun ComicLibraryContent(
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_selection))
                         }
                     },
-                    actions = { TextButton(onClick = onSelectAll) { Text(stringResource(R.string.action_select_all)) } },
+                    actions = {
+                        if (onPin != null) IconButton(onClick = onPin) { Icon(Glyphs.Home, contentDescription = stringResource(R.string.action_pin_home)) }
+                        TextButton(onClick = onSelectAll) { Text(stringResource(R.string.action_select_all)) }
+                    },
                 )
             } else TopAppBar(
                 title = {

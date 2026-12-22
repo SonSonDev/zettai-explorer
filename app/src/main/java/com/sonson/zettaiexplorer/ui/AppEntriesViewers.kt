@@ -78,7 +78,7 @@ internal fun EntryProviderScope<NavKey>.viewerEntries(nav: AppNav) = with(nav) {
         }
         entry<Screen.HtmlViewer> { key ->
             val html: HtmlViewerViewModel = viewModel(factory = viewModelFactory { initializer { newHtmlViewer() } })
-            HtmlViewerScreen(path = key.path, viewModel = html, onBack = pop)
+            HtmlViewerScreen(path = key.path, viewModel = html, onBack = pop, inVault = vaultSession.holds(key.path))
         }
         entry<Screen.Archive> { key ->
             val archive: ArchiveViewModel = viewModel(key = key.path, factory = viewModelFactory { initializer { newArchive(key.path) } })

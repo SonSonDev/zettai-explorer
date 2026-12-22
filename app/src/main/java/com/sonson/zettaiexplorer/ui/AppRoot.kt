@@ -10,11 +10,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.sonson.zettaiexplorer.R
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import coil3.SingletonImageLoader
 import com.sonson.zettaiexplorer.data.vault.VaultSession
 import com.sonson.zettaiexplorer.ui.vault.VaultViewModel
 import com.sonson.zettaiexplorer.ui.vault.VaultPicker
 import com.sonson.zettaiexplorer.ui.vault.unlockVault
+import com.sonson.zettaiexplorer.ui.shortcut.nearestExistingFolder
 import com.sonson.zettaiexplorer.ui.tidy.TidyViewModel
 import com.sonson.zettaiexplorer.domain.comicsAfter
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -166,6 +168,7 @@ fun AppRoot(
 ) {
     val backStack = rememberNavBackStack(Screen.Home)
     val appContext = LocalContext.current
+    val resources = LocalResources.current
     // Lit on every page while the server runs, if asked. A flag of the window, so a page that lights the screen for itself
     // (comic, vault) and lets go does not turn it off.
     val ftpState by ftp.state.collectAsStateWithLifecycle()
@@ -201,6 +204,15 @@ fun AppRoot(
         if (left) browser.refresh()
     }
 
+    // A link (a pinned shortcut, a notification, a recent) whose target is gone says so and shows the nearest folder that is left.
+    fun showWhereItWas(path: String) {
+        Toast.makeText(appContext, resources.getString(R.string.link_missing, File(path).name.ifBlank { path }), Toast.LENGTH_LONG).show()
+        nearestExistingFolder(path)?.let {
+            browser.open(it)
+            toExplorer()
+        }
+    }
+
     // A notification or the list of exports sends the app to a file, a folder, or the list.
     fun follow(link: AppLink) {
         when (link) {
@@ -216,13 +228,19 @@ fun AppRoot(
             is AppLink.Receive -> backStack.add(Screen.Receive(link.uris, System.nanoTime()))
             is AppLink.View -> {
                 val screen = screenForFile(link.path, System.nanoTime())
-                if (screen != null) backStack.add(screen) else Toast.makeText(appContext, R.string.incoming_cannot_open, Toast.LENGTH_LONG).show()
+                when {
+                    screen != null -> backStack.add(screen)
+                    !File(link.path).exists() -> showWhereItWas(link.path)
+                    else -> Toast.makeText(appContext, R.string.incoming_cannot_open, Toast.LENGTH_LONG).show()
+                }
             }
             is AppLink.OpenFolder -> {
                 val folder = File(link.path)
                 if (folder.isDirectory) {
                     browser.open(folder)
                     toExplorer()
+                } else {
+                    showWhereItWas(link.path)
                 }
             }
         }
@@ -476,6 +494,7 @@ fun AppRoot(
                     onOpenFtp = { backStack.add(Screen.Ftp) },
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onOpenBatchRename = { backStack.add(Screen.BatchRename(browser.openBatchRename())) },
+                    inVault = vaultSession::holds,
                 )
             }
             entry<Screen.Browser> { explorerPage(false) }

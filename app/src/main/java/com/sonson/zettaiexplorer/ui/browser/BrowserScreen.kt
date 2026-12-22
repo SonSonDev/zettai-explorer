@@ -1,6 +1,9 @@
 package com.sonson.zettaiexplorer.ui.browser
 
 import com.sonson.zettaiexplorer.ui.gallery.CopyPickerTexts
+import com.sonson.zettaiexplorer.ui.shortcut.PinTarget
+import com.sonson.zettaiexplorer.ui.shortcut.pinTargetOf
+import com.sonson.zettaiexplorer.ui.shortcut.pinToHomeScreen
 import com.sonson.zettaiexplorer.ui.gallery.MovePickerTexts
 import com.sonson.zettaiexplorer.data.files.ClipboardMode
 import com.sonson.zettaiexplorer.ui.settings.FolderPickerDialog
@@ -91,12 +94,15 @@ fun BrowserScreen(
     onOpenSettings: () -> Unit,
     /** The selection holds several items: the rename page takes over. */
     onOpenBatchRename: () -> Unit,
+    /** Whether a path is in the vault: nothing of it can be pinned to the home screen. */
+    inVault: (String) -> Boolean = { false },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     val context = LocalContext.current
     val shareFailed = stringResource(R.string.share_failed)
     val openFailed = stringResource(R.string.open_failed)
+    val pinUnsupported = stringResource(R.string.pin_unsupported)
     val scope = rememberCoroutineScope()
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.paste()
@@ -193,6 +199,11 @@ fun BrowserScreen(
             onConfirmGoToPath = viewModel::confirmGoToPath,
             onDismissGoToPath = viewModel::dismissGoToPath,
             onCopyPath = { copyToClipboard(context, state.selectedPathsInListOrder.joinToString("\n")) },
+            canPin = pinTargetOf(state, inVault) != null,
+            onPin = {
+                val target = pinTargetOf(state, inVault)
+                if (target != null && !pinToHomeScreen(context, target)) scope.launch { snackbarHost.showSnackbar(pinUnsupported) }
+            },
             onProperties = viewModel::requestProperties,
             onDismissProperties = viewModel::dismissProperties,
             onNewFolder = viewModel::requestNewFolder,
@@ -232,6 +243,13 @@ fun BrowserScreen(
 
 private fun selectedBytes(state: BrowserState): Long? =
     selectedBytes((state.listing as? Listing.Content)?.entries.orEmpty(), state.selection)
+
+/** The shortcut that can be pinned for the one item selected, null when several are selected or the item is not one a shortcut is offered for. */
+private fun pinTargetOf(state: BrowserState, inVault: (String) -> Boolean): PinTarget? {
+    if (state.selection.size != 1) return null
+    val entry = (state.listing as? Listing.Content)?.entries.orEmpty().firstOrNull { it.path in state.selection } ?: return null
+    return pinTargetOf(entry.path, entry.type, inVault(entry.path))
+}
 
 /** Selected entries that are plain files (folders cannot be shared). */
 private fun selectedFiles(state: BrowserState): List<FileEntry> =
@@ -288,6 +306,8 @@ private fun BrowserScaffold(
                         canShowFolder = state.selection.size == 1,
                         onShare = actions.onShare,
                         onCopyPath = actions.onCopyPath,
+                        onPin = actions.onPin,
+                        canPin = actions.canPin,
                         onProperties = actions.onProperties,
                         canProperties = state.selection.size == 1,
                         onEditText = actions.onEditText,

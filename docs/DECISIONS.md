@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-23 — Pinned shortcuts to pages, comics and folders
+- Asked by the developer (can the launcher hold shortcuts to HTML files that open in the app?): yes, as pinned shortcuts (`ShortcutManagerCompat`, AndroidX already in use: no new library, no permission). One mechanism for a page, a comic and a folder, since the link (`AppLink.View` / `OpenFolder`) already existed for notifications and from other apps. Never for the vault (names on the home screen, and a skipped lock). The icon is drawn by the app (dark disc, white glyph, adaptive bitmap) because a white vector alone would vanish on a light launcher. A target that is gone gives a message and the nearest folder left, for every link, not only shortcuts. Rejected: HTML only (the cost of the others is one menu entry), every file type, a thumbnail of the page as icon, dynamic shortcuts of the last pages (they would crowd the long press menu).
+
 ## 2026-12-22 — Tidy up runs what does not need the locked vault
 - Asked by the developer: The run used to be all or nothing: one line into the vault made the whole batch wait for the unlock, so lines unrelated to the vault could not run either. Now `splitWaiting` (pure, tested) separates the lines whose destination is in a locked vault; the others run at once, the waiting ones are shown as such and can be run after an unlock from the same confirmation. Rejected: unlocking automatically, and keeping the single batch with a clearer message.
 

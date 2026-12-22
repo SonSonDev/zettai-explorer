@@ -61,6 +61,7 @@ internal fun EntryProviderScope<NavKey>.libraryEntries(nav: AppNav) = with(nav) 
                     },
                     onOpenSettings = { backStack.add(Screen.Settings) },
                     onBatchRename = { entries -> backStack.add(Screen.BatchRename(browser.openBatchRenameOf(entries))) },
+                    inVault = vaultSession::holds,
                 )
             }
         }
