@@ -5,6 +5,9 @@ Not logged: visual tweaks, tuning values, reverted trials.
 
 
 
+## 2026-12-23 — Static shortcuts name their package in clear
+- Found on a real launcher: a `@string/shortcut_package` in `targetPackage` reaches the launcher unresolved, so Comics, Gallery and Music did not start (the 2026-12-17 shortcuts never worked from a launcher). The package is written out in the release `shortcuts.xml` and in a debug copy under `src/debug/res/xml`; the per-build-type `resValue` is gone. Also: their icons are now drawn on the dark disc, since the launcher paints a static shortcut's icon on white.
+
 ## 2026-12-23 — Launcher menu: Comics, Gallery, Music and the last item opened
 - Asked by the developer (which launcher features are worth having; "why not Music?"; "is it configurable?"): a launcher shows about four shortcuts on a long press, the static ones first, and an app cannot choose how many. Four fixed ones left no room for a dynamic one, so Recent (the page is on the home page) and FTP (it has its quick settings tile) were dropped for Music; the fourth place is the dynamic "Continue: name" shortcut of the last page or comic opened (F25), never from the vault. No setting for it. Rejected: 2 fixed + 2 dynamic, 4 fixed with no dynamic, a pinnable comic collection (declined), a quick settings tile to lock the vault (the vault already relocks 5 minutes after the app is left; asked and left out for now), a home screen widget (needs Glance or RemoteViews: later, if wanted).
 

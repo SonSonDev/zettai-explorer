@@ -1,40 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Long press on the launcher icon. Three places are kept for the libraries and one is left to the last page or comic opened (a dynamic shortcut,
      see ui/shortcut/LastOpened): a launcher shows about four, the static ones first. -->
+<!-- The package is written out: the launcher hands the attribute on as it is, so a reference such as @string/... is never resolved and the shortcut
+     fails to start. The debug build (a separate app, package ending in .debug) has its own copy in src/debug/res/xml. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="comics"
         android:enabled="true"
-        android:icon="@drawable/ic_shortcut_comics"
+        android:icon="@drawable/ic_shortcut_menu_comics"
         android:shortcutShortLabel="@string/shortcut_comics">
         <intent
             android:action="android.intent.action.MAIN"
             android:targetClass="com.sonson.zettaiexplorer.MainActivity"
-            android:targetPackage="@string/shortcut_package">
+            android:targetPackage="com.sonson.zettaiexplorer">
             <extra android:name="link_target" android:value="comics" />
         </intent>
     </shortcut>
     <shortcut
         android:shortcutId="gallery"
         android:enabled="true"
-        android:icon="@drawable/ic_shortcut_gallery"
+        android:icon="@drawable/ic_shortcut_menu_gallery"
         android:shortcutShortLabel="@string/shortcut_gallery">
         <intent
             android:action="android.intent.action.MAIN"
             android:targetClass="com.sonson.zettaiexplorer.MainActivity"
-            android:targetPackage="@string/shortcut_package">
+            android:targetPackage="com.sonson.zettaiexplorer">
             <extra android:name="link_target" android:value="gallery" />
         </intent>
     </shortcut>
     <shortcut
         android:shortcutId="music"
         android:enabled="true"
-        android:icon="@drawable/ic_shortcut_music"
+        android:icon="@drawable/ic_shortcut_menu_music"
         android:shortcutShortLabel="@string/shortcut_music">
         <intent
             android:action="android.intent.action.MAIN"
             android:targetClass="com.sonson.zettaiexplorer.MainActivity"
-            android:targetPackage="@string/shortcut_package">
+            android:targetPackage="com.sonson.zettaiexplorer">
             <extra android:name="link_target" android:value="music" />
         </intent>
     </shortcut>

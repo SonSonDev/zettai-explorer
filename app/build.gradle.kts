@@ -62,11 +62,8 @@ android {
             // A separate app (own data, own signature) so a dev build never replaces or erases the release installed
             // on the daily phone. Its name is overridden in src/debug/res.
             applicationIdSuffix = ".debug"
-            // The launcher shortcuts name the package they open (a static shortcut cannot use a manifest placeholder).
-            resValue("string", "shortcut_package", "com.sonson.zettaiexplorer.debug")
         }
         release {
-            resValue("string", "shortcut_package", "com.sonson.zettaiexplorer")
             // R8: removes unused code and resources. Keep rules (if needed) go in proguard-rules.pro.
             optimization {
                 enable = true
